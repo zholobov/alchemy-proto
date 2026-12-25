@@ -1,0 +1,10552 @@
+{
+ "deep:Water": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [
+    "spread 1573032 q for 1378026"
+   ],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "deep:Mercury": {
+  "A": [
+   "better",
+   [],
+   [
+    "drawn cells against the amount -0.47 for +12.78"
+   ],
+   [],
+   [
+    "spread 39794 q for 97623"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "motion0 +30 for +45"
+   ]
+  ]
+ },
+ "fill:6/16": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "momentum: more momentum (moves more) (gap 0.79 at tick 13, A 0.68 B 1.47, limit 0.56)"
+   ]
+  ]
+ },
+ "fill:7/16": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:8/16": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:9/16": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:10/16": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:11/16": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 4",
+    "drawn cells against the amount +1.12 for +5.12"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:12/16": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 4",
+    "drawn cells against the amount +0.91 for +4.91"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:13/16": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 4",
+    "drawn cells against the amount +0.87 for +4.87"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:14/16": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 2",
+    "drawn cells against the amount +0.82 for +2.82"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:15/16": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 1 for 4",
+    "drawn cells against the amount +1.78 for +4.78"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "fill:16/16": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 2",
+    "drawn cells against the amount +0.73 for +2.73"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a1": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +12"
+   ],
+   [],
+   [
+    "rest +13 for +27"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "drawn: fewer drawn cells (gap 9.00 at tick 16, A 30.00 B 21.00, limit 8.00)"
+   ]
+  ]
+ },
+ "a3:0": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a3:1": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a3:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a3:3": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +9 for +20"
+   ],
+   [],
+   [
+    "rest +13 for +25"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a3:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +3 for +15",
+    "still +8 for +22"
+   ],
+   [],
+   [
+    "sorted +8 for +25",
+    "rest +17 for +32",
+    "motion0 +11 for +27"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "drawn: fewer drawn cells (gap 13.00 at tick 32, A 36.00 B 23.00, limit 10.00)"
+   ]
+  ]
+ },
+ "a3:5": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +10 for +28",
+    "still +16 for +34"
+   ],
+   [],
+   [
+    "sorted +13 for +30",
+    "rest +19 for +37",
+    "motion0 +18 for +35"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "top row: its highest drawn liquid lower (gap 3.00 at tick 17, A 4.00 B 7.00, limit 2.00)"
+   ]
+  ]
+ },
+ "a5": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +6 for +17"
+   ],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a7": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a8": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 17454 q for 63266"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "a6": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +12"
+   ],
+   [],
+   [
+    "rest +13 for +26"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "drawn: fewer drawn cells (gap 13.00 at tick 133, A 33.00 B 20.00, limit 8.00)"
+   ]
+  ]
+ },
+ "gen:1:3:8:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +13"
+   ],
+   [],
+   [
+    "sorted +6 for +17",
+    "rest +12 for +23"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:3:8:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +4 for +16"
+   ],
+   [],
+   [
+    "motion0 +10 for +21"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "com_y Water: higher (falls or sinks later) (gap 1.12 at tick 26, A 9.51 B 8.40, limit 1.00)",
+    "top row: its highest drawn liquid lower (gap 7.00 at tick 18, A 0.00 B 7.00, limit 6.00)"
+   ]
+  ]
+ },
+ "gen:1:3:11:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.98 at tick 18, A 9.94 B 6.97, limit 1.00)",
+    "com_y Water: higher (falls or sinks later) (gap 1.02 at tick 12, A 9.50 B 8.48, limit 1.00)"
+   ]
+  ]
+ },
+ "gen:1:3:11:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +1 for +12"
+   ],
+   [],
+   [
+    "motion0 +10 for +22"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:3:13:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:3:13:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:6:8:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +15",
+    "still +6 for +17"
+   ],
+   [],
+   [
+    "sorted +7 for +19",
+    "rest +12 for +26",
+    "motion0 +11 for +23"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:6:8:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "motion0 +10 for +21"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:6:11:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "speckle: less speckle (gap 3.00 at tick 19, A 3.00 B 0.00, limit 2.00)"
+   ]
+  ]
+ },
+ "gen:1:6:11:4": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +13"
+   ],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:6:13:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:6:13:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:11:8:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +3 for +15",
+    "still +8 for +22"
+   ],
+   [],
+   [
+    "sorted +8 for +25",
+    "rest +17 for +32",
+    "motion0 +11 for +27"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "drawn: fewer drawn cells (gap 13.00 at tick 32, A 36.00 B 23.00, limit 10.00)"
+   ]
+  ]
+ },
+ "gen:1:11:8:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:11:11:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:11:11:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:1:11:13:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 1.56 at tick 30, A 9.12 B 7.56, limit 1.51)"
+   ]
+  ]
+ },
+ "gen:1:11:13:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:2:3:8:2": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 17620 q for 40389"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_y Water: higher (falls or sinks later) (gap 1.40 at tick 12, A 9.39 B 8.00, limit 1.20)"
+   ]
+  ]
+ },
+ "gen:2:3:8:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:2:3:11:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:2:3:11:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 3.85 at tick 18, A 11.86 B 8.01, limit 3.54)"
+   ]
+  ]
+ },
+ "gen:2:3:13:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 4.24 at tick 18, A 12.17 B 7.93, limit 3.92)"
+   ]
+  ]
+ },
+ "gen:2:3:13:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_y sub1: higher (falls or sinks later) (gap 1.11 at tick 26, A 8.87 B 7.76, limit 1.00)"
+   ]
+  ]
+ },
+ "gen:2:6:8:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +1 for +12"
+   ],
+   [],
+   [
+    "sorted +7 for +19",
+    "rest +15 for +27"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "drawn: fewer drawn cells (gap 9.00 at tick 18, A 40.00 B 31.00, limit 8.00)"
+   ]
+  ]
+ },
+ "gen:2:6:8:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_y Water: higher (falls or sinks later) (gap 1.23 at tick 14, A 8.25 B 7.02, limit 1.00)"
+   ]
+  ]
+ },
+ "gen:2:6:11:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "speckle: less speckle (gap 7.00 at tick 23, A 7.00 B 0.00, limit 6.00)"
+   ]
+  ]
+ },
+ "gen:2:6:11:4": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.99 at tick 18, A 11.81 B 8.82, limit 2.87)"
+   ]
+  ]
+ },
+ "gen:2:6:13:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.96 at tick 21, A 11.17 B 8.22, limit 1.99)"
+   ]
+  ]
+ },
+ "gen:2:6:13:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.86 at tick 31, A 11.06 B 8.20, limit 2.48)",
+    "top row: its highest drawn liquid lower (gap 3.00 at tick 29, A 3.00 B 6.00, limit 2.00)"
+   ]
+  ]
+ },
+ "gen:2:11:8:2": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +12"
+   ],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:2:11:8:4": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +7 for +19"
+   ],
+   [],
+   [
+    "sorted +7 for +18",
+    "motion0 +10 for +24"
+   ]
+  ],
+  "D": [
+   "different",
+   [
+    "com_y Water: higher (falls or sinks later) (gap 1.23 at tick 14, A 8.25 B 7.02, limit 1.00)"
+   ]
+  ]
+ },
+ "gen:2:11:11:2": {
+  "A": [
+   "worse",
+   [
+    "beads 1 for 0"
+   ],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +12",
+    "still +9 for +21"
+   ],
+   [],
+   [
+    "sorted +7 for +20",
+    "rest +19 for +34",
+    "motion0 +12 for +25"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "gen:2:11:11:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.99 at tick 18, A 11.81 B 8.82, limit 2.87)"
+   ]
+  ]
+ },
+ "gen:2:11:13:2": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.32 at tick 20, A 11.56 B 9.23, limit 1.46)"
+   ]
+  ]
+ },
+ "gen:2:11:13:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.71 at tick 22, A 11.72 B 9.01, limit 2.48)"
+   ]
+  ]
+ },
+ "game:fill": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "game:fill_10": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "game:laid_scaled": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "game:poured": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "rest +39 for +77"
+   ]
+  ]
+ },
+ "game:calm": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "game:level": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "heap:Mercury": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "heap:Water": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "heap:Acid": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "heap:Oil": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "odd:pocket": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 243014 q for 259451"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "motion0 +2 for +14"
+   ]
+  ]
+ },
+ "odd:sealed": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "over 4 for 5"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "odd:three": {
+  "A": [
+   "better",
+   [],
+   [
+    "stranded 0 for 1"
+   ],
+   [],
+   [
+    "spread 37830 q for 63462"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +35 for +79"
+   ],
+   [],
+   [
+    "sorted +25 for +61",
+    "rest +73 for +191",
+    "motion0 +27 for +67"
+   ]
+  ]
+ },
+ "odd:pile": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "lay:2:m": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "lay:4:m": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "lay:6:m": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "t3:1": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "a1w": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "thin:2:m": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "thin:4:m": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "thin:6:m": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "pour2:mw": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "pour2:wm": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "drawn sorted +0 for +18"
+   ],
+   [],
+   [
+    "rest +56 for +110"
+   ]
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "pour:Mercury": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 36789 q for 57334"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Mercury: further left (gap 1.46 at tick 44, A 49.44 B 47.98, limit 1.43)"
+   ]
+  ]
+ },
+ "pour:Water": {
+  "A": [
+   "worse in q",
+   [],
+   [],
+   [
+    "spread 61093 q for 41706"
+   ],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "worse in q",
+   [],
+   [],
+   [
+    "rest +63 for +35"
+   ],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "rows:mix:3:5:half": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:3:5:alt": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:1:7:half": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:0:8:half": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:3:5:floor": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:3:5:surface": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:3:5:oil": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:mix:3:5:iron": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:film:1:3": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:film:0:3": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 322321 q for 356603"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:film:0:1": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:film:0:4": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:film:0:4:oil": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:drop:floor": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:drop:layer": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:drop:oil": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "worse in q",
+   [],
+   [],
+   [
+    "rest +20 for +9",
+    "motion0 +19 for +8"
+   ],
+   []
+  ]
+ },
+ "rows:drop:eighth": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "rows:rec:acid_water": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +2 for +21"
+   ],
+   [],
+   [
+    "rest +11 for +32"
+   ]
+  ]
+ },
+ "rows:rec:water_oil": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "rest +18 for +37"
+   ]
+  ]
+ },
+ "b:column": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "b:dam:Acid": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "b:dam:Mercury": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "b:fall:Mercury": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "b:rise:Acid": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "b:riserow:Oil": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "b:sink:Mercury": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "g:fill": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "top row: its highest drawn liquid higher (splashes higher) (gap 19.00 at tick 43, A 65.00 B 46.00, limit 14.00)"
+   ]
+  ]
+ },
+ "g:laid": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "g:poured": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "com_x Water: further left (gap 2.40 at tick 66, A 50.35 B 47.95, limit 2.02)"
+   ]
+  ]
+ },
+ "g:wash": {
+  "A": [
+   "better",
+   [],
+   [
+    "drawn cells against the amount +7.00 for +14.00"
+   ],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "D": [
+   "different",
+   [
+    "left: its left edge further left (spreads further or sooner left) (gap 8.00 at tick 37, A 46.00 B 38.00, limit 6.00)",
+    "right: its right edge further left (spreads less right) (gap 7.00 at tick 72, A 64.00 B 57.00, limit 4.00)"
+   ]
+  ]
+ },
+ "w:idle": {
+  "A": [
+   "worse in q",
+   [],
+   [],
+   [
+    "spread 61093 q for 41706"
+   ],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "w:pour2:Oil:Water": {
+  "A": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "w:second:Mercury": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 37513 q for 70447"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +15 for +38"
+   ],
+   [],
+   []
+  ]
+ },
+ "w:second:Water": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 51988 q for 72643"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ]
+ },
+ "w:three": {
+  "A": [
+   "better in q",
+   [],
+   [],
+   [],
+   [
+    "spread 57922 q for 75560"
+   ]
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "better",
+   [],
+   [
+    "still +18 for +118"
+   ],
+   [
+    "sorted +118 for +28"
+   ],
+   []
+  ],
+  "D": [
+   "unremarkable",
+   []
+  ]
+ },
+ "_vals": {
+  "deep:Water": {
+   "A": [
+    {
+     "books": 0,
+     "order": 2,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 1378026,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 702,
+     "amount_cells": 700.07,
+     "drawn_less_amount": 1.93,
+     "stranded": 1,
+     "stranded_q": 115350,
+     "beads": 0,
+     "speckle": 2,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 2,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 1573032,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 701,
+     "amount_cells": 700.54,
+     "drawn_less_amount": 0.46,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 2,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": null,
+     "still": 59,
+     "rest": null,
+     "motion0": null
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": null,
+     "still": 59,
+     "rest": null,
+     "motion0": null
+    }
+   ]
+  },
+  "deep:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 97623,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 715,
+     "amount_cells": 702.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 39794,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 701,
+     "amount_cells": 701.47,
+     "drawn_less_amount": -0.47,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 38,
+     "rest": null,
+     "motion0": 45
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 45,
+     "rest": null,
+     "motion0": 30
+    }
+   ]
+  },
+  "fill:6/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 2587,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 3.75,
+     "drawn_less_amount": 4.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 4002,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 3.75,
+     "drawn_less_amount": 4.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 18,
+     "motion0": 17
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 16,
+     "rest": 24,
+     "motion0": 23
+    }
+   ]
+  },
+  "fill:7/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 5146,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 4.38,
+     "drawn_less_amount": 3.62,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 5753,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 4.38,
+     "drawn_less_amount": 3.62,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 19,
+     "motion0": 18
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 8,
+     "rest": 17,
+     "motion0": 15
+    }
+   ]
+  },
+  "fill:8/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 6712,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 5.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10472,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 5.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": 18,
+     "motion0": 17
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": 21,
+     "motion0": 20
+    }
+   ]
+  },
+  "fill:9/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10341,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 5.62,
+     "drawn_less_amount": 2.38,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10372,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 5.62,
+     "drawn_less_amount": 2.38,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": 18,
+     "motion0": 17
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 18,
+     "motion0": 17
+    }
+   ]
+  },
+  "fill:10/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10725,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 6.25,
+     "drawn_less_amount": 1.75,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10478,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 6.25,
+     "drawn_less_amount": 1.75,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 14,
+     "rest": 17,
+     "motion0": 16
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": 17,
+     "motion0": 16
+    }
+   ]
+  },
+  "fill:11/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 3832,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 12,
+     "amount_cells": 6.88,
+     "drawn_less_amount": 5.12,
+     "stranded": 4,
+     "stranded_q": 286118,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 3
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 5447,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 6.88,
+     "drawn_less_amount": 1.12,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 17,
+     "motion0": 16
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 16,
+     "motion0": 14
+    }
+   ]
+  },
+  "fill:12/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10237,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 12,
+     "amount_cells": 7.09,
+     "drawn_less_amount": 4.91,
+     "stranded": 4,
+     "stranded_q": 312612,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 3
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10539,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 7.09,
+     "drawn_less_amount": 0.91,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 18,
+     "motion0": 17
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 18,
+     "motion0": 17
+    }
+   ]
+  },
+  "fill:13/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 5508,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 12,
+     "amount_cells": 7.13,
+     "drawn_less_amount": 4.87,
+     "stranded": 4,
+     "stranded_q": 329706,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 3
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 6213,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 7.13,
+     "drawn_less_amount": 0.87,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 17,
+     "motion0": 16
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 15,
+     "rest": 18,
+     "motion0": 15
+    }
+   ]
+  },
+  "fill:14/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 8654,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 10,
+     "amount_cells": 7.18,
+     "drawn_less_amount": 2.82,
+     "stranded": 2,
+     "stranded_q": 162906,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 6297,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 7.18,
+     "drawn_less_amount": 0.82,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": 17,
+     "motion0": 16
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": 18,
+     "motion0": 17
+    }
+   ]
+  },
+  "fill:15/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 8726,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 12,
+     "amount_cells": 7.22,
+     "drawn_less_amount": 4.78,
+     "stranded": 4,
+     "stranded_q": 342590,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 3
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 9760,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 9,
+     "amount_cells": 7.22,
+     "drawn_less_amount": 1.78,
+     "stranded": 1,
+     "stranded_q": 66212,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": 17,
+     "motion0": 16
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 14,
+     "rest": 17,
+     "motion0": 16
+    }
+   ]
+  },
+  "fill:16/16": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 9767,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 10,
+     "amount_cells": 7.27,
+     "drawn_less_amount": 2.73,
+     "stranded": 2,
+     "stranded_q": 143465,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10717,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 8,
+     "amount_cells": 7.27,
+     "drawn_less_amount": 0.73,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": 19,
+     "motion0": 18
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 18,
+     "rest": 24,
+     "motion0": 22
+    }
+   ]
+  },
+  "a1": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14301,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 12.96,
+     "drawn_less_amount": 6.04,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10351,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 13,
+     "sorted": 17,
+     "drawn sorted": 12,
+     "still": 15,
+     "rest": 27,
+     "motion0": 22
+    },
+    {
+     "stop": 13,
+     "sorted": 8,
+     "drawn sorted": 0,
+     "still": 6,
+     "rest": 13,
+     "motion0": 12
+    }
+   ]
+  },
+  "a3:0": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 13400,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 12547,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 13,
+     "sorted": 10,
+     "drawn sorted": 0,
+     "still": 8,
+     "rest": 18,
+     "motion0": 15
+    },
+    {
+     "stop": 13,
+     "sorted": 6,
+     "drawn sorted": 0,
+     "still": 3,
+     "rest": 11,
+     "motion0": 10
+    }
+   ]
+  },
+  "a3:1": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14049,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14540,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 43,
+     "sorted": 8,
+     "drawn sorted": 6,
+     "still": 8,
+     "rest": 19,
+     "motion0": 13
+    },
+    {
+     "stop": 43,
+     "sorted": 6,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 14,
+     "motion0": 11
+    }
+   ]
+  },
+  "a3:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 6572,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 5078,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 43,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 8,
+     "motion0": 7
+    },
+    {
+     "stop": 43,
+     "sorted": 5,
+     "drawn sorted": 0,
+     "still": 2,
+     "rest": 9,
+     "motion0": 8
+    }
+   ]
+  },
+  "a3:3": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18047,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 15.96,
+     "drawn_less_amount": 3.04,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 8561,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 16.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 19,
+     "sorted": 17,
+     "drawn sorted": 14,
+     "still": 20,
+     "rest": 25,
+     "motion0": 22
+    },
+    {
+     "stop": 19,
+     "sorted": 7,
+     "drawn sorted": 5,
+     "still": 9,
+     "rest": 13,
+     "motion0": 12
+    }
+   ]
+  },
+  "a3:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19633,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 18.96,
+     "drawn_less_amount": 0.04,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19802,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 25,
+     "drawn sorted": 15,
+     "still": 22,
+     "rest": 32,
+     "motion0": 27
+    },
+    {
+     "stop": 25,
+     "sorted": 8,
+     "drawn sorted": 3,
+     "still": 8,
+     "rest": 17,
+     "motion0": 11
+    }
+   ]
+  },
+  "a3:5": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 12802,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 9.5,
+     "drawn_less_amount": 9.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 11353,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 9.5,
+     "drawn_less_amount": 9.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 13,
+     "sorted": 30,
+     "drawn sorted": 28,
+     "still": 34,
+     "rest": 37,
+     "motion0": 35
+    },
+    {
+     "stop": 13,
+     "sorted": 13,
+     "drawn sorted": 10,
+     "still": 16,
+     "rest": 19,
+     "motion0": 18
+    }
+   ]
+  },
+  "a5": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 15233,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 31,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 4.0,
+     "stranded": 1,
+     "stranded_q": 65985,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17835,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 19,
+     "sorted": 15,
+     "drawn sorted": 8,
+     "still": 17,
+     "rest": 22,
+     "motion0": 20
+    },
+    {
+     "stop": 19,
+     "sorted": 6,
+     "drawn sorted": 0,
+     "still": 6,
+     "rest": 12,
+     "motion0": 10
+    }
+   ]
+  },
+  "a7": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 3,
+     "motion0": 0
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 3,
+     "motion0": 0
+    }
+   ]
+  },
+  "a8": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 63266,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.5,
+     "drawn_less_amount": -0.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17454,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.5,
+     "drawn_less_amount": -0.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 41,
+     "sorted": 7,
+     "drawn sorted": 4,
+     "still": 11,
+     "rest": 14,
+     "motion0": 12
+    },
+    {
+     "stop": 41,
+     "sorted": 9,
+     "drawn sorted": 5,
+     "still": 15,
+     "rest": 20,
+     "motion0": 19
+    }
+   ]
+  },
+  "a6": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14449,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 13629,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 130,
+     "sorted": 15,
+     "drawn sorted": 12,
+     "still": 15,
+     "rest": 26,
+     "motion0": 20
+    },
+    {
+     "stop": 130,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 13,
+     "motion0": 12
+    }
+   ]
+  },
+  "gen:1:3:8:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 13574,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14727,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 9,
+     "sorted": 17,
+     "drawn sorted": 13,
+     "still": 16,
+     "rest": 23,
+     "motion0": 21
+    },
+    {
+     "stop": 9,
+     "sorted": 6,
+     "drawn sorted": 0,
+     "still": 6,
+     "rest": 12,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:1:3:8:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 4594,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 10.9,
+     "drawn_less_amount": 8.1,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14853,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 17,
+     "drawn sorted": 14,
+     "still": 16,
+     "rest": 22,
+     "motion0": 21
+    },
+    {
+     "stop": 15,
+     "sorted": 9,
+     "drawn sorted": 4,
+     "still": 4,
+     "rest": 12,
+     "motion0": 10
+    }
+   ]
+  },
+  "gen:1:3:11:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14425,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10802,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 9,
+     "sorted": 19,
+     "drawn sorted": 10,
+     "still": 19,
+     "rest": 26,
+     "motion0": 24
+    },
+    {
+     "stop": 9,
+     "sorted": 14,
+     "drawn sorted": 6,
+     "still": 12,
+     "rest": 22,
+     "motion0": 17
+    }
+   ]
+  },
+  "gen:1:3:11:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14733,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 10.9,
+     "drawn_less_amount": 8.1,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14239,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 18,
+     "drawn sorted": 12,
+     "still": 16,
+     "rest": 23,
+     "motion0": 22
+    },
+    {
+     "stop": 15,
+     "sorted": 8,
+     "drawn sorted": 1,
+     "still": 6,
+     "rest": 15,
+     "motion0": 10
+    }
+   ]
+  },
+  "gen:1:3:13:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14695,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 13590,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 9,
+     "sorted": 12,
+     "drawn sorted": 7,
+     "still": 10,
+     "rest": 19,
+     "motion0": 16
+    },
+    {
+     "stop": 9,
+     "sorted": 9,
+     "drawn sorted": 4,
+     "still": 8,
+     "rest": 18,
+     "motion0": 14
+    }
+   ]
+  },
+  "gen:1:3:13:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 13904,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14559,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 11.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 5,
+     "rest": 15,
+     "motion0": 12
+    },
+    {
+     "stop": 15,
+     "sorted": 7,
+     "drawn sorted": 2,
+     "still": 4,
+     "rest": 15,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:1:6:8:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18214,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.96,
+     "drawn_less_amount": 5.04,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 13086,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 19,
+     "drawn sorted": 15,
+     "still": 17,
+     "rest": 26,
+     "motion0": 23
+    },
+    {
+     "stop": 15,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 6,
+     "rest": 12,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:1:6:8:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17887,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.9,
+     "drawn_less_amount": 5.1,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18366,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 27,
+     "sorted": 16,
+     "drawn sorted": 10,
+     "still": 14,
+     "rest": 22,
+     "motion0": 21
+    },
+    {
+     "stop": 27,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 13,
+     "motion0": 10
+    }
+   ]
+  },
+  "gen:1:6:11:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17961,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 21397,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 13,
+     "drawn sorted": 11,
+     "still": 13,
+     "rest": 24,
+     "motion0": 18
+    },
+    {
+     "stop": 15,
+     "sorted": 8,
+     "drawn sorted": 3,
+     "still": 5,
+     "rest": 14,
+     "motion0": 12
+    }
+   ]
+  },
+  "gen:1:6:11:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18270,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 20,
+     "amount_cells": 13.88,
+     "drawn_less_amount": 6.12,
+     "stranded": 1,
+     "stranded_q": 131071,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17958,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 27,
+     "sorted": 15,
+     "drawn sorted": 13,
+     "still": 15,
+     "rest": 22,
+     "motion0": 20
+    },
+    {
+     "stop": 27,
+     "sorted": 6,
+     "drawn sorted": 0,
+     "still": 6,
+     "rest": 17,
+     "motion0": 10
+    }
+   ]
+  },
+  "gen:1:6:13:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18244,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 9430,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 12,
+     "drawn sorted": 8,
+     "still": 11,
+     "rest": 21,
+     "motion0": 17
+    },
+    {
+     "stop": 15,
+     "sorted": 12,
+     "drawn sorted": 5,
+     "still": 7,
+     "rest": 15,
+     "motion0": 14
+    }
+   ]
+  },
+  "gen:1:6:13:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17069,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18459,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 14.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 27,
+     "sorted": 7,
+     "drawn sorted": 4,
+     "still": 6,
+     "rest": 14,
+     "motion0": 12
+    },
+    {
+     "stop": 27,
+     "sorted": 9,
+     "drawn sorted": 3,
+     "still": 6,
+     "rest": 15,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:1:11:8:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19633,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 18.96,
+     "drawn_less_amount": 0.04,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19802,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 25,
+     "drawn sorted": 15,
+     "still": 22,
+     "rest": 32,
+     "motion0": 27
+    },
+    {
+     "stop": 25,
+     "sorted": 8,
+     "drawn sorted": 3,
+     "still": 8,
+     "rest": 17,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:1:11:8:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 16673,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 18.9,
+     "drawn_less_amount": 0.1,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 25431,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 47,
+     "sorted": 13,
+     "drawn sorted": 9,
+     "still": 12,
+     "rest": 21,
+     "motion0": 16
+    },
+    {
+     "stop": 47,
+     "sorted": 8,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 15,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:1:11:11:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 24298,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19757,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 15,
+     "drawn sorted": 10,
+     "still": 12,
+     "rest": 21,
+     "motion0": 18
+    },
+    {
+     "stop": 25,
+     "sorted": 7,
+     "drawn sorted": 2,
+     "still": 12,
+     "rest": 21,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:1:11:11:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18054,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 18.88,
+     "drawn_less_amount": 0.12,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 20301,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 47,
+     "sorted": 15,
+     "drawn sorted": 12,
+     "still": 18,
+     "rest": 28,
+     "motion0": 20
+    },
+    {
+     "stop": 47,
+     "sorted": 7,
+     "drawn sorted": 4,
+     "still": 13,
+     "rest": 21,
+     "motion0": 14
+    }
+   ]
+  },
+  "gen:1:11:13:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 20279,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 21719,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 20,
+     "drawn sorted": 13,
+     "still": 22,
+     "rest": 31,
+     "motion0": 24
+    },
+    {
+     "stop": 25,
+     "sorted": 10,
+     "drawn sorted": 7,
+     "still": 17,
+     "rest": 25,
+     "motion0": 18
+    }
+   ]
+  },
+  "gen:1:11:13:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 20366,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 23387,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 19.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 47,
+     "sorted": 9,
+     "drawn sorted": 5,
+     "still": 11,
+     "rest": 20,
+     "motion0": 14
+    },
+    {
+     "stop": 47,
+     "sorted": 5,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 21,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:3:8:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 40389,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17620,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 9,
+     "sorted": 12,
+     "drawn sorted": 7,
+     "still": 12,
+     "rest": 18,
+     "motion0": 17
+    },
+    {
+     "stop": 9,
+     "sorted": 9,
+     "drawn sorted": 0,
+     "still": 8,
+     "rest": 18,
+     "motion0": 16
+    }
+   ]
+  },
+  "gen:2:3:8:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 15391,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17989,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 14,
+     "drawn sorted": 6,
+     "still": 13,
+     "rest": 19,
+     "motion0": 18
+    },
+    {
+     "stop": 15,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 14,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:3:11:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 6752,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 7009,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 9,
+     "sorted": 14,
+     "drawn sorted": 6,
+     "still": 13,
+     "rest": 21,
+     "motion0": 20
+    },
+    {
+     "stop": 9,
+     "sorted": 9,
+     "drawn sorted": 0,
+     "still": 5,
+     "rest": 12,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:2:3:11:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 12350,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 21.98,
+     "drawn_less_amount": 8.02,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 27914,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 16,
+     "drawn sorted": 8,
+     "still": 12,
+     "rest": 19,
+     "motion0": 17
+    },
+    {
+     "stop": 15,
+     "sorted": 8,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 15,
+     "motion0": 14
+    }
+   ]
+  },
+  "gen:2:3:13:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18741,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18708,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 9,
+     "sorted": 17,
+     "drawn sorted": 15,
+     "still": 17,
+     "rest": 27,
+     "motion0": 22
+    },
+    {
+     "stop": 9,
+     "sorted": 11,
+     "drawn sorted": 5,
+     "still": 11,
+     "rest": 19,
+     "motion0": 15
+    }
+   ]
+  },
+  "gen:2:3:13:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18075,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18859,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 22.0,
+     "drawn_less_amount": 8.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 15,
+     "drawn sorted": 8,
+     "still": 15,
+     "rest": 25,
+     "motion0": 19
+    },
+    {
+     "stop": 15,
+     "sorted": 8,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 16,
+     "motion0": 12
+    }
+   ]
+  },
+  "gen:2:6:8:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18595,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18139,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 19,
+     "drawn sorted": 12,
+     "still": 16,
+     "rest": 27,
+     "motion0": 21
+    },
+    {
+     "stop": 15,
+     "sorted": 7,
+     "drawn sorted": 1,
+     "still": 6,
+     "rest": 15,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:2:6:8:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18500,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18374,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 27,
+     "sorted": 12,
+     "drawn sorted": 8,
+     "still": 12,
+     "rest": 22,
+     "motion0": 17
+    },
+    {
+     "stop": 27,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 15,
+     "motion0": 10
+    }
+   ]
+  },
+  "gen:2:6:11:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 16632,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 9131,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 17,
+     "drawn sorted": 13,
+     "still": 16,
+     "rest": 23,
+     "motion0": 22
+    },
+    {
+     "stop": 15,
+     "sorted": 7,
+     "drawn sorted": 3,
+     "still": 6,
+     "rest": 15,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:6:11:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18779,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 31,
+     "amount_cells": 24.98,
+     "drawn_less_amount": 6.02,
+     "stranded": 1,
+     "stranded_q": 106721,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18942,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 27,
+     "sorted": 13,
+     "drawn sorted": 9,
+     "still": 12,
+     "rest": 21,
+     "motion0": 17
+    },
+    {
+     "stop": 27,
+     "sorted": 8,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 18,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:6:13:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17111,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18229,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 15,
+     "sorted": 17,
+     "drawn sorted": 10,
+     "still": 15,
+     "rest": 25,
+     "motion0": 23
+    },
+    {
+     "stop": 15,
+     "sorted": 9,
+     "drawn sorted": 2,
+     "still": 6,
+     "rest": 16,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:6:13:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 9997,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18451,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 25.0,
+     "drawn_less_amount": 5.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 27,
+     "sorted": 11,
+     "drawn sorted": 7,
+     "still": 11,
+     "rest": 20,
+     "motion0": 16
+    },
+    {
+     "stop": 27,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 13,
+     "motion0": 11
+    }
+   ]
+  },
+  "gen:2:11:8:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17848,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 31,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 1.0,
+     "stranded": 1,
+     "stranded_q": 76184,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 28764,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 16,
+     "drawn sorted": 12,
+     "still": 16,
+     "rest": 26,
+     "motion0": 21
+    },
+    {
+     "stop": 25,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 16,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:11:8:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17581,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 31,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 1.0,
+     "stranded": 1,
+     "stranded_q": 82939,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19855,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 47,
+     "sorted": 18,
+     "drawn sorted": 9,
+     "still": 19,
+     "rest": 25,
+     "motion0": 24
+    },
+    {
+     "stop": 47,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 15,
+     "motion0": 10
+    }
+   ]
+  },
+  "gen:2:11:11:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 24313,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 23848,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 1,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 20,
+     "drawn sorted": 12,
+     "still": 21,
+     "rest": 34,
+     "motion0": 25
+    },
+    {
+     "stop": 25,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 9,
+     "rest": 19,
+     "motion0": 12
+    }
+   ]
+  },
+  "gen:2:11:11:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17323,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 29.98,
+     "drawn_less_amount": 0.02,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 27094,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 47,
+     "sorted": 12,
+     "drawn sorted": 6,
+     "still": 15,
+     "rest": 26,
+     "motion0": 16
+    },
+    {
+     "stop": 47,
+     "sorted": 8,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": 24,
+     "motion0": 13
+    }
+   ]
+  },
+  "gen:2:11:13:2": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 21685,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 23661,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 25,
+     "sorted": 10,
+     "drawn sorted": 8,
+     "still": 11,
+     "rest": 22,
+     "motion0": 15
+    },
+    {
+     "stop": 25,
+     "sorted": 9,
+     "drawn sorted": 0,
+     "still": 9,
+     "rest": 20,
+     "motion0": 12
+    }
+   ]
+  },
+  "gen:2:11:13:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 21291,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 23120,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 30.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 47,
+     "sorted": 13,
+     "drawn sorted": 7,
+     "still": 12,
+     "rest": 20,
+     "motion0": 18
+    },
+    {
+     "stop": 47,
+     "sorted": 11,
+     "drawn sorted": 5,
+     "still": 13,
+     "rest": 23,
+     "motion0": 13
+    }
+   ]
+  },
+  "game:fill": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 35777,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 15.0,
+     "drawn_less_amount": 9.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 20909,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 15.0,
+     "drawn_less_amount": 9.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 30,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 21,
+     "rest": null,
+     "motion0": 29
+    },
+    {
+     "stop": 30,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 22,
+     "rest": null,
+     "motion0": 28
+    }
+   ]
+  },
+  "game:fill_10": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19578,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 5.0,
+     "drawn_less_amount": 19.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19709,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 5.0,
+     "drawn_less_amount": 19.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 26,
+     "rest": 35,
+     "motion0": 34
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 34,
+     "rest": 41,
+     "motion0": 40
+    }
+   ]
+  },
+  "game:laid_scaled": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 60968,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 48.75,
+     "drawn_less_amount": 8.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 61129,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 48.75,
+     "drawn_less_amount": 8.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 70,
+     "rest": 85,
+     "motion0": 6
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 70,
+     "rest": 85,
+     "motion0": 7
+    }
+   ]
+  },
+  "game:poured": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 52189,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 39.0,
+     "drawn_less_amount": 18.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 42043,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 39.0,
+     "drawn_less_amount": 18.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 40,
+     "sorted": 29,
+     "drawn sorted": 23,
+     "still": 26,
+     "rest": 77,
+     "motion0": 33
+    },
+    {
+     "stop": 40,
+     "sorted": 26,
+     "drawn sorted": 18,
+     "still": 18,
+     "rest": 39,
+     "motion0": 28
+    }
+   ]
+  },
+  "game:calm": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 24.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 24.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": null,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": null,
+     "motion0": 0
+    }
+   ]
+  },
+  "game:level": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 57.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 57.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": null,
+     "motion0": 0
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": null,
+     "motion0": 0
+    }
+   ]
+  },
+  "heap:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 15242,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 15246,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 3,
+     "rest": 5,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 3,
+     "rest": 5,
+     "motion0": 0
+    }
+   ]
+  },
+  "heap:Water": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18078,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18206,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 8,
+     "rest": 13,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": 12,
+     "motion0": 0
+    }
+   ]
+  },
+  "heap:Acid": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18588,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18473,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 17,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": 17,
+     "motion0": 0
+    }
+   ]
+  },
+  "heap:Oil": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19398,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 19279,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 30,
+     "amount_cells": 27.0,
+     "drawn_less_amount": 3.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 20,
+     "rest": 32,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 20,
+     "rest": 32,
+     "motion0": 0
+    }
+   ]
+  },
+  "odd:pocket": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 259451,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 37.5,
+     "drawn_less_amount": 4.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 243014,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 37.5,
+     "drawn_less_amount": 4.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 9,
+     "rest": 16,
+     "motion0": 14
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 18,
+     "motion0": 2
+    }
+   ]
+  },
+  "odd:sealed": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 16772,
+     "mottle": 0,
+     "steps": 0,
+     "over": 5,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 25.5,
+     "drawn_less_amount": -1.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 17566,
+     "mottle": 0,
+     "steps": 0,
+     "over": 4,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 25.5,
+     "drawn_less_amount": -1.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 5,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 5,
+     "motion0": 0
+    }
+   ]
+  },
+  "odd:three": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 63462,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 58,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 2.54,
+     "stranded": 1,
+     "stranded_q": 80660,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 37830,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 60,
+     "sorted": 61,
+     "drawn sorted": 16,
+     "still": 79,
+     "rest": 191,
+     "motion0": 67
+    },
+    {
+     "stop": 60,
+     "sorted": 25,
+     "drawn sorted": 19,
+     "still": 35,
+     "rest": 73,
+     "motion0": 27
+    }
+   ]
+  },
+  "odd:pile": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18716,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 60,
+     "amount_cells": 56.0,
+     "drawn_less_amount": 4.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 24237,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 60,
+     "amount_cells": 56.0,
+     "drawn_less_amount": 4.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 12,
+     "drawn sorted": 0,
+     "still": 8,
+     "rest": 36,
+     "motion0": 10
+    },
+    {
+     "stop": 0,
+     "sorted": 14,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": 29,
+     "motion0": 12
+    }
+   ]
+  },
+  "lay:2:m": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14301,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 10.75,
+     "drawn_less_amount": 8.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14607,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 10.75,
+     "drawn_less_amount": 8.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 8,
+     "rest": 18,
+     "motion0": 6
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 6,
+     "rest": 16,
+     "motion0": 5
+    }
+   ]
+  },
+  "lay:4:m": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18336,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.5,
+     "drawn_less_amount": 5.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18150,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.5,
+     "drawn_less_amount": 5.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 16,
+     "motion0": 4
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 16,
+     "motion0": 6
+    }
+   ]
+  },
+  "lay:6:m": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18190,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 16.25,
+     "drawn_less_amount": 2.75,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 18173,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 16.25,
+     "drawn_less_amount": 2.75,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 14,
+     "motion0": 4
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 14,
+     "motion0": 5
+    }
+   ]
+  },
+  "t3:1": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14621,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 12.5,
+     "drawn_less_amount": 6.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14402,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 12.5,
+     "drawn_less_amount": 6.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 5,
+     "rest": 16,
+     "motion0": 5
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 5,
+     "rest": 16,
+     "motion0": 5
+    }
+   ]
+  },
+  "a1w": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 3477,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 7671,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 13,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 9,
+     "rest": 18,
+     "motion0": 16
+    },
+    {
+     "stop": 13,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 9,
+     "rest": 18,
+     "motion0": 17
+    }
+   ]
+  },
+  "thin:2:m": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 10.75,
+     "drawn_less_amount": 8.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 10.75,
+     "drawn_less_amount": 8.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 2,
+     "motion0": 0
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 2,
+     "motion0": 0
+    }
+   ]
+  },
+  "thin:4:m": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.5,
+     "drawn_less_amount": 5.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 13.5,
+     "drawn_less_amount": 5.5,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 3,
+     "motion0": 0
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 3,
+     "motion0": 0
+    }
+   ]
+  },
+  "thin:6:m": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 16.25,
+     "drawn_less_amount": 2.75,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 19,
+     "amount_cells": 16.25,
+     "drawn_less_amount": 2.75,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 3,
+     "motion0": 0
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 3,
+     "motion0": 0
+    }
+   ]
+  },
+  "pour2:mw": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 43986,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 141,
+     "amount_cells": 129.37,
+     "drawn_less_amount": 11.63,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 58655,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 141,
+     "amount_cells": 129.37,
+     "drawn_less_amount": 11.63,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 181,
+     "sorted": 14,
+     "drawn sorted": 11,
+     "still": 41,
+     "rest": 42,
+     "motion0": 18
+    },
+    {
+     "stop": 180,
+     "sorted": 18,
+     "drawn sorted": 8,
+     "still": 46,
+     "rest": 50,
+     "motion0": 23
+    }
+   ]
+  },
+  "pour2:wm": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 78884,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 141,
+     "amount_cells": 110.91,
+     "drawn_less_amount": 30.09,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 78381,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 141,
+     "amount_cells": 110.91,
+     "drawn_less_amount": 30.09,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 147,
+     "sorted": 24,
+     "drawn sorted": 18,
+     "still": 20,
+     "rest": 110,
+     "motion0": 31
+    },
+    {
+     "stop": 145,
+     "sorted": 17,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 56,
+     "motion0": 22
+    }
+   ]
+  },
+  "pour:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 57334,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 36789,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 60,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 14,
+     "rest": 25,
+     "motion0": 20
+    },
+    {
+     "stop": 60,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 18,
+     "rest": 23,
+     "motion0": 22
+    }
+   ]
+  },
+  "pour:Water": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 41706,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 61093,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 60,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": 35,
+     "motion0": 19
+    },
+    {
+     "stop": 60,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 16,
+     "rest": 63,
+     "motion0": 20
+    }
+   ]
+  },
+  "rows:mix:3:5:half": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:mix:3:5:alt": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 9,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 9,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:mix:1:7:half": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 37306,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 32799,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 10,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": 24,
+     "motion0": 13
+    },
+    {
+     "stop": 0,
+     "sorted": 11,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": 26,
+     "motion0": 13
+    }
+   ]
+  },
+  "rows:mix:0:8:half": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 35345,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 37473,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 14,
+     "drawn sorted": 0,
+     "still": 17,
+     "rest": 32,
+     "motion0": 13
+    },
+    {
+     "stop": 0,
+     "sorted": 13,
+     "drawn sorted": 0,
+     "still": 22,
+     "rest": 37,
+     "motion0": 17
+    }
+   ]
+  },
+  "rows:mix:3:5:floor": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:mix:3:5:surface": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:mix:3:5:oil": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 49,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 49,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:mix:3:5:iron": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 72,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 72,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:film:1:3": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 27888,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 36.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 27888,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 36.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 19,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:film:0:3": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 356603,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 41,
+     "amount_cells": 35.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 322321,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 35.0,
+     "drawn_less_amount": 7.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 7,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 10,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:film:0:1": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 131072,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 40,
+     "amount_cells": 33.0,
+     "drawn_less_amount": 7.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 131072,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 40,
+     "amount_cells": 33.0,
+     "drawn_less_amount": 7.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 2,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 2,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:film:0:4": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 427114,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 36.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 427114,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 36.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 10,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 10,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:film:0:4:oil": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 428259,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 36.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 428259,
+     "mottle": 0,
+     "steps": 1,
+     "over": 0,
+     "holes": 0,
+     "drawn": 42,
+     "amount_cells": 36.0,
+     "drawn_less_amount": 6.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 24,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": 24,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:drop:floor": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 2,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 2,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:drop:layer": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 5,
+     "motion0": 4
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 5,
+     "motion0": 4
+    }
+   ]
+  },
+  "rows:drop:oil": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 14720,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 10921,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 7,
+     "drawn sorted": 0,
+     "still": 5,
+     "rest": 9,
+     "motion0": 8
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 20,
+     "motion0": 19
+    }
+   ]
+  },
+  "rows:drop:eighth": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 48,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 2,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 0,
+     "rest": 2,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:rec:acid_water": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 21,
+     "rest": 32,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 2,
+     "rest": 11,
+     "motion0": 0
+    }
+   ]
+  },
+  "rows:rec:water_oil": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 80,
+     "amount_cells": 80.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 2,
+     "rest": 37,
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 4,
+     "rest": 18,
+     "motion0": 0
+    }
+   ]
+  },
+  "b:column": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 12516,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 45,
+     "amount_cells": 33.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 25641,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 45,
+     "amount_cells": 33.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 10,
+     "rest": "n/a",
+     "motion0": 16
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 11,
+     "rest": "n/a",
+     "motion0": 18
+    }
+   ]
+  },
+  "b:dam:Acid": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 56291,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 60,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 56031,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 60,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 73,
+     "rest": "n/a",
+     "motion0": 50
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 75,
+     "rest": "n/a",
+     "motion0": 56
+    }
+   ]
+  },
+  "b:dam:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 48023,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 60,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 50955,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 60,
+     "amount_cells": 48.0,
+     "drawn_less_amount": 12.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 35,
+     "rest": "n/a",
+     "motion0": 44
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 36,
+     "rest": "n/a",
+     "motion0": 40
+    }
+   ]
+  },
+  "b:fall:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 4969,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 5,
+     "amount_cells": 1.0,
+     "drawn_less_amount": 4.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 4969,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 5,
+     "amount_cells": 1.0,
+     "drawn_less_amount": 4.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": "n/a",
+     "motion0": 17
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 12,
+     "rest": "n/a",
+     "motion0": 17
+    }
+   ]
+  },
+  "b:rise:Acid": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 115,
+     "amount_cells": 115.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 115,
+     "amount_cells": 115.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": "n/a",
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 1,
+     "rest": "n/a",
+     "motion0": 0
+    }
+   ]
+  },
+  "b:riserow:Oil": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 115,
+     "amount_cells": 115.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 115,
+     "amount_cells": 115.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 258,
+     "drawn sorted": 258,
+     "still": 258,
+     "rest": "n/a",
+     "motion0": 0
+    },
+    {
+     "stop": 0,
+     "sorted": 258,
+     "drawn sorted": 258,
+     "still": 258,
+     "rest": "n/a",
+     "motion0": 0
+    }
+   ]
+  },
+  "b:sink:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 115,
+     "amount_cells": 115.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 0,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 115,
+     "amount_cells": 115.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 0,
+     "sorted": 24,
+     "drawn sorted": 1,
+     "still": 1,
+     "rest": "n/a",
+     "motion0": 2
+    },
+    {
+     "stop": 0,
+     "sorted": 24,
+     "drawn sorted": 1,
+     "still": 1,
+     "rest": "n/a",
+     "motion0": 2
+    }
+   ]
+  },
+  "g:fill": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 35777,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 15.0,
+     "drawn_less_amount": 9.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 20909,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 24,
+     "amount_cells": 15.0,
+     "drawn_less_amount": 9.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 30,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 21,
+     "rest": "n/a",
+     "motion0": 29
+    },
+    {
+     "stop": 30,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 22,
+     "rest": "n/a",
+     "motion0": 28
+    }
+   ]
+  },
+  "g:laid": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 61483,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 54.75,
+     "drawn_less_amount": 2.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 61510,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 54.75,
+     "drawn_less_amount": 2.25,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": "n/a",
+     "motion0": 5
+    },
+    {
+     "stop": 10,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 7,
+     "rest": "n/a",
+     "motion0": 5
+    }
+   ]
+  },
+  "g:poured": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 52189,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 39.0,
+     "drawn_less_amount": 18.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 42043,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 39.0,
+     "drawn_less_amount": 18.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 40,
+     "sorted": 29,
+     "drawn sorted": 23,
+     "still": 26,
+     "rest": "n/a",
+     "motion0": 33
+    },
+    {
+     "stop": 40,
+     "sorted": 26,
+     "drawn sorted": 18,
+     "still": 18,
+     "rest": "n/a",
+     "motion0": 28
+    }
+   ]
+  },
+  "g:wash": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 37814,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 29,
+     "amount_cells": 15.0,
+     "drawn_less_amount": 14.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 2
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 37419,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 22,
+     "amount_cells": 15.0,
+     "drawn_less_amount": 7.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 30,
+     "sorted": 12,
+     "drawn sorted": 0,
+     "still": 32,
+     "rest": "n/a",
+     "motion0": 27
+    },
+    {
+     "stop": 30,
+     "sorted": 19,
+     "drawn sorted": 0,
+     "still": 42,
+     "rest": "n/a",
+     "motion0": 30
+    }
+   ]
+  },
+  "w:idle": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 41706,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 61093,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 57,
+     "amount_cells": 55.46,
+     "drawn_less_amount": 1.54,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 60,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 13,
+     "rest": "n/a",
+     "motion0": 19
+    },
+    {
+     "stop": 60,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 16,
+     "rest": "n/a",
+     "motion0": 20
+    }
+   ]
+  },
+  "w:pour2:Oil:Water": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 29850,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 36653,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 160,
+     "sorted": 29,
+     "drawn sorted": 9,
+     "still": 12,
+     "rest": "n/a",
+     "motion0": 16
+    },
+    {
+     "stop": 160,
+     "sorted": 35,
+     "drawn sorted": 9,
+     "still": 16,
+     "rest": "n/a",
+     "motion0": 16
+    }
+   ]
+  },
+  "w:second:Mercury": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 70447,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 37513,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 160,
+     "sorted": 23,
+     "drawn sorted": 14,
+     "still": 38,
+     "rest": "n/a",
+     "motion0": 25
+    },
+    {
+     "stop": 160,
+     "sorted": 17,
+     "drawn sorted": 9,
+     "still": 15,
+     "rest": "n/a",
+     "motion0": 18
+    }
+   ]
+  },
+  "w:second:Water": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 72643,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 51988,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.22,
+     "drawn_less_amount": 12.78,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 160,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 16,
+     "rest": "n/a",
+     "motion0": 17
+    },
+    {
+     "stop": 160,
+     "sorted": 0,
+     "drawn sorted": 0,
+     "still": 16,
+     "rest": "n/a",
+     "motion0": 19
+    }
+   ]
+  },
+  "w:three": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 75560,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.15,
+     "drawn_less_amount": 12.85,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 57922,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 96,
+     "amount_cells": 83.15,
+     "drawn_less_amount": 12.85,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 90,
+     "sorted": 28,
+     "drawn sorted": 15,
+     "still": 118,
+     "rest": "n/a",
+     "motion0": 21
+    },
+    {
+     "stop": 90,
+     "sorted": 118,
+     "drawn sorted": 9,
+     "still": 18,
+     "rest": "n/a",
+     "motion0": 20
+    }
+   ]
+  }
+ }
+}

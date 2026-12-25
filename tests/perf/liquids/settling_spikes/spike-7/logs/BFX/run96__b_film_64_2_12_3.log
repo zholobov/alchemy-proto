@@ -1,0 +1,834 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+RUN96 b:film:64:2:12:3 on the twin, arm 'flat,change,both,paceup,paydue,loudx', past 100, shift false
+CRSH b:film:64:2:12:3 | w 66 | h 7 | pal 1:737380:505059 2:8c8073:625950 3:e6d933:a19824 4:9999a6:6b6b74 5:3380e6:2459a1 6:8c4d99:62366b 7:c7ccd9:8b8f98 8:b3d9f2:7d98aa 9:bfe6ff:86a1b3 10:261f1a:1b1512 11:f2f2e6:aaaaa1 12:4d400d:362d09 13:66e633:47a124 14:998033:6b5924 15:e6e6f2:a1a1aa 16:734d26:50361b 17:bfcce6:868fa1 18:d9bf73:988650 19:595966:3e3e47
+CRS b:film:64:2:12:3 | t 0 | live 1096 | unsorted 0 | spread 393216 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213798023168:180959051776 | g 0*199,11*12,0*40,11*12,0*2,10*64,0*2,10*64,0*67
+CRS b:film:64:2:12:3 | t 1 | live 1102 | unsorted 0 | spread 393216 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213837088286:180982209536 | g 0*199,11*14,0*36,11*14,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 1 | h pairs 154 loud 0 asked 393210 all 393210 | v pairs 156 loud 0 asked 9961468 all 9961468 | absmom 0 0 | live 1102 | big 0
+CRS b:film:64:2:12:3 | t 2 | live 1108 | unsorted 0 | spread 393216 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213794401829:180981917280 | g 0*199,11*15,0*34,11*15,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 2 | h pairs 156 loud 0 asked 393207 all 393207 | v pairs 158 loud 0 asked 11010041 all 11010041 | absmom 0 0 | live 1108 | big 0
+P4S b:film:64:2:12:3 | t 2 | before | h pairs 156 loud 0 asked 393207 all 393207 | v pairs 158 loud 0 asked 11010041 all 11010041 | absmom 0 0 | live 1108 | big 0
+P4S b:film:64:2:12:3 | t 2 | tree | moved 188306 | crossed h 2 v 0 amount 176594 | shared 55 | h pairs 158 loud 0 asked 392585 all 392585 | v pairs 160 loud 0 asked 12058614 all 12058614 | absmom 0 0 | live 1108 | big 0
+P4S b:film:64:2:12:3 | t 2 | flat | moved 186307 | crossed h 2 v 0 amount 174595 | shared 32 | h pairs 158 loud 0 asked 392586 all 392586 | v pairs 160 loud 0 asked 12058615 all 12058615 | absmom 0 0 | live 1108 | big 0
+CRS b:film:64:2:12:3 | t 3 | live 1111 | unsorted 0 | spread 387472 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213832622240:180984931200 | g 0*199,11*16,0*32,11*16,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 3 | h pairs 158 loud 0 asked 387451 all 387451 | v pairs 160 loud 0 asked 12058615 all 12058615 | absmom 0 0 | live 1111 | big 0
+CRS b:film:64:2:12:3 | t 4 | live 1113 | unsorted 0 | spread 380124 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213796692464:180987924320 | g 0*199,11*17,0*30,11*17,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 4 | h pairs 160 loud 0 asked 380062 all 380062 | v pairs 162 loud 0 asked 13107192 all 13107192 | absmom 0 0 | live 1113 | big 0
+CRS b:film:64:2:12:3 | t 5 | live 1118 | unsorted 0 | spread 371626 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213805025673:180984981696 | g 0*199,11*17,0*30,11*17,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 5 | h pairs 160 loud 0 asked 371523 all 371523 | v pairs 162 loud 0 asked 13107190 all 13107190 | absmom 0 0 | live 1118 | big 0
+CRS b:film:64:2:12:3 | t 6 | live 1120 | unsorted 0 | spread 362644 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213817172148:180985930464 | g 0*199,11*18,0*28,11*18,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 6 | h pairs 162 loud 0 asked 362522 all 362522 | v pairs 164 loud 0 asked 14155768 all 14155768 | absmom 0 0 | live 1120 | big 0
+P4S b:film:64:2:12:3 | t 6 | before | h pairs 162 loud 0 asked 362522 all 362522 | v pairs 164 loud 0 asked 14155768 all 14155768 | absmom 0 0 | live 1120 | big 0
+P4S b:film:64:2:12:3 | t 6 | tree | moved 13509 | crossed h 0 v 0 amount 0 | shared 62 | h pairs 162 loud 0 asked 361764 all 361764 | v pairs 164 loud 0 asked 14155769 all 14155769 | absmom 0 0 | live 1120 | big 0
+P4S b:film:64:2:12:3 | t 6 | flat | moved 13509 | crossed h 0 v 0 amount 0 | shared 38 | h pairs 162 loud 0 asked 361764 all 361764 | v pairs 164 loud 0 asked 14155769 all 14155769 | absmom 0 0 | live 1120 | big 0
+CRS b:film:64:2:12:3 | t 7 | live 1122 | unsorted 0 | spread 353676 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213817313357:180991123808 | g 0*199,11*18,0*28,11*18,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 7 | h pairs 162 loud 0 asked 353517 all 353517 | v pairs 164 loud 0 asked 14155768 all 14155768 | absmom 0 0 | live 1122 | big 0
+CRS b:film:64:2:12:3 | t 8 | live 1122 | unsorted 0 | spread 345040 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213794806443:180993431189 | g 0*199,11*19,0*26,11*19,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 8 | h pairs 164 loud 0 asked 344855 all 344855 | v pairs 166 loud 0 asked 15204347 all 15204347 | absmom 0 0 | live 1122 | big 0
+CRS b:film:64:2:12:3 | t 9 | live 1126 | unsorted 0 | spread 336842 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213790953709:180998017183 | g 0*199,11*19,0*26,11*19,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 9 | h pairs 164 loud 0 asked 336644 all 336644 | v pairs 166 loud 0 asked 15204342 all 15204342 | absmom 0 0 | live 1126 | big 0
+CRS b:film:64:2:12:3 | t 10 | live 1126 | unsorted 0 | spread 329117 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213798251789:180997497567 | g 0*199,11*20,0*24,11*20,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 10 | h pairs 166 loud 0 asked 328919 all 328919 | v pairs 168 loud 0 asked 16252915 all 16252915 | absmom 0 0 | live 1126 | big 0
+P4S b:film:64:2:12:3 | t 10 | before | h pairs 166 loud 0 asked 328919 all 328919 | v pairs 168 loud 0 asked 16252915 all 16252915 | absmom 0 0 | live 1126 | big 0
+P4S b:film:64:2:12:3 | t 10 | tree | moved 10957 | crossed h 0 v 0 amount 0 | shared 70 | h pairs 166 loud 0 asked 328294 all 328294 | v pairs 168 loud 0 asked 16252919 all 16252919 | absmom 0 0 | live 1126 | big 0
+P4S b:film:64:2:12:3 | t 10 | flat | moved 10957 | crossed h 0 v 0 amount 0 | shared 40 | h pairs 166 loud 0 asked 328294 all 328294 | v pairs 168 loud 0 asked 16252919 all 16252919 | absmom 0 0 | live 1126 | big 0
+CRS b:film:64:2:12:3 | t 11 | live 1129 | unsorted 0 | spread 321850 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213798943122:181006031323 | g 0*199,11*20,0*24,11*20,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 11 | h pairs 166 loud 0 asked 321651 all 321651 | v pairs 168 loud 0 asked 16252918 all 16252918 | absmom 0 0 | live 1129 | big 0
+CRS b:film:64:2:12:3 | t 12 | live 1129 | unsorted 0 | spread 315015 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213774969010:181004011450 | g 0*199,11*21,0*22,11*21,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 12 | h pairs 168 loud 0 asked 314825 all 314825 | v pairs 170 loud 0 asked 17301492 all 17301492 | absmom 0 0 | live 1129 | big 0
+CRS b:film:64:2:12:3 | t 13 | live 1129 | unsorted 0 | spread 308577 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213773529302:181003674515 | g 0*199,11*21,0*22,11*21,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 13 | h pairs 168 loud 0 asked 308398 all 308398 | v pairs 170 loud 0 asked 17301494 all 17301494 | absmom 0 0 | live 1129 | big 0
+CRS b:film:64:2:12:3 | t 14 | live 1133 | unsorted 0 | spread 302830 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213776890553:181005374922 | g 0*199,11*21,0*22,11*21,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 14 | h pairs 168 loud 0 asked 302609 all 302609 | v pairs 170 loud 0 asked 17301494 all 17301494 | absmom 0 0 | live 1133 | big 0
+P4S b:film:64:2:12:3 | t 14 | before | h pairs 168 loud 0 asked 302609 all 302609 | v pairs 170 loud 0 asked 17301494 all 17301494 | absmom 0 0 | live 1133 | big 0
+P4S b:film:64:2:12:3 | t 14 | tree | moved 141633 | crossed h 2 v 0 amount 135080 | shared 72 | h pairs 170 loud 0 asked 302912 all 302912 | v pairs 172 loud 0 asked 18350069 all 18350069 | absmom 0 0 | live 1133 | big 0
+P4S b:film:64:2:12:3 | t 14 | flat | moved 107396 | crossed h 2 v 0 amount 100843 | shared 41 | h pairs 170 loud 0 asked 302029 all 302029 | v pairs 172 loud 0 asked 18350069 all 18350069 | absmom 0 0 | live 1133 | big 0
+CRS b:film:64:2:12:3 | t 15 | live 1133 | unsorted 0 | spread 297126 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213789535516:181005713540 | g 0*199,11*22,0*20,11*22,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 15 | h pairs 170 loud 0 asked 297022 all 297022 | v pairs 172 loud 0 asked 18350068 all 18350068 | absmom 0 0 | live 1133 | big 0
+CRS b:film:64:2:12:3 | t 16 | live 1133 | unsorted 0 | spread 291721 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213791857631:181006757153 | g 0*199,11*22,0*20,11*22,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 16 | h pairs 170 loud 0 asked 291615 all 291615 | v pairs 172 loud 0 asked 18350069 all 18350069 | absmom 0 0 | live 1133 | big 0
+CRS b:film:64:2:12:3 | t 17 | live 1135 | unsorted 0 | spread 286702 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213794646455:181007266651 | g 0*199,11*22,0*20,11*22,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 17 | h pairs 170 loud 0 asked 286592 all 286592 | v pairs 172 loud 0 asked 18350068 all 18350068 | absmom 0 0 | live 1135 | big 0
+CRS b:film:64:2:12:3 | t 18 | live 1137 | unsorted 0 | spread 281839 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213804844437:181010692450 | g 0*199,11*22,0*20,11*22,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 18 | h pairs 170 loud 0 asked 281733 all 281733 | v pairs 172 loud 0 asked 18350069 all 18350069 | absmom 0 0 | live 1137 | big 0
+P4S b:film:64:2:12:3 | t 18 | before | h pairs 170 loud 0 asked 281733 all 281733 | v pairs 172 loud 0 asked 18350069 all 18350069 | absmom 0 0 | live 1137 | big 0
+P4S b:film:64:2:12:3 | t 18 | tree | moved 143531 | crossed h 2 v 0 amount 139298 | shared 70 | h pairs 172 loud 0 asked 281405 all 281405 | v pairs 174 loud 0 asked 19398645 all 19398645 | absmom 0 0 | live 1137 | big 0
+P4S b:film:64:2:12:3 | t 18 | flat | moved 143531 | crossed h 2 v 0 amount 139298 | shared 45 | h pairs 172 loud 0 asked 281405 all 281405 | v pairs 174 loud 0 asked 19398645 all 19398645 | absmom 0 0 | live 1137 | big 0
+CRS b:film:64:2:12:3 | t 19 | live 1137 | unsorted 0 | spread 277527 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213797990932:181010047978 | g 0*199,11*23,0*18,11*23,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 19 | h pairs 172 loud 0 asked 277280 all 277280 | v pairs 174 loud 0 asked 19398643 all 19398643 | absmom 0 0 | live 1137 | big 0
+CRS b:film:64:2:12:3 | t 20 | live 1137 | unsorted 0 | spread 272915 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213800576117:181006161293 | g 0*199,11*23,0*18,11*23,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 20 | h pairs 172 loud 0 asked 272803 all 272803 | v pairs 174 loud 0 asked 19398643 all 19398643 | absmom 0 0 | live 1137 | big 0
+CRS b:film:64:2:12:3 | t 21 | live 1139 | unsorted 0 | spread 269029 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213799469839:181002640155 | g 0*199,11*23,0*18,11*23,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 21 | h pairs 172 loud 0 asked 268805 all 268805 | v pairs 174 loud 0 asked 19398644 all 19398644 | absmom 0 0 | live 1139 | big 0
+CRS b:film:64:2:12:3 | t 22 | live 1141 | unsorted 0 | spread 265198 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213802623059:181003816238 | g 0*199,11*23,0*18,11*23,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 22 | h pairs 172 loud 0 asked 264969 all 264969 | v pairs 174 loud 0 asked 19398644 all 19398644 | absmom 0 0 | live 1141 | big 0
+P4S b:film:64:2:12:3 | t 22 | before | h pairs 172 loud 0 asked 264969 all 264969 | v pairs 174 loud 0 asked 19398644 all 19398644 | absmom 0 0 | live 1141 | big 0
+P4S b:film:64:2:12:3 | t 22 | tree | moved 142195 | crossed h 2 v 0 amount 137505 | shared 80 | h pairs 174 loud 0 asked 264653 all 264653 | v pairs 176 loud 0 asked 20447221 all 20447221 | absmom 0 0 | live 1141 | big 0
+P4S b:film:64:2:12:3 | t 22 | flat | moved 142195 | crossed h 2 v 0 amount 137505 | shared 46 | h pairs 174 loud 0 asked 264653 all 264653 | v pairs 176 loud 0 asked 20447221 all 20447221 | absmom 0 0 | live 1141 | big 0
+CRS b:film:64:2:12:3 | t 23 | live 1141 | unsorted 0 | spread 261459 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213819917137:181001613401 | g 0*199,11*24,0*16,11*24,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 23 | h pairs 174 loud 0 asked 261242 all 261242 | v pairs 176 loud 0 asked 20447217 all 20447217 | absmom 0 0 | live 1141 | big 0
+CRS b:film:64:2:12:3 | t 24 | live 1141 | unsorted 0 | spread 257886 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213823472252:180998652103 | g 0*199,11*24,0*16,11*24,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 24 | h pairs 174 loud 0 asked 257685 all 257685 | v pairs 176 loud 0 asked 20447219 all 20447219 | absmom 0 0 | live 1141 | big 0
+CRS b:film:64:2:12:3 | t 25 | live 1139 | unsorted 0 | spread 254579 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213826515762:180995881487 | g 0*199,11*24,0*16,11*24,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 25 | h pairs 174 loud 0 asked 254468 all 254468 | v pairs 176 loud 0 asked 20447218 all 20447218 | absmom 0 0 | live 1139 | big 0
+CRS b:film:64:2:12:3 | t 26 | live 1143 | unsorted 0 | spread 251547 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213834947518:180995061055 | g 0*199,11*24,0*16,11*24,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 26 | h pairs 174 loud 0 asked 251442 all 251442 | v pairs 176 loud 0 asked 20447219 all 20447219 | absmom 0 0 | live 1143 | big 0
+P4S b:film:64:2:12:3 | t 26 | before | h pairs 174 loud 0 asked 251442 all 251442 | v pairs 176 loud 0 asked 20447219 all 20447219 | absmom 0 0 | live 1143 | big 0
+P4S b:film:64:2:12:3 | t 26 | tree | moved 136683 | crossed h 2 v 0 amount 133497 | shared 82 | h pairs 176 loud 0 asked 251135 all 251135 | v pairs 178 loud 0 asked 21495796 all 21495796 | absmom 0 0 | live 1143 | big 0
+P4S b:film:64:2:12:3 | t 26 | flat | moved 69933 | crossed h 2 v 0 amount 66747 | shared 49 | h pairs 176 loud 0 asked 251135 all 251135 | v pairs 178 loud 0 asked 21495795 all 21495795 | absmom 0 0 | live 1143 | big 0
+CRS b:film:64:2:12:3 | t 27 | live 1143 | unsorted 0 | spread 248468 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213824234086:180989919618 | g 0*199,11*25,0*14,11*25,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 27 | h pairs 176 loud 0 asked 248360 all 248360 | v pairs 178 loud 0 asked 21495798 all 21495798 | absmom 0 0 | live 1143 | big 0
+CRS b:film:64:2:12:3 | t 28 | live 1143 | unsorted 0 | spread 245817 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213827711938:180989143193 | g 0*199,11*25,0*14,11*25,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 28 | h pairs 176 loud 0 asked 245612 all 245612 | v pairs 178 loud 0 asked 21495791 all 21495791 | absmom 0 0 | live 1143 | big 0
+CRS b:film:64:2:12:3 | t 29 | live 1143 | unsorted 0 | spread 243320 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213828703878:180986403638 | g 0*199,11*25,0*14,11*25,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 29 | h pairs 176 loud 0 asked 243080 all 243080 | v pairs 178 loud 0 asked 21495797 all 21495797 | absmom 0 0 | live 1143 | big 0
+CRS b:film:64:2:12:3 | t 30 | live 1142 | unsorted 0 | spread 240717 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213830090988:180983823981 | g 0*199,11*25,0*14,11*25,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 30 | h pairs 176 loud 0 asked 240470 all 240470 | v pairs 178 loud 0 asked 21495795 all 21495795 | absmom 0 0 | live 1142 | big 0
+P4S b:film:64:2:12:3 | t 30 | before | h pairs 176 loud 0 asked 240470 all 240470 | v pairs 178 loud 0 asked 21495795 all 21495795 | absmom 0 0 | live 1142 | big 0
+P4S b:film:64:2:12:3 | t 30 | tree | moved 4615 | crossed h 0 v 0 amount 0 | shared 89 | h pairs 176 loud 0 asked 240146 all 240146 | v pairs 178 loud 0 asked 21495795 all 21495795 | absmom 0 0 | live 1142 | big 0
+P4S b:film:64:2:12:3 | t 30 | flat | moved 4615 | crossed h 0 v 0 amount 0 | shared 49 | h pairs 176 loud 0 asked 240146 all 240146 | v pairs 178 loud 0 asked 21495795 all 21495795 | absmom 0 0 | live 1142 | big 0
+CRS b:film:64:2:12:3 | t 31 | live 1146 | unsorted 0 | spread 238146 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213831657126:180990150328 | g 0*199,11*25,0*14,11*25,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 31 | h pairs 176 loud 0 asked 237900 all 237900 | v pairs 178 loud 0 asked 21495794 all 21495794 | absmom 0 0 | live 1146 | big 0
+CRS b:film:64:2:12:3 | t 32 | live 1146 | unsorted 0 | spread 235644 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213848577908:180988666037 | g 0*199,11*26,0*12,11*26,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 32 | h pairs 178 loud 0 asked 235404 all 235404 | v pairs 180 loud 0 asked 22544372 all 22544372 | absmom 0 0 | live 1146 | big 0
+CRS b:film:64:2:12:3 | t 33 | live 1146 | unsorted 0 | spread 233220 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213849870530:180988784607 | g 0*199,11*26,0*12,11*26,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 33 | h pairs 178 loud 0 asked 232992 all 232992 | v pairs 180 loud 0 asked 22544371 all 22544371 | absmom 0 0 | live 1146 | big 0
+CRS b:film:64:2:12:3 | t 34 | live 1146 | unsorted 0 | spread 230965 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213850716452:180986713751 | g 0*199,11*26,0*12,11*26,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 34 | h pairs 178 loud 0 asked 230873 all 230873 | v pairs 180 loud 0 asked 22544368 all 22544368 | absmom 0 0 | live 1146 | big 0
+P4S b:film:64:2:12:3 | t 34 | before | h pairs 178 loud 0 asked 230873 all 230873 | v pairs 180 loud 0 asked 22544368 all 22544368 | absmom 0 0 | live 1146 | big 0
+P4S b:film:64:2:12:3 | t 34 | tree | moved 4357 | crossed h 0 v 0 amount 0 | shared 90 | h pairs 178 loud 0 asked 230874 all 230874 | v pairs 180 loud 0 asked 22544373 all 22544373 | absmom 0 0 | live 1146 | big 0
+P4S b:film:64:2:12:3 | t 34 | flat | moved 4357 | crossed h 0 v 0 amount 0 | shared 49 | h pairs 178 loud 0 asked 230874 all 230874 | v pairs 180 loud 0 asked 22544373 all 22544373 | absmom 0 0 | live 1146 | big 0
+CRS b:film:64:2:12:3 | t 35 | live 1146 | unsorted 0 | spread 229103 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213855933242:180984674885 | g 0*199,11*26,0*12,11*26,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 35 | h pairs 178 loud 0 asked 229013 all 229013 | v pairs 180 loud 0 asked 22544368 all 22544368 | absmom 0 0 | live 1146 | big 0
+CRS b:film:64:2:12:3 | t 36 | live 1147 | unsorted 0 | spread 227071 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213863461824:180984753302 | g 0*199,11*26,0*12,11*26,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 36 | h pairs 178 loud 0 asked 226827 all 226827 | v pairs 180 loud 0 asked 22544370 all 22544370 | absmom 0 0 | live 1147 | big 0
+CRS b:film:64:2:12:3 | t 37 | live 1149 | unsorted 0 | spread 225133 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213865856772:180989416463 | g 0*199,11*26,0*12,11*26,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 37 | h pairs 178 loud 0 asked 224916 all 224916 | v pairs 180 loud 0 asked 22544369 all 22544369 | absmom 0 0 | live 1149 | big 0
+CRS b:film:64:2:12:3 | t 38 | live 1149 | unsorted 0 | spread 223190 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213853188383:180988337434 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 38 | h pairs 180 loud 0 asked 222984 all 222984 | v pairs 182 loud 0 asked 23592949 all 23592949 | absmom 0 0 | live 1149 | big 0
+P4S b:film:64:2:12:3 | t 38 | before | h pairs 180 loud 0 asked 222984 all 222984 | v pairs 182 loud 0 asked 23592949 all 23592949 | absmom 0 0 | live 1149 | big 0
+P4S b:film:64:2:12:3 | t 38 | tree | moved 6040 | crossed h 0 v 0 amount 0 | shared 93 | h pairs 180 loud 0 asked 222983 all 222983 | v pairs 182 loud 0 asked 23592945 all 23592945 | absmom 0 0 | live 1149 | big 0
+P4S b:film:64:2:12:3 | t 38 | flat | moved 6040 | crossed h 0 v 0 amount 0 | shared 51 | h pairs 180 loud 0 asked 222983 all 222983 | v pairs 182 loud 0 asked 23592945 all 23592945 | absmom 0 0 | live 1149 | big 0
+CRS b:film:64:2:12:3 | t 39 | live 1149 | unsorted 0 | spread 221271 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213855557317:180986291444 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 39 | h pairs 180 loud 0 asked 221075 all 221075 | v pairs 182 loud 0 asked 23592947 all 23592947 | absmom 0 0 | live 1149 | big 0
+CRS b:film:64:2:12:3 | t 40 | live 1149 | unsorted 0 | spread 219390 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213858141652:180984402695 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 40 | h pairs 180 loud 0 asked 219204 all 219204 | v pairs 182 loud 0 asked 23592948 all 23592948 | absmom 0 0 | live 1149 | big 0
+CRS b:film:64:2:12:3 | t 41 | live 1149 | unsorted 0 | spread 217810 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213855341096:180982633294 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 41 | h pairs 180 loud 0 asked 217664 all 217664 | v pairs 182 loud 0 asked 23592947 all 23592947 | absmom 0 0 | live 1149 | big 0
+CRS b:film:64:2:12:3 | t 42 | live 1149 | unsorted 0 | spread 216308 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213854263292:180980917630 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 42 | h pairs 180 loud 0 asked 216111 all 216111 | v pairs 182 loud 0 asked 23592948 all 23592948 | absmom 0 0 | live 1149 | big 0
+P4S b:film:64:2:12:3 | t 42 | before | h pairs 180 loud 0 asked 216111 all 216111 | v pairs 182 loud 0 asked 23592948 all 23592948 | absmom 0 0 | live 1149 | big 0
+P4S b:film:64:2:12:3 | t 42 | tree | moved 3324 | crossed h 0 v 0 amount 0 | shared 94 | h pairs 180 loud 0 asked 216113 all 216113 | v pairs 182 loud 0 asked 23592948 all 23592948 | absmom 0 0 | live 1149 | big 0
+P4S b:film:64:2:12:3 | t 42 | flat | moved 3324 | crossed h 0 v 0 amount 0 | shared 49 | h pairs 180 loud 0 asked 216113 all 216113 | v pairs 182 loud 0 asked 23592948 all 23592948 | absmom 0 0 | live 1149 | big 0
+CRS b:film:64:2:12:3 | t 43 | live 1151 | unsorted 0 | spread 214668 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213854356912:180981383123 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 43 | h pairs 180 loud 0 asked 214529 all 214529 | v pairs 182 loud 0 asked 23592948 all 23592948 | absmom 0 0 | live 1151 | big 0
+CRS b:film:64:2:12:3 | t 44 | live 1153 | unsorted 0 | spread 213383 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213856482387:180979900675 | g 0*199,11*27,0*10,11*27,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 44 | h pairs 180 loud 0 asked 213242 all 213242 | v pairs 182 loud 0 asked 23592946 all 23592946 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 45 | live 1153 | unsorted 0 | spread 211849 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213869131813:180975893221 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 45 | h pairs 182 loud 0 asked 211639 all 211639 | v pairs 184 loud 0 asked 24641519 all 24641519 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 46 | live 1153 | unsorted 0 | spread 210188 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213868448309:180973815057 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 46 | h pairs 182 loud 0 asked 210051 all 210051 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1153 | big 0
+P4S b:film:64:2:12:3 | t 46 | before | h pairs 182 loud 0 asked 210051 all 210051 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1153 | big 0
+P4S b:film:64:2:12:3 | t 46 | tree | moved 4017 | crossed h 0 v 0 amount 0 | shared 94 | h pairs 182 loud 0 asked 210054 all 210054 | v pairs 184 loud 0 asked 24641524 all 24641524 | absmom 0 0 | live 1153 | big 0
+P4S b:film:64:2:12:3 | t 46 | flat | moved 4017 | crossed h 0 v 0 amount 0 | shared 51 | h pairs 182 loud 0 asked 210054 all 210054 | v pairs 184 loud 0 asked 24641524 all 24641524 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 47 | live 1153 | unsorted 0 | spread 208933 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213867664289:180972092277 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 47 | h pairs 182 loud 0 asked 208798 all 208798 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 48 | live 1153 | unsorted 0 | spread 207681 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213866868396:180970506301 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 48 | h pairs 182 loud 0 asked 207546 all 207546 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 49 | live 1153 | unsorted 0 | spread 206416 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213865875481:180968997165 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 49 | h pairs 182 loud 0 asked 206285 all 206285 | v pairs 184 loud 0 asked 24641520 all 24641520 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 50 | live 1153 | unsorted 0 | spread 205143 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213865103490:180967550953 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 50 | h pairs 182 loud 0 asked 205013 all 205013 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1153 | big 0
+P4S b:film:64:2:12:3 | t 50 | before | h pairs 182 loud 0 asked 205013 all 205013 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1153 | big 0
+P4S b:film:64:2:12:3 | t 50 | tree | moved 2754 | crossed h 0 v 0 amount 0 | shared 88 | h pairs 182 loud 0 asked 205016 all 205016 | v pairs 184 loud 0 asked 24641520 all 24641520 | absmom 0 0 | live 1153 | big 0
+P4S b:film:64:2:12:3 | t 50 | flat | moved 2754 | crossed h 0 v 0 amount 0 | shared 46 | h pairs 182 loud 0 asked 205016 all 205016 | v pairs 184 loud 0 asked 24641520 all 24641520 | absmom 0 0 | live 1153 | big 0
+CRS b:film:64:2:12:3 | t 51 | live 1155 | unsorted 0 | spread 203872 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213865508130:180968269922 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 51 | h pairs 182 loud 0 asked 203747 all 203747 | v pairs 184 loud 0 asked 24641521 all 24641521 | absmom 0 0 | live 1155 | big 0
+CRS b:film:64:2:12:3 | t 52 | live 1157 | unsorted 0 | spread 202608 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213870716987:180967013206 | g 0*199,11*28,0*8,11*28,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 52 | h pairs 182 loud 0 asked 202482 all 202482 | v pairs 184 loud 0 asked 24641523 all 24641523 | absmom 0 0 | live 1157 | big 0
+CRS b:film:64:2:12:3 | t 53 | live 1156 | unsorted 0 | spread 201760 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213859884523:180964080450 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 53 | h pairs 184 loud 0 asked 201538 all 201538 | v pairs 186 loud 0 asked 25690098 all 25690098 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 54 | live 1156 | unsorted 0 | spread 200716 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213855616478:180962146652 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 54 | h pairs 184 loud 0 asked 200589 all 200589 | v pairs 186 loud 0 asked 25690100 all 25690100 | absmom 0 0 | live 1156 | big 0
+P4S b:film:64:2:12:3 | t 54 | before | h pairs 184 loud 0 asked 200589 all 200589 | v pairs 186 loud 0 asked 25690100 all 25690100 | absmom 0 0 | live 1156 | big 0
+P4S b:film:64:2:12:3 | t 54 | tree | moved 3718 | crossed h 0 v 0 amount 0 | shared 98 | h pairs 184 loud 0 asked 200279 all 200279 | v pairs 186 loud 0 asked 25690102 all 25690102 | absmom 0 0 | live 1156 | big 0
+P4S b:film:64:2:12:3 | t 54 | flat | moved 3718 | crossed h 0 v 0 amount 0 | shared 52 | h pairs 184 loud 0 asked 200279 all 200279 | v pairs 186 loud 0 asked 25690102 all 25690102 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 55 | live 1156 | unsorted 0 | spread 199451 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213853589377:180960592785 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 55 | h pairs 184 loud 0 asked 199321 all 199321 | v pairs 186 loud 0 asked 25690100 all 25690100 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 56 | live 1156 | unsorted 0 | spread 198582 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213853565346:180959204916 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 56 | h pairs 184 loud 0 asked 198367 all 198367 | v pairs 186 loud 0 asked 25690099 all 25690099 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 57 | live 1156 | unsorted 0 | spread 197550 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213850830166:180957919510 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 57 | h pairs 184 loud 0 asked 197412 all 197412 | v pairs 186 loud 0 asked 25690098 all 25690098 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 58 | live 1156 | unsorted 0 | spread 196671 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213851175203:180956694344 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 58 | h pairs 184 loud 0 asked 196460 all 196460 | v pairs 186 loud 0 asked 25690095 all 25690095 | absmom 0 0 | live 1156 | big 0
+P4S b:film:64:2:12:3 | t 58 | before | h pairs 184 loud 0 asked 196460 all 196460 | v pairs 186 loud 0 asked 25690095 all 25690095 | absmom 0 0 | live 1156 | big 0
+P4S b:film:64:2:12:3 | t 58 | tree | moved 2413 | crossed h 0 v 0 amount 0 | shared 92 | h pairs 184 loud 0 asked 196462 all 196462 | v pairs 186 loud 0 asked 25690097 all 25690097 | absmom 0 0 | live 1156 | big 0
+P4S b:film:64:2:12:3 | t 58 | flat | moved 2413 | crossed h 0 v 0 amount 0 | shared 46 | h pairs 184 loud 0 asked 196462 all 196462 | v pairs 186 loud 0 asked 25690097 all 25690097 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 59 | live 1156 | unsorted 0 | spread 195639 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213848817429:180955538341 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 59 | h pairs 184 loud 0 asked 195506 all 195506 | v pairs 186 loud 0 asked 25690095 all 25690095 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 60 | live 1156 | unsorted 0 | spread 195001 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213848641356:180954435850 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 60 | h pairs 184 loud 0 asked 194861 all 194861 | v pairs 186 loud 0 asked 25690098 all 25690098 | absmom 0 0 | live 1156 | big 0
+CRS b:film:64:2:12:3 | t 61 | live 1158 | unsorted 0 | spread 194118 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213847245625:180955488236 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 61 | h pairs 184 loud 0 asked 193909 all 193909 | v pairs 186 loud 0 asked 25690095 all 25690095 | absmom 0 0 | live 1158 | big 0
+CRS b:film:64:2:12:3 | t 62 | live 1160 | unsorted 0 | spread 193088 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213847664792:180954581846 | g 0*199,11*29,0*6,11*29,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 62 | h pairs 184 loud 0 asked 192949 all 192949 | v pairs 186 loud 0 asked 25690100 all 25690100 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 62 | before | h pairs 184 loud 0 asked 192949 all 192949 | v pairs 186 loud 0 asked 25690100 all 25690100 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 62 | tree | moved 133461 | crossed h 2 v 0 amount 131504 | shared 72 | h pairs 186 loud 0 asked 192946 all 192946 | v pairs 188 loud 0 asked 26738672 all 26738672 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 62 | flat | moved 100597 | crossed h 2 v 0 amount 98640 | shared 39 | h pairs 186 loud 0 asked 192945 all 192945 | v pairs 188 loud 0 asked 26738672 all 26738672 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 63 | live 1160 | unsorted 0 | spread 192451 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213858042657:180952719236 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 63 | h pairs 186 loud 0 asked 192314 all 192314 | v pairs 188 loud 0 asked 26738670 all 26738670 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 64 | live 1160 | unsorted 0 | spread 191563 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213861572210:180950966070 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 64 | h pairs 186 loud 0 asked 191348 all 191348 | v pairs 188 loud 0 asked 26738672 all 26738672 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 65 | live 1160 | unsorted 0 | spread 190922 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213862607753:180949613596 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 65 | h pairs 186 loud 0 asked 190713 all 190713 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 66 | live 1160 | unsorted 0 | spread 190282 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213862514485:180948431768 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 66 | h pairs 186 loud 0 asked 190075 all 190075 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 66 | before | h pairs 186 loud 0 asked 190075 all 190075 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 66 | tree | moved 2409 | crossed h 0 v 0 amount 0 | shared 97 | h pairs 186 loud 0 asked 190074 all 190074 | v pairs 188 loud 0 asked 26738676 all 26738676 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 66 | flat | moved 2409 | crossed h 0 v 0 amount 0 | shared 45 | h pairs 186 loud 0 asked 190074 all 190074 | v pairs 188 loud 0 asked 26738676 all 26738676 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 67 | live 1160 | unsorted 0 | spread 189641 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213862105653:180947355226 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 67 | h pairs 186 loud 0 asked 189434 all 189434 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 68 | live 1160 | unsorted 0 | spread 188615 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213860206889:180946354180 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 68 | h pairs 186 loud 0 asked 188469 all 188469 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 69 | live 1160 | unsorted 0 | spread 187974 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213860271318:180945420022 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 69 | h pairs 186 loud 0 asked 187832 all 187832 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 70 | live 1160 | unsorted 0 | spread 187332 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213860096472:180944527464 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 70 | h pairs 186 loud 0 asked 187192 all 187192 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 70 | before | h pairs 186 loud 0 asked 187192 all 187192 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 70 | tree | moved 1750 | crossed h 0 v 0 amount 0 | shared 80 | h pairs 186 loud 0 asked 187192 all 187192 | v pairs 188 loud 0 asked 26738672 all 26738672 | absmom 0 0 | live 1160 | big 0
+P4S b:film:64:2:12:3 | t 70 | flat | moved 1750 | crossed h 0 v 0 amount 0 | shared 40 | h pairs 186 loud 0 asked 187192 all 187192 | v pairs 188 loud 0 asked 26738672 all 26738672 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 71 | live 1160 | unsorted 0 | spread 186690 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213859423467:180943686176 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 71 | h pairs 186 loud 0 asked 186549 all 186549 | v pairs 188 loud 0 asked 26738674 all 26738674 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 72 | live 1160 | unsorted 0 | spread 186439 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213861340110:180942903979 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 72 | h pairs 186 loud 0 asked 186229 all 186229 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1160 | big 0
+CRS b:film:64:2:12:3 | t 73 | live 1161 | unsorted 0 | spread 185799 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213862857053:180944258711 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 73 | h pairs 186 loud 0 asked 185588 all 185588 | v pairs 188 loud 0 asked 26738674 all 26738674 | absmom 0 0 | live 1161 | big 0
+CRS b:film:64:2:12:3 | t 74 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213862292653:180945735990 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 74 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738674 all 26738674 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 74 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738674 all 26738674 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 74 | tree | moved 1290 | crossed h 0 v 0 amount 0 | shared 57 | h pairs 186 loud 0 asked 184945 all 184945 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 74 | flat | moved 1290 | crossed h 0 v 0 amount 0 | shared 22 | h pairs 186 loud 0 asked 184945 all 184945 | v pairs 188 loud 0 asked 26738673 all 26738673 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 75 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 75 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 76 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 76 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 77 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 77 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 78 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 78 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 78 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 78 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 78 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 79 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 79 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 80 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 80 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 81 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 81 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 82 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 82 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 82 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 82 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 82 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 83 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 83 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 84 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 84 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 85 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 85 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 86 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 86 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 86 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 86 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 86 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 87 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 87 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 88 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 88 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 89 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 89 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 90 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 90 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 90 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 90 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 90 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 91 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 91 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 92 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 92 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 93 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 93 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 94 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 94 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 94 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 94 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 94 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 95 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 95 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 96 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 96 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 97 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 97 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 98 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 98 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 98 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 98 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 98 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 99 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 99 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 100 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 100 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 101 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 101 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 102 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 102 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 102 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 102 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 102 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 103 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 103 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 104 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 104 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 105 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 105 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 106 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 106 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 106 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 106 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 106 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 107 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 107 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 108 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 108 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 109 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 109 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 110 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 110 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 110 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 110 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 110 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 111 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 111 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 112 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 112 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 113 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 113 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 114 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 114 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 114 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 114 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 114 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 115 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 115 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 116 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 116 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 117 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 117 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 118 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 118 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 118 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 118 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 118 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 119 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 119 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 120 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 120 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 121 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 121 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 122 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 122 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 122 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 122 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 122 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 123 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 123 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 124 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 124 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 125 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 125 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 126 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 126 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 126 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 126 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 126 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 127 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 127 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 128 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 128 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 129 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 129 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 130 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 130 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 130 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 130 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 130 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 131 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 131 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 132 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 132 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 133 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 133 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 134 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 134 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 134 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 134 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 134 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 135 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 135 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 136 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 136 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 137 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 137 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 138 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 138 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 138 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 138 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 138 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 139 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 139 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 140 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 140 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 141 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 141 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 142 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 142 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 142 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 142 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 142 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 143 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 143 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 144 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 144 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 145 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 145 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 146 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 146 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 146 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 146 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 146 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 147 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 147 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 148 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 148 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 149 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 149 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 150 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 150 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 150 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 150 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 150 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 151 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 151 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 152 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 152 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 153 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 153 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 154 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 154 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 154 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 154 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 154 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 155 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 155 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 156 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 156 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 157 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 157 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 158 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 158 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 158 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 158 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 158 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 159 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 159 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 160 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 160 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 161 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 161 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 162 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 162 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 162 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 162 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 162 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 163 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 163 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 164 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 164 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 165 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 165 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 166 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 166 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 166 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 166 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 166 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 167 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 167 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 168 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 168 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 169 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 169 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 170 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 170 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 170 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 170 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 170 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 171 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 171 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 172 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 172 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 173 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 173 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 174 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 174 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 174 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 174 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 174 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 175 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 175 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 176 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 176 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 177 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 177 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 178 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 178 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 178 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 178 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 178 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 179 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 179 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 180 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 180 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 181 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 181 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 182 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 182 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 182 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 182 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 182 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 183 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 183 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 184 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 184 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 185 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 185 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 186 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 186 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 186 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 186 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 186 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 187 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 187 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 188 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 188 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 189 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 189 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 190 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 190 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 190 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 190 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 190 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 191 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 191 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 192 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 192 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 193 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 193 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 194 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 194 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 194 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 194 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 194 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 195 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 195 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 196 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 196 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 197 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 197 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 198 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 198 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 198 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 198 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 198 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 199 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 199 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 200 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 200 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 201 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 201 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 202 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 202 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 202 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 202 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 202 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 203 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 203 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 204 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 204 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 205 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 205 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 206 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 206 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 206 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 206 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 206 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 207 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 207 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 208 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 208 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 209 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 209 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 210 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 210 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 210 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 210 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 210 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 211 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 211 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 212 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 212 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 213 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 213 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 214 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 214 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 214 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 214 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 214 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 215 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 215 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 216 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 216 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 217 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 217 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 218 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 218 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 218 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 218 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 218 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 219 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 219 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 220 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 220 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 221 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 221 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 222 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 222 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 222 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 222 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 222 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 223 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 223 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 224 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 224 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 225 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 225 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 226 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 226 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 226 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 226 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 226 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 227 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 227 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 228 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 228 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 229 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 229 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 230 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 230 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 230 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 230 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 230 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 231 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 231 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 232 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 232 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 233 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 233 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 234 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 234 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 234 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 234 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 234 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 235 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 235 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 236 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 236 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 237 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 237 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 238 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 238 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 238 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 238 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 238 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 239 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 239 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 240 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 240 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 241 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 241 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 242 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 242 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 242 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 242 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 242 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 243 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 243 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 244 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 244 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 245 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 245 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 246 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 246 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 246 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 246 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 246 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 247 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 247 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 248 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 248 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 249 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 249 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 250 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 250 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 250 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 250 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 250 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 251 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 251 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 252 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 252 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 253 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 253 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 254 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 254 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 254 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 254 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 254 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 255 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 255 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 256 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 256 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 257 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 257 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 258 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 258 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 258 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 258 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 258 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 259 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 259 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 260 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 260 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 261 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 261 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 262 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 262 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 262 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 262 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 262 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 263 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 263 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 264 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 264 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 265 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 265 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 266 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 266 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 266 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 266 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 266 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 267 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 267 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 268 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 268 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 269 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 269 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 270 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 270 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 270 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 270 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 270 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 271 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 271 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 272 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 272 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 273 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 273 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 274 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 274 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 274 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 274 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 274 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 275 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 275 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 276 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 276 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 277 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 277 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 278 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 278 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 278 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 278 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 278 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 279 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 279 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 280 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 280 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 281 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 281 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 282 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 282 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 282 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 282 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 282 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 283 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 283 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 284 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 284 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 285 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 285 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 286 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 286 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 286 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 286 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 286 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 287 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 287 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 288 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 288 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 289 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 289 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 290 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 290 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 290 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 290 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 290 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 291 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 291 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 292 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 292 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 293 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 293 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 294 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 294 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 294 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 294 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 294 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 295 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 295 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 296 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 296 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 297 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 297 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 298 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 298 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 298 | before | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 298 | tree | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+P4S b:film:64:2:12:3 | t 298 | flat | moved 0 | crossed h 0 v 0 amount 0 | shared 0 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 299 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 299 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRS b:film:64:2:12:3 | t 300 | live 1162 | unsorted 0 | spread 185158 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:143654912:1213874960919:180945513988 | g 0*199,11*30,0*4,11*30,0*2,10*64,0*2,10*64,0*67
+P4D b:film:64:2:12:3 | t 300 | h pairs 186 loud 0 asked 184944 all 184944 | v pairs 188 loud 0 asked 26738675 all 26738675 | absmom 0 0 | live 1162 | big 0
+CRSW b:film:64:2:12:3 | 1*67,0*64,1*2,0*64,1*2,0*64,1*2,0*64,1*2,0*64,1*67
+CRSE b:film:64:2:12:3 | cells 199:184764:1 200:182836:1 201:180907:1 202:178979:1 203:177049:1 204:175120:1 205:173191:1 206:171262:1 207:169330:1 208:167397:1 209:165465:1 210:163534:1 211:161609:1 212:159688:1 213:158410:1 214:156500:1 215:154595:1 216:152699:1 217:150809:1 218:148926:1 219:147046:1 220:145164:1 221:143279:1 222:141390:1 223:139500:1 224:137610:1 225:135720:1 226:133830:1 227:131938:1 228:130045:1 233:129962:1 234:131863:1 235:133762:1 236:135660:1 237:137557:1 238:139458:1 239:141362:1 240:142635:1 241:144548:1 242:146466:1 243:148381:1 244:150288:1 245:152186:1 246:154091:1 247:156021:1 248:157980:1 249:159951:1 250:161916:1 251:163873:1 252:165821:1 253:167769:1 254:169714:1 255:171655:1 256:173595:1 257:175528:1 258:177459:1 259:179386:1 260:181312:1 261:183235:1 262:185158:1 265:1048576:1 266:1048576:1 267:1048576:1 268:1048576:1 269:1048576:1 270:1048576:1 271:1048576:1 272:1048576:1 273:1048576:1 274:1048576:1 275:1048576:1 276:1048576:1 277:1048576:1 278:1048576:1 279:1048576:1 280:1048576:1 281:1048576:1 282:1048576:1 283:1048576:1 284:1048576:1 285:1048576:1 286:1048576:1 287:1048576:1 288:1048576:1 289:1048576:1 290:1048576:1 291:1048576:1 292:1048576:1 293:1048576:1 294:1048576:1 295:1048576:1 296:1048576:1 297:1048576:1 298:1048576:1 299:1048576:1 300:1048576:1 301:1048576:1 302:1048576:1 303:1048576:1 304:1048576:1 305:1048576:1 306:1048576:1 307:1048576:1 308:1048576:1 309:1048576:1 310:1048576:1 311:1048576:1 312:1048576:1 313:1048576:1 314:1048576:1 315:1048576:1 316:1048576:1 317:1048576:1 318:1048576:1 319:1048576:1 320:1048576:1 321:1048576:1 322:1048576:1 323:1048576:1 324:1048576:1 325:1048576:1 326:1048576:1 327:1048576:1 328:1048576:1 331:1048576:1 332:1048576:1 333:1048576:1 334:1048576:1 335:1048576:1 336:1048576:1 337:1048576:1 338:1048576:1 339:1048576:1 340:1048576:1 341:1048576:1 342:1048576:1 343:1048576:1 344:1048576:1 345:1048576:1 346:1048576:1 347:1048576:1 348:1048576:1 349:1048576:1 350:1048576:1 351:1048576:1 352:1048576:1 353:1048576:1 354:1048576:1 355:1048576:1 356:1048576:1 357:1048576:1 358:1048576:1 359:1048576:1 360:1048576:1 361:1048576:1 362:1048576:1 363:1048576:1 364:1048576:1 365:1048576:1 366:1048576:1 367:1048576:1 368:1048576:1 369:1048576:1 370:1048576:1 371:1048576:1 372:1048576:1 373:1048576:1 374:1048576:1 375:1048576:1 376:1048576:1 377:1048576:1 378:1048576:1 379:1048576:1 380:1048576:1 381:1048576:1 382:1048576:1 383:1048576:1 384:1048576:1 385:1048576:1 386:1048576:1 387:1048576:1 388:1048576:1 389:1048576:1 390:1048576:1 391:1048576:1 392:1048576:1 393:1048576:1 394:1048576:1 | subs 5:143654912
+CRSR b:film:64:2:12:3 | stop 0 | rest -9 | sorted_from -9 | books 0 | first_sleep 76 | ticks_run 300 | hash -5048286378226449131 | over 0 | holes 0 | short 0 | spread 185158 | unsorted 0 | live 1162

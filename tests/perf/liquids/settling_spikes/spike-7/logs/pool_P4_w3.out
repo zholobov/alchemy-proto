@@ -1,0 +1,54 @@
+03:14:28 worker w3: started (pid 56347), deadline 06:09:28
+03:14:28 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXy "$FX" family@fill:9/16
+03:14:33 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXy "$FX" family@fill:9/16
+03:14:33 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXy "$FX" family@a5
+03:14:45 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXy "$FX" family@a5
+03:16:30 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" pockets
+03:23:08 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" pockets
+03:23:08 start: SPK_BOUNDARY=1 P4_DEMAND=1 P4_STAGE=2,6,10,14,18,22,26,30,34,38,42,46,50,54,58,62,66,70,74,78,82,86,90,94,98,102,106,110,114,118,122,126,130,134,138,142,146,150,154,158,162,166,170,174,178,182,186,190,194,198,202,206,210,214,218,222,226,230,234,238,242,246,250,254,258,262,266,270,274,278,282,286,290,294,298 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BR0 "-" b:film:64:2:12:3
+03:25:29 end (0): SPK_BOUNDARY=1 P4_DEMAND=1 P4_STAGE=2,6,10,14,18,22,26,30,34,38,42,46,50,54,58,62,66,70,74,78,82,86,90,94,98,102,106,110,114,118,122,126,130,134,138,142,146,150,154,158,162,166,170,174,178,182,186,190,194,198,202,206,210,214,218,222,226,230,234,238,242,246,250,254,258,262,266,270,274,278,282,286,290,294,298 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BR0 "-" b:film:64:2:12:3
+03:25:29 start: P4_DEMAND=1 P4_STAGE=4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328 JOBS=1 RUN96_JOBS=1 CAP=3000 timeout 3100 tools/compare_arm.sh BR0 "-" w:bowl:96:16
+04:06:51 end (0): P4_DEMAND=1 P4_STAGE=4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328 JOBS=1 RUN96_JOBS=1 CAP=3000 timeout 3100 tools/compare_arm.sh BR0 "-" w:bowl:96:16
+04:06:51 start: timeout 3000 ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/LWcost4 /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/../spike-5/tools flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4 LW
+04:12:11 end (0): timeout 3000 ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/LWcost4 /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/../spike-5/tools flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4 LW
+04:12:11 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" outside
+04:12:26 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" outside
+04:12:26 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" heap
+04:12:42 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" heap
+04:12:42 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" flips
+04:13:10 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" flips
+04:13:10 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" order
+04:13:47 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" order
+04:13:48 start: JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" deep
+04:22:44 end (0): JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" deep
+04:22:44 start: JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" sink@sink:mercury_in_water
+04:24:58 end (0): JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" sink@sink:mercury_in_water
+04:24:58 start: JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" sink@sink:mercury_in_acid
+04:28:02 end (0): JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" sink@sink:mercury_in_acid
+04:28:02 start: JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" sink@sink:grain_in_water
+04:32:06 end (0): JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" sink@sink:grain_in_water
+04:32:06 start: JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" w:second:Water
+04:41:32 end (0): JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" w:second:Water
+04:41:32 start: SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LVs "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" g:fill
+04:44:12 end (0): SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LVs "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" g:fill
+04:44:12 start: tools/p4_fixture.sh fixtures4/LV_boundary.txt flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway
+04:45:09 end (0): tools/p4_fixture.sh fixtures4/LV_boundary.txt flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway
+04:45:09 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LVb "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" b:dam:Oil b:dam:Water
+04:50:17 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LVb "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" b:dam:Oil b:dam:Water
+04:50:17 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0z4 "-" family@fill:9/16 family@a5 family@gen:2:11:13:4
+04:52:34 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0z4 "-" family@fill:9/16 family@a5 family@gen:2:11:13:4
+04:52:34 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LXb "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,seatshare" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+04:54:24 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LXb "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,seatshare" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+04:54:24 start: tools/gates7.sh logs/LV logs/tables4/gates_LV.txt
+04:54:24 end (0): tools/gates7.sh logs/LV logs/tables4/gates_LV.txt
+04:54:24 start: tools/gates7.sh logs/LVs logs/tables4/gates_LVs.txt
+04:54:25 end (0): tools/gates7.sh logs/LVs logs/tables4/gates_LVs.txt
+04:54:25 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,seatshare" pockets
+05:05:58 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,seatshare" pockets
+05:05:58 start: JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh R0k "-" sink@sink:oil_in_water sink@sink:1 sink@sink:water_in_mercury
+05:32:11 end (0): JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh R0k "-" sink@sink:oil_in_water sink@sink:1 sink@sink:water_in_mercury
+05:32:11 start: SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" pours2@pour2:mw
+05:46:15 end (0): SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" pours2@pour2:mw
+05:47:48 start: tools/gates7.sh logs/LVs /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/tables4/gates_LVs.txt
+05:47:52 end (0): tools/gates7.sh logs/LVs /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/tables4/gates_LVs.txt
+05:49:49 worker w3: stop file, ended

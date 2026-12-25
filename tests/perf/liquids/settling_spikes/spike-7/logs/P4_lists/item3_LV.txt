@@ -1,0 +1,28 @@
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "$LV" outside
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "$LV" heap
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "$LV" flips
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "$LV" order
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" odd
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" deep
+JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "$LV" game
+JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "$LV" sink@sink:oil_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" sink@sink:water_in_mercury sink@sink:1
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" sink@sink:cell_of_mercury_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" sink@sink:mercury_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" sink@sink:mercury_in_oil
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" sink@sink:mercury_in_acid
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" sink@sink:sand_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" sink@sink:grain_in_water
+JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "$LV" w:second:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "$LV" w:second:Water
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" g:wash
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" g:laid
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" b:column b:sink:Mercury b:fall:Mercury b:rise:Acid b:riserow:Oil
+JOBS=1 RUN96_JOBS=1 CAP=1200 timeout 1300 tools/compare_arm.sh LV "$LV" b:dam:Acid b:dam:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LVs "$LV" g:wash
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LVs "$LV" g:laid
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LVs "$LV" g:fill
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LVs "$LV" g:poured
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LVs "$LV" outside
+LIQ_SPIKE="$LV,shuf" SETTLING_DIR="$S7/logs" SETTLING_JOBS=1 SETTLING_TIMEOUT=1200 timeout 1300 /private/tmp/claude-501/s/920716249564/scratchpad/spike5/tests/perf/liquids/settling/run_arm.sh LVshuf order
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LV "$LV" w:idle

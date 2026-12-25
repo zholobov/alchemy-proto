@@ -1,0 +1,20 @@
+2026-12-25 04:00:31 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: family
+2026-12-25 04:10:07 arm LVs: all jobs ended
+2026-12-25 04:41:15 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: g:wash
+2026-12-25 04:41:22 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: g:laid
+2026-12-25 04:41:32 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: g:fill
+2026-12-25 04:43:22 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: g:poured
+2026-12-25 04:43:35 arm LVs: all jobs ended
+2026-12-25 04:43:35 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: outside
+2026-12-25 04:43:53 arm LVs: all jobs ended
+2026-12-25 04:44:12 arm LVs: all jobs ended
+2026-12-25 04:45:09 arm LVs: all jobs ended
+2026-12-25 04:49:45 arm LVs: all jobs ended
+2026-12-25 05:31:20 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: pours@pour:Water
+2026-12-25 05:32:11 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-25 05:34:33 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: pours2@pour2:wm
+2026-12-25 05:37:45 arm LVs: all jobs ended
+2026-12-25 05:37:45 arm LVs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: pours@pour:Mercury
+2026-12-25 05:42:24 arm LVs: all jobs ended
+2026-12-25 05:46:15 arm LVs: all jobs ended
+2026-12-25 05:46:32 arm LVs: all jobs ended

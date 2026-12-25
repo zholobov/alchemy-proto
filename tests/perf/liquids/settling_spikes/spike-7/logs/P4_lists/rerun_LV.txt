@@ -1,0 +1,19 @@
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LV "$LV" rows
+tools/p4_fixture.sh fixtures4/LV_boundary.txt $LV
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LVb "$LV" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LVb "$LV" b:dam:Oil b:dam:Water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LV "$LV" pours2@pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LV "$LV" pours2@pour2:wm
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "$LV" pours2@pour2:mw
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "$LV" pours2@pour2:wm
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LV "$LV" pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LV "$LV" pours@pour:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "$LV" pours@pour:Water
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "$LV" pours@pour:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LVs "$LV" order
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" g:fill
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LV "$LV" g:poured
+JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "$LV" w:three
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LVs "$LV" w:three
+JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LV "$LV" w:pour2:Oil:Water
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2400 timeout 2500 tools/compare_arm.sh LVs "$LV" w:pour2:Oil:Water

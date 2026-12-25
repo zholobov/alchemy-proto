@@ -1,0 +1,14 @@
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "$LV,seatshare" family
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LXs "$LV,seatshare" family
+tools/p4_fixture.sh fixtures4/LX_boundary.txt $LV,seatshare
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LXb "$LV,seatshare" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LXb "$LV,seatshare" b:dam:Oil b:dam:Water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "$LV,seatshare" pockets
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "$LV,seatshare" pours@pour:Water
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LXs "$LV,seatshare" pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "$LV,seatshare" pours2@pour2:mw
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LXs "$LV,seatshare" pours2@pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "$LV,seatshare" pours@pour:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LX "$LV,seatshare" pours2@pour2:wm
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh LX "$LV,seatshare" order
+JOBS=1 RUN96_JOBS=1 CAP=1800 timeout 1900 tools/compare_arm.sh LX "$LV,seatshare" g:poured g:fill

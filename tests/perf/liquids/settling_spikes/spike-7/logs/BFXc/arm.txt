@@ -1,0 +1,2 @@
+2026-12-25 03:39:32 arm BFXc LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:film:64:2:12:3
+2026-12-25 03:41:37 arm BFXc: all jobs ended

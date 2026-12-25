@@ -1,0 +1,39 @@
+2026-12-25 03:23:08 pockets status 0 seconds 398 switches [ ]
+2026-12-25 03:25:07 family status 0 seconds 516 switches [ ]
+2026-12-25 04:12:26 outside status 0 seconds 15 switches [ ]
+2026-12-25 04:12:42 heap status 0 seconds 16 switches [ ]
+2026-12-25 04:13:10 flips status 0 seconds 28 switches [ ]
+2026-12-25 04:13:47 order status 0 seconds 37 switches [ ]
+2026-12-25 04:19:35 odd status 0 seconds 378 switches [ ]
+2026-12-25 04:21:37 sink__sink_water_in_mercury status 0 seconds 76 switches [ ]
+2026-12-25 04:21:39 sink__sink_1 status 0 seconds 2 switches [ ]
+2026-12-25 04:22:44 deep status 0 seconds 536 switches [ ]
+2026-12-25 04:23:55 sink__sink_cell_of_mercury_in_water status 0 seconds 136 switches [ ]
+2026-12-25 04:24:58 sink__sink_mercury_in_water status 0 seconds 134 switches [ ]
+2026-12-25 04:25:39 game status 0 seconds 616 switches [ ]
+2026-12-25 04:28:02 sink__sink_mercury_in_acid status 0 seconds 184 switches [ ]
+2026-12-25 04:29:03 sink__sink_mercury_in_oil status 0 seconds 308 switches [ ]
+2026-12-25 04:29:09 sink__sink_sand_in_water status 0 seconds 210 switches [ ]
+2026-12-25 04:29:46 sink__sink_oil_in_water status 0 seconds 611 switches [ ]
+2026-12-25 04:32:06 sink__sink_grain_in_water status 0 seconds 244 switches [ ]
+2026-12-25 04:39:19 run96__w_second_Mercury status 0
+2026-12-25 04:39:27 run96__b_column status 0
+2026-12-25 04:39:47 run96__g_laid status 0
+2026-12-25 04:39:54 run96__b_sink_Mercury status 0
+2026-12-25 04:39:56 run96__b_fall_Mercury status 0
+2026-12-25 04:40:05 run96__b_rise_Acid status 0
+2026-12-25 04:40:52 run96__b_dam_Acid status 0
+2026-12-25 04:41:15 run96__b_dam_Mercury status 0
+2026-12-25 04:41:22 run96__g_wash status 0
+2026-12-25 04:41:32 run96__w_second_Water status 0
+2026-12-25 04:43:22 run96__b_riserow_Oil status 0
+2026-12-25 04:49:04 rows status 0 seconds 311 switches [ ]
+2026-12-25 04:55:03 run96__g_poured status 0
+2026-12-25 05:09:33 pours2__pour2_mw status 0 seconds 1330 switches [ ]
+2026-12-25 05:09:42 run96__w_pour2_Oil_Water status 0
+2026-12-25 05:21:01 run96__w_idle status 0
+2026-12-25 05:22:11 pours__pour_Water status 0 seconds 678 switches [ ]
+2026-12-25 05:31:20 pours__pour_Mercury status 0 seconds 527 switches [ ]
+2026-12-25 05:34:33 run96__g_fill status 0
+2026-12-25 05:42:11 pours2__pour2_wm status 0 seconds 856 switches [ ]
+2026-12-25 05:44:02 run96__w_three status 0

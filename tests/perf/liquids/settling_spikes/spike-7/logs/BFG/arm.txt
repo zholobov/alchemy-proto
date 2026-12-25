@@ -1,0 +1,2 @@
+2026-12-25 03:35:27 arm BFG LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,greedy' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:64:16
+2026-12-25 03:44:54 arm BFG: all jobs ended

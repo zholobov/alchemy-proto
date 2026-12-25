@@ -1,0 +1,1 @@
+logs/LVb against logs/LUb: 5 scenes in both, 5 equal, 0 differ

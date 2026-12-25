@@ -1,0 +1,448 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set sink, 1 scenes ===
+CRSH sink:cell_of_mercury_in_water | w 96 | h 72 | pal 
+CRS sink:cell_of_mercury_in_water | t 0 | live 1680 | unsorted 1048576 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720995999744:2810653442048 7:1048576:13019119616:7918845952 | g 0*2830,10*2,14*1,10*2,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+CRS sink:cell_of_mercury_in_water | t 1 | live 1680 | unsorted 228411 | spread 0 | over 0 | holes 0 | nonzero 6 | mom -9320808,723300505 | subs 5:219152384:2720969379364:2810685594048 7:1048576:13045064176:7875588002 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 1 | the tracer by row { 29: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 13 p16 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p17 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p18 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p19 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p20 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p21 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p22 row 29 -> 30
+CROSS sink:cell_of_mercury_in_water substep 13 p23 row 29 -> 30
+CRS sink:cell_of_mercury_in_water | t 2 | live 1680 | unsorted 213737 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720943445352:2810604431572 7:1048576:13021584973:8229528602 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 2 | the tracer by row { 30: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 26 p16 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p17 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p18 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p19 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p20 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p21 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p22 row 30 -> 31
+CROSS sink:cell_of_mercury_in_water substep 26 p23 row 30 -> 31
+CRS sink:cell_of_mercury_in_water | t 3 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720945281486:2810460458883 7:1048576:13013165122:8412356808 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 3 | the tracer by row { 31: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 39 p16 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p17 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p18 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p19 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p20 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p21 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p22 row 31 -> 32
+CROSS sink:cell_of_mercury_in_water substep 39 p23 row 31 -> 32
+CRS sink:cell_of_mercury_in_water | t 4 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720945150414:2810292817795 7:1048576:13013145094:8742084408 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 4 | the tracer by row { 32: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 52 p16 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p17 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p18 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p19 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p20 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p21 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p22 row 32 -> 33
+CROSS sink:cell_of_mercury_in_water substep 52 p23 row 32 -> 33
+CRS sink:cell_of_mercury_in_water | t 5 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2810090180483 7:1048576:13013407238:8914231496 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 5 | the tracer by row { 33: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 65 p16 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p17 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p18 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p19 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p20 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p21 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p22 row 33 -> 34
+CROSS sink:cell_of_mercury_in_water substep 65 p23 row 33 -> 34
+CRS sink:cell_of_mercury_in_water | t 6 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2809871814531 7:1048576:13013407238:9263226680 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 6 | the tracer by row { 34: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 78 p16 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p17 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p18 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p19 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p20 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p21 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p22 row 34 -> 35
+CROSS sink:cell_of_mercury_in_water substep 78 p23 row 34 -> 35
+CRS sink:cell_of_mercury_in_water | t 7 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2809653448579 7:1048576:13013407238:9451102408 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 7 | the tracer by row { 35: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 91 p16 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p17 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p18 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p19 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p20 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p21 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p22 row 35 -> 36
+CROSS sink:cell_of_mercury_in_water substep 91 p23 row 35 -> 36
+CRS sink:cell_of_mercury_in_water | t 8 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2809435082627 7:1048576:13013407238:9800097592 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 8 | the tracer by row { 36: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 104 p16 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p17 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p18 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p19 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p20 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p21 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p22 row 36 -> 37
+CROSS sink:cell_of_mercury_in_water substep 104 p23 row 36 -> 37
+CRS sink:cell_of_mercury_in_water | t 9 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2809216716675 7:1048576:13013407238:9987973320 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 9 | the tracer by row { 37: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 117 p16 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p17 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p18 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p19 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p20 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p21 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p22 row 37 -> 38
+CROSS sink:cell_of_mercury_in_water substep 117 p23 row 37 -> 38
+CRS sink:cell_of_mercury_in_water | t 10 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2808998350723 7:1048576:13013407238:10336968504 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 10 | the tracer by row { 38: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 130 p16 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p17 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p18 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p19 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p20 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p21 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p22 row 38 -> 39
+CROSS sink:cell_of_mercury_in_water substep 130 p23 row 38 -> 39
+CRS sink:cell_of_mercury_in_water | t 11 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2808779984771 7:1048576:13013407238:10524844232 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 11 | the tracer by row { 39: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 143 p16 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p17 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p18 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p19 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p20 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p21 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p22 row 39 -> 40
+CROSS sink:cell_of_mercury_in_water substep 143 p23 row 39 -> 40
+CRS sink:cell_of_mercury_in_water | t 12 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2808561618819 7:1048576:13013407238:10873839416 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 12 | the tracer by row { 40: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 156 p16 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p17 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p18 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p19 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p20 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p21 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p22 row 40 -> 41
+CROSS sink:cell_of_mercury_in_water substep 156 p23 row 40 -> 41
+CRS sink:cell_of_mercury_in_water | t 13 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2808343252867 7:1048576:13013407238:11061715144 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 13 | the tracer by row { 41: 1048576 } | substeps run 12
+CRS sink:cell_of_mercury_in_water | t 14 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2808343252867 7:1048576:13013407238:11061715144 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 14 | the tracer by row { 41: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 169 p16 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p17 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p18 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p19 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p20 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p21 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p22 row 41 -> 42
+CROSS sink:cell_of_mercury_in_water substep 169 p23 row 41 -> 42
+CRS sink:cell_of_mercury_in_water | t 15 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2808124886915 7:1048576:13013407238:11410710328 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 15 | the tracer by row { 42: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 182 p16 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p17 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p18 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p19 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p20 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p21 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p22 row 42 -> 43
+CROSS sink:cell_of_mercury_in_water substep 182 p23 row 42 -> 43
+CRS sink:cell_of_mercury_in_water | t 16 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2807906520963 7:1048576:13013407238:11598586056 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 16 | the tracer by row { 43: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 195 p16 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p17 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p18 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p19 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p20 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p21 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p22 row 43 -> 44
+CROSS sink:cell_of_mercury_in_water substep 195 p23 row 43 -> 44
+CRS sink:cell_of_mercury_in_water | t 17 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2807688155011 7:1048576:13013407238:11947581240 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 17 | the tracer by row { 44: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 208 p16 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p17 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p18 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p19 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p20 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p21 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p22 row 44 -> 45
+CROSS sink:cell_of_mercury_in_water substep 208 p23 row 44 -> 45
+CRS sink:cell_of_mercury_in_water | t 18 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2807469789059 7:1048576:13013407238:12135456968 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 18 | the tracer by row { 45: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 221 p16 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p17 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p18 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p19 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p20 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p21 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p22 row 45 -> 46
+CROSS sink:cell_of_mercury_in_water substep 221 p23 row 45 -> 46
+CRS sink:cell_of_mercury_in_water | t 19 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2807251423107 7:1048576:13013407238:12484452152 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 19 | the tracer by row { 46: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 234 p16 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p17 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p18 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p19 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p20 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p21 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p22 row 46 -> 47
+CROSS sink:cell_of_mercury_in_water substep 234 p23 row 46 -> 47
+CRS sink:cell_of_mercury_in_water | t 20 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2807033057155 7:1048576:13013407238:12672327880 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 20 | the tracer by row { 47: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 247 p16 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p17 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p18 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p19 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p20 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p21 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p22 row 47 -> 48
+CROSS sink:cell_of_mercury_in_water substep 247 p23 row 47 -> 48
+CRS sink:cell_of_mercury_in_water | t 21 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2806814691203 7:1048576:13013407238:13021323064 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 21 | the tracer by row { 48: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 260 p16 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p17 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p18 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p19 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p20 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p21 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p22 row 48 -> 49
+CROSS sink:cell_of_mercury_in_water substep 260 p23 row 48 -> 49
+CRS sink:cell_of_mercury_in_water | t 22 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2806596325251 7:1048576:13013407238:13209198792 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 22 | the tracer by row { 49: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 273 p16 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p17 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p18 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p19 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p20 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p21 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p22 row 49 -> 50
+CROSS sink:cell_of_mercury_in_water substep 273 p23 row 49 -> 50
+CRS sink:cell_of_mercury_in_water | t 23 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2806377959299 7:1048576:13013407238:13558193976 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 23 | the tracer by row { 50: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 286 p16 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p17 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p18 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p19 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p20 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p21 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p22 row 50 -> 51
+CROSS sink:cell_of_mercury_in_water substep 286 p23 row 50 -> 51
+CRS sink:cell_of_mercury_in_water | t 24 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2806159593347 7:1048576:13013407238:13746069704 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 24 | the tracer by row { 51: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 299 p16 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p17 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p18 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p19 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p20 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p21 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p22 row 51 -> 52
+CROSS sink:cell_of_mercury_in_water substep 299 p23 row 51 -> 52
+CRS sink:cell_of_mercury_in_water | t 25 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2805941227395 7:1048576:13013407238:14095064888 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 25 | the tracer by row { 52: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 312 p16 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p17 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p18 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p19 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p20 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p21 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p22 row 52 -> 53
+CROSS sink:cell_of_mercury_in_water substep 312 p23 row 52 -> 53
+CRS sink:cell_of_mercury_in_water | t 26 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2805722861443 7:1048576:13013407238:14282940616 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 26 | the tracer by row { 53: 1048576 } | substeps run 12
+CRS sink:cell_of_mercury_in_water | t 27 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2805722861443 7:1048576:13013407238:14282940616 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 27 | the tracer by row { 53: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 325 p16 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p17 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p18 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p19 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p20 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p21 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p22 row 53 -> 54
+CROSS sink:cell_of_mercury_in_water substep 325 p23 row 53 -> 54
+CRS sink:cell_of_mercury_in_water | t 28 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2805504495491 7:1048576:13013407238:14631935800 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 28 | the tracer by row { 54: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 338 p16 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p17 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p18 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p19 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p20 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p21 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p22 row 54 -> 55
+CROSS sink:cell_of_mercury_in_water substep 338 p23 row 54 -> 55
+CRS sink:cell_of_mercury_in_water | t 29 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2805286129539 7:1048576:13013407238:14819811528 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 29 | the tracer by row { 55: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 350 p16 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p17 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p18 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p19 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p20 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p21 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p22 row 55 -> 56
+CROSS sink:cell_of_mercury_in_water substep 350 p23 row 55 -> 56
+CRS sink:cell_of_mercury_in_water | t 30 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2805067763587 7:1048576:13013407238:15168806712 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 30 | the tracer by row { 56: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 363 p16 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p17 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p18 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p19 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p20 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p21 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p22 row 56 -> 57
+CROSS sink:cell_of_mercury_in_water substep 363 p23 row 56 -> 57
+CRS sink:cell_of_mercury_in_water | t 31 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2804849397635 7:1048576:13013407238:15356682440 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 31 | the tracer by row { 57: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 376 p16 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p17 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p18 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p19 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p20 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p21 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p22 row 57 -> 58
+CROSS sink:cell_of_mercury_in_water substep 376 p23 row 57 -> 58
+CRS sink:cell_of_mercury_in_water | t 32 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2804631031683 7:1048576:13013407238:15705677624 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 32 | the tracer by row { 58: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 389 p16 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p17 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p18 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p19 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p20 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p21 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p22 row 58 -> 59
+CROSS sink:cell_of_mercury_in_water substep 389 p23 row 58 -> 59
+CRS sink:cell_of_mercury_in_water | t 33 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2804412665731 7:1048576:13013407238:15893553352 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 33 | the tracer by row { 59: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 402 p16 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p17 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p18 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p19 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p20 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p21 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p22 row 59 -> 60
+CROSS sink:cell_of_mercury_in_water substep 402 p23 row 59 -> 60
+CRS sink:cell_of_mercury_in_water | t 34 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2804194299779 7:1048576:13013407238:16242548536 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 34 | the tracer by row { 60: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 415 p16 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p17 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p18 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p19 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p20 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p21 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p22 row 60 -> 61
+CROSS sink:cell_of_mercury_in_water substep 415 p23 row 60 -> 61
+CRS sink:cell_of_mercury_in_water | t 35 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2803975933827 7:1048576:13013407238:16430424264 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 35 | the tracer by row { 61: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 428 p16 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p17 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p18 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p19 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p20 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p21 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p22 row 61 -> 62
+CROSS sink:cell_of_mercury_in_water substep 428 p23 row 61 -> 62
+CRS sink:cell_of_mercury_in_water | t 36 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2803757567875 7:1048576:13013407238:16779419448 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 36 | the tracer by row { 62: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 441 p16 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p17 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p18 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p19 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p20 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p21 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p22 row 62 -> 63
+CROSS sink:cell_of_mercury_in_water substep 441 p23 row 62 -> 63
+CRS sink:cell_of_mercury_in_water | t 37 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2803539201923 7:1048576:13013407238:16967295176 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 37 | the tracer by row { 63: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 454 p16 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p17 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p18 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p19 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p20 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p21 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p22 row 63 -> 64
+CROSS sink:cell_of_mercury_in_water substep 454 p23 row 63 -> 64
+CRS sink:cell_of_mercury_in_water | t 38 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2803320835971 7:1048576:13013407238:17316290360 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 38 | the tracer by row { 64: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 467 p16 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p17 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p18 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p19 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p20 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p21 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p22 row 64 -> 65
+CROSS sink:cell_of_mercury_in_water substep 467 p23 row 64 -> 65
+CRS sink:cell_of_mercury_in_water | t 39 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2803102470019 7:1048576:13013407238:17504166088 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 39 | the tracer by row { 65: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 480 p16 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p17 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p18 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p19 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p20 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p21 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p22 row 65 -> 66
+CROSS sink:cell_of_mercury_in_water substep 480 p23 row 65 -> 66
+CRS sink:cell_of_mercury_in_water | t 40 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802884104067 7:1048576:13013407238:17853161272 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 40 | the tracer by row { 66: 1048576 } | substeps run 12
+CRS sink:cell_of_mercury_in_water | t 41 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802884104067 7:1048576:13013407238:17853161272 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 41 | the tracer by row { 66: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 493 p16 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p17 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p18 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p19 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p20 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p21 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p22 row 66 -> 67
+CROSS sink:cell_of_mercury_in_water substep 493 p23 row 66 -> 67
+CRS sink:cell_of_mercury_in_water | t 42 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802665738115 7:1048576:13013407238:18041037000 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 42 | the tracer by row { 67: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 506 p16 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p17 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p18 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p19 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p20 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p21 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p22 row 67 -> 68
+CROSS sink:cell_of_mercury_in_water substep 506 p23 row 67 -> 68
+CRS sink:cell_of_mercury_in_water | t 43 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802447372163 7:1048576:13013407238:18390032184 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 43 | the tracer by row { 68: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 519 p16 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p17 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p18 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p19 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p20 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p21 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p22 row 68 -> 69
+CROSS sink:cell_of_mercury_in_water substep 519 p23 row 68 -> 69
+CRS sink:cell_of_mercury_in_water | t 44 | live 1680 | unsorted 213098 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802229006211 7:1048576:13013407238:18577907912 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 44 | the tracer by row { 69: 1048576 } | substeps run 12
+CROSS sink:cell_of_mercury_in_water substep 532 p16 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p17 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p18 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p19 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p20 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p21 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p22 row 69 -> 70
+CROSS sink:cell_of_mercury_in_water substep 532 p23 row 69 -> 70
+CRS sink:cell_of_mercury_in_water | t 45 | live 1680 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802010640259 7:1048576:13013407238:18926903096 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 45 | the tracer by row { 70: 1048576 } | substeps run 8
+CRS sink:cell_of_mercury_in_water | t 46 | live 1680 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:219152384:2720944888270:2802010640259 7:1048576:13013407238:18926903096 | g 0*2830,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*91,10*5,0*141
+TICK sink:cell_of_mercury_in_water 46 | the tracer by row { 70: 1048576 } | substeps run 0
+CRSW sink:cell_of_mercury_in_water | 1*46,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*91,0*5,1*141
+CRSE sink:cell_of_mercury_in_water | cells 2830:1048576:1 2831:1048576:1 2832:1048576:1 2833:1048576:1 2834:1048576:1 2926:1048576:1 2927:1048576:1 2928:1048576:1 2929:1048576:1 2930:1048576:1 3022:1048576:1 3023:1048576:1 3024:1048576:1 3025:1048576:1 3026:1048576:1 3118:1048576:1 3119:1048576:1 3120:1048576:1 3121:1048576:1 3122:1048576:1 3214:1048576:1 3215:1048576:1 3216:1048576:1 3217:1048576:1 3218:1048576:1 3310:1048576:1 3311:1048576:1 3312:1048576:1 3313:1048576:1 3314:1048576:1 3406:1048576:1 3407:1048576:1 3408:1048576:1 3409:1048576:1 3410:1048576:1 3502:1048576:1 3503:1048576:1 3504:1048576:1 3505:1048576:1 3506:1048576:1 3598:1048576:1 3599:1048576:1 3600:1048576:1 3601:1048576:1 3602:1048576:1 3694:1048576:1 3695:1048576:1 3696:1048576:1 3697:1048576:1 3698:1048576:1 3790:1048576:1 3791:1048576:1 3792:1048576:1 3793:1048576:1 3794:1048576:1 3886:1048576:1 3887:1048576:1 3888:1048576:1 3889:1048576:1 3890:1048576:1 3982:1048576:1 3983:1048576:1 3984:1048576:1 3985:1048576:1 3986:1048576:1 4078:1048576:1 4079:1048576:1 4080:1048576:1 4081:1048576:1 4082:1048576:1 4174:1048576:1 4175:1048576:1 4176:1048576:1 4177:1048576:1 4178:1048576:1 4270:1048576:1 4271:1048576:1 4272:1048576:1 4273:1048576:1 4274:1048576:1 4366:1048576:1 4367:1048576:1 4368:1048576:1 4369:1048576:1 4370:1048576:1 4462:1048576:1 4463:1048576:1 4464:1048576:1 4465:1048576:1 4466:1048576:1 4558:1048576:1 4559:1048576:1 4560:1048576:1 4561:1048576:1 4562:1048576:1 4654:1048576:1 4655:1048576:1 4656:1048576:1 4657:1048576:1 4658:1048576:1 4750:1048576:1 4751:1048576:1 4752:1048576:1 4753:1048576:1 4754:1048576:1 4846:1048576:1 4847:1048576:1 4848:1048576:1 4849:1048576:1 4850:1048576:1 4942:1048576:1 4943:1048576:1 4944:1048576:1 4945:1048576:1 4946:1048576:1 5038:1048576:1 5039:1048576:1 5040:1048576:1 5041:1048576:1 5042:1048576:1 5134:1048576:1 5135:1048576:1 5136:1048576:1 5137:1048576:1 5138:1048576:1 5230:1048576:1 5231:1048576:1 5232:1048576:1 5233:1048576:1 5234:1048576:1 5326:1048576:1 5327:1048576:1 5328:1048576:1 5329:1048576:1 5330:1048576:1 5422:1048576:1 5423:1048576:1 5424:1048576:1 5425:1048576:1 5426:1048576:1 5518:1048576:1 5519:1048576:1 5520:1048576:1 5521:1048576:1 5522:1048576:1 5614:1048576:1 5615:1048576:1 5616:1048576:1 5617:1048576:1 5618:1048576:1 5710:1048576:1 5711:1048576:1 5712:1048576:1 5713:1048576:1 5714:1048576:1 5806:1048576:1 5807:1048576:1 5808:1048576:1 5809:1048576:1 5810:1048576:1 5902:1048576:1 5903:1048576:1 5904:1048576:1 5905:1048576:1 5906:1048576:1 5998:1048576:1 5999:1048576:1 6000:1048576:1 6001:1048576:1 6002:1048576:1 6094:1048576:1 6095:1048576:1 6096:1048576:1 6097:1048576:1 6098:1048576:1 6190:1048576:1 6191:1048576:1 6192:1048576:1 6193:1048576:1 6194:1048576:1 6286:1048576:1 6287:1048576:1 6288:1048576:1 6289:1048576:1 6290:1048576:1 6382:1048576:1 6383:1048576:1 6384:1048576:1 6385:1048576:1 6386:1048576:1 6478:1048576:1 6479:1048576:1 6480:1048576:1 6481:1048576:1 6482:1048576:1 6574:1048576:1 6575:1048576:1 6576:1048576:1 6577:1048576:1 6578:1048576:1 6670:1048576:1 6671:1048576:1 6672:1048576:1 6673:1048576:1 6674:1048576:1 6766:1048576:2 6767:1048576:2 6768:1048576:2 6769:1048576:2 6770:1048576:2 | subs 5:219152384 7:1048576
+CRSR sink:cell_of_mercury_in_water | stop 0 | rest -1 | sorted_from 45 | books 0 | first_sleep 46 | ticks_run 46 | hash -4253582834109563437 | over 0 | holes 0 | short 0 | spread 0 | unsorted 0 | live 1680
+SPK sink:cell_of_mercury_in_water | arm R0 | stop 0 | rest -1 | first sleep 46 | still at 2 (+45 past) | flicker 1 | flicker after the stop 1 | fill motion 0 q | moving 0 nonzero 0 | ticks 46 | steps most 0 sum most 0 total 0 threads 0 runs 0 members most 0 | steps a particle of the pair, most 0.00 (a pair of 0)
+XCH sink:cell_of_mercury_in_water | exchanges wanted 0 (in a paced pair 0) | made 0 (paced 0; in the second planning 0) | nothing deliverable on a side 0 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE sink:cell_of_mercury_in_water | stop 0 | at rest -1 | sorted from 45 | over 0 holes 0 short 0 | spread 0 q over 5 columns (5 reached), top row 29, top largest 226185 q | beads 0 q | unsorted 0 q in 0 columns | live 1680 dead 0 least 49046 largest 226185 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash -4253582834109563437 | fixed point -1 | books 0 | waiting 2554, valuations most 197, passes closed 0, changes refused 1019, stage books 0 | wakes after the first sleep 0 | 375373 ms | ticks_run 46 | flat_from 0 | rested 1 | first_move 13 | arrived 532 | whole true | risen 41 | tracer_end { 70: 1048576 } | pairs_capped 0 | taken [0, 0, 0, 124, 0, 0, 98, 213] | watch [1605, 0, 41, 2] | first_sleep 46 | last_wake -1 | interface 70
+ROW { "arm": "", "arrived": 532, "books": 0, "books_bad": 0, "books_checked": true, "crossings": 328, "fill_motion": 0, "first_move": 13, "first_sleep": 46, "fixed": -1, "flags": 0, "flat_from": 0, "flicker": 1, "flicker_after_stop": 1, "form": 1, "hash": -4253582834109563437, "interface": 70, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 226185, "least_q": 49046, "live": 1680, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 5, "short": 0, "spread_q": 0, "top_largest_q": 226185, "top_reached": 5, "top_row": 29, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 0, "ms": 375373, "no_receiver": 1019, "pairs_capped": 0, "passes_closed": 0, "placed": 1048576, "rest": -1, "rested": 1, "risen": 41, "scene": "sink:cell_of_mercury_in_water", "set": "sink", "sorted_from": 45, "stage_runs": 0, "start_row": 29, "steps_most": 0, "steps_sum_most": 0, "steps_total": 0, "still_at": 2, "still_past": 45, "stop": 0, "taken": [0, 0, 0, 124, 0, 0, 98, 213], "target_row": 70, "threads_total": 0, "ticks_run": 46, "tracer_count": 8, "tracer_end": "{ 70: 1048576 }", "valuations_most": 197, "waits": 2554, "wakes": 0, "watch": [1605, 0, 41, 2], "whole": true }
+TABLE sink
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:cell_of_mercury_in_water | 0 | -1 | - | 45 | 0 | 0 | 0 | 0 | 5 | 0 | 0 (0) | 1680 | 0 | -1 | 0 | 0 | 375 |
+TALLY TABLE sink
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:cell_of_mercury_in_water | 2554 | 197 | 0 | 0 | 1019 | SWAP 124, XSHARE 98, CHANGE 213 | [1605, 0, 41, 2] | 46 | 0 | -1 | - | - | - | - | - | 70 |
+GATE H1 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K9 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:1, sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, ...; the rows given read PASS; sink:cell_of_mercury_in_water 532 of 532; not met: none)
+=== set sink: 1 scenes in 375 s ===
+Loaded 19 substances

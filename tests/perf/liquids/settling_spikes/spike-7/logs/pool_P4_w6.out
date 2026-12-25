@@ -1,0 +1,20 @@
+03:14:28 worker w6: started (pid 56350), deadline 06:09:28
+03:14:34 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0y "-" family@a5
+03:15:05 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0y "-" family@a5
+03:16:33 start: SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh LVs4 "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" family@a3:5
+03:16:45 end (0): SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh LVs4 "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway" family@a3:5
+03:19:28 start: P4_DEMAND=1 P4_STAGE=4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328 JOBS=1 RUN96_JOBS=1 CAP=3000 timeout 3100 tools/compare_arm.sh BFX "$FX" w:bowl:64:16
+03:27:46 end (0): P4_DEMAND=1 P4_STAGE=4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176,180,184,188,192,196,200,204,208,212,216,220,224,228,232,236,240,244,248,252,256,260,264,268,272,276,280,284,288,292,296,300,304,308,312,316,320,324,328 JOBS=1 RUN96_JOBS=1 CAP=3000 timeout 3100 tools/compare_arm.sh BFX "$FX" w:bowl:64:16
+03:27:46 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4" family
+03:37:59 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4" family
+03:37:59 start: tools/p4_check.sh tests/perf/liquids/settling/spk_stage4.gd
+03:37:59 end (0): tools/p4_check.sh tests/perf/liquids/settling/spk_stage4.gd
+03:38:00 start: P4_AFTER=40 P4_DEMAND=1 P4_STAGE=4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176 P4_ARM2=flat,change,both,paceup,paydue,loudx,greedy JOBS=1 RUN96_JOBS=1 CAP=3000 timeout 3100 tools/compare_arm.sh BFX2 "$FX" w:bowl:64:16
+03:46:15 end (0): P4_AFTER=40 P4_DEMAND=1 P4_STAGE=4,8,12,16,20,24,28,32,36,40,44,48,52,56,60,64,68,72,76,80,84,88,92,96,100,104,108,112,116,120,124,128,132,136,140,144,148,152,156,160,164,168,172,176 P4_ARM2=flat,change,both,paceup,paydue,loudx,greedy JOBS=1 RUN96_JOBS=1 CAP=3000 timeout 3100 tools/compare_arm.sh BFX2 "$FX" w:bowl:64:16
+03:46:15 start: P4_AFTER=90 P4_DEMAND=1 P4_STAGE=8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,136,144,152,160,168,176,184,192 P4_ARM2=flat,change,both,paceup,paydue,loudx,seatshare JOBS=1 RUN96_JOBS=1 CAP=4000 timeout 4100 tools/compare_arm.sh BFX "$FX" w:bowl:32:72
+04:00:19 end (0): P4_AFTER=90 P4_DEMAND=1 P4_STAGE=8,16,24,32,40,48,56,64,72,80,88,96,104,112,120,128,136,144,152,160,168,176,184,192 P4_ARM2=flat,change,both,paceup,paydue,loudx,seatshare JOBS=1 RUN96_JOBS=1 CAP=4000 timeout 4100 tools/compare_arm.sh BFX "$FX" w:bowl:32:72
+04:00:20 start: tools/p4_check.sh tests/perf/liquids/settling/spk_stage4.gd
+04:00:22 end (0): tools/p4_check.sh tests/perf/liquids/settling/spk_stage4.gd
+04:00:23 start: P4_DEMAND=1 JOBS=1 RUN96_JOBS=1 CAP=16200 timeout 16300 tools/compare_arm.sh VLS "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,seatshare" w:bowl:96:72
+05:51:14 end (0): P4_DEMAND=1 JOBS=1 RUN96_JOBS=1 CAP=16200 timeout 16300 tools/compare_arm.sh VLS "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,seatshare" w:bowl:96:72
+05:51:14 worker w6: stop file, ended

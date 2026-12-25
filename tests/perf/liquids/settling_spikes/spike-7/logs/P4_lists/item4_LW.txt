@@ -1,0 +1,5 @@
+tools/p4_fixture.sh fixtures4/LW_boundary.txt $LV,rounds4
+SPK_TICKS=14 SPK_DBG_FROM=6 SPK_DBG_CELL=50 SPK_PARTS=1 tools/p4_fixture.sh P4_trace/r_oil_LW_trace.txt $LV,rounds4 r:oil
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LWb "$LV,rounds4" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LW "$LV,rounds4" family
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LW "$LV,rounds4" pockets

@@ -1,0 +1,4 @@
+2026-12-25 03:38:00 arm BFX2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:64:16
+2026-12-25 03:46:15 arm BFX2: all jobs ended
+2026-12-25 03:52:05 arm BFX2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:96:16
+2026-12-25 04:15:23 arm BFX2: all jobs ended

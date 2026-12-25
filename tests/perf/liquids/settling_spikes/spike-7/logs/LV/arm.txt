@@ -1,0 +1,66 @@
+2026-12-25 03:16:30 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pockets
+2026-12-25 03:16:31 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-25 03:23:08 arm LV: all jobs ended
+2026-12-25 03:25:07 arm LV: all jobs ended
+2026-12-25 04:12:11 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: outside
+2026-12-25 04:12:26 arm LV: all jobs ended
+2026-12-25 04:12:26 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: heap
+2026-12-25 04:12:42 arm LV: all jobs ended
+2026-12-25 04:12:42 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: flips
+2026-12-25 04:13:10 arm LV: all jobs ended
+2026-12-25 04:13:10 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-25 04:13:17 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: odd
+2026-12-25 04:13:47 arm LV: all jobs ended
+2026-12-25 04:13:48 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: deep
+2026-12-25 04:15:23 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: game
+2026-12-25 04:19:35 arm LV: all jobs ended
+2026-12-25 04:19:35 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:oil_in_water
+2026-12-25 04:20:21 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:water_in_mercury sink@sink:1
+2026-12-25 04:21:39 arm LV: all jobs ended
+2026-12-25 04:21:39 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:cell_of_mercury_in_water
+2026-12-25 04:22:44 arm LV: all jobs ended
+2026-12-25 04:22:44 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_water
+2026-12-25 04:23:55 arm LV: all jobs ended
+2026-12-25 04:23:55 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_oil
+2026-12-25 04:24:58 arm LV: all jobs ended
+2026-12-25 04:24:58 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_acid
+2026-12-25 04:25:39 arm LV: all jobs ended
+2026-12-25 04:25:39 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:sand_in_water
+2026-12-25 04:28:02 arm LV: all jobs ended
+2026-12-25 04:28:02 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:grain_in_water
+2026-12-25 04:29:03 arm LV: all jobs ended
+2026-12-25 04:29:09 arm LV: all jobs ended
+2026-12-25 04:29:46 arm LV: all jobs ended
+2026-12-25 04:29:46 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:second:Mercury
+2026-12-25 04:32:06 arm LV: all jobs ended
+2026-12-25 04:32:06 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:second:Water
+2026-12-25 04:36:59 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:wash
+2026-12-25 04:37:12 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:laid
+2026-12-25 04:39:19 arm LV: all jobs ended
+2026-12-25 04:39:20 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: b:column b:sink:Mercury b:fall:Mercury b:rise:Acid b:riserow:Oil
+2026-12-25 04:39:47 arm LV: all jobs ended
+2026-12-25 04:39:47 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: b:dam:Acid b:dam:Mercury
+2026-12-25 04:41:15 arm LV: all jobs ended
+2026-12-25 04:41:22 arm LV: all jobs ended
+2026-12-25 04:41:32 arm LV: all jobs ended
+2026-12-25 04:43:22 arm LV: all jobs ended
+2026-12-25 04:43:53 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: rows
+2026-12-25 04:47:22 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-25 04:49:04 arm LV: all jobs ended
+2026-12-25 04:49:05 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:poured
+2026-12-25 04:49:45 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:pour2:Oil:Water
+2026-12-25 04:55:03 arm LV: all jobs ended
+2026-12-25 05:09:33 arm LV: all jobs ended
+2026-12-25 05:09:34 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:idle
+2026-12-25 05:09:42 arm LV: all jobs ended
+2026-12-25 05:10:52 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water
+2026-12-25 05:21:01 arm LV: all jobs ended
+2026-12-25 05:22:11 arm LV: all jobs ended
+2026-12-25 05:22:33 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Mercury
+2026-12-25 05:27:55 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:wm
+2026-12-25 05:28:42 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:three
+2026-12-25 05:30:34 arm LV LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:fill
+2026-12-25 05:31:20 arm LV: all jobs ended
+2026-12-25 05:34:33 arm LV: all jobs ended
+2026-12-25 05:42:11 arm LV: all jobs ended
+2026-12-25 05:44:02 arm LV: all jobs ended

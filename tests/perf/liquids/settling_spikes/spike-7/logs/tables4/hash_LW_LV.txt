@@ -1,0 +1,1 @@
+logs/LW against logs/LV: 98 scenes in both, 98 equal, 0 differ

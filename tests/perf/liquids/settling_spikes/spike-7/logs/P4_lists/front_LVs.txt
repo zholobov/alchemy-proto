@@ -1,0 +1,1 @@
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh LVs "$LV" family

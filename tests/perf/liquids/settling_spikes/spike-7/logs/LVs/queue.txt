@@ -1,0 +1,10 @@
+2026-12-25 04:10:07 family status 0 seconds 576 switches [ ]
+2026-12-25 04:43:35 run96__g_laid status 0
+2026-12-25 04:43:53 outside status 0 seconds 18 switches [ ]
+2026-12-25 04:44:12 run96__g_fill status 0
+2026-12-25 04:45:09 run96__g_wash status 0
+2026-12-25 04:49:45 run96__g_poured status 0
+2026-12-25 05:37:45 pours__pour_Water status 0 seconds 385 switches [ ]
+2026-12-25 05:42:24 pours__pour_Mercury status 0 seconds 279 switches [ ]
+2026-12-25 05:46:15 pours2__pour2_mw status 0 seconds 844 switches [ ]
+2026-12-25 05:46:32 pours2__pour2_wm status 0 seconds 719 switches [ ]

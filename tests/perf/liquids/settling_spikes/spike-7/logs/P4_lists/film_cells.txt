@@ -1,0 +1,2 @@
+SPK_CELLS=1 SPK_BOUNDARY=1 P4_DEMAND=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BLV "$LV" b:film:64:2:12:3
+SPK_CELLS=1 SPK_BOUNDARY=1 P4_DEMAND=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BFXc "$FX" b:film:64:2:12:3

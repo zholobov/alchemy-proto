@@ -1,0 +1,14 @@
+2026-12-25 03:19:26 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:48:12
+2026-12-25 03:19:28 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:64:16
+2026-12-25 03:22:45 arm BFX: all jobs ended
+2026-12-25 03:22:46 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:film:64:2:12:3
+2026-12-25 03:24:52 arm BFX: all jobs ended
+2026-12-25 03:24:54 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:film:64:2:12:6
+2026-12-25 03:27:06 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:96:16
+2026-12-25 03:27:41 arm BFX: all jobs ended
+2026-12-25 03:27:46 arm BFX: all jobs ended
+2026-12-25 03:33:13 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:96:72
+2026-12-25 03:46:15 arm BFX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:32:72
+2026-12-25 03:53:44 arm BFX: all jobs ended
+2026-12-25 04:00:19 arm BFX: all jobs ended
+2026-12-25 04:50:01 arm BFX: all jobs ended

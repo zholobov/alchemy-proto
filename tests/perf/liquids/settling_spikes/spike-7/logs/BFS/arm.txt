@@ -1,0 +1,2 @@
+2026-12-25 03:43:20 arm BFS LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:64:16
+2026-12-25 03:52:01 arm BFS: all jobs ended
