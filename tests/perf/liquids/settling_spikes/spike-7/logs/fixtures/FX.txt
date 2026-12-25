@@ -1,0 +1,232 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+FIXT a:w1:500 | arm flat,change,both,paceup,paydue,loudx | at rest 9 | first asleep 9 | ticks run 29 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 1, 0, 0, 7, 0, 1] | hash 8325342775624874221
+FIXC a:w1:500 | pairs of two classes run 118, loud 32 | flat stage's exchanges: wanted 31 (in a paced pair 31), made 1, nothing deliverable on a side 30, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL a:w1:500 (1, 2) fill 1521 | W:1521
+CELL a:w1:500 (1, 3) fill 1047555 | W:195858 W:163715 W:132592 W:147393 W:139233 W:135152 W:133112 M:500
+FIXT a:w3:500 | arm flat,change,both,paceup,paydue,loudx | at rest 7 | first asleep 7 | ticks run 27 | sorted from 0 | unsorted 0 q in 0 columns | spread 5336 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 4, 5, 0, 0, 79, 0, 0] | hash 2534395791265199671
+FIXC a:w3:500 | pairs of two classes run 155, loud 20 | flat stage's exchanges: wanted 88 (in a paced pair 25), made 0, nothing deliverable on a side 88, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL a:w3:500 (2, 2) fill 1290 | W:1290
+CELL a:w3:500 (3, 2) fill 3182 | W:3182
+CELL a:w3:500 (1, 3) fill 1045890 | W:139161 W:119797 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:500
+CELL a:w3:500 (2, 3) fill 1047822 | W:168344 W:167795 W:169783 W:168551 W:177503 W:195846
+CELL a:w3:500 (3, 3) fill 1048044 | W:130540 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT b:w1:500 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 1, 0, 1] | hash -672334689756412614
+FIXC b:w1:500 | pairs of two classes run 35, loud 0 | flat stage's exchanges: wanted 8 (in a paced pair 8), made 1, nothing deliverable on a side 7, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL b:w1:500 (1, 2) fill 500 | W:500
+CELL b:w1:500 (1, 3) fill 1048576 | M:261644 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:500
+FIXT b:w3:500 | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 0 | unsorted 0 q in 0 columns | spread 293 q | over 0 holes 0 short 0 | live 41 (laid 41) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 10, 3, 0, 0, 13, 0, 1] | hash 6303941169133583109
+FIXC b:w3:500 | pairs of two classes run 119, loud 0 | flat stage's exchanges: wanted 53 (in a paced pair 7), made 1, nothing deliverable on a side 52, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL b:w3:500 (1, 2) fill 699328 | M:43968 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (2, 2) fill 699289 | M:43929 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (3, 2) fill 699035 | W:500 M:10231 M:33170 M:130846 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (2, 3) fill 1048576 | M:261673 M:131572 M:131072 M:131072 M:262115 M:131072
+CELL b:w3:500 (3, 3) fill 1048576 | M:131091 M:262125 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:in:500 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash -7770836020756008542
+FIXC g1:in:500 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g1:in:500 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:in:500 (1, 3) fill 1048576 | W:500 M:130572 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:in:500 (1, 4) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:sealed:500 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 8040571074179573612
+FIXC g1:sealed:500 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g1:sealed:500 (1, 1) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:sealed:500 (1, 2) fill 1048576 | W:500 M:130572 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:sealed:500 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT a:w1:5000 | arm flat,change,both,paceup,paydue,loudx | at rest 9 | first asleep 9 | ticks run 29 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 1, 0, 0, 7, 0, 1] | hash -1265443070995373489
+FIXC a:w1:5000 | pairs of two classes run 118, loud 32 | flat stage's exchanges: wanted 31 (in a paced pair 31), made 1, nothing deliverable on a side 30, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL a:w1:5000 (1, 2) fill 5985 | W:5985
+CELL a:w1:5000 (1, 3) fill 1047591 | W:189108 W:162590 W:136072 W:146831 W:138951 W:135012 W:134027 M:5000
+FIXT a:w3:5000 | arm flat,change,both,paceup,paydue,loudx | at rest 9 | first asleep 9 | ticks run 29 | sorted from 0 | unsorted 0 q in 0 columns | spread 8546 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 4, 0, 0, 59, 0, 0] | hash 4387370367628863020
+FIXC a:w3:5000 | pairs of two classes run 207, loud 26 | flat stage's exchanges: wanted 116 (in a paced pair 25), made 0, nothing deliverable on a side 116, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL a:w3:5000 (1, 2) fill 8257 | W:8257
+CELL a:w3:5000 (1, 3) fill 1047659 | W:139657 W:184357 W:140091 W:155706 W:144475 W:139293 W:139080 M:5000
+CELL a:w3:5000 (2, 3) fill 1047370 | W:1116 W:119912 W:188095 W:179286 W:165745 W:131072 W:131072 W:131072
+CELL a:w3:5000 (3, 3) fill 1047442 | W:129938 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT b:w1:5000 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 1, 0, 1] | hash -3950611421381151787
+FIXC b:w1:5000 | pairs of two classes run 35, loud 0 | flat stage's exchanges: wanted 8 (in a paced pair 8), made 1, nothing deliverable on a side 7, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL b:w1:5000 (1, 2) fill 5000 | W:5000
+CELL b:w1:5000 (1, 3) fill 1048576 | M:257144 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:5000
+FIXT b:w3:5000 | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 1 | unsorted 0 q in 0 columns | spread 4630 q | over 0 holes 0 short 0 | live 41 (laid 41) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 9, 3, 0, 0, 15, 0, 1] | hash 7009937081250603563
+FIXC b:w3:5000 | pairs of two classes run 150, loud 0 | flat stage's exchanges: wanted 85 (in a paced pair 7), made 1, nothing deliverable on a side 84, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL b:w3:5000 (1, 2) fill 699896 | M:44536 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (2, 2) fill 703443 | W:5000 M:43083 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (3, 2) fill 698813 | M:8915 M:36806 M:128804 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (2, 3) fill 1048576 | M:257423 M:136072 M:131072 M:131072 M:261865 M:131072
+CELL b:w3:5000 (3, 3) fill 1048576 | M:131258 M:261958 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:in:5000 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 1451358689558977824
+FIXC g1:in:5000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g1:in:5000 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:in:5000 (1, 3) fill 1048576 | W:5000 M:126072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:in:5000 (1, 4) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:sealed:5000 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash -1092568402773930931
+FIXC g1:sealed:5000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g1:sealed:5000 (1, 1) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:sealed:5000 (1, 2) fill 1048576 | W:5000 M:126072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:sealed:5000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT a:w1:20000 | arm flat,change,both,paceup,paydue,loudx | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 6337061150966563203
+FIXC a:w1:20000 | pairs of two classes run 70, loud 8 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL a:w1:20000 (1, 2) fill 20000 | W:20000
+CELL a:w1:20000 (1, 3) fill 1048576 | W:242144 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:20000
+FIXT a:w3:20000 | arm flat,change,both,paceup,paydue,loudx | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 20000 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 4095826438820243737
+FIXC a:w3:20000 | pairs of two classes run 181, loud 8 | flat stage's exchanges: wanted 125 (in a paced pair 13), made 1, nothing deliverable on a side 124, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL a:w3:20000 (2, 2) fill 20000 | W:20000
+CELL a:w3:20000 (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL a:w3:20000 (2, 3) fill 1048576 | W:242144 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:20000
+CELL a:w3:20000 (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT b:w1:20000 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 1, 0, 1] | hash 2335271299628885164
+FIXC b:w1:20000 | pairs of two classes run 35, loud 0 | flat stage's exchanges: wanted 8 (in a paced pair 8), made 1, nothing deliverable on a side 7, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL b:w1:20000 (1, 2) fill 20000 | W:20000
+CELL b:w1:20000 (1, 3) fill 1048576 | M:242144 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:20000
+FIXT b:w3:20000 | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 1 | unsorted 0 q in 0 columns | spread 19914 q | over 0 holes 0 short 0 | live 41 (laid 41) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 9, 3, 0, 0, 16, 0, 1] | hash -1372945675977043772
+FIXC b:w3:20000 | pairs of two classes run 154, loud 0 | flat stage's exchanges: wanted 87 (in a paced pair 7), made 1, nothing deliverable on a side 86, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL b:w3:20000 (1, 2) fill 700010 | M:44650 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (2, 2) fill 718528 | W:20000 M:43168 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (3, 2) fill 698614 | M:3404 M:48924 M:121998 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (2, 3) fill 1048576 | M:243256 M:151072 M:131072 M:131072 M:261032 M:131072
+CELL b:w3:20000 (3, 3) fill 1048576 | M:131813 M:261403 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:in:20000 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 4532770349187996677
+FIXC g1:in:20000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g1:in:20000 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:in:20000 (1, 3) fill 1048576 | W:20000 M:111072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:in:20000 (1, 4) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:sealed:20000 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 7695489646489135863
+FIXC g1:sealed:20000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g1:sealed:20000 (1, 1) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:sealed:20000 (1, 2) fill 1048576 | W:20000 M:111072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:sealed:20000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT c:prefix | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 300 | sorted from 84 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 11 (laid 11) | moving 1 nonzero 1 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 1769, 0, 0, 21, 119, 35] | hash 8136514506217164660
+FIXC c:prefix | pairs of two classes run 3600, loud 694 | flat stage's exchanges: wanted 460 (in a paced pair 460), made 154, nothing deliverable on a side 13, under the dead band 293, unequal after the rounds 0 | whole particles past the optimum 0
+CELL c:prefix (1, 1) fill 1048576 | W:38 W:572 W:354951 W:354344 W:169579 W:169092
+CELL c:prefix (1, 2) fill 1048576 | M:572 M:178806 M:266957 M:238979 M:363262
+FIXT c:small | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 300 | sorted from 229 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 8 (laid 12) | moving 1 nonzero 1 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 243, 0, 0, 220, 708, 159] | hash 3870972494723046419
+FIXC c:small | pairs of two classes run 3600, loud 3104 | flat stage's exchanges: wanted 2003 (in a paced pair 2003), made 867, nothing deliverable on a side 64, under the dead band 1072, unequal after the rounds 0 | whole particles past the optimum 0
+CELL c:small (1, 1) fill 1048576 | W:125222 W:124857 W:688 W:189756 W:304167 W:303886
+CELL c:small (1, 2) fill 1048576 | M:688 M:1047888
+FIXT c:w2 | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 22 (laid 22) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash -9146155949306136934
+FIXC c:w2 | pairs of two classes run 78, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL c:w2 (1, 1) fill 1048576 | W:170000 W:175000 W:180000 W:172000 W:176000 W:175576
+CELL c:w2 (2, 1) fill 1048576 | W:120000 W:220000 W:130000 W:230000 W:110000 W:238576
+CELL c:w2 (1, 2) fill 1048576 | M:200000 M:210000 M:215000 M:205000 M:218576
+CELL c:w2 (2, 2) fill 1048576 | M:250000 M:150000 M:260000 M:140000 M:248576
+FIXT d:ceil | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 300 | sorted from 299 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 4 (laid 4) | moving 2 nonzero 2 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 178, 0, 0, 0, 0, 90] | hash -969026502719539558
+FIXC d:ceil | pairs of two classes run 3600, loud 2029 | flat stage's exchanges: wanted 1167 (in a paced pair 1167), made 90, nothing deliverable on a side 1077, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL d:ceil (1, 1) fill 1048576 | W:1047876 W:700
+CELL d:ceil (1, 2) fill 1048576 | M:1048076 M:500
+FIXT d:one | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 300 | sorted from 299 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 1 nonzero 1 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 89, 0, 0, 0, 0, 90] | hash -7565023539475113386
+FIXC d:one | pairs of two classes run 3600, loud 2029 | flat stage's exchanges: wanted 1167 (in a paced pair 1167), made 90, nothing deliverable on a side 1077, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576
+FIXT d:one_two | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 300 | sorted from -1 | unsorted 1048576 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 3 (laid 3) | moving 2 nonzero 2 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 89, 0, 0, 0, 0, 89] | hash 6341081255689085636
+FIXC d:one_two | pairs of two classes run 3600, loud 2032 | flat stage's exchanges: wanted 1161 (in a paced pair 1161), made 89, nothing deliverable on a side 1072, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL d:one_two (1, 1) fill 1048576 | M:1048576
+CELL d:one_two (1, 2) fill 1048576 | W:527288 W:521288
+FIXT e:step | arm flat,change,both,paceup,paydue,loudx | at rest 12 | first asleep 12 | ticks run 32 | sorted from 0 | unsorted 0 q in 0 columns | spread 262144 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 13, 0, 0, 0, 0, 0, 0] | hash 2661110221369505718
+FIXC e:step | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL e:step (1, 2) fill 655360 | W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step (2, 2) fill 524288 | W:131072 W:131072 W:131072 W:131072
+CELL e:step (3, 2) fill 393216 | W:131072 W:131072 W:131072
+CELL e:step (4, 2) fill 524288 | W:131072 W:131072 W:131072 W:131072
+CELL e:step (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT e:step_one_key | arm flat,change,both,paceup,paydue,loudx | at rest 5 | first asleep 5 | ticks run 25 | sorted from 0 | unsorted 0 q in 0 columns | spread 5244 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 13, 0, 0, 0, 57, 0, 0] | hash -8843738720199663942
+FIXC e:step_one_key | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL e:step_one_key (1, 2) fill 526910 | W:2622 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (2, 2) fill 525024 | W:111328 W:151552 W:131072 W:131072
+CELL e:step_one_key (3, 2) fill 523552 | W:130336 W:131072 W:131072 W:131072
+CELL e:step_one_key (4, 2) fill 521666 | W:173854 W:174002 W:173810
+CELL e:step_one_key (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT e:layer | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 32 (laid 32) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash 848323566803895417
+FIXC e:layer | pairs of two classes run 78, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL e:layer (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:layer (2, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:layer (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL e:layer (2, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT e:layer_uneven | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash -6438708105590846459
+FIXC e:layer_uneven | pairs of two classes run 78, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL e:layer_uneven (1, 2) fill 1048576 | W:209715 W:209715 W:209715 W:209715 W:209716
+CELL e:layer_uneven (2, 2) fill 1048576 | W:174762 W:174762 W:174762 W:174762 W:174762 W:174766
+CELL e:layer_uneven (1, 3) fill 1048576 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149796 M:149800
+CELL e:layer_uneven (2, 3) fill 1048576 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149796 M:149800
+FIXT e:layer_sealed | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash 3636416054408250232
+FIXC e:layer_sealed | pairs of two classes run 78, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL e:layer_sealed (1, 1) fill 1048576 | W:209715 W:209715 W:209715 W:209715 W:209716
+CELL e:layer_sealed (2, 1) fill 1048576 | W:174762 W:174762 W:174762 W:174762 W:174762 W:174766
+CELL e:layer_sealed (1, 2) fill 1048576 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149796 M:149800
+CELL e:layer_sealed (2, 2) fill 1048576 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149796 M:149800
+FIXT e:well_keys | arm flat,change,both,paceup,paydue,loudx | at rest 13 | first asleep 13 | ticks run 33 | sorted from -1 | unsorted 149796 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 12 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 9, 0, 0, 0, 0, 2] | hash -386633282244489748
+FIXC e:well_keys | pairs of two classes run 161, loud 96 | flat stage's exchanges: wanted 113 (in a paced pair 113), made 2, nothing deliverable on a side 81, under the dead band 0, unequal after the rounds 30 | whole particles past the optimum 0
+CELL e:well_keys (1, 1) fill 988656 | M:149796 W:209715 W:209715 W:209715 W:209715
+CELL e:well_keys (1, 2) fill 1108496 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149800 W:209716
+FIXT e:well_keys_open | arm flat,change,both,paceup,paydue,loudx | at rest 3 | first asleep 3 | ticks run 23 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 12 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 6756948654593416210
+FIXC e:well_keys_open | pairs of two classes run 39, loud 0 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL e:well_keys_open (1, 2) fill 1048576 | W:209715 W:209715 W:209715 W:209715 W:209716
+CELL e:well_keys_open (1, 3) fill 1048576 | M:149796 M:149796 M:149796 M:149796 M:149796 M:149796 M:149800
+FIXT f:three | arm flat,change,both,paceup,paydue,loudx | at rest 191 | first asleep 191 | ticks run 211 | sorted from 178 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 23 (laid 24) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 10559, 3, 0, 0, 18, 67, 8] | hash 443261594675829935
+FIXC f:three | pairs of two classes run 4598, loud 1129 | flat stage's exchanges: wanted 1628 (in a paced pair 1628), made 75, nothing deliverable on a side 906, under the dead band 647, unequal after the rounds 0 | whole particles past the optimum 0
+CELL f:three (1, 1) fill 1048576 | O:46617 O:880 O:122073 O:327452 O:137503 O:138017 O:138017 O:138017
+CELL f:three (1, 2) fill 1048576 | W:189851 W:145564 W:177818 W:178192 W:5564 W:127870 W:222812 W:905
+CELL f:three (1, 3) fill 1048576 | M:5537 M:4752 M:192634 M:185048 M:214946 M:161640 M:284019
+FIXT f:three_w2 | arm flat,change,both,paceup,paydue,loudx | at rest 17 | first asleep 17 | ticks run 37 | sorted from 16 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 6] | hash -7727862720758160411
+FIXC f:three_w2 | pairs of two classes run 836, loud 0 | flat stage's exchanges: wanted 394 (in a paced pair 394), made 6, nothing deliverable on a side 388, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL f:three_w2 (1, 1) fill 1048576 | O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072
+CELL f:three_w2 (2, 1) fill 1048576 | O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072
+CELL f:three_w2 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL f:three_w2 (2, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL f:three_w2 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL f:three_w2 (2, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT f:three_uneven | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 300 | sorted from 293 | unsorted 533 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 16 (laid 18) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 14424, 5, 0, 0, 22, 62, 7] | hash -5032250959774569971
+FIXC f:three_uneven | pairs of two classes run 7200, loud 2703 | flat stage's exchanges: wanted 2369 (in a paced pair 2369), made 69, nothing deliverable on a side 668, under the dead band 1632, unequal after the rounds 0 | whole particles past the optimum 0
+CELL f:three_uneven (1, 1) fill 1048576 | O:138627 O:201419 O:175557 O:176363 O:175440 O:181170
+CELL f:three_uneven (1, 2) fill 1048576 | M:533 W:385413 W:385081 W:208309 W:69240
+CELL f:three_uneven (1, 3) fill 1048576 | M:209470 M:277805 M:278274 M:282494 W:533
+FIXT f:three_keys | arm flat,change,both,paceup,paydue,loudx | at rest 9 | first asleep 9 | ticks run 29 | sorted from -1 | unsorted 1797560 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 18 (laid 18) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 2, 0, 0, 0, 0, 0, 1] | hash 6421015977387170304
+FIXC f:three_keys | pairs of two classes run 228, loud 0 | flat stage's exchanges: wanted 213 (in a paced pair 213), made 1, nothing deliverable on a side 140, under the dead band 0, unequal after the rounds 72 | whole particles past the optimum 0
+CELL f:three_keys (1, 1) fill 1048576 | W:209715 W:209715 W:209715 W:209715 W:209716
+CELL f:three_keys (1, 2) fill 1098508 | M:149796 M:149796 M:149796 M:149796 M:149800 O:174762 O:174762
+CELL f:three_keys (1, 3) fill 998644 | M:149796 M:149796 O:174762 O:174762 O:174762 O:174766
+FIXT h:bead | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 300000 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash -6194994286157296331
+FIXC h:bead | pairs of two classes run 50, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL h:bead (1, 2) fill 300000 | M:100000 W:200000
+FIXT h:bead_w3 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 300000 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash 4128010676974806789
+FIXC h:bead_w3 | pairs of two classes run 75, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL h:bead_w3 (2, 2) fill 300000 | M:100000 W:200000
+FIXT h:bead_even | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 100000 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 0, 0, 0] | hash -643629085630551922
+FIXC h:bead_even | pairs of two classes run 26, loud 0 | flat stage's exchanges: wanted 25 (in a paced pair 0), made 0, nothing deliverable on a side 25, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL h:bead_even (1, 2) fill 200000 | M:200000
+CELL h:bead_even (2, 2) fill 100000 | W:100000
+FIXT h:bead_ledge | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 2397152 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash -3535559885479548689
+FIXC h:bead_ledge | pairs of two classes run 25, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL h:bead_ledge (1, 1) fill 300000 | M:100000 W:200000
+FIXT h:keys_pair | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 250000 q | over 0 holes 0 short 0 | live 3 (laid 3) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash -7698430182224257259
+FIXC h:keys_pair | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL h:keys_pair (1, 2) fill 350000 | W:200000 W:150000
+CELL h:keys_pair (2, 2) fill 100000 | W:100000
+FIXT h:lone_on_other | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 190000 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash 7127337375900336477
+FIXC h:lone_on_other | pairs of two classes run 25, loud 0 | flat stage's exchanges: wanted 25 (in a paced pair 0), made 0, nothing deliverable on a side 25, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL h:lone_on_other (1, 2) fill 250000 | W:250000
+CELL h:lone_on_other (2, 2) fill 60000 | M:60000
+FIXT g2:big_over | arm flat,change,both,paceup,paydue,loudx | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash -1455629839738631207
+FIXC g2:big_over | pairs of two classes run 67, loud 8 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g2:big_over (1, 2) fill 262144 | W:131072 W:131072
+CELL g2:big_over (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:262144
+FIXT g3:over_800 | arm flat,change,both,paceup,paydue,loudx | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 2042 q | over 0 holes 0 short 0 | live 12 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 7, 0, 0] | hash 4768661372849799978
+FIXC g3:over_800 | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g3:over_800 (1, 2) fill 787853 | W:1421 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g3:over_800 (2, 2) fill 785811 | W:139018 W:196408 W:163740 W:147406 W:139239
+FIXT g4:lone_big | arm flat,change,both,paceup,paydue,loudx | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 5 (laid 5) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 852876871443225082
+FIXC g4:lone_big | pairs of two classes run 72, loud 8 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g4:lone_big (1, 2) fill 150000 | W:150000
+CELL g4:lone_big (1, 3) fill 1048576 | W:374288 W:262144 W:262144 M:150000
+FIXT g5:keys_sliver | arm flat,change,both,paceup,paydue,loudx | at rest 11 | first asleep 11 | ticks run 31 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 10, 0, 0, 0, 0, 0] | hash -4104673624755454977
+FIXC g5:keys_sliver | pairs of two classes run 143, loud 47 | flat stage's exchanges: wanted 42 (in a paced pair 42), made 0, nothing deliverable on a side 42, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+CELL g5:keys_sliver (1, 2) fill 131072 | W:131072
+CELL g5:keys_sliver (1, 3) fill 922504 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:5000

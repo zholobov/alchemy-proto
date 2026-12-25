@@ -1,0 +1,26 @@
+- 2026-12-24 19:29 start; crash reports in DiagnosticReports: 0 Godot (1 file total); load 42.8; law files hashed (scratchpad/law_hashes_before.txt)
+- 2026-12-24 19:33 harness written in the worktree: tests/perf/liquids/settling/spk_course.gd (the course lines, SPK_COURSE, SPK_PAST, SPK_SHIFT), spk_run96.gd (96x72 and E scenes), hooks in settling_probe.gd (off unless SPK_COURSE); import exit 0; parse checks clean; smoke: fill:11/16 R0 rest 27 spread 3832 (= spike 5's record row), b:column FX ran 200 ticks
+- 2026-12-24 19:35 queues launched (background, timeout 9000 each): R0 pid 14101 (JOBS 2 + RUN96 1), FX pid 14102 (2 + 1), R0s yardstick SPK_SHIFT=1 pid 14103 (1 + 1): 8 Godot processes at most
+- 2026-12-24 19:40 verdict.py and selftest.py written; selftest: floating, wrong order and flicker each counted on hand-written logs (logs/selftest.txt); first finding: b:rise:Oil, a cell of oil at the floor of a water column 23 deep, never rises under FX in 300 ticks (R0: rises, sorted at 112), invisible in the drawn state (water dominant everywhere)
+- 2026-12-24 19:50 done so far: pours (Water), pours2 (mw R0/FX, wm FX), g:poured/fill/wash (FX), b scenes; R0 and FX end hashes of pour:Water equal spike 5's R0 and F9 records; pictures tool with crop
+- 19:56 runner slip: b:riserow laid an extra oil cell at (3,6); fixed, R0's log renamed .wrongscene.txt, to rerun
+- 20:00 FX family done (435 s); FX6 queue pid 19289 (order outside heap flips rows odd), R06 queue pid 20889 (outside heap flips rows odd), extra_b pid 18186; pour2 D aligned on each arm's second pour start
+- 20:07 finding: a single cell of oil laid inside a deep water column (b:rise:Oil, b:rise:Oil@17) never rises under F9, FX, F12 (the solver sleeps at tick 7 with the oil spread sideways into a film in its row, water dominant, so not drawn); R0 rises it (sleep at 58 and 114); a whole row of oil rises under FX. extra_w pid (w:pour2:Oil:Water FX then R0, R0 b:riserow rerun)
+  (extra_w pid 22410)
+- 20:11 extra_fix pid 23089 (FXshuf order, fixtures FX, F12), FXw pid 23142 (width:vessel)
+- 20:12 R0w pid 23341 (width:vessel); R0 family done: FX worse visibly in fill:8,9,10,14,16/16 and gen:2:6:8:4, gen:2:11:11:4, gen:2:11:13:4 by stranded ledge cells (fill:9/16: two cells on the step at (3,8),(4,8), 69 289 and 68 259 q, drawn partial)
+- 20:16 G4 under FX: plain = reversed = shuffled in all 4 order scenes. Fixtures (spike 5's tool) FX and F12: wrong in 8 of 45; wrong where R0 is right: c:prefix, c:small, d:ceil, d:one, d:one_two (sealed 1-wide wells: never rest, d:one swaps a whole cell of water and mercury 90 times in 300 ticks; F9 rests them: loudx's doing); FXsink pid 24197
+- 20:26 F12 queue pid 25506 (pour:Water, family, pour:Mercury); FX w:pour2:Oil:Water sorts (oil poured first, water on it): the trapped film is not made by a pour here
+- 20:29 SLIP: at 20:26 I misread a list of 8 running Godot processes as 7 and launched the F12 queue: 9 of mine ran at once from 20:26 until the next one ended (brief's limit 8). Nothing signalled; no new launch until the count is under 8
+- 20:32 back to 8 processes of mine (FX w:idle and F12 pour:Water ended)
+- 20:35 R0s family and R0 odd done; R0idle pid 26785 (w:idle in parallel with R0's run96 queue, which reaches it last)
+- 20:39 FXdp pid 27365 (deep, pockets; cap 2400 s a job)
+- 20:43 gates (partial): R0 53/53 over its sets; FX 58/65 (K5 pour:Water; sink incomplete); F12 family+pours partial. F12 hashes = spike 5's F12 59/59. Writing the report
+- 20:46 report drafted; launched FXgame and R0game (+deep) queues (pids above in queue files); 7 of mine running
+  (FXgame pid 28937, R0game pid 28938)
+- 20:53 R0 w:second:Mercury done (drawn-still +38 R0, +31 FX); tables refreshed
+- 20:57 FX sink, deep, pockets done; gates FX 74/75 (K5), F12 15/17
+- 21:03 game set done both arms (all same; game:poured rest sooner in q); gates R0 59/59, FX 80/81 (K5); law files hash unchanged; spike.diff made; DiagnosticReports Godot count 0
+- 21:14 width:vessel under R0 and FX at ticks 138 and 198 of about 460 after an hour (machine loaded by another project's 13 runs): will be cut by its job cap (5400 s, about 21:43); not stopped (the inner timeout is its own process group, so stopping the queue by its pid would leave the job running). R0 deep running
+- 21:24 R0 deep done; gates R0 64/64; deep:Water judged worse at its cut (air bubbles, both arms, mid-motion); tables refreshed (126 scenes)
+- 21:43 width:vessel cut by its cap under both (not measured); nothing of mine running; DiagnosticReports Godot 0 (1 file); law hashes unchanged; nothing staged; report.md final; handing back

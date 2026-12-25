@@ -1,0 +1,21 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: the gates over 60 rows of res://spk_gates/s7_F12 ===
+GATE H1 family: PASS (scenes with a failed identity or books moved: none)
+GATE H2 family: PASS (passes closed by N5 in: none; script errors in the set's log: 0)
+GATE H3 family: PASS (58 at rest, fixed point broken in: none)
+GATE H4 family: PASS (58 at rest, over in: none)
+GATE H5 family: PASS (58 at rest, a hole or a short cell in: none)
+GATE K1 family: PASS (at rest 58 of 58, within 50 ticks of the stop 58; not within: none)
+GATE K2 family: PASS (11 scenes, the largest spread 10954 q; over the bound or awake: none)
+GATE K4 family: PASS (sorted 58 of 58 (floor 58), the worst column 0 q; unsorted: none)
+GATE H1 pours: PASS (scenes with a failed identity or books moved: none)
+GATE H2 pours: PASS (passes closed by N5 in: none; script errors in the set's log: 0)
+GATE H3 pours: PASS (2 at rest, fixed point broken in: none)
+GATE H4 pours: FAIL (2 at rest, over in: pour:Water)
+GATE H5 pours: PASS (2 at rest, a hole or a short cell in: none)
+GATE K1 pours: PASS (at rest 2 of 2, within 50 ticks of the stop 2; not within: none)
+GATE K2 pours: PASS (2 scenes, the largest spread 59557 q; over the bound or awake: none)
+GATE K5 pours: PASS (not met in: none)
+GATE K3 family+outside: FAIL (incomplete: 8 of 66 scenes missing: lay:2:m, lay:4:m, lay:6:m, t3:1, a1w, thin:2:m, ...; the rows given read FAIL; under a sixteenth 57 of 58 (floor 66 of 66), within a 64th 27; not: a8)
+Loaded 19 substances

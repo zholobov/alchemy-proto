@@ -1,0 +1,3 @@
+arm FX: 1 jobs, 1 at once, switches [ ]
+CUT      width__width_vessel status 124 after 5400 s (its output is width__width_vessel.cut.txt, no log)
+arm FX: queue empty, 1 job(s) cut

@@ -1,0 +1,36 @@
+2026-12-24 19:35:04 run96__b_column status 0
+2026-12-24 19:35:32 run96__b_sink_Mercury status 0
+2026-12-24 19:35:33 run96__b_fall_Mercury status 0
+2026-12-24 19:37:21 run96__b_rise_Oil status 0
+2026-12-24 19:38:23 run96__b_dam_Water status 0
+2026-12-24 19:39:28 run96__b_dam_Water_m status 0
+2026-12-24 19:39:35 pours__pour_Water status 0 seconds 278 switches [ ]
+2026-12-24 19:41:39 run96__b_dam_Oil status 0
+2026-12-24 19:42:58 run96__b_dam_Acid status 0
+2026-12-24 19:43:24 run96__b_dam_Mercury status 0
+2026-12-24 19:48:30 run96__g_poured status 0
+2026-12-24 19:49:01 pours2__pour2_mw status 0 seconds 844 switches [ ]
+2026-12-24 19:51:10 run96__g_fill status 0
+2026-12-24 19:51:57 run96__b_rise_Oil@17 status 0
+2026-12-24 19:53:04 pours__pour_Mercury status 0 seconds 243 switches [ ]
+2026-12-24 19:54:33 run96__g_wash status 0
+2026-12-24 19:55:59 pours2__pour2_wm status 0 seconds 984 switches [ ]
+2026-12-24 19:56:00 run96__b_riserow_Oil status 0
+2026-12-24 19:56:53 run96__g_laid status 0
+2026-12-24 19:58:48 run96__b_sinkrow_Mercury status 0
+2026-12-24 19:58:58 run96__b_rise_Acid status 0
+2026-12-24 20:00:29 outside status 0 seconds 26 switches [ ]
+2026-12-24 20:01:00 heap status 0 seconds 31 switches [ ]
+2026-12-24 20:02:30 flips status 0 seconds 90 switches [ ]
+2026-12-24 20:09:51 rows status 0 seconds 441 switches [ ]
+2026-12-24 20:11:09 family status 0 seconds 1085 switches [ ]
+2026-12-24 20:28:24 run96__w_three status 0
+2026-12-24 20:33:24 odd status 0 seconds 1413 switches [ ]
+2026-12-24 20:36:18 run96__w_pour2_Oil_Water status 0
+2026-12-24 20:39:07 run96__w_second_Water status 0
+2026-12-24 20:41:07 run96__b_riserow_Oil status 0
+2026-12-24 20:41:31 run96__w_idle status 0
+2026-12-24 20:50:52 run96__w_second_Mercury status 0
+2026-12-24 21:00:14 game status 0 seconds 837 switches [ ]
+2026-12-24 21:19:22 deep status 0 seconds 1148 switches [ ]
+2026-12-24 21:42:10 width__width_vessel status 124 seconds 5400 switches [ ]

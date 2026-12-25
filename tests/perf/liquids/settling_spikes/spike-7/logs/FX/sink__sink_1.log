@@ -1,0 +1,42 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set sink, 1 scenes ===
+CRSH sink:1 | w 8 | h 12 | pal 
+CRS sink:1 | t 0 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44988104704:84418756608 8:131072:109051904:138412032 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CRS sink:1 | t 1 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84466466816 8:131072:109051904:138674176 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CROSS sink:1 substep 13 p16 row 4 -> 5
+CRS sink:1 | t 2 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84457422848 8:131072:109051904:196739072 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CROSS sink:1 substep 26 p16 row 5 -> 6
+CRS sink:1 | t 3 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84448378880 8:131072:109051904:205783040 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CROSS sink:1 substep 39 p16 row 6 -> 7
+CRS sink:1 | t 4 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84439597056 8:131072:109051904:263847936 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CROSS sink:1 substep 52 p16 row 7 -> 8
+CRS sink:1 | t 5 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84430815232 8:131072:109051904:272891904 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CROSS sink:1 substep 65 p16 row 8 -> 9
+CRS sink:1 | t 6 | live 336 | unsorted 131072 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84422295552 8:131072:109051904:330956800 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CROSS sink:1 substep 78 p16 row 9 -> 10
+CRS sink:1 | t 7 | live 336 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84413775872 8:131072:109051904:340000768 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CRS sink:1 | t 8 | live 336 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:43909120:44972638208:84413775872 8:131072:109051904:340000768 | g 0*33,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*2,8*6,0*9
+CRSW sink:1 | 1*9,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*9
+CRSE sink:1 | cells 33:1048576:1 34:1048576:1 35:1048576:1 36:1048576:1 37:1048576:1 38:1048576:1 41:1048576:1 42:1048576:1 43:1048576:1 44:1048576:1 45:1048576:1 46:1048576:1 49:1048576:1 50:1048576:1 51:1048576:1 52:1048576:1 53:1048576:1 54:1048576:1 57:1048576:1 58:1048576:1 59:1048576:1 60:1048576:1 61:1048576:1 62:1048576:1 65:1048576:1 66:1048576:1 67:1048576:1 68:1048576:1 69:1048576:1 70:1048576:1 73:1048576:1 74:1048576:1 75:1048576:1 76:1048576:1 77:1048576:1 78:1048576:1 81:1048576:1 82:1048576:1 83:1048576:2 84:1048576:1 85:1048576:1 86:1048576:1 | subs 4:43909120 8:131072
+CRSR sink:1 | stop 0 | rest -1 | sorted_from 7 | books 0 | first_sleep 8 | ticks_run 8 | hash 3476223121697598850 | over 0 | holes 0 | short 0 | spread 0 | unsorted 0 | live 336
+SPK sink:1 | arm flat,change,both,paceup,paydue,loudx | stop 0 | rest -1 | first sleep 8 | still at 1 (+8 past) | flicker 0 | flicker after the stop 0 | fill motion 0 q | moving 0 nonzero 0 | ticks 8 | steps most 75 sum most 1443 total 116510 threads 6314 runs 82 members most 16 | steps a particle of the pair, most 4.68 (a pair of 16)
+XCH sink:1 | exchanges wanted 245 (in a paced pair 81) | made 6 (paced 6; in the second planning 0) | nothing deliverable on a side 239 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE sink:1 | stop 0 | at rest -1 | sorted from 7 | over 0 holes 0 short 0 | spread 0 q over 6 columns (6 reached), top row 4, top largest 131072 q | beads 0 q | unsorted 0 q in 0 columns | live 336 dead 0 least 131072 largest 131072 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 3476223121697598850 | fixed point -1 | books 0 | waiting 75, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 2517 ms | ticks_run 8 | flat_from 0 | rested -1 | first_move 13 | arrived 78 | whole true | risen 6 | tracer_end { 10: 131072 } | pairs_capped 0 | taken [0, 0, 0, 0, 0, 0, 0, 6] | watch [0, 0, 0, 0] | first_sleep 8 | last_wake -1 | interface 10
+ROW { "arm": "flat,change,both,paceup,paydue,loudx", "arrived": 78, "books": 0, "books_bad": 0, "books_checked": true, "crossings": 6, "fill_motion": 0, "first_move": 13, "first_sleep": 8, "fixed": -1, "flags": 0, "flat_from": 0, "flicker": 0, "flicker_after_stop": 0, "form": 1, "hash": 3476223121697598850, "interface": 10, "last_wake": -1, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 131072, "least_q": 131072, "live": 336, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 6, "short": 0, "spread_q": 0, "top_largest_q": 131072, "top_reached": 6, "top_row": 4, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 16, "ms": 2517, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "placed": 131072, "rest": -1, "rested": -1, "risen": 6, "scene": "sink:1", "set": "sink", "sorted_from": 7, "stage_runs": 82, "start_row": 4, "steps_most": 75, "steps_sum_most": 1443, "steps_total": 116510, "still_at": 1, "still_past": 8, "stop": 0, "taken": [0, 0, 0, 0, 0, 0, 0, 6], "target_row": 10, "threads_total": 6314, "ticks_run": 8, "tracer_count": 1, "tracer_end": "{ 10: 131072 }", "valuations_most": 0, "waits": 75, "wakes": 0, "watch": [0, 0, 0, 0], "whole": true }
+TABLE sink
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:1 | 0 | -1 | - | 7 | 0 | 0 | 0 | 0 | 6 | 0 | 0 (0) | 336 | 0 | -1 | 0 | 0 | 2 |
+TALLY TABLE sink
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| sink:1 | 75 | 0 | 0 | 0 | 0 | CHANGE 6 | [0, 0, 0, 0] | 8 | 0 | -1 | - | - | - | - | - | 10 |
+GATE H1 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+GATE K9 sink: FAIL (incomplete: 8 of 9 scenes missing: sink:mercury_in_water, sink:mercury_in_oil, sink:mercury_in_acid, sink:sand_in_water, sink:grain_in_water, sink:water_in_mercury, ...; the rows given read PASS; sink:1 78 of 78; not met: none)
+=== set sink: 1 scenes in 2 s ===
+Loaded 19 substances

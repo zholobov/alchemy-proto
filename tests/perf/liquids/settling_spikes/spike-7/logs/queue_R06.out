@@ -1,0 +1,7 @@
+arm R0: 5 jobs, 1 at once, switches [ ]
+done     outside in 26 s
+done     heap in 31 s
+done     flips in 90 s
+done     rows in 441 s
+done     odd in 1413 s
+arm R0: queue empty, 0 job(s) cut

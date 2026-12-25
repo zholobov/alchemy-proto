@@ -1,0 +1,12 @@
+arm R0s: 5 jobs, 1 at once, switches [ ]
+done     pours__pour_Water in 263 s
+done     run96__g_poured
+done     run96__g_fill
+done     run96__g_wash
+done     run96__g_laid
+done     pours2__pour2_mw in 921 s
+done     run96__w_three
+done     pours2__pour2_wm in 885 s
+done     pours__pour_Mercury in 462 s
+done     family in 1050 s
+arm R0s: queue empty, 0 job(s) cut

@@ -1,0 +1,8 @@
+arm FX: 6 jobs, 1 at once, switches [ ]
+done     order in 60 s
+done     outside in 19 s
+done     heap in 26 s
+done     flips in 41 s
+done     rows in 251 s
+done     odd in 451 s
+arm FX: queue empty, 0 job(s) cut

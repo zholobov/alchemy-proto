@@ -1,0 +1,11 @@
+arm FX: 9 jobs, 1 at once, switches [ ]
+done     sink__sink_oil_in_water in 742 s
+done     sink__sink_water_in_mercury in 102 s
+done     sink__sink_cell_of_mercury_in_water in 169 s
+done     sink__sink_mercury_in_water in 163 s
+done     sink__sink_1 in 3 s
+done     sink__sink_mercury_in_oil in 399 s
+done     sink__sink_mercury_in_acid in 189 s
+done     sink__sink_sand_in_water in 216 s
+done     sink__sink_grain_in_water in 212 s
+arm FX: queue empty, 0 job(s) cut

@@ -1,0 +1,5 @@
+arm F12: 3 jobs, 1 at once, switches [ ]
+done     pours__pour_Water in 333 s
+done     family in 532 s
+done     pours__pour_Mercury in 260 s
+arm F12: queue empty, 0 job(s) cut

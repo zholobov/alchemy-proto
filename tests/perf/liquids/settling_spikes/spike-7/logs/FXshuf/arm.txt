@@ -1,0 +1,2 @@
+2026-12-24 20:11:05 arm FXshuf LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,shuf' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-24 20:13:02 arm FXshuf: all jobs ended

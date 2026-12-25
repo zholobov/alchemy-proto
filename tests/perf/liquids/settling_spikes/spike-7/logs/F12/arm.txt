@@ -1,0 +1,4 @@
+2026-12-24 20:05:44 arm F12 LIQ_SPIKE='flat,change,both,paceup,paydue,relief1,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17 b:column b:dam:Water b:dam:Oil
+2026-12-24 20:09:02 arm F12: all jobs ended
+2026-12-24 20:26:06 arm F12 LIQ_SPIKE='flat,change,both,paceup,paydue,relief1,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water family pours@pour:Mercury
+2026-12-24 20:44:51 arm F12: all jobs ended

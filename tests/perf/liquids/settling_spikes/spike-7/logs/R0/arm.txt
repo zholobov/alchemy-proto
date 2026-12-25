@@ -1,0 +1,14 @@
+2026-12-24 19:34:57 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water pours2@pour2:mw pours2@pour2:wm pours@pour:Mercury family b:column b:sink:Mercury b:fall:Mercury b:rise:Oil b:dam:Water b:dam:Water:m b:dam:Oil b:dam:Acid b:dam:Mercury g:poured g:fill g:wash g:laid w:three w:second:Water w:second:Mercury w:idle
+2026-12-24 19:50:59 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil@17 b:riserow:Oil b:sinkrow:Mercury b:rise:Acid
+2026-12-24 19:58:58 arm R0: all jobs ended
+2026-12-24 20:00:02 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: outside heap flips rows odd
+2026-12-24 20:12:10 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: width@width:vessel
+2026-12-24 20:22:28 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: w:pour2:Oil:Water b:riserow:Oil
+2026-12-24 20:33:24 arm R0: all jobs ended
+2026-12-24 20:35:23 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: w:idle
+2026-12-24 20:41:07 arm R0: all jobs ended
+2026-12-24 20:41:31 arm R0: all jobs ended
+2026-12-24 20:46:16 arm R0 LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: game deep
+2026-12-24 20:50:52 arm R0: all jobs ended
+2026-12-24 21:19:22 arm R0: all jobs ended
+2026-12-24 21:42:11 arm R0: all jobs ended

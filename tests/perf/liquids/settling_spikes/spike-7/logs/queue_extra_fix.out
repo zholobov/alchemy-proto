@@ -1,0 +1,5 @@
+arm FXshuf: 1 jobs, 1 at once, switches [ ]
+done     order in 117 s
+arm FXshuf: queue empty, 0 job(s) cut
+fixtures FX exit 0
+fixtures F12 exit 0

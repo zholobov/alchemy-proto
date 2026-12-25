@@ -1,0 +1,16 @@
+2026-12-24 19:34:57 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water pours2@pour2:mw pours2@pour2:wm pours@pour:Mercury family b:column b:sink:Mercury b:fall:Mercury b:rise:Oil b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury g:poured g:fill g:wash g:laid w:three w:second:Water w:second:Mercury w:idle
+2026-12-24 19:55:29 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: order outside heap flips rows odd
+2026-12-24 19:58:58 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil@17 b:riserow:Oil b:sinkrow:Mercury b:rise:Acid
+2026-12-24 20:05:22 arm FX: all jobs ended
+2026-12-24 20:07:56 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: w:pour2:Oil:Water
+2026-12-24 20:09:38 arm FX: all jobs ended
+2026-12-24 20:11:13 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: width@width:vessel
+2026-12-24 20:16:41 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:oil_in_water sink@sink:water_in_mercury sink@sink:cell_of_mercury_in_water sink@sink:mercury_in_water sink@sink:1 sink@sink:mercury_in_oil sink@sink:mercury_in_acid sink@sink:sand_in_water sink@sink:grain_in_water
+2026-12-24 20:22:28 arm FX: all jobs ended
+2026-12-24 20:29:51 arm FX: all jobs ended
+2026-12-24 20:39:04 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: deep pockets
+2026-12-24 20:46:16 arm FX LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: game
+2026-12-24 20:53:17 arm FX: all jobs ended
+2026-12-24 20:54:02 arm FX: all jobs ended
+2026-12-24 20:57:12 arm FX: all jobs ended
+2026-12-24 21:41:13 arm FX: all jobs ended

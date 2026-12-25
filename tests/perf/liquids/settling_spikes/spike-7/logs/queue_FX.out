@@ -1,0 +1,23 @@
+arm FX: 5 jobs, 2 at once, switches [ ]
+done     run96__b_column
+done     run96__b_sink_Mercury
+done     run96__b_fall_Mercury
+done     run96__b_rise_Oil
+done     run96__b_dam_Water
+done     run96__b_dam_Oil
+done     run96__b_dam_Acid
+done     pours__pour_Water in 251 s
+done     run96__b_dam_Mercury
+done     run96__g_poured
+done     run96__g_fill
+done     pours2__pour2_mw in 675 s
+done     pours2__pour2_wm in 502 s
+done     run96__g_wash
+done     pours__pour_Mercury in 249 s
+done     run96__g_laid
+done     family in 435 s
+arm FX: queue empty, 0 job(s) cut
+done     run96__w_three
+done     run96__w_second_Water
+done     run96__w_second_Mercury
+done     run96__w_idle

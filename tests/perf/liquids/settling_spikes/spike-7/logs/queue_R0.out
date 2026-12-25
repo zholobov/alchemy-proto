@@ -1,0 +1,24 @@
+arm R0: 5 jobs, 2 at once, switches [ ]
+done     run96__b_column
+done     run96__b_sink_Mercury
+done     run96__b_fall_Mercury
+done     run96__b_rise_Oil
+done     run96__b_dam_Water
+done     run96__b_dam_Water_m
+done     pours__pour_Water in 278 s
+done     run96__b_dam_Oil
+done     run96__b_dam_Acid
+done     run96__b_dam_Mercury
+done     run96__g_poured
+done     pours2__pour2_mw in 844 s
+done     run96__g_fill
+done     pours__pour_Mercury in 243 s
+done     run96__g_wash
+done     pours2__pour2_wm in 984 s
+done     run96__g_laid
+done     family in 1085 s
+arm R0: queue empty, 0 job(s) cut
+done     run96__w_three
+done     run96__w_second_Water
+done     run96__w_second_Mercury
+kept     run96__w_idle
