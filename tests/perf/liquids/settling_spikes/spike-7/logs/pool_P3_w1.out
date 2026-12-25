@@ -1,0 +1,26 @@
+00:20:19 worker w1: started (pid 7318), deadline 03:30:18
+00:20:20 start: SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FXc "$FX" family
+00:35:37 end (0): SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FXc "$FX" family
+00:35:37 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh R0cs - family
+01:00:18 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh R0cs - family
+01:00:18 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWR "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride" pockets
+01:10:34 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWR "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride" pockets
+01:10:34 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" pours2@pour2:mw
+01:33:03 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" pours2@pour2:mw
+01:33:03 start: SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway,uplight" family
+01:47:37 end (0): SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway,uplight" family
+01:47:37 start: timeout 900 tools/p3_fixtures.sh LUU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway,uplight" boundary
+01:50:15 end (0): timeout 900 tools/p3_fixtures.sh LUU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway,uplight" boundary
+01:50:15 start: timeout 900 tools/p3_fixtures.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" boundary
+01:51:56 end (0): timeout 900 tools/p3_fixtures.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" boundary
+01:51:57 start: timeout 900 tools/p3_fixtures.sh LT "flat,change,both,paceup,paydue,loudx,loudfall" boundary
+01:52:49 end (0): timeout 900 tools/p3_fixtures.sh LT "flat,change,both,paceup,paydue,loudx,loudfall" boundary
+01:52:49 start: timeout 900 tools/p3_fixtures.sh LTL "flat,change,both,paceup,paydue,loudx,loudfall,lone" boundary
+01:53:47 end (0): timeout 900 tools/p3_fixtures.sh LTL "flat,change,both,paceup,paydue,loudx,loudfall,lone" boundary
+01:53:48 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" pours2@pour2:wm
+02:07:11 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" pours2@pour2:wm
+02:07:11 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXz "flat,change,both,paceup,paydue,loudx" pours2@pour2:mw
+02:25:08 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXz "flat,change,both,paceup,paydue,loudx" pours2@pour2:mw
+02:25:08 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" w:three w:pour2:Oil:Water w:second:Mercury
+02:57:43 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" w:three w:pour2:Oil:Water w:second:Mercury
+02:57:43 worker w1: stop file, ended

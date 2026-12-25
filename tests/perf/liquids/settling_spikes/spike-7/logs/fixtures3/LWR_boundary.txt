@@ -1,0 +1,418 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+FIXT a:w1:500 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 9 | first asleep 9 | ticks run 29 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 1, 0, 0, 7, 0, 1] | hash 8325342775624874221
+FIXC a:w1:500 | pairs of two classes run 118, loud 32 | flat stage's exchanges: wanted 31 (in a paced pair 31), made 1, nothing deliverable on a side 30, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN a:w1:500 | ticks 29 | drawn changes 4 | drawn-still from 4 | quiet from 3 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 2, among the flicker 0 | changes in the last 100 ticks 4
+CELL a:w1:500 (1, 2) fill 1521 | W:1521
+CELL a:w1:500 (1, 3) fill 1047555 | W:195858 W:163715 W:132592 W:147393 W:139233 W:135152 W:133112 M:500
+FIXT a:w3:500 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 7 | first asleep 7 | ticks run 27 | sorted from 0 | unsorted 0 q in 0 columns | spread 5380 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 4, 5, 0, 0, 80, 0, 0] | hash 8150157644875330783
+FIXC a:w3:500 | pairs of two classes run 155, loud 20 | flat stage's exchanges: wanted 88 (in a paced pair 25), made 0, nothing deliverable on a side 88, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN a:w3:500 | ticks 27 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL a:w3:500 (2, 2) fill 1298 | W:1298
+CELL a:w3:500 (3, 2) fill 3206 | W:3206
+CELL a:w3:500 (1, 3) fill 1045867 | W:139161 W:119774 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:500
+CELL a:w3:500 (2, 3) fill 1047816 | W:168293 W:167795 W:169805 W:168574 W:177503 W:195846
+CELL a:w3:500 (3, 3) fill 1048041 | W:130537 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT b:w1:500 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 8 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 1, 0, 1] | hash -8677221577936559015
+FIXC b:w1:500 | pairs of two classes run 35, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN b:w1:500 | ticks 23 | drawn changes 2 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL b:w1:500 (1, 2) fill 500 | W:500
+CELL b:w1:500 (1, 3) fill 1048576 | M:262144 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT b:w3:500 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 0 | unsorted 0 q in 0 columns | spread 293 q | over 0 holes 0 short 0 | live 40 (laid 41) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 10, 3, 0, 0, 13, 0, 1] | hash 1539708979138720614
+FIXC b:w3:500 | pairs of two classes run 119, loud 0 | flat stage's exchanges: wanted 53 (in a paced pair 7), made 1, nothing deliverable on a side 52, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN b:w3:500 | ticks 23 | drawn changes 4 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL b:w3:500 (1, 2) fill 699328 | M:43968 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (2, 2) fill 699289 | M:43929 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (3, 2) fill 699035 | W:500 M:43401 M:130846 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:500 (2, 3) fill 1048576 | M:261673 M:131572 M:131072 M:131072 M:262115 M:131072
+CELL b:w3:500 (3, 3) fill 1048576 | M:131091 M:262125 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:in:500 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash -7770836020756008542
+FIXC g1:in:500 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g1:in:500 | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g1:in:500 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:in:500 (1, 3) fill 1048576 | W:500 M:130572 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:in:500 (1, 4) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:sealed:500 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 8040571074179573612
+FIXC g1:sealed:500 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g1:sealed:500 | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g1:sealed:500 (1, 1) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:sealed:500 (1, 2) fill 1048576 | W:500 M:130572 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:sealed:500 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT a:w1:5000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 9 | first asleep 9 | ticks run 29 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 1, 0, 0, 7, 0, 1] | hash -1265443070995373489
+FIXC a:w1:5000 | pairs of two classes run 118, loud 32 | flat stage's exchanges: wanted 31 (in a paced pair 31), made 1, nothing deliverable on a side 30, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN a:w1:5000 | ticks 29 | drawn changes 2 | drawn-still from 4 | quiet from 3 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 1, among the flicker 0 | changes in the last 100 ticks 2
+CELL a:w1:5000 (1, 2) fill 5985 | W:5985
+CELL a:w1:5000 (1, 3) fill 1047591 | W:189108 W:162590 W:136072 W:146831 W:138951 W:135012 W:134027 M:5000
+FIXT a:w3:5000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 9 | first asleep 9 | ticks run 29 | sorted from 0 | unsorted 0 q in 0 columns | spread 8940 q | over 0 holes 0 short 0 | live 27 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 8, 4, 0, 0, 33, 0, 0] | hash 3165103649781268715
+FIXC a:w3:5000 | pairs of two classes run 283, loud 26 | flat stage's exchanges: wanted 191 (in a paced pair 25), made 0, nothing deliverable on a side 191, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN a:w3:5000 | ticks 29 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL a:w3:5000 (2, 2) fill 6986 | W:6986
+CELL a:w3:5000 (1, 3) fill 1049092 | W:135093 W:22815 W:184357 W:135090 W:155706 W:131072 W:131072 W:131072 W:22815
+CELL a:w3:5000 (2, 3) fill 1048302 | W:116960 W:188095 W:179286 W:165745 W:131072 W:131072 W:131072 M:5000
+CELL a:w3:5000 (3, 3) fill 1046348 | W:111415 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:17429
+FIXT b:w1:5000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 8 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 1, 0, 1] | hash -7462039137232949757
+FIXC b:w1:5000 | pairs of two classes run 35, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN b:w1:5000 | ticks 23 | drawn changes 2 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL b:w1:5000 (1, 2) fill 5000 | W:5000
+CELL b:w1:5000 (1, 3) fill 1048576 | M:262144 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT b:w3:5000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 1 | unsorted 0 q in 0 columns | spread 4630 q | over 0 holes 0 short 0 | live 40 (laid 41) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 9, 3, 0, 0, 15, 0, 1] | hash 8995398898928036446
+FIXC b:w3:5000 | pairs of two classes run 150, loud 0 | flat stage's exchanges: wanted 85 (in a paced pair 7), made 1, nothing deliverable on a side 84, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN b:w3:5000 | ticks 23 | drawn changes 4 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL b:w3:5000 (1, 2) fill 699896 | M:44536 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (2, 2) fill 703443 | W:5000 M:43083 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (3, 2) fill 698813 | M:45721 M:128804 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:5000 (2, 3) fill 1048576 | M:257423 M:136072 M:131072 M:131072 M:261865 M:131072
+CELL b:w3:5000 (3, 3) fill 1048576 | M:131258 M:261958 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:in:5000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 1451358689558977824
+FIXC g1:in:5000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g1:in:5000 | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g1:in:5000 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:in:5000 (1, 3) fill 1048576 | W:5000 M:126072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:in:5000 (1, 4) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:sealed:5000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash -1092568402773930931
+FIXC g1:sealed:5000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g1:sealed:5000 | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g1:sealed:5000 (1, 1) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:sealed:5000 (1, 2) fill 1048576 | W:5000 M:126072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:sealed:5000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT a:w1:20000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 6337061150966563203
+FIXC a:w1:20000 | pairs of two classes run 70, loud 8 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN a:w1:20000 | ticks 25 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL a:w1:20000 (1, 2) fill 20000 | W:20000
+CELL a:w1:20000 (1, 3) fill 1048576 | W:242144 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:20000
+FIXT a:w3:20000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 20000 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 4095826438820243737
+FIXC a:w3:20000 | pairs of two classes run 181, loud 8 | flat stage's exchanges: wanted 125 (in a paced pair 13), made 1, nothing deliverable on a side 124, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN a:w3:20000 | ticks 25 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL a:w3:20000 (2, 2) fill 20000 | W:20000
+CELL a:w3:20000 (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL a:w3:20000 (2, 3) fill 1048576 | W:242144 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:20000
+CELL a:w3:20000 (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT b:w1:20000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 9 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 1, 0, 1] | hash -5003874950785176619
+FIXC b:w1:20000 | pairs of two classes run 34, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN b:w1:20000 | ticks 22 | drawn changes 2 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL b:w1:20000 (1, 2) fill 20000 | W:20000
+CELL b:w1:20000 (1, 3) fill 1048576 | M:242144 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:20000
+FIXT b:w3:20000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 1 | unsorted 0 q in 0 columns | spread 19914 q | over 0 holes 0 short 0 | live 40 (laid 41) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 9, 3, 0, 0, 16, 0, 1] | hash -6181666472228997311
+FIXC b:w3:20000 | pairs of two classes run 154, loud 0 | flat stage's exchanges: wanted 87 (in a paced pair 7), made 1, nothing deliverable on a side 86, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN b:w3:20000 | ticks 23 | drawn changes 4 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL b:w3:20000 (1, 2) fill 700010 | M:44650 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (2, 2) fill 718528 | W:20000 M:43168 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (3, 2) fill 698614 | M:52328 M:121998 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL b:w3:20000 (2, 3) fill 1048576 | M:243256 M:151072 M:131072 M:131072 M:261032 M:131072
+CELL b:w3:20000 (3, 3) fill 1048576 | M:131813 M:261403 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:in:20000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 4532770349187996677
+FIXC g1:in:20000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g1:in:20000 | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g1:in:20000 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:in:20000 (1, 3) fill 1048576 | W:20000 M:111072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:in:20000 (1, 4) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT g1:sealed:20000 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 2 | first asleep 2 | ticks run 22 | sorted from 1 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 25 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 7695489646489135863
+FIXC g1:sealed:20000 | pairs of two classes run 66, loud 0 | flat stage's exchanges: wanted 7 (in a paced pair 7), made 1, nothing deliverable on a side 6, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g1:sealed:20000 | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g1:sealed:20000 (1, 1) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g1:sealed:20000 (1, 2) fill 1048576 | W:20000 M:111072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL g1:sealed:20000 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT c:prefix | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 19 | first asleep 19 | ticks run 39 | sorted from 18 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 11 (laid 11) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 5, 0, 0, 5, 38, 6] | hash -2234487687369977139
+FIXC c:prefix | pairs of two classes run 230, loud 150 | flat stage's exchanges: wanted 67 (in a paced pair 67), made 44, nothing deliverable on a side 12, under the dead band 11, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN c:prefix | ticks 39 | drawn changes 6 | drawn-still from 6 | quiet from 5 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 4, among the flicker 0 | changes in the last 100 ticks 6
+CELL c:prefix (1, 1) fill 1048576 | W:126431 W:241078 W:241401 W:198302 W:241364
+CELL c:prefix (1, 2) fill 1048576 | M:159854 M:164879 M:179766 M:179718 M:184962 M:179397
+FIXT c:small | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 19 | first asleep 19 | ticks run 39 | sorted from 17 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 13 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 5, 0, 0, 4, 48, 6] | hash -3332720694434167235
+FIXC c:small | pairs of two classes run 229, loud 149 | flat stage's exchanges: wanted 76 (in a paced pair 76), made 54, nothing deliverable on a side 12, under the dead band 10, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN c:small | ticks 39 | drawn changes 2 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL c:small (1, 1) fill 1048576 | W:225011 W:141618 W:219920 W:141533 W:161323 W:159171
+CELL c:small (1, 2) fill 1048576 | M:220552 M:140417 M:136875 M:136720 M:140417 M:136875 M:136720
+FIXT c:w2 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 22 (laid 22) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash -9146155949306136934
+FIXC c:w2 | pairs of two classes run 78, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN c:w2 | ticks 23 | drawn changes 4 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL c:w2 (1, 1) fill 1048576 | W:170000 W:175000 W:180000 W:172000 W:176000 W:175576
+CELL c:w2 (2, 1) fill 1048576 | W:120000 W:220000 W:130000 W:230000 W:110000 W:238576
+CELL c:w2 (1, 2) fill 1048576 | M:200000 M:210000 M:215000 M:205000 M:218576
+CELL c:w2 (2, 2) fill 1048576 | M:250000 M:150000 M:260000 M:140000 M:248576
+FIXT d:ceil | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 13 | first asleep 13 | ticks run 33 | sorted from 7 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 10 (laid 4) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 2, 0, 0, 0, 11, 3] | hash 5918380410492984224
+FIXC d:ceil | pairs of two classes run 160, loud 58 | flat stage's exchanges: wanted 39 (in a paced pair 39), made 14, nothing deliverable on a side 20, under the dead band 5, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN d:ceil | ticks 33 | drawn changes 2 | drawn-still from 5 | quiet from 4 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL d:ceil (1, 1) fill 1048576 | W:261969 W:261735 W:122278 W:140625 W:261969
+CELL d:ceil (1, 2) fill 1048576 | M:934 M:261635 M:262019 M:262019 M:261969
+FIXT d:one | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 13 | first asleep 13 | ticks run 33 | sorted from 7 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 12 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 3, 0, 0, 2, 16, 3] | hash 7262384940369180068
+FIXC d:one | pairs of two classes run 164, loud 62 | flat stage's exchanges: wanted 39 (in a paced pair 39), made 19, nothing deliverable on a side 17, under the dead band 3, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN d:one | ticks 33 | drawn changes 6 | drawn-still from 8 | quiet from 7 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 4, among the flicker 0 | changes in the last 100 ticks 6
+CELL d:one (1, 1) fill 1048576 | W:165722 W:162342 W:181248 W:262144 W:138560 W:138560
+CELL d:one (1, 2) fill 1048576 | M:214500 M:213916 M:191744 M:138560 M:151296 M:138560
+FIXT d:one_two | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 12 | first asleep 12 | ticks run 32 | sorted from 7 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 12 (laid 3) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 3, 0, 0, 1, 14, 3] | hash 3559620102061262680
+FIXC d:one_two | pairs of two classes run 152, loud 58 | flat stage's exchanges: wanted 39 (in a paced pair 39), made 17, nothing deliverable on a side 20, under the dead band 2, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN d:one_two | ticks 32 | drawn changes 6 | drawn-still from 7 | quiet from 6 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 4, among the flicker 0 | changes in the last 100 ticks 6
+CELL d:one_two (1, 1) fill 1048576 | W:150549 W:149022 W:100166 W:260644 W:91374 W:148349 W:148472
+CELL d:one_two (1, 2) fill 1048576 | M:199228 M:198487 M:262144 M:189490 M:199227
+FIXT e:step | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 7 | first asleep 7 | ticks run 27 | sorted from 0 | unsorted 0 q in 0 columns | spread 49152 q | over 0 holes 0 short 0 | live 107 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 18, 0, 0, 0, 9, 0, 0] | hash -1471615462362159233
+FIXC e:step | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN e:step | ticks 27 | drawn changes 4 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL e:step (1, 2) fill 557056 | W:65536 W:65536 W:32768 W:57344 W:57344 W:65536 W:65536 W:32768 W:57344 W:57344
+CELL e:step (2, 2) fill 507904 | W:65536 W:65536 W:65536 W:57344 W:65536 W:65536 W:65536 W:57344
+CELL e:step (3, 2) fill 515584 | W:16384 W:32768 W:16384 W:16384 W:32768 W:65536 W:16384 W:36864 W:57344 W:32768 W:65536 W:36352 W:57344 W:32768
+CELL e:step (4, 2) fill 516608 | W:25088 W:16384 W:65536 W:65536 W:32768 W:57344 W:65536 W:65536 W:32768 W:32768 W:57344
+CELL e:step (1, 3) fill 1048576 | W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+CELL e:step (2, 3) fill 1048576 | W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+CELL e:step (3, 3) fill 1048576 | W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+CELL e:step (4, 3) fill 1048576 | W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+FIXT e:step_one_key | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 4 | first asleep 4 | ticks run 24 | sorted from 0 | unsorted 0 q in 0 columns | spread 5244 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 13, 0, 0, 0, 57, 0, 0] | hash -2278783613439800137
+FIXC e:step_one_key | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN e:step_one_key | ticks 24 | drawn changes 4 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL e:step_one_key (1, 2) fill 526910 | W:133694 W:131072 W:131072 W:131072
+CELL e:step_one_key (2, 2) fill 525024 | W:111328 W:151552 W:131072 W:131072
+CELL e:step_one_key (3, 2) fill 523552 | W:130336 W:131072 W:131072 W:131072
+CELL e:step_one_key (4, 2) fill 521666 | W:90710 W:170499 W:169263 W:91194
+CELL e:step_one_key (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL e:step_one_key (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT e:layer | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 64 (laid 32) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash -7791745025057510305
+FIXC e:layer | pairs of two classes run 82, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN e:layer | ticks 25 | drawn changes 4 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL e:layer (1, 2) fill 1048576 | W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+CELL e:layer (2, 2) fill 1048576 | W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+CELL e:layer (1, 3) fill 1048576 | M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536
+CELL e:layer (2, 3) fill 1048576 | M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536 M:65536
+FIXT e:layer_uneven | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 50 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash -1104259894598107369
+FIXC e:layer_uneven | pairs of two classes run 82, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN e:layer_uneven | ticks 25 | drawn changes 4 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL e:layer_uneven (1, 2) fill 1048576 | W:104858 W:104858 W:104858 W:104858 W:104858 W:104857 W:104857 W:104857 W:104857 W:104858
+CELL e:layer_uneven (2, 2) fill 1048576 | W:87381 W:87381 W:87381 W:87381 W:87381 W:87383 W:87381 W:87381 W:87381 W:87381 W:87381 W:87383
+CELL e:layer_uneven (1, 3) fill 1048576 | M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900 M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900
+CELL e:layer_uneven (2, 3) fill 1048576 | M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900 M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900
+FIXT e:layer_sealed | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 50 (laid 25) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 2] | hash 8423678004909865823
+FIXC e:layer_sealed | pairs of two classes run 82, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 26), made 2, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN e:layer_sealed | ticks 25 | drawn changes 4 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 4
+CELL e:layer_sealed (1, 1) fill 1048576 | W:104858 W:104858 W:104858 W:104858 W:104858 W:104857 W:104857 W:104857 W:104857 W:104858
+CELL e:layer_sealed (2, 1) fill 1048576 | W:87381 W:87381 W:87381 W:87381 W:87381 W:87383 W:87381 W:87381 W:87381 W:87381 W:87381 W:87383
+CELL e:layer_sealed (1, 2) fill 1048576 | M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900 M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900
+CELL e:layer_sealed (2, 2) fill 1048576 | M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900 M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900
+FIXT e:well_keys | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 16 | first asleep 16 | ticks run 36 | sorted from 11 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 29 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 49, 0, 0, 8, 23, 8] | hash 661011116795417683
+FIXC e:well_keys | pairs of two classes run 193, loud 130 | flat stage's exchanges: wanted 77 (in a paced pair 77), made 31, nothing deliverable on a side 18, under the dead band 17, unequal after the rounds 11 | whole particles past the optimum 0
+DRAWN e:well_keys | ticks 36 | drawn changes 2 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL e:well_keys (1, 1) fill 1048576 | W:42133 W:112976 W:54724 W:104858 W:104858 W:118897 W:16460 W:132521 W:48685 W:80279 W:104857 W:104858 W:22470
+CELL e:well_keys (1, 2) fill 1048576 | M:74971 M:21951 M:127326 M:89879 M:74898 M:44936 M:61598 M:37449 M:52432 M:127845 M:22470 M:88198 M:74825 M:59917 M:37449 M:52432
+FIXT e:well_keys_open | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 24 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 4507520861885397375
+FIXC e:well_keys_open | pairs of two classes run 41, loud 0 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN e:well_keys_open | ticks 25 | drawn changes 2 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL e:well_keys_open (1, 2) fill 1048576 | W:104858 W:104858 W:104858 W:104858 W:104858 W:104857 W:104857 W:104857 W:104857 W:104858
+CELL e:well_keys_open (1, 3) fill 1048576 | M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900 M:74898 M:74898 M:74898 M:74898 M:74898 M:74898 M:74900
+FIXT f:three | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest -1 | first asleep -1 | ticks run 300 | sorted from 182 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 22 (laid 24) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 14913, 2, 0, 0, 8, 33, 4] | hash 6899357407599366352
+FIXC f:three | pairs of two classes run 7200, loud 383 | flat stage's exchanges: wanted 1799 (in a paced pair 1799), made 37, nothing deliverable on a side 760, under the dead band 1002, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN f:three | ticks 300 | drawn changes 6 | drawn-still from 6 | quiet from 5 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 1, among the flicker 0 | changes in the last 100 ticks 0
+CELL f:three (1, 1) fill 1048576 | O:169485 O:176348 O:19603 O:131072 O:138017 O:138017 O:138017 O:138017
+CELL f:three (1, 2) fill 1048576 | W:170747 W:141321 W:191697 W:198387 W:92285 W:123067 W:131072
+CELL f:three (1, 3) fill 1048576 | M:238499 M:22200 M:203219 M:191442 M:131072 M:131072 M:131072
+FIXT f:three_w2 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 17 | first asleep 17 | ticks run 37 | sorted from 16 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 6] | hash -7727862720758160411
+FIXC f:three_w2 | pairs of two classes run 836, loud 0 | flat stage's exchanges: wanted 394 (in a paced pair 394), made 6, nothing deliverable on a side 388, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN f:three_w2 | ticks 37 | drawn changes 12 | drawn-still from 17 | quiet from 4 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 12
+CELL f:three_w2 (1, 1) fill 1048576 | O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072
+CELL f:three_w2 (2, 1) fill 1048576 | O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072
+CELL f:three_w2 (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL f:three_w2 (2, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL f:three_w2 (1, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+CELL f:three_w2 (2, 3) fill 1048576 | M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072 M:131072
+FIXT f:three_uneven | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest -1 | first asleep -1 | ticks run 300 | sorted from 94 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 20 (laid 18) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 11441, 4, 0, 0, 63, 110, 7] | hash 669755189492125061
+FIXC f:three_uneven | pairs of two classes run 7200, loud 232 | flat stage's exchanges: wanted 1122 (in a paced pair 1122), made 117, nothing deliverable on a side 747, under the dead band 258, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN f:three_uneven | ticks 300 | drawn changes 14 | drawn-still from 20 | quiet from 19 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 9, among the flicker 0 | changes in the last 100 ticks 0
+CELL f:three_uneven (1, 1) fill 1048576 | O:219723 O:171637 O:70911 O:169979 O:165293 O:179569 O:71464
+CELL f:three_uneven (1, 2) fill 1048576 | W:228578 W:225315 W:144655 W:143359 W:92592 W:173210 W:40867
+CELL f:three_uneven (1, 3) fill 1048576 | M:225544 M:205215 M:209227 M:195570 M:195385 M:17635
+FIXT f:three_keys | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest -1 | first asleep -1 | ticks run 300 | sorted from -1 | unsorted 1351884 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 48 (laid 18) | moving 7 nonzero 7 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 42108, 59, 0, 0, 44, 14, 7] | hash 4754885691065212355
+FIXC f:three_keys | pairs of two classes run 7200, loud 6459 | flat stage's exchanges: wanted 429 (in a paced pair 429), made 21, nothing deliverable on a side 408, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN f:three_keys | ticks 300 | drawn changes 10 | drawn-still from 8 | quiet from 7 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 4, among the flicker 0 | changes in the last 100 ticks 0
+CELL f:three_keys (1, 1) fill 1049422 | O:46216 O:87381 O:87381 O:53320 O:87383 O:87381 O:87381 O:34061 O:87383 W:20211 O:39946 W:71544 W:48879 O:47435 W:43690 W:119830
+CELL f:three_keys (1, 2) fill 1047730 | M:25965 M:51517 M:38464 M:131748 W:80008 W:25931 W:104858 W:104858 W:89232 W:38079 W:71004 W:104857 W:104857 M:18052 M:6784 M:51516
+CELL f:three_keys (1, 3) fill 1048576 | M:77225 M:37449 O:120817 M:74898 O:128546 O:53945 W:654 M:112347 M:23382 M:53053 M:48933 W:20084 M:143012 M:72571 M:23381 M:58279
+FIXT h:bead | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 4 | first asleep 4 | ticks run 24 | sorted from 0 | unsorted 0 q in 0 columns | spread 2042 q | over 0 holes 0 short 0 | live 8 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 11, 0, 0] | hash 1456690357419001071
+FIXC h:bead | pairs of two classes run 101, loud 0 | flat stage's exchanges: wanted 26 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 26, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN h:bead | ticks 24 | drawn changes 1 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL h:bead (1, 2) fill 151021 | M:24674 W:50837 M:24673 W:50837
+CELL h:bead (2, 2) fill 148979 | M:25327 W:49163 M:25326 W:49163
+FIXT h:bead_w3 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 0 | unsorted 0 q in 0 columns | spread 3044 q | over 0 holes 0 short 0 | live 11 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 1, 0, 0, 35, 0, 0] | hash -2762627855033193745
+FIXC h:bead_w3 | pairs of two classes run 220, loud 0 | flat stage's exchanges: wanted 63 (in a paced pair 0), made 0, nothing deliverable on a side 8, under the dead band 55, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN h:bead_w3 | ticks 25 | drawn changes 2 | drawn-still from 4 | quiet from 3 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL h:bead_w3 (1, 2) fill 98348 | M:17339 W:31835 M:17339 W:31835
+CELL h:bead_w3 (2, 2) fill 100260 | M:16785 W:33345 M:16785 W:33345
+CELL h:bead_w3 (3, 2) fill 101392 | M:31752 W:20477 W:49163
+FIXT h:bead_even | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 4 | first asleep 4 | ticks run 24 | sorted from 0 | unsorted 0 q in 0 columns | spread 1900 q | over 0 holes 0 short 0 | live 8 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 9, 0, 0] | hash -7476148961236511567
+FIXC h:bead_even | pairs of two classes run 98, loud 0 | flat stage's exchanges: wanted 27 (in a paced pair 0), made 0, nothing deliverable on a side 1, under the dead band 26, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN h:bead_even | ticks 24 | drawn changes 2 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL h:bead_even (1, 2) fill 149050 | W:24221 M:50304 W:24221 M:50304
+CELL h:bead_even (2, 2) fill 150950 | M:49696 W:25779 M:49696 W:25779
+FIXT h:bead_ledge | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 11 | first asleep 11 | ticks run 31 | sorted from 8 | unsorted 0 q in 0 columns | spread 1961752 q | over 0 holes 0 short 0 | live 11 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 7, 0, 0, 0, 38, 1, 0] | hash 4266258824315191677
+FIXC h:bead_ledge | pairs of two classes run 395, loud 167 | flat stage's exchanges: wanted 117 (in a paced pair 0), made 1, nothing deliverable on a side 22, under the dead band 94, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN h:bead_ledge | ticks 31 | drawn changes 8 | drawn-still from 8 | quiet from 7 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 3, among the flicker 0 | changes in the last 100 ticks 8
+CELL h:bead_ledge (1, 1) fill 55462 | M:25267 W:30195
+CELL h:bead_ledge (2, 1) fill 53676 | M:26403 W:27273
+CELL h:bead_ledge (3, 3) fill 190862 | M:28049 W:23148 W:40086 M:20281 W:29352 W:26798 W:23148
+FIXT h:keys_pair | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 4 | first asleep 4 | ticks run 24 | sorted from 0 | unsorted 0 q in 0 columns | spread 50000 q | over 0 holes 0 short 0 | live 8 (laid 3) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 0, 0, 0] | hash 2199571534141098042
+FIXC h:keys_pair | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN h:keys_pair | ticks 24 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL h:keys_pair (1, 2) fill 250000 | W:75000 W:50000 W:75000 W:50000
+CELL h:keys_pair (2, 2) fill 200000 | W:50000 W:50000 W:50000 W:50000
+FIXT h:lone_on_other | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 4 | first asleep 4 | ticks run 24 | sorted from 0 | unsorted 0 q in 0 columns | spread 1702 q | over 0 holes 0 short 0 | live 6 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 13, 0, 0] | hash 183617374816722360
+FIXC h:lone_on_other | pairs of two classes run 103, loud 0 | flat stage's exchanges: wanted 27 (in a paced pair 0), made 0, nothing deliverable on a side 1, under the dead band 26, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN h:lone_on_other | ticks 24 | drawn changes 1 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL h:lone_on_other (1, 2) fill 155851 | M:29727 W:63062 W:63062
+CELL h:lone_on_other (2, 2) fill 154149 | W:61938 M:30273 W:61938
+FIXT g2:big_over | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 6 | first asleep 6 | ticks run 26 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 10 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash 5102034879658633216
+FIXC g2:big_over | pairs of two classes run 77, loud 8 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g2:big_over | ticks 26 | drawn changes 1 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL g2:big_over (1, 2) fill 262144 | W:131072 W:131072
+CELL g2:big_over (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 M:131072 M:131072
+FIXT g3:over_800 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 3 | first asleep 3 | ticks run 23 | sorted from 0 | unsorted 0 q in 0 columns | spread 2042 q | over 0 holes 0 short 0 | live 11 (laid 12) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 7, 0, 0] | hash 2640160628836062404
+FIXC g3:over_800 | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g3:over_800 | ticks 23 | drawn changes 1 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL g3:over_800 (1, 2) fill 787853 | W:132493 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL g3:over_800 (2, 2) fill 785811 | W:139018 W:196408 W:163740 W:147406 W:139239
+FIXT g4:lone_big | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 6 | first asleep 6 | ticks run 26 | sorted from 2 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 8 (laid 5) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 7, 0, 1] | hash 8388335105924952371
+FIXC g4:lone_big | pairs of two classes run 82, loud 8 | flat stage's exchanges: wanted 13 (in a paced pair 13), made 1, nothing deliverable on a side 12, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g4:lone_big | ticks 26 | drawn changes 1 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL g4:lone_big (1, 2) fill 150877 | W:75877 W:75000
+CELL g4:lone_big (1, 3) fill 1047699 | W:130195 W:262144 W:262144 M:75000 M:75000 W:243216
+FIXT g5:keys_sliver | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 7 | first asleep 7 | ticks run 27 | sorted from 0 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 17 (laid 9) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 2, 10, 0, 0, 5, 0, 0] | hash 786049635965377130
+FIXC g5:keys_sliver | pairs of two classes run 94, loud 17 | flat stage's exchanges: wanted 25 (in a paced pair 25), made 0, nothing deliverable on a side 25, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN g5:keys_sliver | ticks 27 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL g5:keys_sliver (1, 2) fill 5790 | W:5790
+CELL g5:keys_sliver (1, 3) fill 1047786 | W:131072 W:29478 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536 M:5000 W:95804 W:65536 W:65536 W:65536 W:65536 W:65536 W:65536
+FIXT r:oil | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 29 | first asleep 29 | ticks run 49 | sorted from 27 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 244 (laid 240) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 733, 55] | hash 3670386244719062375
+FIXC r:oil | pairs of two classes run 5087, loud 0 | flat stage's exchanges: wanted 3327 (in a paced pair 1846), made 788, nothing deliverable on a side 1524, under the dead band 1015, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil | ticks 49 | drawn changes 1 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL r:oil (1, 2) fill 1048576 | W:113600 W:66141 W:131072 W:131072 W:131072 W:131072 W:131072 O:114874 O:98601
+CELL r:oil (2, 2) fill 1048576 | W:112256 W:69460 W:131072 W:131072 W:131072 W:131072 W:131072 O:111555 O:99945
+CELL r:oil (3, 2) fill 1048576 | W:112218 W:71206 W:131072 W:131072 W:131072 W:131072 W:131072 O:96212 O:95904 O:17676
+CELL r:oil (4, 2) fill 1048576 | W:112255 W:73204 W:131072 W:131072 W:131072 W:131072 W:131072 O:109156 O:98601
+CELL r:oil (5, 2) fill 1048576 | W:112219 W:74945 W:131072 W:131072 W:131072 W:131072 W:131072 O:95120 O:93252 O:17680
+CELL r:oil (1, 3) fill 1048576 | W:131072 W:137358 W:124786 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 3) fill 1048576 | W:131072 W:137832 W:124312 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 3) fill 1048576 | W:131072 W:123385 W:138759 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 3) fill 1048576 | W:131072 W:137828 W:124316 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 3) fill 1048576 | W:131072 W:123393 W:138751 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 4) fill 1048576 | W:131072 W:137358 W:124786 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 4) fill 1048576 | W:131072 W:137928 W:124216 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 4) fill 1048576 | W:131072 W:123394 W:138750 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 4) fill 1048576 | W:131072 W:137703 W:124441 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 4) fill 1048576 | W:131072 W:123417 W:138727 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 5) fill 1048576 | W:131072 W:137358 W:124786 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 5) fill 1048576 | W:131072 W:136796 W:125348 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 5) fill 1048576 | W:131072 W:123131 W:139013 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 5) fill 1048576 | W:131072 W:138114 W:124030 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 5) fill 1048576 | W:142301 W:187390 W:148544 W:154667 W:138558 W:138558 W:138558
+CELL r:oil (1, 6) fill 1048576 | W:131072 W:137358 W:124786 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 6) fill 1048576 | W:129532 W:138354 W:125330 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 6) fill 1048576 | W:128179 W:125721 W:139316 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 6) fill 1048576 | W:126863 W:126835 W:139518 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 6) fill 1048576 | W:56800 W:131072 W:108713 W:96631 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 7) fill 1048576 | W:146263 W:146518 W:146337 W:146565 W:160025 W:146556 W:156312
+CELL r:oil (2, 7) fill 1048576 | W:146189 W:156502 W:147011 W:146642 W:146699 W:158844 W:146689
+CELL r:oil (3, 7) fill 1048576 | W:147030 W:155529 W:146171 W:161615 W:146872 W:146579 W:144780
+CELL r:oil (4, 7) fill 1048576 | W:137425 W:124719 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 7) fill 1048576 | W:137848 W:124296 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT r:oil_w1 | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 60 | first asleep 60 | ticks run 80 | sorted from 59 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 5] | hash 3894116461184629891
+FIXC r:oil_w1 | pairs of two classes run 1292, loud 0 | flat stage's exchanges: wanted 705 (in a paced pair 705), made 5, nothing deliverable on a side 700, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil_w1 | ticks 80 | drawn changes 10 | drawn-still from 60 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 8 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 10
+CELL r:oil_w1 (1, 2) fill 1048576 | O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072
+CELL r:oil_w1 (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT r:oil_one | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 34 | first asleep 34 | ticks run 54 | sorted from 27 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 249 (laid 240) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 704, 83] | hash 2688125311478653935
+FIXC r:oil_one | pairs of two classes run 6494, loud 0 | flat stage's exchanges: wanted 4370 (in a paced pair 1950), made 787, nothing deliverable on a side 2396, under the dead band 1187, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil_one | ticks 54 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL r:oil_one (1, 2) fill 1048576 | W:87176 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:21948 O:21948
+CELL r:oil_one (2, 2) fill 1048576 | W:102842 W:117388 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:20957 O:20957
+CELL r:oil_one (3, 2) fill 1048576 | W:104999 W:115642 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:21156 O:20347
+CELL r:oil_one (4, 2) fill 1048576 | W:109128 W:112659 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:20210 O:20147
+CELL r:oil_one (5, 2) fill 1048576 | W:89027 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:20762 O:21283
+CELL r:oil_one (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 3) fill 1048576 | W:136766 W:125378 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 3) fill 1048576 | W:128423 W:133721 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 4) fill 1048576 | W:136876 W:125268 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 4) fill 1048576 | W:137906 W:124238 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 5) fill 1048576 | W:137082 W:125062 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 5) fill 1048576 | W:123246 W:138898 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 6) fill 1048576 | W:124823 W:137321 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 6) fill 1048576 | W:123152 W:138992 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 7) fill 1048576 | W:144994 W:153110 W:145617 W:144965 W:155717 W:146887 W:157286
+CELL r:oil_one (4, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT r:oil_two | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 34 | first asleep 34 | ticks run 54 | sorted from 26 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 249 (laid 241) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 441, 75] | hash 6736500731793028359
+FIXC r:oil_two | pairs of two classes run 6322, loud 0 | flat stage's exchanges: wanted 4152 (in a paced pair 1912), made 516, nothing deliverable on a side 2228, under the dead band 1408, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil_two | ticks 54 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL r:oil_two (1, 2) fill 1048576 | W:101563 W:118335 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:21735 O:20511
+CELL r:oil_two (2, 2) fill 1048576 | W:88826 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:23750 O:18496
+CELL r:oil_two (3, 2) fill 1048576 | W:87380 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:19158 O:24534
+CELL r:oil_two (4, 2) fill 1048576 | W:106490 W:113895 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:20800 O:20959
+CELL r:oil_two (5, 2) fill 1048576 | W:109783 W:112589 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:19771 O:20001
+CELL r:oil_two (1, 3) fill 1048576 | W:131141 W:131003 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 3) fill 1048576 | W:130724 W:131420 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 3) fill 1048576 | W:132159 W:129985 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 4) fill 1048576 | W:131498 W:130646 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 4) fill 1048576 | W:129955 W:132189 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 4) fill 1048576 | W:132505 W:129639 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 5) fill 1048576 | W:138925 W:123219 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 5) fill 1048576 | W:123083 W:139061 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 5) fill 1048576 | W:128255 W:133889 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 6) fill 1048576 | W:123322 W:138822 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 6) fill 1048576 | W:138323 W:123821 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 7) fill 1048576 | W:140087 W:155742 W:153618 W:143720 W:141015 W:157108 W:157286
+CELL r:oil_two (4, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT l:ledge | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 11 | first asleep 11 | ticks run 31 | sorted from 0 | unsorted 0 q in 0 columns | spread 1083791 q | over 0 holes 0 short 0 | live 7 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 4, 0, 0, 0, 30, 0, 0] | hash 370444914863263742
+FIXC l:ledge | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:ledge | ticks 31 | drawn changes 2 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL l:ledge (1, 2) fill 35215 | W:17608 W:17607
+CELL l:ledge (2, 2) fill 33737 | W:16869 W:16868
+CELL l:ledge (3, 3) fill 24561 | W:24561
+CELL l:ledge (4, 3) fill 22577 | W:22577
+CELL l:ledge (5, 3) fill 21458 | W:21458
+FIXT l:ledge_two | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 10 | first asleep 10 | ticks run 30 | sorted from 0 | unsorted 0 q in 0 columns | spread 1083791 q | over 0 holes 0 short 0 | live 7 (laid 4) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 4, 0, 0, 0, 30, 0, 0] | hash 852077731329327334
+FIXC l:ledge_two | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:ledge_two | ticks 30 | drawn changes 2 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL l:ledge_two (1, 2) fill 35215 | W:17608 W:17607
+CELL l:ledge_two (2, 2) fill 33737 | W:16869 W:16868
+CELL l:ledge_two (3, 3) fill 24561 | W:24561
+CELL l:ledge_two (4, 3) fill 22577 | W:22577
+CELL l:ledge_two (5, 3) fill 21458 | W:21458
+FIXT l:floor | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 5 | first asleep 5 | ticks run 25 | sorted from 0 | unsorted 0 q in 0 columns | spread 3265 q | over 0 holes 0 short 0 | live 3 (laid 1) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 1, 0, 0, 15, 0, 0] | hash 2010129742779375077
+FIXC l:floor | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:floor | ticks 25 | drawn changes 1 | drawn-still from 3 | quiet from 2 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL l:floor (1, 2) fill 21000 | W:21000
+CELL l:floor (2, 2) fill 22994 | W:22994
+CELL l:floor (3, 2) fill 24265 | W:24265
+FIXT s:sliver | arm flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride, the boundary each tick | at rest 7 | first asleep 7 | ticks run 27 | sorted from -1 | unsorted 23384 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 23 (laid 23) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash 9124476848095552607
+FIXC s:sliver | pairs of two classes run 172, loud 0 | flat stage's exchanges: wanted 86 (in a paced pair 86), made 0, nothing deliverable on a side 86, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN s:sliver | ticks 27 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL s:sliver (1, 2) fill 698178 | O:72912 O:98232 O:105764 O:149742 O:79710 O:112032 O:79786
+CELL s:sliver (1, 3) fill 1047630 | W:209941 O:51098 W:209751 O:147189 W:209754 W:219897
+CELL s:sliver (1, 4) fill 1048516 | M:33527 M:58420 M:133866 M:96304 M:125063 M:190622 O:5846 M:124491 M:122533 M:157844

@@ -1,0 +1,127 @@
+# the check of tools/judge2.py: FX's two samples against themselves in the other order (the rule must find nothing)
+# judge2: FXagain (the candidate; samples FXs, FX) against FX (the reference; samples FX, FXs): 58 scenes in both first samples
+
+## the counts (scenes)
+
+- later: 0
+- later (not drawn): 0
+- end state worse: 0
+- end state worse in q: 0
+- stillness worse: 0
+- sooner: 0
+- sooner (not drawn): 0
+- end state better: 0
+- end state better in q: 0
+- stillness better: 0
+- later or worse on any measure: 0 scenes; later or worse on a drawn measure: 0 scenes
+
+## every finding
+
+| scene | finding | the figures (a pairing's reasons for an end state or stillness) |
+| --- | --- | --- |
+
+## the totals, a sample (never averaged)
+
+| sample | scenes | stranded drawn cells | scenes holding them | cells holding liquid and not drawn | their q | live particles | scene-ticks with a denser liquid drawn over a lighter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| FX | 58 | 34 | 14 | 74 | 1313299 | 9011 | 161 |
+| FXs | 58 | 34 | 10 | 62 | 1005508 | 9070 | 164 |
+| FXs | 58 | 34 | 10 | 62 | 1005508 | 9070 | 164 |
+| FX | 58 | 34 | 14 | 74 | 1313299 | 9011 | 161 |
+
+# for contrast: the one-sample rule on the same two samples (FXs judged against FX as if it were a candidate)
+# judge2: FXs (the candidate; samples FXs) against FX (the reference; samples FX): 58 scenes in both first samples
+
+## the counts (scenes)
+
+- later: 2 (a3:5, gen:1:11:11:2)
+- later (not drawn): 1 (a3:5)
+- end state worse: 4 (a8, fill:10/16, fill:9/16, gen:2:11:13:2)
+- end state worse in q: 1 (a3:5)
+- stillness worse: 0
+- sooner: 1 (gen:2:3:11:4)
+- sooner (not drawn): 2 (a1, gen:1:6:11:4)
+- end state better: 5 (fill:8/16, gen:2:11:11:4, gen:2:11:13:4, gen:2:11:8:4, gen:2:6:8:4)
+- end state better in q: 1 (gen:2:3:8:2)
+- stillness better: 0
+- later or worse on any measure: 6 scenes; later or worse on a drawn measure: 6 scenes
+
+## every finding
+
+| scene | finding | the figures (a pairing's reasons for an end state or stillness) |
+| --- | --- | --- |
+| fill:8/16 | end state better | stranded 0 for 1 |
+| fill:9/16 | end state worse | stranded 4 for 2; drawn cells against the amount +6.38 for +4.38 |
+| fill:10/16 | end state worse | stranded 4 for 2; drawn cells against the amount +5.75 for +3.75 |
+| a1 | sooner (not drawn) | sorted: FXs 9 for FX 21 |
+| a3:5 | later | drawn sorted: FXs 101 for FX 31 |
+| a3:5 | later | still: FXs 118 for FX 40 |
+| a3:5 | later (not drawn) | sorted: FXs 115 for FX 39 |
+| a3:5 | later (not drawn) | rest: FXs 124 for FX 45 |
+| a3:5 | later (not drawn) | motion0: FXs 122 for FX 44 |
+| a3:5 | end state worse in q | spread 74405 q for 13690 |
+| a8 | end state worse | steps 1 for 0; drawn cells against the amount +3.50 for -0.50; spread 96062 q for 64191 |
+| gen:1:6:11:4 | sooner (not drawn) | sorted: FXs 10 for FX 22 |
+| gen:1:11:11:2 | later | drawn sorted: FXs 11 for FX 0 |
+| gen:2:3:8:2 | end state better in q | spread 10631 q for 32414 |
+| gen:2:3:11:4 | sooner | drawn sorted: FXs 0 for FX 12 |
+| gen:2:6:8:4 | end state better | stranded 0 for 1 |
+| gen:2:11:8:4 | end state better | stranded 0 for 1 |
+| gen:2:11:11:4 | end state better | stranded 0 for 1 |
+| gen:2:11:13:2 | end state worse | stranded 1 for 0 |
+| gen:2:11:13:4 | end state better | stranded 0 for 1 |
+
+## the totals, a sample (never averaged)
+
+| sample | scenes | stranded drawn cells | scenes holding them | cells holding liquid and not drawn | their q | live particles | scene-ticks with a denser liquid drawn over a lighter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| FX | 58 | 34 | 14 | 74 | 1313299 | 9011 | 161 |
+| FXs | 58 | 34 | 10 | 62 | 1005508 | 9070 | 164 |
+
+# and R0's two samples the same way: the two-sample check, then the one-sample rule
+# judge2: R0again (the candidate; samples R0s, R0) against R0 (the reference; samples R0, R0s): 58 scenes in both first samples
+
+## the counts (scenes)
+
+- later: 0
+- later (not drawn): 0
+- end state worse: 0
+- end state worse in q: 0
+- stillness worse: 0
+- sooner: 0
+- sooner (not drawn): 0
+- end state better: 0
+- end state better in q: 0
+- stillness better: 0
+- later or worse on any measure: 0 scenes; later or worse on a drawn measure: 0 scenes
+
+## the totals, a sample (never averaged)
+
+| sample | scenes | stranded drawn cells | scenes holding them | cells holding liquid and not drawn | their q | live particles | scene-ticks with a denser liquid drawn over a lighter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R0 | 58 | 25 | 11 | 77 | 1772040 | 10216 | 838 |
+| R0s | 58 | 33 | 19 | 71 | 1908842 | 10265 | 873 |
+| R0s | 58 | 33 | 19 | 71 | 1908842 | 10265 | 873 |
+| R0 | 58 | 25 | 11 | 77 | 1772040 | 10216 | 838 |
+# judge2: R0s (the candidate; samples R0s) against R0 (the reference; samples R0): 58 scenes in both first samples
+
+## the counts (scenes)
+
+- later: 0
+- later (not drawn): 1
+- end state worse: 14
+- end state worse in q: 1
+- stillness worse: 0
+- sooner: 1
+- sooner (not drawn): 0
+- end state better: 5
+- end state better in q: 1
+- stillness better: 0
+- later or worse on any measure: 16 scenes; later or worse on a drawn measure: 14 scenes
+
+## the totals, a sample (never averaged)
+
+| sample | scenes | stranded drawn cells | scenes holding them | cells holding liquid and not drawn | their q | live particles | scene-ticks with a denser liquid drawn over a lighter |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| R0 | 58 | 25 | 11 | 77 | 1772040 | 10216 | 838 |
+| R0s | 58 | 33 | 19 | 71 | 1908842 | 10265 | 873 |

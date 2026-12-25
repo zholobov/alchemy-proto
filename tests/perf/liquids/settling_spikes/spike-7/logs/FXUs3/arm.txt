@@ -1,0 +1,2 @@
+2026-12-25 01:27:44 arm FXUs3 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,uplight' SPK_SHIFT='3' SPK_PAST=100 jobs: family@a3:5
+2026-12-25 01:28:03 arm FXUs3: all jobs ended

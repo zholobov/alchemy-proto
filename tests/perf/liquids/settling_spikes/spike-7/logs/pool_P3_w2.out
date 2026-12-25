@@ -1,0 +1,34 @@
+00:20:20 worker w2: started (pid 7330), deadline 03:30:18
+00:20:24 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh R0p - pockets
+00:35:18 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh R0p - pockets
+00:35:18 start: SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh R0c - family
+00:59:45 end (0): SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh R0c - family
+00:59:45 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWRb "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+01:04:31 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWRb "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway,ride" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+01:04:32 start: timeout 3400 ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/LScost /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/../spike-5/tools "flat,change,both,paceup,paydue,loudx,loudsink" LS
+01:13:36 end (0): timeout 3400 ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/LScost /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/../spike-5/tools "flat,change,both,paceup,paydue,loudx,loudsink" LS
+01:13:57 start: SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LT "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:14:11 end (0): SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LT "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:14:11 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:14:29 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:14:29 start: SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs2 "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:15:34 end (0): SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs2 "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:15:37 start: SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs4 "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:15:50 end (0): SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs4 "flat,change,both,paceup,paydue,loudx,loudfall" family@a3:5
+01:15:50 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" family
+01:29:05 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" family
+01:29:05 start: SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUs2 "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" family@a3:5
+01:29:11 end (0): SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUs2 "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" family@a3:5
+01:29:11 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" pours2@pour2:mw
+01:52:58 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" pours2@pour2:mw
+01:52:58 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" pours2@pour2:mw
+02:07:06 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LTs "flat,change,both,paceup,paydue,loudx,loudfall" pours2@pour2:mw
+02:07:06 start: SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUs "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" pours2@pour2:wm
+02:22:18 end (0): SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUs "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" pours2@pour2:wm
+02:22:19 start: SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUs "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" order
+02:23:28 end (0): SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LUs "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" order
+02:23:28 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" pockets
+02:32:14 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" pockets
+02:32:14 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" rows
+02:44:42 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LU "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" rows
+02:44:42 worker w2: stop file, ended

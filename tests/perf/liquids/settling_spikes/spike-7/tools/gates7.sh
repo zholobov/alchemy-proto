@@ -4,8 +4,21 @@
 # record's logs/; one Godot process, headless, under timeout, no -d).
 # usage: gates7.sh <arm logs dir> <out file>
 set -u
-WT=/private/tmp/claude-501/s/920716249564/scratchpad/spike5
+WT=${WT:-/private/tmp/claude-501/s/920716249564/scratchpad/spike5}
 A="$1"; O="$2"
+# The probe's gate reader reads each log whole into one string: a log of 2 GB or more makes the
+# engine abort (2026-12-25 02:46, a 2.9 GB rows.log of stray trace prints; the crash report is
+# Godot-2026-12-25-024611.ips). So no gates run starts over a log larger than GATES_MAX_MB
+# (default 200; a whole family log of this spike is under 4 MB).
+MAX_MB=${GATES_MAX_MB:-200}
+for f in "$A"/*.log; do
+	[ -f "$f" ] || continue
+	mb=$(( $(stat -f %z "$f") / 1048576 ))
+	if [ "$mb" -gt "$MAX_MB" ]; then
+		echo "gates7.sh: refused: $f is $mb MB (limit $MAX_MB MB); no Godot run was started" | tee "$O"
+		exit 3
+	fi
+done
 N="s7_$(basename "$A")"
 D="$WT/spk_gates/$N"
 rm -rf "$D"; mkdir -p "$D"

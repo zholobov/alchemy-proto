@@ -1,0 +1,5 @@
+# the same trace: the loud vertical exchanges by the speed of their particles (tools/p3_trace/loudpart.py), ticks 15-128 then 60-128
+down: 3906 orders, 63.16 cells asked; by orders whose particles all stood under S5's speed: 1304 orders, 21.14 cells (33 %); some at S5 or over: 42.02 cells; not read: 0.00 cells
+up: 3906 orders, 63.16 cells asked; by orders whose particles all stood under S5's speed: 1414 orders, 20.44 cells (32 %); some at S5 or over: 42.72 cells; not read: 0.00 cells
+down: 2091 orders, 34.73 cells asked; by orders whose particles all stood under S5's speed: 792 orders, 13.52 cells (39 %); some at S5 or over: 21.21 cells; not read: 0.00 cells
+up: 2091 orders, 34.73 cells asked; by orders whose particles all stood under S5's speed: 789 orders, 12.21 cells (35 %); some at S5 or over: 22.52 cells; not read: 0.00 cells

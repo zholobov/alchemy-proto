@@ -1,0 +1,5 @@
+tools/gates7.sh /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/LU /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/tables3/gates_LU.txt
+tools/gates7.sh /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/LUs /Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-7/logs/tables3/gates_LUs.txt
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh LUb "flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway" b:dam:Oil b:dam:Water
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh R0bb "-" b:dam:Oil b:dam:Water
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=840 timeout 900 tools/compare_arm.sh FXbb "flat,change,both,paceup,paydue,loudx" b:dam:Oil b:dam:Water

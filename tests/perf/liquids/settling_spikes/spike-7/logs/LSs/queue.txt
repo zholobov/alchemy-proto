@@ -1,0 +1,4 @@
+2026-12-25 00:50:24 family__a3_5 status 0 seconds 13 switches [ ]
+2026-12-25 01:10:30 family status 0 seconds 733 switches [ ]
+2026-12-25 01:27:44 pours2__pour2_wm status 0 seconds 1017 switches [ ]
+2026-12-25 01:33:03 pours2__pour2_mw status 0 seconds 1347 switches [ ]

@@ -1,0 +1,97 @@
+# the same trace: where the substep's own motion gives upward speed (tools/p3_trace/kicks.py)
+## upward speed given by the substep's own motion, as impulse (density * amount in cells * speed gained, in substeps of gravity): mercury | by place
+      4862.0   31.5 %  top half of its cell, AIR cell, over the cell's own liquid (place above the fill line)
+      3905.5   25.3 %  bottom half, FLUID cell, inside the fill
+      3156.6   20.4 %  top half of its cell, FLUID cell, over the cell's own liquid (place above the fill line)
+      1498.6    9.7 %  bottom half, AIR cell, inside the fill
+      1276.0    8.3 %  top half of its cell, FLUID cell, inside the fill
+       627.7    4.1 %  bottom half, AIR cell, over the cell's own liquid (place above the fill line)
+       110.7    0.7 %  top half of its cell, AIR cell, inside the fill
+        18.4    0.1 %  bottom half, FLUID cell, over the cell's own liquid (place above the fill line)
+## upward speed given by the substep's own motion, as impulse (density * amount in cells * speed gained, in substeps of gravity): mercury | by the last order that set it down or fed it
+      4619.1   29.9 %  exchange h loud: received (within 12 substeps)
+      4184.6   27.1 %  exchange v loud: received (within 12 substeps)
+      1298.6    8.4 %  single h level: received (within 12 substeps)
+      1121.7    7.3 %  none in the trace (earlier)
+       961.2    6.2 %  exchange h loud: received (earlier)
+       743.3    4.8 %  exchange v loud: received (earlier)
+       492.4    3.2 %  single h level: received (earlier)
+       377.8    2.4 %  exchange h loud: crossed (within 12 substeps)
+       277.5    1.8 %  exchange h quiet: received (within 12 substeps)
+       228.3    1.5 %  single v level: crossed (within 12 substeps)
+       214.4    1.4 %  single h level: crossed (within 12 substeps)
+       170.3    1.1 %  single h relief: received (within 12 substeps)
+       107.1    0.7 %  exchange h quiet: received (earlier)
+       104.3    0.7 %  exchange v loud: crossed (within 12 substeps)
+        73.9    0.5 %  exchange h loud: crossed (earlier)
+        69.6    0.5 %  single v relief: received (within 12 substeps)
+        67.3    0.4 %  single v level: crossed (earlier)
+        56.4    0.4 %  exchange v loud: crossed (earlier)
+        51.3    0.3 %  single h level: crossed (earlier)
+        45.9    0.3 %  single h relief: crossed (within 12 substeps)
+        39.4    0.3 %  single h relief: received (earlier)
+        24.9    0.2 %  exchange h loud: crossed with change (within 12 substeps)
+        19.3    0.1 %  single v level: received (within 12 substeps)
+        18.6    0.1 %  single v relief: received (earlier)
+        16.6    0.1 %  single h level: crossed with change (within 12 substeps)
+        15.5    0.1 %  single v relief: crossed (within 12 substeps)
+        12.4    0.1 %  exchange v quiet: received (earlier)
+        10.1    0.1 %  single h relief: crossed with change (within 12 substeps)
+         9.3    0.1 %  single h relief: crossed with change (earlier)
+         7.8    0.1 %  single v level: received (earlier)
+         6.2    0.0 %  exchange v quiet: received (within 12 substeps)
+         6.1    0.0 %  single h level: crossed with change (earlier)
+         2.9    0.0 %  single h relief: crossed (earlier)
+         0.6    0.0 %  exchange h loud: crossed with change (earlier)
+         0.6    0.0 %  single v relief: crossed (earlier)
+         0.2    0.0 %  exchange h quiet: crossed (within 12 substeps)
+## upward speed given by the substep's own motion, as impulse (density * amount in cells * speed gained, in substeps of gravity): mercury | count
+     11786.0   55.0 %  top half of its cell
+      9639.0   45.0 %  bottom half
+## upward speed given by the substep's own motion, as impulse (density * amount in cells * speed gained, in substeps of gravity): water | by place
+       814.1   35.4 %  top half of its cell, FLUID cell, over the cell's own liquid (place above the fill line)
+       621.0   27.0 %  bottom half, FLUID cell, inside the fill
+       350.7   15.3 %  top half of its cell, FLUID cell, inside the fill
+       304.9   13.3 %  top half of its cell, AIR cell, over the cell's own liquid (place above the fill line)
+       166.2    7.2 %  bottom half, AIR cell, inside the fill
+        21.9    1.0 %  bottom half, AIR cell, over the cell's own liquid (place above the fill line)
+        18.7    0.8 %  top half of its cell, AIR cell, inside the fill
+         1.0    0.0 %  bottom half, FLUID cell, over the cell's own liquid (place above the fill line)
+## upward speed given by the substep's own motion, as impulse (density * amount in cells * speed gained, in substeps of gravity): water | by the last order that set it down or fed it
+       565.9   24.6 %  exchange h loud: received (within 12 substeps)
+       536.6   23.3 %  exchange v loud: received (within 12 substeps)
+       408.9   17.8 %  exchange v loud: received (earlier)
+       242.3   10.5 %  exchange h loud: received (earlier)
+       170.6    7.4 %  none in the trace (earlier)
+        75.3    3.3 %  exchange h loud: crossed (within 12 substeps)
+        70.2    3.1 %  single h level: received (within 12 substeps)
+        64.2    2.8 %  single h level: received (earlier)
+        34.4    1.5 %  single v level: crossed (within 12 substeps)
+        20.6    0.9 %  single h level: crossed (within 12 substeps)
+        18.1    0.8 %  exchange h quiet: received (within 12 substeps)
+        17.4    0.8 %  single h level: crossed (earlier)
+        13.1    0.6 %  exchange h loud: crossed (earlier)
+        12.0    0.5 %  single v level: crossed (earlier)
+         9.5    0.4 %  exchange v loud: crossed (earlier)
+         8.8    0.4 %  exchange v loud: crossed (within 12 substeps)
+         6.0    0.3 %  single v level: received (within 12 substeps)
+         5.2    0.2 %  exchange h quiet: received (earlier)
+         5.1    0.2 %  single h relief: received (earlier)
+         5.1    0.2 %  single h relief: received (within 12 substeps)
+         3.6    0.2 %  single h level: crossed with change (within 12 substeps)
+         1.6    0.1 %  single h level: crossed with change (earlier)
+         1.5    0.1 %  exchange h loud: crossed with change (within 12 substeps)
+         1.3    0.1 %  single v level: received (earlier)
+         0.6    0.0 %  exchange v quiet: received (within 12 substeps)
+         0.2    0.0 %  exchange h quiet: crossed with change (within 12 substeps)
+         0.1    0.0 %  exchange v quiet: received (earlier)
+         0.0    0.0 %  exchange h loud: crossed with change (earlier)
+         0.0    0.0 %  exchange h quiet: crossed (within 12 substeps)
+         0.0    0.0 %  single h relief: crossed with change (within 12 substeps)
+         0.0    0.0 %  exchange v loud: crossed with change (within 12 substeps)
+         0.0    0.0 %  exchange v quiet: crossed (within 12 substeps)
+         0.0    0.0 %  single v relief: received (within 12 substeps)
+         0.0    0.0 %  single h relief: crossed (within 12 substeps)
+## upward speed given by the substep's own motion, as impulse (density * amount in cells * speed gained, in substeps of gravity): water | count
+     19957.0   62.7 %  top half of its cell
+     11872.0   37.3 %  bottom half

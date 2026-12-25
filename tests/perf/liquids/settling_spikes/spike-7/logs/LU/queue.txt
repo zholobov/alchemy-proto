@@ -1,0 +1,12 @@
+2026-12-25 01:36:36 family status 0 seconds 802 switches [ ]
+2026-12-25 02:06:28 pours2__pour2_wm status 0 seconds 657 switches [ ]
+2026-12-25 02:09:19 pours2__pour2_mw status 0 seconds 912 switches [ ]
+2026-12-25 02:16:29 pours__pour_Mercury status 0 seconds 338 switches [ ]
+2026-12-25 02:19:26 pours__pour_Water status 0 seconds 512 switches [ ]
+2026-12-25 02:23:14 order status 0 seconds 70 switches [ ]
+2026-12-25 02:32:14 pockets status 0 seconds 524 switches [ ]
+2026-12-25 02:37:07 run96__g_poured status 0
+2026-12-25 02:40:34 run96__g_fill status 0
+2026-12-25 02:40:45 run96__w_three status 0
+2026-12-25 02:44:42 rows status 0 seconds 744 switches [ ]
+2026-12-25 02:57:43 run96__w_pour2_Oil_Water status 0

@@ -1,0 +1,30 @@
+GRADMOST 0 0 | 2409988765050 | per mille of 2^47: 17
+GRADMOST 0 1 | 25788528300 | per mille of 2^47: 0
+GRADMOST 0 2 | 12491094294 | per mille of 2^47: 0
+GRADMOST 0 3 | 13155155472 | per mille of 2^47: 0
+GRADMOST 0 4 | 12925551564 | per mille of 2^47: 0
+GRADMOST 0 5 | 16484329620 | per mille of 2^47: 0
+GRADMOST 0 6 | 7238123000 | per mille of 2^47: 0
+GRADMOST 0 7 | 4293985950 | per mille of 2^47: 0
+GRADMOST 0 8 | 5566069665 | per mille of 2^47: 0
+GRADMOST 0 9 | 3542475126 | per mille of 2^47: 0
+GRADMOST 0 10 | 3332169066 | per mille of 2^47: 0
+GRADMOST 0 11 | 2170029240 | per mille of 2^47: 0
+GRADMOST 1 0 | 3307042875 | per mille of 2^47: 0
+GRADMOST 1 1 | 3527940156 | per mille of 2^47: 0
+GRADMOST 1 2 | 2875925925 | per mille of 2^47: 0
+GRADMOST 1 3 | 3455885125 | per mille of 2^47: 0
+GRADMOST 1 4 | 2686684146 | per mille of 2^47: 0
+GRADMOST 1 5 | 1997984064 | per mille of 2^47: 0
+GRADMOST 1 6 | 1527485844 | per mille of 2^47: 0
+GRADMOST 1 7 | 1117793682 | per mille of 2^47: 0
+GRADMOST 1 8 | 920201904 | per mille of 2^47: 0
+GRADMOST 1 9 | 2063877114 | per mille of 2^47: 0
+GRADMOST 1 10 | 1228265868 | per mille of 2^47: 0
+GRADMOST 1 11 | 1153096824 | per mille of 2^47: 0
+GRADMOST 2 0 | 2292738819558 | per mille of 2^47: 16
+GRADMOST 2 1 | 2262981552850 | per mille of 2^47: 16
+GRADMOST 2 2 | 22179692856 | per mille of 2^47: 0
+GRAD face there (5,1) here (6,1) | p_there -594038 p_here 3958848 weight 54628402 product 248716886668172 | types 1 1 | fill_all 1069182 1048576 fill_liquid 1069182 0 | inv_rho 4854 109251950 | p words -594038 3958848 p_air 0 0
+SCRIPT ERROR: Assertion failed: LiquidMath.div_oriented_i64: the quotient does not fit a signed word
+GRADMOST 2 3 | 248716886668172 | per mille of 2^47: 1767

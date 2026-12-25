@@ -1,0 +1,24 @@
+# files holding SCRIPT ERROR in the logs of part 3, with the count of such lines (a folder not listed holds none); made 02:55, the two sandbox scenes of LU and LUs still running
+logs/LT/pockets.log:7
+logs/LTL/pockets.log:7
+logs/LU/pockets.log:7
+logs/LUR/pockets.log:8
+logs/LWR/pockets.log:14
+logs/R0p/pockets.log:2
+# the fixture files: 0 such lines in 14 files
+# the pockets set: the fixtures that stopped, by arm (FX and FC are parts 1 and 2's logs, read)
+R0p: rows 40, script errors 2, fixtures: pockets:rest:10:2:0 pockets:rest:10:2:1 
+FX: rows 40, script errors 0, fixtures: 
+FC: rows 40, script errors 1, fixtures: pockets:rest:6:2:3 
+LT: rows 40, script errors 7, fixtures: pockets:rest:10:1:1 pockets:rest:10:2:1 pockets:rest:6:2:0 pockets:rest:6:2:1 
+LTL: rows 40, script errors 7, fixtures: pockets:rest:10:1:1 pockets:rest:10:2:1 pockets:rest:6:2:0 pockets:rest:6:2:1 
+LU: rows 40, script errors 7, fixtures: pockets:rest:10:1:1 pockets:rest:10:2:1 pockets:rest:6:2:0 pockets:rest:6:2:1 
+LUR: rows 40, script errors 8, fixtures: pockets:cold:10:2:5 pockets:rest:10:1:1 pockets:rest:10:2:1 pockets:rest:6:2:0 pockets:rest:6:2:1 
+LWR: rows 40, script errors 14, fixtures: pockets:cold:10:2:0 pockets:cold:10:2:3 pockets:cold:6:2:2 pockets:rest:10:1:2 pockets:rest:10:2:0 pockets:rest:6:1:0 pockets:rest:6:2:0 pockets:rest:6:2:1 
+# the kinds of error line, by pockets log of part 3
+R0p: Laplacian (LiqViscosity) 2, quotient (LiquidMath.div_oriented_i64) 0, other 0
+LT: Laplacian (LiqViscosity) 7, quotient (LiquidMath.div_oriented_i64) 0, other 0
+LTL: Laplacian (LiqViscosity) 7, quotient (LiquidMath.div_oriented_i64) 0, other 0
+LU: Laplacian (LiqViscosity) 7, quotient (LiquidMath.div_oriented_i64) 0, other 0
+LUR: Laplacian (LiqViscosity) 8, quotient (LiquidMath.div_oriented_i64) 0, other 0
+LWR: Laplacian (LiqViscosity) 13, quotient (LiquidMath.div_oriented_i64) 1, other 0

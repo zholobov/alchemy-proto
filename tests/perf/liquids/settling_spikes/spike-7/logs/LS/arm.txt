@@ -1,0 +1,10 @@
+2026-12-25 00:49:54 arm LS LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudsink' SPK_SHIFT='' SPK_PAST=100 jobs: family@a3:5
+2026-12-25 00:50:09 arm LS: all jobs ended
+2026-12-25 00:57:10 arm LS LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudsink' SPK_SHIFT='' SPK_PAST=100 jobs: family@a3:5
+2026-12-25 00:57:11 arm LS: all jobs ended
+2026-12-25 00:58:14 arm LS LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudsink' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-25 01:01:00 arm LS LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudsink' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-25 01:01:04 arm LS LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudsink' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:wm
+2026-12-25 01:10:45 arm LS: all jobs ended
+2026-12-25 01:15:33 arm LS: all jobs ended
+2026-12-25 01:21:33 arm LS: all jobs ended

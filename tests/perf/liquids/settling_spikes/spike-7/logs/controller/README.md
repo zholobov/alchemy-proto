@@ -47,3 +47,22 @@ FX is worse than the tree on it in A, B and C:
 The rest tick, the spread and the live count are spike 5's figures for F9 on this scene to the q (one liquid: `loudx` does not act). Books exact, no script error, fixed point 1 under both.
 
 `ctl8_vessel.sh` runs the same scene under FX with `lone` and under C1g (`lone,ride`) on `scratchpad/chk8`; its logs are added here when it ends.
+
+# The controller's sample re-runs of spike 7 part 3 (`part3/`)
+
+`part3/ctl9.sh` on `scratchpad/chk9` (a fresh worktree at `079f573` with `spike-3.diff` applied and imported; every source file equal to the seat's worktree), 2026-12-25 03:02 to 03:10, four lanes, headless. LU is `flat,change,both,paceup,paydue,loudx,loudfall,lone,loudway`; LT is FX with `loudfall`.
+
+| run | what was compared | result |
+| --- | --- | --- |
+| a3:5 under LU, plain | 133 tick lines against `logs/LU/family.log` | equal; sorted from 26, at rest 32 |
+| a3:5 under LU, inputs 3 ticks later | 300 tick lines against `logs/LUs3` | equal; sorted from 35, never asleep, 1 540 q unsorted |
+| a3:5 under LT, inputs 2 ticks later | 300 tick lines against `logs/LTs2` | equal; never sorted, 18 789 q unsorted |
+| a3:5 under FX, inputs 3 ticks later | 300 tick lines against `logs/FXs3` | equal; never sorted, 37 088 q unsorted |
+| fill:9/16 under R0 and under FX | 129 tick lines each against part 1's `logs/R0`, `logs/FX` | equal: with every new switch off R0 is R0 and FX is FX |
+| fill:9/16 under LU | against `logs/LU/family.log` | equal |
+| fill:9/16 under FX with `lone` | against my own run under LU | equal: in one liquid LU is FX with `lone` |
+| the 53 fixtures under LU with the tick boundary | FIXT and DRAWN lines against `logs/fixtures3/LU_boundary.txt` | 53 and 53, equal; no script error |
+| the pockets set under LT | 40 rows against `logs/LT/pockets.log` | every end hash equal; 7 script error lines in the same four fixtures (rest:6:2:0, rest:6:2:1, rest:10:1:1, rest:10:2:1), all `LiqViscosity: the Laplacian does not fit a signed word` |
+| pockets:rest:6:2:0 under FX | script errors | none |
+| pour:Water under LU | 224 tick lines against `logs/LU/pours__pour_Water.log` | equal; stop 60, at rest 123 (+63: gate K1's 50 fails) |
+| b:rise:Oil under LU with the boundary | 301 tick lines against `logs/LUb` | equal; asleep at 7, never sorted |

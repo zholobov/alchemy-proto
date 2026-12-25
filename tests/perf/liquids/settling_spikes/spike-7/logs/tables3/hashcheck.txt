@@ -1,0 +1,23 @@
+Spike 7 part 3: the end hashes with every switch of parts 2 and 3 off (verified by run; compared row by row on the probe's "hash" word).
+
+Before the first change (logs/tables3/hashcheck_before.txt):
+  FXc  = FX  58 of 58 family scenes      FXcs = FXs 58 of 58
+  R0c  = R0  58 of 58                    R0cs = R0s 58 of 58
+
+After the last law change (loudfall, 01:13), run 02:07 to 02:24:
+  FXz = FX  in a5, fill:9/16, gen:2:11:13:4, pour:Water, pour2:mw   5 of 5
+  R0z = R0  in a5, gen:2:11:13:4, pour2:mw                           3 of 3
+  no script error in either folder
+
+After the last change of any file (02:50: the probe's particle prints of the bare twin loop
+put under their switch; prints only, the bare loop's stepping untouched), run 02:50 to 02:51,
+the two kinds of run that go through that loop:
+  FXz = FX  in rows:drop:oil (logs/FX/rows.log) and pockets:rest:6:2:0 (logs/FX/pockets.log)   2 of 2
+  R0z = R0  in rows:drop:oil (logs/R0/rows.log) and pockets:rest:6:2:0 (logs/R0p/pockets.log, this part's run of the tree) 2 of 2
+  no PRE or PRT line and no script error in the four logs
+  spike-3.diff was made again after this change (02:51, 142 118 bytes); nothing is staged in either tree.
+
+Other equalities seen in this part:
+  LT (FX + loudfall) ends on FX's hash in the 12 one-liquid family scenes of each sample (loudfall acts only in pairs of two classes).
+  Order set under LU and LUs: hash = hash with the plan threads reversed, 4 of 4 in each; shuffled (logs/LUcost/LUshuf) = plain, 4 of 4.
+  Order set under LT and LTs: hash = reversed, 4 of 4 in each (the shuffle not run).

@@ -1,0 +1,85 @@
+SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs2 "flat,change,both,paceup,paydue,loudx,loudsink" family@a3:5
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" family
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" family
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" pours2@pour2:mw
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" pours2@pour2:wm
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" pours2@pour2:mw
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" pours2@pour2:wm
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" pours2@pour2:mw
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" pours2@pour2:wm
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" pours@pour:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" pours@pour:Water
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" pours@pour:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" order
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" order
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSb "flat,change,both,paceup,paydue,loudx,loudsink" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" w:three w:pour2:Oil:Water w:second:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSs "flat,change,both,paceup,paydue,loudx,loudsink" w:three w:pour2:Oil:Water w:second:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LS "flat,change,both,paceup,paydue,loudx,loudsink" pockets
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" pours@pour:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" pours@pour:Water
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" order
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0cs "-" order
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" w:three w:pour2:Oil:Water w:second:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0cs "-" w:pour2:Oil:Water w:second:Mercury
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0bb "-" b:sinkrow:Mercury
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXbb "flat,change,both,paceup,paydue,loudx" b:sinkrow:Mercury
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" family
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" family
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours2@pour2:mw
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours2@pour2:wm
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours2@pour2:mw
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours2@pour2:wm
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours@pour:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours@pour:Water
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours@pour:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" order
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" order
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWb "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" w:three w:pour2:Oil:Water w:second:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" w:three w:pour2:Oil:Water w:second:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" pockets
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXz "flat,change,both,paceup,paydue,loudx" family@a5 family@fill:9/16 family@gen:2:11:13:4 pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0z "-" family@a5 family@gen:2:11:13:4
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXz "flat,change,both,paceup,paydue,loudx" pours2@pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0z "-" pours2@pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" game
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" g:poured g:fill
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" g:wash g:laid
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" g:poured g:fill
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWs "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" g:wash g:laid
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" deep
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" odd
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" rows outside heap flips
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" w:second:Water w:idle
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LWb "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" b:dam:Oil b:dam:Water b:column b:dam:Acid b:dam:Mercury b:sink:Mercury b:fall:Mercury b:riserow:Oil b:rise:Acid
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0bb "-" b:dam:Oil b:dam:Water b:column b:dam:Acid b:dam:Mercury b:sink:Mercury b:fall:Mercury b:riserow:Oil b:rise:Acid
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXbb "flat,change,both,paceup,paydue,loudx" b:dam:Oil b:dam:Water b:column b:dam:Acid b:dam:Mercury b:sink:Mercury b:fall:Mercury b:riserow:Oil b:rise:Acid
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXcs "flat,change,both,paceup,paydue,loudx" g:poured g:fill g:wash g:laid
+SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0s2 "-" family@a3:5
+SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh F9s2 "flat,change,both,paceup,paydue" family@a3:5
+SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXs2 "flat,change,both,paceup,paydue,loudx" family@a3:5
+SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LRs2 "flat,change,both,paceup,paydue,loudx,loudroom" family@a3:5
+SPK_SHIFT=2 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LFs2 "flat,change,both,paceup,paydue,loudx,loudfluid" family@a3:5
+SPK_SHIFT=3 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0s3 "-" family@a3:5
+SPK_SHIFT=3 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh F9s3 "flat,change,both,paceup,paydue" family@a3:5
+SPK_SHIFT=3 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXs3 "flat,change,both,paceup,paydue,loudx" family@a3:5
+SPK_SHIFT=3 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LRs3 "flat,change,both,paceup,paydue,loudx,loudroom" family@a3:5
+SPK_SHIFT=3 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LFs3 "flat,change,both,paceup,paydue,loudx,loudfluid" family@a3:5
+SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0s4 "-" family@a3:5
+SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh F9s4 "flat,change,both,paceup,paydue" family@a3:5
+SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXs4 "flat,change,both,paceup,paydue,loudx" family@a3:5
+SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LRs4 "flat,change,both,paceup,paydue,loudx,loudroom" family@a3:5
+SPK_SHIFT=4 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LFs4 "flat,change,both,paceup,paydue,loudx,loudfluid" family@a3:5
+SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSL "flat,change,both,paceup,paydue,loudx,loudsink,lone" family
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSLs "flat,change,both,paceup,paydue,loudx,loudsink,lone" family
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSL "flat,change,both,paceup,paydue,loudx,loudsink,lone" order
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSLs "flat,change,both,paceup,paydue,loudx,loudsink,lone" order
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSLb "flat,change,both,paceup,paydue,loudx,loudsink,lone" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LSL "flat,change,both,paceup,paydue,loudx,loudsink,lone" pockets
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh F9c "flat,change,both,paceup,paydue" w:three w:pour2:Oil:Water w:second:Mercury
+SPK_SHIFT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh F9cs "flat,change,both,paceup,paydue" w:three w:pour2:Oil:Water w:second:Mercury
+SPK_SHIFT=1 SPK_COUNT=1 JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh F9cs "flat,change,both,paceup,paydue" pours2@pour2:wm
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh LW "flat,change,both,paceup,paydue,loudx,loudsink,lone,loudway" sink

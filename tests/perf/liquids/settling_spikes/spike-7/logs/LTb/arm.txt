@@ -1,0 +1,2 @@
+2026-12-25 02:27:00 arm LTb LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudfall' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+2026-12-25 02:28:12 arm LTb: all jobs ended

@@ -1,0 +1,18 @@
+# the full-width vessel's end states (the controller's runs, logs/controller/vessel/, read only): the top two rows (tools/p3_toprows.py)
+## R0, width:vessel: 96 by 72, liquid in rows 38 to 70, live 19538 at the end
+row 38: 44 cells holding liquid (columns 26 to 71), 0 of them drawn; fill least 3008 q, most 41701 q
+  steps between neighbouring columns: 41, of them under the dead band's 2048 q: 41; median 1930 q, greatest 1968 q
+  a slope of one sign, every step under the dead band: columns 26 to 46 (20 columns), from 4230 q to 41701 q (1873 q a column)
+  a slope of one sign, every step under the dead band: columns 57 to 71 (14 columns), from 29471 q to 3008 q (1890 q a column)
+row 39: 92 cells holding liquid (columns 2 to 93), 92 of them drawn (columns 2 to 93); fill least 1002055 q, most 1048057 q
+  steps between neighbouring columns: 91, of them under the dead band's 2048 q: 91; median 1365 q, greatest 2040 q
+  a slope of one sign, every step under the dead band: columns 2 to 26 (24 columns), from 1002055 q to 1047923 q (1911 q a column)
+  a slope of one sign, every step under the dead band: columns 70 to 93 (23 columns), from 1048033 q to 1007361 q (1768 q a column)
+## FX, width:vessel: 96 by 72, liquid in rows 38 to 70, live 16245 at the end
+row 38: 33 cells holding liquid (columns 2 to 93), 14 of them drawn (columns 80 to 93); fill least 1574 q, most 91344 q
+  steps between neighbouring columns: 31, of them under the dead band's 2048 q: 31; median 1942 q, greatest 1959 q
+  a slope of one sign, every step under the dead band: columns 69 to 93 (24 columns), from 45356 q to 91344 q (1916 q a column)
+row 39: 92 cells holding liquid (columns 2 to 93), 92 of them drawn (columns 2 to 93); fill least 989609 q, most 1049567 q
+  steps between neighbouring columns: 91, of them under the dead band's 2048 q: 91; median 1939 q, greatest 2042 q
+  a slope of one sign, every step under the dead band: columns 8 to 39 (31 columns), from 1049144 q to 989609 q (1920 q a column)
+  a slope of one sign, every step under the dead band: columns 39 to 71 (32 columns), from 989609 q to 1048918 q (1853 q a column)

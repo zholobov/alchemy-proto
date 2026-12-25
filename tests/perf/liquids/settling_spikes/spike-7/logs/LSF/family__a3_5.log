@@ -1,0 +1,287 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set family, 1 scenes ===
+CRSH a3:5 | w 16 | h 12 | pal 1:cccce6:8f8fa1 2:d9bf73:988650 3:666666:474747 4:3380e6:2459a1 5:e6e6f2:a1a1aa 6:80808c:595962 7:8c8073:625950 8:c7ccd9:8b8f98
+CRS a3:5 | t 0 | live 0 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs  | g 0*192
+CNT a3:5 tick 0 | live 16 | mends 0 merges 0 divisions 8 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 1 | live 16 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 8:4718592:10152837120:11828985856 | g 0*149,17*7,0*12,16*1,0*23
+CNT a3:5 tick 1 | live 32 | mends 0 merges 0 divisions 16 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 2 | live 32 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 8:4718592:10186391552:11862540288 | g 0*149,17*7,0*12,16*1,0*23
+CNT a3:5 tick 2 | live 32 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 3 | live 32 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 8:4718592:10186391552:11862540288 | g 0*149,17*7,0*12,16*1,0*23
+CNT a3:5 tick 3 | live 32 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 4 | live 44 | unsorted 0 | spread 524288 | over 0 | holes 5 | nonzero 12 | mom 36077584,45523913936 | subs 4:524288:1139802087:424935308 8:4718592:10186391552:11862540288 | g 0*40,9*1,0*15,9*1,0*92,17*7,0*12,16*1,0*23
+CNT a3:5 tick 4 | live 44 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 5 | live 56 | unsorted 0 | spread 1048576 | over 0 | holes 3 | nonzero 24 | mom -647158088,111658637728 | subs 4:1048576:2280346894:1071251173 8:4718592:10186391552:11862540288 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*60,17*7,0*12,16*1,0*23
+CNT a3:5 tick 5 | live 56 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 6 | live 68 | unsorted 0 | spread 1572864 | over 0 | holes 0 | nonzero 40 | mom 5311207,198209922672 | subs 4:1572864:3420017865:2019556874 8:4718592:10186391552:11862540288 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*12,17*7,0*12,16*1,0*23
+CNT a3:5 tick 6 | live 68 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 2, loud 2 | unsorted 0 q | taken [0, 0, 0, 0, 0, 0, 0, 0]
+CRS a3:5 | t 7 | live 80 | unsorted 103765 | spread 1835008 | over 0 | holes 1 | nonzero 79 | mom -41729496819,155099952503 | subs 4:2097152:4680426563:3355721871 8:4718592:10077394025:11634743663 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*12,17*1,0*1,17*1,0*13,17*3,16*1,17*3,0*12,16*1,0*23
+CNT a3:5 tick 7 | live 81 | mends 0 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 72, loud 72 | unsorted 103765 q | taken [0, 11, 2, 0, 0, 0, 4, 9]
+CRS a3:5 | t 8 | live 93 | unsorted 168708 | spread 2133238 | over 0 | holes 0 | nonzero 93 | mom -16691507796,175015280500 | subs 4:2621440:5708935398:4593771096 8:4718592:10144822565:11485939543 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*13,17*2,9*1,0*12,17*3,9*1,17*1,16*1,17*1,0*12,17*1,0*23
+CNT a3:5 tick 8 | live 93 | mends 4 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 166, loud 156 | unsorted 302410 q | taken [0, 16, 3, 0, 0, 13, 28, 45]
+CRS a3:5 | t 9 | live 105 | unsorted 0 | spread 2176212 | over 0 | holes 1 | nonzero 98 | mom -9967851047,178731709204 | subs 4:3145728:6787204122:5792772543 8:4718592:10309292207:11572206253 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*12,9*1,17*1,0*2,9*1,0*11,17*3,8*1,17*1,16*2,0*12,16*1,0*23
+CNT a3:5 tick 9 | live 102 | mends 2 merges 2 divisions 1 | givers emptied 0 | pairs of two classes 179, loud 155 | unsorted 0 q | taken [0, 39, 3, 0, 0, 34, 38, 67]
+CRS a3:5 | t 10 | live 114 | unsorted 83421 | spread 2326331 | over 0 | holes 0 | nonzero 111 | mom 2111883861,178471271731 | subs 4:3670016:7692990152:6913109619 8:4718592:10680439140:11615244135 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*2,0*10,9*3,0*1,9*3,0*10,17*1,16*1,17*1,8*1,17*1,16*2,0*12,16*1,0*23
+CNT a3:5 tick 10 | live 117 | mends 1 merges 0 divisions 4 | givers emptied 0 | pairs of two classes 239, loud 219 | unsorted 83421 q | taken [0, 47, 5, 0, 0, 53, 80, 92]
+CRS a3:5 | t 11 | live 129 | unsorted 244785 | spread 1903199 | over 0 | holes 0 | nonzero 127 | mom 1080269072,193243207194 | subs 4:4194304:9151625459:8198573042 8:4718592:10241597615:11368047918 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*14,17*1,9*2,0*10,9*1,17*1,9*1,17*1,9*1,17*1,9*1,0*10,17*1,16*1,17*1,9*1,17*1,16*1,17*1,0*12,16*1,0*23
+CNT a3:5 tick 11 | live 123 | mends 8 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 273, loud 257 | unsorted 238721 q | taken [0, 67, 10, 0, 0, 69, 130, 143]
+CRS a3:5 | t 12 | live 135 | unsorted 381969 | spread 1635421 | over 0 | holes 1 | nonzero 129 | mom 2489510408,148098196464 | subs 4:4718592:10345346591:9408808313 8:4718592:10202855454:11450296078 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*14,17*1,9*1,0*15,9*1,0*13,9*1,17*1,9*3,0*10,17*1,16*1,17*2,16*3,0*12,16*1,0*23
+CNT a3:5 tick 12 | live 137 | mends 3 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 307, loud 293 | unsorted 381969 q | taken [0, 81, 10, 0, 0, 83, 216, 186]
+CRS a3:5 | t 13 | live 149 | unsorted 175416 | spread 1515056 | over 0 | holes 1 | nonzero 146 | mom 7467494253,186913971172 | subs 4:5242880:11818900343:10669812682 8:4718592:9654900588:11347590430 | g 0*40,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*14,17*1,9*1,0*14,17*1,9*1,0*11,17*1,9*2,0*1,17*1,9*2,0*10,17*1,16*1,17*2,8*1,9*1,8*1,0*12,16*1,0*23
+CNT a3:5 tick 13 | live 145 | mends 7 merges 0 divisions 3 | givers emptied 0 | pairs of two classes 343, loud 311 | unsorted 189273 q | taken [0, 91, 19, 0, 0, 106, 277, 221]
+CRS a3:5 | t 14 | live 145 | unsorted 205772 | spread 1015397 | over 0 | holes 2 | nonzero 141 | mom 28166927205,133650095162 | subs 4:5242880:11600439313:11474015781 8:4718592:9935330565:11270137696 | g 0*72,9*1,0*15,9*1,0*13,17*2,9*1,0*15,9*1,0*10,9*1,17*1,9*7,0*9,17*1,8*1,17*2,16*1,8*1,16*1,0*12,16*1,0*23
+CNT a3:5 tick 14 | live 143 | mends 3 merges 1 divisions 2 | givers emptied 0 | pairs of two classes 304, loud 275 | unsorted 205772 q | taken [0, 112, 20, 0, 0, 125, 340, 270]
+CRS a3:5 | t 15 | live 142 | unsorted 363502 | spread 939175 | over 0 | holes 2 | nonzero 134 | mom 5874118339,110678689722 | subs 4:5242880:11796757554:12123651090 8:4718592:9891699443:11196522443 | g 0*101,17*1,0*2,9*1,0*13,17*1,0*1,9*1,0*1,9*1,0*8,9*1,17*1,0*1,17*1,9*1,17*1,9*5,0*7,8*2,16*1,9*1,17*1,8*2,0*12,16*1,0*23
+CNT a3:5 tick 15 | live 136 | mends 6 merges 2 divisions 2 | givers emptied 1 | pairs of two classes 312, loud 277 | unsorted 363502 q | taken [0, 142, 21, 0, 0, 158, 414, 328]
+CRS a3:5 | t 16 | live 134 | unsorted 130697 | spread 536262 | over 0 | holes 1 | nonzero 129 | mom 24857627580,14136040264 | subs 4:5242880:12041446710:12339202400 8:4718592:9678364491:11279292436 | g 0*100,17*1,0*30,9*1,17*1,9*9,0*7,17*1,8*3,17*1,8*1,16*1,0*12,16*1,0*23
+CNT a3:5 tick 16 | live 131 | mends 4 merges 1 divisions 2 | givers emptied 2 | pairs of two classes 329, loud 293 | unsorted 130697 q | taken [0, 160, 23, 0, 0, 196, 491, 389]
+CRS a3:5 | t 17 | live 131 | unsorted 263620 | spread 987919 | over 0 | holes 0 | nonzero 116 | mom 9646805246,5003513953 | subs 4:5242880:11984458633:12303498930 8:4718592:9863287081:11244994446 | g 0*115,17*1,0*15,9*1,17*1,9*1,0*1,9*3,17*1,9*3,0*7,16*3,17*2,16*1,8*1,0*12,16*1,0*23
+CNT a3:5 tick 17 | live 123 | mends 13 merges 0 divisions 5 | givers emptied 0 | pairs of two classes 361, loud 318 | unsorted 390235 q | taken [0, 178, 30, 0, 0, 225, 614, 441]
+CRS a3:5 | t 18 | live 123 | unsorted 103611 | spread 686226 | over 0 | holes 0 | nonzero 97 | mom -212668691,2316356289 | subs 4:5242880:11791581375:12408126000 8:4718592:10149765731:11385667910 | g 0*125,17*1,0*5,9*1,0*1,9*3,0*1,9*5,0*7,8*2,16*1,9*1,17*1,16*1,8*1,0*12,16*1,0*23
+CNT a3:5 tick 18 | live 122 | mends 3 merges 1 divisions 3 | givers emptied 0 | pairs of two classes 335, loud 182 | unsorted 103611 q | taken [0, 211, 40, 0, 0, 336, 688, 473]
+CRS a3:5 | t 19 | live 122 | unsorted 40370 | spread 141631 | over 0 | holes 0 | nonzero 79 | mom -123219387,6773138024 | subs 4:5242880:11843472530:12510420749 8:4718592:10189411620:11457808212 | g 0*131,9*4,0*2,9*5,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 19 | live 122 | mends 2 merges 0 divisions 2 | givers emptied 0 | pairs of two classes 314, loud 58 | unsorted 40370 q | taken [0, 241, 59, 0, 0, 573, 732, 489]
+CRS a3:5 | t 20 | live 122 | unsorted 66617 | spread 55484 | over 0 | holes 0 | nonzero 64 | mom 242344492,4289122656 | subs 4:5242880:11588366054:12524827401 8:4718592:10355472625:11529229069 | g 0*131,9*9,17*1,9*1,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 20 | live 120 | mends 3 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 325, loud 51 | unsorted 66617 q | taken [0, 254, 76, 0, 0, 830, 794, 496]
+CRS a3:5 | t 21 | live 120 | unsorted 0 | spread 53207 | over 0 | holes 0 | nonzero 51 | mom 590321325,583515431 | subs 4:5242880:11455884329:12517055164 8:4718592:10427682280:11532160859 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 21 | live 119 | mends 2 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 304, loud 37 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1031, 871, 503]
+CRS a3:5 | t 22 | live 119 | unsorted 0 | spread 35824 | over 0 | holes 0 | nonzero 26 | mom -160402703,566007552 | subs 4:5242880:11390129862:12519060394 8:4718592:10440476803:11533125109 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 22 | live 118 | mends 1 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 264, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1156, 932, 503]
+CRS a3:5 | t 23 | live 118 | unsorted 0 | spread 26727 | over 0 | holes 0 | nonzero 8 | mom 24990549,586971952 | subs 4:5242880:11354202620:12519157114 8:4718592:10440481616:11535245465 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 23 | live 118 | mends 1 merges 0 divisions 1 | givers emptied 0 | pairs of two classes 264, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1269, 935, 503]
+CRS a3:5 | t 24 | live 118 | unsorted 0 | spread 19696 | over 0 | holes 0 | nonzero 3 | mom 12386404,233668629 | subs 4:5242880:11328966843:12522231483 8:4718592:10440481616:11535816923 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 24 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 264, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1377, 935, 503]
+CRS a3:5 | t 25 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11312017706:12522829520 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 25 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 264, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1470, 935, 503]
+CRS a3:5 | t 26 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 26 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 88, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 27 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 27 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 28 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 28 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 29 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 29 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 30 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 30 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 31 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 31 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 32 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 32 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 33 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 33 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 34 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 34 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 35 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 35 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 36 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 36 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 37 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 37 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 38 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 38 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 39 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 39 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 40 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 40 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 41 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 41 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 42 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 42 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 43 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 43 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 44 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 44 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 45 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 45 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 46 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 46 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 47 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 47 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 48 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 48 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 49 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 49 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 50 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 50 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 51 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 51 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 52 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 52 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 53 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 53 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 54 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 54 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 55 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 55 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 56 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 56 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 57 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 57 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 58 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 58 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 59 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 59 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 60 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 60 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 61 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 61 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 62 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 62 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 63 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 63 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 64 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 64 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 65 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 65 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 66 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 66 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 67 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 67 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 68 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 68 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 69 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 69 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 70 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 70 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 71 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 71 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 72 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 72 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 73 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 73 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 74 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 74 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 75 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 75 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 76 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 76 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 77 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 77 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 78 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 78 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 79 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 79 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 80 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 80 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 81 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 81 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 82 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 82 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 83 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 83 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 84 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 84 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 85 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 85 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 86 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 86 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 87 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 87 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 88 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 88 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 89 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 89 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 90 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 90 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 91 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 91 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 92 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 92 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 93 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 93 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 94 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 94 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 95 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 95 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 96 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 96 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 97 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 97 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 98 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 98 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 99 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 99 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 100 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 100 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 101 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 101 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 102 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 102 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 103 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 103 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 104 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 104 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 105 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 105 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 106 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 106 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 107 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 107 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 108 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 108 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 109 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 109 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 110 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 110 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 111 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 111 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 112 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 112 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 113 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 113 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 114 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 114 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 115 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 115 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 116 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 116 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 117 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 117 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 118 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 118 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 119 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 119 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 120 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 120 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 121 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 121 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 122 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 122 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 123 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 123 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 124 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 124 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 125 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 125 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 126 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 126 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRS a3:5 | t 127 | live 118 | unsorted 0 | spread 14454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:11311078578:12522833041 8:4718592:10440481616:11536007409 | g 0*131,9*9,17*2,0*7,8*7,0*12,16*1,0*23
+CNT a3:5 tick 127 | live 118 | mends 0 merges 0 divisions 0 | givers emptied 0 | pairs of two classes 0, loud 0 | unsorted 0 q | taken [0, 256, 81, 0, 0, 1476, 935, 503]
+CRSW a3:5 | 0*32,1*2,0*12,1*4,0*12,1*4,0*12,1*4,0*12,1*4,0*12,1*5,0*11,1*5,0*11,1*7,0*7,1*12,0*1,1*23
+CRSE a3:5 | cells 131:134214:2 132:136025:2 133:137842:1 134:139670:1 135:140903:1 136:142807:1 137:144780:1 138:146744:1 139:148668:1 140:150570:2 141:152448:2 149:1048055:2 150:1048022:2 151:1047810:2 152:1047736:2 153:1049450:2 154:1048576:2 155:1048576:2 168:1048576:1 | subs 8:4718592 4:5242880
+CNTEND a3:5 | live 118, slivers under SIZE_MIN_Q 2 | full cells 8 | particles in a full cell: mean 11.75, least 8, most 15
+CRSR a3:5 | stop 13 | rest 27 | sorted_from 21 | books 0 | first_sleep 27 | ticks_run 128 | hash 7027525750047102153 | over 0 | holes 0 | short 0 | spread 14454 | unsorted 0 | live 118
+SPK a3:5 | arm flat,change,both,paceup,paydue,loudx,loudsink,loudfluid | stop 13 | rest 27 | first sleep 27 | still at 22 (+278 past) | flicker 0 | flicker after the stop 72 | fill motion 0 q | moving 0 nonzero 0 | ticks 128 | steps most 224 sum most 1689 total 292710 threads 11480 runs 295 members most 31 | steps a particle of the pair, most 8.28 (a pair of 14)
+XCH a3:5 | exchanges wanted 2550 (in a paced pair 450) | made 1438 (paced 401; in the second planning 0) | nothing deliverable on a side 543 | of those made as a swap 0 | under the dead band 569 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE a3:5 | stop 13 | at rest 27 | sorted from 21 | over 0 holes 0 short 0 | spread 14454 q over 11 columns (11 reached), top row 8, top largest 125291 q | beads 0 q | unsorted 0 q in 0 columns | live 118 dead 0 least 10734 largest 246108 under 2 above 0 | moving 0 nonzero 0 gas 0 | hash 7027525750047102153 | fixed point 1 | books 0 | waiting 436, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 18930 ms | twin_hash 7202512530672657629 | ticks_run 128 | over_ticks 0 | pit [0, 0] | flat_from 20 | pairs_capped 0 | taken [0, 256, 81, 0, 0, 1476, 935, 503] | first_sleep 27 | last_wake -1 | live_falls 11 | live_fall_most [8, 17] | cell_fall_most [4, 9, 152, 20, 16] | live_moves_asleep 0 | after_mend [1048576, 63517, 0] | momentum_lost [1186098, 648743, 445050751381] | interface -1
+ROW { "after_mend": Array[int]([1048576, 63517, 0]), "arm": "flat,change,both,paceup,paydue,loudx,loudsink,loudfluid", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([4, 9, 152, 20, 16]), "fill_motion": 0, "first_sleep": 27, "fixed": 1, "flags": 0, "flat_from": 20, "flicker": 0, "flicker_after_stop": 72, "form": 0, "hash": 7027525750047102153, "interface": -1, "last_wake": -1, "live_fall_most": Array[int]([8, 17]), "live_falls": 11, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049450, "gas": 0, "holes": 0, "largest_q": 246108, "least_q": 10734, "live": 118, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 11, "short": 0, "spread_q": 14454, "top_largest_q": 125291, "top_reached": 11, "top_row": 8, "top_speed": 0, "under_min": 2, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 31, "momentum_lost": Array[int]([1186098, 648743, 445050751381]), "ms": 18930, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 27, "scene": "a3:5", "set": "family", "sorted_from": 21, "stage_runs": 295, "steps_most": 224, "steps_sum_most": 1689, "steps_total": 292710, "still_at": 22, "still_past": 278, "stop": 13, "taken": [0, 256, 81, 0, 0, 1476, 935, 503], "threads_total": 11480, "ticks_run": 128, "twin_hash": 7202512530672657629, "valuations_most": 0, "waits": 436, "wakes": 0 }
+TABLE family
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a3:5 | 13 | 27 | 14 | 21 | 0 | 0 | 0 | 14454 | 11 | 0 | 0 (0) | 118 | 0 | 1 | 0 | 0 | 18 |
+TALLY TABLE family
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| a3:5 | 436 | 0 | 0 | 0 | 0 | MOVE_AB 256, MOVE_BA 81, SHARE 1476, XSHARE 935, CHANGE 503 | - | 27 | 0 | -1 | 11 | 8 (17) | 9, 152, 20, 16 | [1048576, 63517, 0] | 0 | -1 |
+GATE H1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+GATE K1 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; at rest 1 of 1, within 50 ticks of the stop 1; not within: none)
+GATE K2 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; 0 scenes, the largest spread 0 q; over the bound or awake: none)
+GATE K4 family: FAIL (incomplete: 57 of 58 scenes missing: fill:6/16, fill:7/16, fill:8/16, fill:9/16, fill:10/16, fill:11/16, ...; the rows given read FAIL; sorted 1 of 1 (floor 58), the worst column 0 q; unsorted: none)
+K3 reads the family and the outside together: run --gates on the run's logs
+=== set family: 1 scenes in 18 s ===
+Loaded 19 substances

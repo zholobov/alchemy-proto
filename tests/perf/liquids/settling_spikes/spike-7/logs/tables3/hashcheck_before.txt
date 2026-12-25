@@ -1,0 +1,21 @@
+# the hash check before the first change of part 3 (every switch of parts 2 and 3 off): this part's runs against the records of parts 1 and 2
+## logs/FXc against logs/FX
+EQUAL  gen:2:6:8:2: 8539630517673992487 against 8539630517673992487 in FX
+EQUAL  gen:2:6:8:4: 7827829980699060766 against 7827829980699060766 in FX
+equal 58, differ 0, without a record 0
+## logs/FXcs against logs/FXs
+EQUAL  gen:2:6:8:2: 1648565573020401604 against 1648565573020401604 in FXs
+EQUAL  gen:2:6:8:4: 3350101154445162190 against 3350101154445162190 in FXs
+equal 58, differ 0, without a record 0
+## logs/R0c against logs/R0
+EQUAL  gen:2:6:8:2: 877320647439150553 against 877320647439150553 in R0
+EQUAL  gen:2:6:8:4: 8682311003555854602 against 8682311003555854602 in R0
+equal 58, differ 0, without a record 0
+## logs/R0cs against logs/R0s
+EQUAL  gen:2:6:8:2: 6506930556463922692 against 6506930556463922692 in R0s
+EQUAL  gen:2:6:8:4: -3098707332607306819 against -3098707332607306819 in R0s
+equal 58, differ 0, without a record 0
+## logs/F9cs against logs/F9s
+NONE   gen:2:6:8:4: no record holds it
+NONE   pour2:mw: no record holds it
+equal 1, differ 0, without a record 58
