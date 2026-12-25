@@ -84,7 +84,7 @@ The rest tick, the spread and the live count are spike 5's figures for F9 on thi
 
 # The controller's runs after spike 7 part 4 (`part4/`)
 
-2026-12-25, 05:59 to 08:04 (and three more vessel samples an arm, added at the end of this section when they are in). Machine time only, no agent. Every run headless, under `timeout`, without `-d`, through the seat's own `tools/compare_arm.sh`.
+2026-12-25, 05:59 to 08:04, and three more vessel samples an arm from 08:04 to 10:35 (the last part of this section; it changes the reading of the vessel given just above it). Machine time only, no agent. Every run headless, under `timeout`, without `-d`, through the seat's own `tools/compare_arm.sh`.
 
 The copies: `scratchpad/chk10`, a fresh worktree at `079f573` with `spike-4.diff` applied and imported (import exit 0, no error line; every source file equal to the seat's worktree), and `scratchpad/chk11`, the same with one more change, `part4/tools/chk11_ctl_ticks.diff`: an environment switch `CTL_TICKS` for the run length of the sets `deep` and `pockets` (unset, nothing changes).
 
@@ -92,7 +92,7 @@ The arms: FX = `flat,change,both,paceup,paydue,loudx`; LV = FX + `liqfall,lone,l
 
 The queues (`part4/tools/`): `ctl10.sh` with `ctl10_worker.sh` (six workers, 68 jobs, `ctl10/queue.txt.taken`), `ctl11.sh` (four workers, 8 jobs), `ctl12.sh` on chk11 (three workers, 15 jobs), `ctl13.sh` (six workers, 6 jobs). Every job ended with exit 0; no cut file; no line holding `SCRIPT ERROR` outside the pockets named below; books exact in every run (`tools/books.py`: LZ 341 runs, LZs 172, LZb 5, LZshuf 8, the long pockets 80 an arm).
 
-My own small tools, in `part4/tools/`: `ctl_course.py` (the drawn end-state measures at every tick of a scene), `ctl_jolt.py` and `ctl_jolt_ring.py` (the largest one-tick change of net momentum), `ctl_air.py` (drawn cells in the air of a poured bowl; crude: it counts the stream's tail).
+My own small tools, in `part4/tools/`: `ctl_course.py` (the drawn end-state measures at every tick of a scene), `ctl_jolt.py` and `ctl_jolt_ring.py` (the largest one-tick change of net momentum), `ctl_air.py` (drawn cells in the air of a poured bowl; crude: it counts the stream's tail; **withdrawn**, see the five-sample part), and for the five-sample part `ctl_vessel.py` (a vessel run's times in one row), `ctl_spray.py` (bursts of spray), `ctl_plume.py` and `ctl_plume_ring.py` (pale cells inside the body).
 
 ## Sample re-runs of part 4's rows: all equal
 
@@ -175,8 +175,65 @@ No part compared the pockets with the tree on anything but the stops (part 3: "n
 | LZ (= LX), first (part 4's run) | 184 | +72 | +37 | 348 | +94 |
 | LZ, second | 185 | +130 | +38 | 566 | not in its 138 ticks |
 
-- By the two-sample rule LZ's picture is still later than the tree's (its sooner sample +72, the tree's later +61). The body stops moving at about the same time (3.7 and 3.8 s for 2.8 and 3.5 s).
+- By the two-sample rule LZ's picture is still later than the tree's (its sooner sample +72, the tree's later +61). **With five samples an arm it is not: see the next part.** The body stops moving at about the same time (3.7 and 3.8 s for 2.8 and 3.5 s).
 - What changes late is one thing under both laws: the pale layer one cell high on top of the pool (row 38) goes undrawn a cell at a time from its inner edge toward a wall, no particle moving. The tree's second sample does it over 22 cells until +61; LZ's second over 38 cells until +130 (`tools/p4_late.py`).
 - **A burst of spray is the tree's own.** Where a bubble reaches the surface a cluster of cells is thrown up to 25 or 30 cells high: in the tree's second sample at ticks 25 and 36, in LZ's second sample at tick 174 (11 ticks before the stop, which is part of why that sample's layer is wider). Neither first sample has one. `ctl_jolt.py`: ticks after tick 12 whose net momentum changes by over 400 (1e9): the tree 0 and 6, LX's first sample 0, LZ's second 4, FX 64, LV 50. `seatshare` takes most of the flat law's jolts away.
 
 The pictures (`ctl10/pictures/`): `sheet_vessel_second_sample_R0_LZ.png`, `anim_vessel_second_sample_R0_LZ.gif`, `grid_vessel_LZs_eruption.png` (ticks 171 to 188), `grid_vessel_R0s_early_splash.png` (ticks 17 to 55), `sheet_vessel_pour_end_*.png`, `sheet_deep_water_R0_LV_LZ_LZs.png`, two pocket sheets.
+
+## The full-width vessel, five samples an arm (`ctl13/`; 08:04 to 10:35)
+
+`tools/ctl13.sh`, six workers on `scratchpad/chk10`: `w:bowl:96:72` with the inputs 2, 3 and 4 ticks later (`SPK_SHIFT`), under the tree's law (`VR0s2`, `VR0s3`, `VR0s4`) and under LZ (`VLZs2`, `VLZs3`, `VLZs4`), 200 ticks after the stop (`P4_AFTER=200`). Every job exit 0, no script error line, books exact, no cut file; the ten runs end on ten different hashes; no new crash report (the two of part 3 only). The tables are `ctl13/tables/`, by `tools/ctl_vessel.py`, `ctl_plume.py`, `ctl_plume_ring.py` and `ctl_spray.py` (mine, written for this).
+
+| run | stop | drawn-still from | motion 0 from | drawn changes after the stop | first asleep | ran after the stop |
+| --- | --- | --- | --- | --- | --- | --- |
+| R0, first (width:vessel) | 184 | +31 | +35 | 371 | +79 | 139 |
+| R0, inputs 1 tick later | 185 | +61 | +28 | 206 | +96 | 138 |
+| R0, 2 ticks later | 185 | +78 | +34 | 239 | +127 | 198 |
+| R0, 3 ticks later | 185 | **+173** | +32 | 270 | +175 | 198 |
+| R0, 4 ticks later | 185 | +59 | +31 | 245 | +86 | 198 |
+| LZ, first (part 4's `logs/VLS`) | 184 | +72 | +37 | 348 | +94 | 139 |
+| LZ, 1 tick later | 185 | +130 | +38 | 566 | not in its 138 | 138 |
+| LZ, 2 ticks later | 185 | +84 | +42 | 466 | +111 | 198 |
+| LZ, 3 ticks later | 185 | +139 | +41 | 417 | +145 | 198 |
+| LZ, 4 ticks later | 185 | +113 | +48 | 499 | +115 | 198 |
+
+Sorted, with the median:
+
+| | the tree | LZ |
+| --- | --- | --- |
+| drawn-still from | 31, 59, 61, 78, 173 (61) | 72, 84, 113, 130, 139 (113) |
+| motion 0 from | 28, 31, 32, 34, 35 (32) | 37, 38, 41, 42, 48 (41) |
+| drawn changes after the stop | 206, 239, 245, 270, 371 (245) | 348, 417, 466, 499, 566 (466) |
+| first asleep | 79, 86, 96, 127, 175 (96) | 94, 111, 115, 145, none in 138 (115) |
+
+- **The picture's stillness is no longer "later" by the judging rule** (later only when the candidate's soonest sample is over 10 ticks after the reference's latest): LZ's soonest is +72 and the tree's latest +173. The tree's own samples run from 3.1 to 17.3 s after the stop, LZ's from 7.2 to 13.9 s. It still leans longer: the medians are 11.3 s for 6.1 s, and four of the tree's five samples are sooner than every one of LZ's (rank sum: 6 of the 25 pairs have the tree later; at five and five the two-sided 5 % bound is 2, so the samples do not tell the two apart).
+- **The body moves about a second longer, steadily**: every LZ sample's motion ends after every tree sample's, by 2 to 20 ticks (medians 4.1 s for 3.2 s). Inside the rule's 10 ticks, so not "later" by the rule; a steady difference all the same.
+- **The late changes are one thing in all ten runs**: row 38 (a few of row 39), the pale layer on top of the pool going undrawn a cell at a time with no particle moving. In the tree's slowest sample it is a cell every 3 to 8 ticks over columns 54 to 72, until +173 (`tools/p4_late.py`). How long it lasts is how wide the layer is when the body stops.
+- **Spray** (`ctl_spray.py`: drawn cells two rows or more above the surface and three columns or more from the stream; a burst is three such cells or more over consecutive ticks). `ctl_air.py`'s counts are withdrawn: once the pale top row passes half the grid's width (under LZ it does) it took the pool's top a row higher, found no stream column and counted the stream itself.
+
+  | run | bursts (ticks: most cells in a tick, reach over the surface in cells) |
+  | --- | --- |
+  | R0, first | none |
+  | R0, 1 tick later | 26 to 33: 10 cells, 25; 36 to 56: 12 cells, 36 |
+  | R0, 2 ticks later | 23 to 25: 4 cells, 8 |
+  | R0, 3 ticks later | 23 to 29: 5 cells, 19; 58 to 61: 4 cells, 4 |
+  | R0, 4 ticks later | 21 to 30: 9 cells, 37 |
+  | LZ, first | none |
+  | LZ, 1 tick later | 175 to 188: 16 cells, 25 |
+  | LZ, 2, 3, 4 ticks later | none |
+  | FX, first; LV, first | none; 180 to 182: 4 cells, 3 |
+
+  The tree throws spray in four of its five samples, always early in the pour (ticks 21 to 61, the pool still shallow); LZ in one of five, late in the pour.
+- **New, seen on the sheet and then counted: a trail of pale cells under the stream** (`ctl_plume.py`: a drawn cell in its partial tone below the pool's top row with a drawn cell directly over and under it). During the pour (tick 13 to the stop):
+
+  | | cell-ticks in the pour | ticks of the pour with any | most in a tick | after the stop: cell-ticks; the last tick with a pale cell, a bubble or a gap inside the body |
+  | --- | --- | --- | --- | --- |
+  | the tree, five samples | 71 to 159 | 47 to 76 of 173 | 4 to 13 | 6 to 9; +9 to +27 |
+  | LZ, five samples | 1 033 to 1 457 | 169 to 173 of 173 | 13 to 17 | 58 to 119; +17 to +36 |
+  | FX; LV (first samples) | 2 209; 2 104 | 172 | 22; 29 | 144; 103; +46; +50 |
+
+  Under LZ six to eight pale cells stand in a trail up to about ten cells deep under the stream's entry in every tick of the pour; under the tree it is under one a tick and the body is drawn whole (`ctl13/pictures/sheet_vessel_mid_pour_R0s2_LZs2.png`, `sheet_vessel_pour_end_R0s2_LZs2_LZs4.png`). `seatshare` halves FX's. It is not a state fault (a pale cell is a cell under three quarters full) and no judge measure holds it (they are times and end states). **Where**: the two bowls only. Enclosed pale cells (`ctl_plume_ring.py`: pale with a drawn cell on all four sides) over the ring: LZ over twice the tree in 0 of 134 scenes (first samples; totals 6 547 for the tree's 9 514) and 0 of 67 (second samples; 4 111 for 6 672), the tree over twice LZ in 16 and 16; the vessel 1 361 to 1 716 for 215 to 306; the deep narrow bowl `w:bowl:32:72` 450 for 168 (LV 662). Not traced.
+- Drawn cells of another dominant inside the pool (bubbles of gas, palette 1): 52 to 100 cell-ticks in the pour under the tree, 35 to 173 under LZ: one scale.
+
+The pictures (`ctl13/pictures/`): `sheet_vessel_mid_pour_R0s2_LZs2.png` (ticks 60, 110, 160), `sheet_vessel_pour_end_R0s2_LZs2_LZs4.png` (ticks 172 to 194).

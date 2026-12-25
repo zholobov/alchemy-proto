@@ -1,0 +1,2 @@
+2026-12-25 08:04:22 arm VR0s4 LIQ_SPIKE='' SPK_SHIFT='4' SPK_PAST=100 jobs: w:bowl:96:72
+2026-12-25 09:58:39 arm VR0s4: all jobs ended

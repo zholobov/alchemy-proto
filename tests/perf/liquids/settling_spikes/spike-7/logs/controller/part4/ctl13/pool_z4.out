@@ -1,0 +1,4 @@
+08:04:18 worker z4: started (pid 44228), deadline 13:00:58
+08:04:21 start: SPK_SHIFT=3 P4_AFTER=200 P4_DEMAND=1 CAP=17400 timeout 17500 $C VLZs3 "$LZ" w:bowl:96:72
+09:40:46 end (0): SPK_SHIFT=3 P4_AFTER=200 P4_DEMAND=1 CAP=17400 timeout 17500 $C VLZs3 "$LZ" w:bowl:96:72
+09:40:46 worker z4: queue empty, ended
