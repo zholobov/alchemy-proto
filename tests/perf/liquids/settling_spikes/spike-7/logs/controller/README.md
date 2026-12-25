@@ -81,3 +81,102 @@ The rest tick, the spread and the live count are spike 5's figures for F9 on thi
 | pockets:rest:6:2:0 under FX | script errors | none |
 | pour:Water under LU | 224 tick lines against `logs/LU/pours__pour_Water.log` | equal; stop 60, at rest 123 (+63: gate K1's 50 fails) |
 | b:rise:Oil under LU with the boundary | 301 tick lines against `logs/LUb` | equal; asleep at 7, never sorted |
+
+# The controller's runs after spike 7 part 4 (`part4/`)
+
+2026-12-25, 05:59 to 08:04 (and three more vessel samples an arm, added at the end of this section when they are in). Machine time only, no agent. Every run headless, under `timeout`, without `-d`, through the seat's own `tools/compare_arm.sh`.
+
+The copies: `scratchpad/chk10`, a fresh worktree at `079f573` with `spike-4.diff` applied and imported (import exit 0, no error line; every source file equal to the seat's worktree), and `scratchpad/chk11`, the same with one more change, `part4/tools/chk11_ctl_ticks.diff`: an environment switch `CTL_TICKS` for the run length of the sets `deep` and `pockets` (unset, nothing changes).
+
+The arms: FX = `flat,change,both,paceup,paydue,loudx`; LV = FX + `liqfall,lone,loudway` (part 4's candidate); LW = LV + `rounds4`; LX = LV + `seatshare`; **LZ = LV + `rounds4,seatshare`** (the arm run over the whole ring here); R0 the tree's law. A trailing `s` is the second sample (inputs a tick later).
+
+The queues (`part4/tools/`): `ctl10.sh` with `ctl10_worker.sh` (six workers, 68 jobs, `ctl10/queue.txt.taken`), `ctl11.sh` (four workers, 8 jobs), `ctl12.sh` on chk11 (three workers, 15 jobs), `ctl13.sh` (six workers, 6 jobs). Every job ended with exit 0; no cut file; no line holding `SCRIPT ERROR` outside the pockets named below; books exact in every run (`tools/books.py`: LZ 341 runs, LZs 172, LZb 5, LZshuf 8, the long pockets 80 an arm).
+
+My own small tools, in `part4/tools/`: `ctl_course.py` (the drawn end-state measures at every tick of a scene), `ctl_jolt.py` and `ctl_jolt_ring.py` (the largest one-tick change of net momentum), `ctl_air.py` (drawn cells in the air of a poured bowl; crude: it counts the stream's tail).
+
+## Sample re-runs of part 4's rows: all equal
+
+| run | against | result |
+| --- | --- | --- |
+| family@fill:9/16 under R0, under FX | `logs/R0`, `logs/FX` | the same end hash: with every switch off R0 is R0 and FX is FX |
+| family@a3:5 under LV; the same with the inputs 3 ticks later | `logs/LV`, `logs/LVs3` | equal |
+| the 40 pockets under LV | `logs/LV`, `logs/FX` | 40 of 40 end hashes equal to both; no script error (20 ticks a fixture) |
+| b:rise:Oil under LW with the boundary | `logs/LWb` | equal: asleep at 114, unsorted 0 |
+| w:bowl:32:72 under R0, LV, LX | `logs/BR0`, `logs/BLV`, `logs/BLS` | equal. Motion 0 from +32, +58, +36; last drawn change +26, +49, +30; drawn changes 273, 529, 269 |
+| pour:Water under LX | `logs/LX` | equal |
+| the 53 fixtures under LZ with the boundary | `logs/fixtures4/LZ_boundary.txt` | the file is identical |
+
+## The whole ring under LZ, two samples (`ctl10/LZ`, `ctl10/LZs`, `ctl10/LZb`, `ctl10/LZshuf`, `ctl10/LZcost`; the tables in `ctl10/tables/`)
+
+Part 4 ran neither switch over the whole ring. Here: the family, the pockets, both pours, both second pours, w:three, w:pour2:Oil:Water, w:idle, both w:second, game, deep, odd, the nine sinks, the four g: scenes, rows, seven bare scenes, outside, heap, flips, order; the second sample on every scene that has inputs.
+
+Against the tree by the two-sample rule (`judge_ring_LZ_R0.md`, 130 scenes):
+
+| | scenes |
+| --- | --- |
+| later on a drawn time | 0 |
+| later, not drawn | 2: rows:drop:oil (at rest 20 for 9), w:three (sorted from 180 and 127 for 28 and 37) |
+| end state worse, drawn | 1: deep:Water, by the last tick of a 60-tick run that ends while 1 488 to 2 257 particles move in every arm (the longer run is below) |
+| end state worse in q | 1: w:idle (spread 60 953 q for 41 706) |
+| stillness worse | 0 |
+| sooner on a drawn time | 13 (a3:4, a6, deep:Water, g:poured, game:poured, gen:1:11:8:2, gen:1:3:8:4, gen:1:6:8:2, gen:2:6:11:2, odd:three, pour2:wm, rows:rec:acid_water, w:second:Mercury) |
+| end state better, drawn; in q | 10; 6 |
+
+The totals, first and second sample: stranded drawn cells 2 and 3 for the tree's 27 and 36; scene-ticks with a denser liquid drawn over a lighter 610 and 359 for 1 528 and 1 071; cells that hold liquid and are not drawn 164 (4 048 652 q) and 144 for 106 (2 170 256 q) and 71.
+
+- **The 53 fixtures** (`judge_fixtures_LZ_R0.md`): later 0; later, not drawn, 5 (c:prefix and c:small sorted from 18 for 5; f:three sorted from 210 for 197; f:three_keys never at rest for 2; h:bead_ledge at rest 15 for 3); worse 0; better 7; wrong at the end 2 for the tree's 8; never at rest 1 for 3.
+- **The five bare scenes with the boundary** (`judge_bare_LZb_R0.md`): nothing drawn later or worse; b:dam:Oil flicker 0 for the tree's 9, its motion 0 from 68 for 55.
+- **G4**: the four order scenes end on one hash plain and with the threads shuffled (two shuffled runs).
+- **The gates** (`gates_LZ.txt`, `gates_LZs.txt`): 79 of 81 in the first sample (K1 and K5 on pour:Water, as LV), 44 of 46 in the second (K5 on pour:Water, and **H4 on the pours: one tick, 56, of pour:Water ends with a cell 14.5 % over a cell**; LV has none, the tree none; not drawn).
+- **The cost counts** (`ctl10/LZcost/cost/`): poured tick 57, 6 802 counted steps and 220 in the heaviest thread; the one-liquid state 1 162 and 48: LV's figures.
+- **In one liquid** LZ is LX and LW is LV: pour:Water in both samples, deep, the deep bowl, on one hash. w:three under LZ ends on LX's hash too.
+- **Sudden changes of momentum** (`ctl_jolt_ring.py`, the largest one-tick change of a scene's net momentum after its tick 12): LZ's is over twice the tree's in 2 rows (a3:5 and deep:Water, 162 and 165 for 73 and 80), the tree's over twice LZ's in 23.
+- **w:three by switch** (`ctl11/`): sorted from (amounts, not drawn) 118 under LV, 180 under LX, 186 under LW, 180 and 127 under LZ, for the tree's 28 and 37. LX's and LZ's first sample has a flicker of 9 for 0; the second has none.
+
+## The deep column run to its rest (`ctl12/DR0`, `DLV`, `DLZ`; `judge_deep240_*.md`)
+
+deep:Water is a laid scene (no second sample: the shifted run ends on the plain run's hash) and its 60 ticks end before any arm rests. Over the 60 ticks the drawn measures are not worse under LZ than under the tree (`ctl_course.py`: stranded cells in 4 ticks for the tree's 9, steps 1.93 a tick for 1.92); only the last tick's reading is. Run 240 ticks on chk11:
+
+| | R0 | LV | LZ |
+| --- | --- | --- | --- |
+| drawn-still from | 120 | 134 | 142 |
+| at rest | 127 | 141 | 148 |
+| drawn sorted from | 102 | 121 | 48 |
+| the end | 1 stranded drawn cell | none | none |
+
+So its end is better and its picture is still 2.2 s later (14.2 s for 12.0 s) on its one sample.
+
+## The gas pockets on what is drawn (`ctl10/tables/judge_pockets_*.md`; the long runs in `ctl12/PR0`, `PLV`, `PLZ`)
+
+No part compared the pockets with the tree on anything but the stops (part 3: "nothing else of the pockets was compared").
+
+- **At their 20 ticks**, against `logs/R0p`: every flat arm reads end state worse in 16 or 17 of the 40 and better in 4 or 5 (FX, LV, LW 17 and 4; LX, LZ 16 and 5). LX against LV reads 15 worse and 7 better, so much of it is the scatter of a run cut while it moves.
+- **Run 100 ticks** (`ctl12/pockets100_totals.md`):
+
+| | R0 | LV | LZ |
+| --- | --- | --- | --- |
+| fixtures stopped by the assertion `LiqViscosity: the Laplacian does not fit a signed word` | 2 (rest:10:2:0 at tick 2, rest:10:2:1 at tick 0) | 1 (cold:6:2:5 at tick 37) | 1 (cold:6:2:2 at tick 22) |
+| bubbles left in the pool at the end; fixtures with one | 19; 15 | 25; 18 | 23; 17 |
+| never drawn-quiet in the 100 ticks | 0 | 1 (rest:6:1:0) | 2 (rest:6:1:0, rest:6:2:3) |
+| median drawn-still from; motion 0 from | 13; 18.5 | 15; 20 | 14; 18 |
+| drawn changes after tick 50, all fixtures | 533 | 716 | 989 |
+| by the judging rule against R0: later, end state worse; sooner, end state better | | 12, 11; 5, 4 | 6, 12; 6, 5 |
+
+  **Part 4's "no pocket stops under the candidate" holds for the 20 ticks only**: over 100 ticks each flat arm stops in one fixture, on the tree's own open bound (B4), where the tree stops in its two. In the two fixtures that never go quiet the mercury stands 6 to 8 drawn cells over its amount with the steam spread through it, and keeps changing (`ctl12/pictures/`); the tree is quiet there from 59 and 17.
+
+## The full-width vessel, two samples an arm (`ctl10/VR0s`, `ctl10/VLZs`; the first samples are `vessel/R0` and part 4's `logs/VLS`)
+
+| run | stop | drawn-still from | motion 0 from | drawn changes after the stop | first asleep |
+| --- | --- | --- | --- | --- | --- |
+| R0, first (width:vessel) | 184 | +31 | +35 | 371 | +79 |
+| R0, second (w:bowl:96:72, inputs a tick later) | 185 | +61 | +28 | 206 | +96 |
+| FX, first | 184 | +123 | +66 | 898 | +126 |
+| LV (FX with `lone`), first | 184 | +118 | +60 | 754 | +139 |
+| LZ (= LX), first (part 4's run) | 184 | +72 | +37 | 348 | +94 |
+| LZ, second | 185 | +130 | +38 | 566 | not in its 138 ticks |
+
+- By the two-sample rule LZ's picture is still later than the tree's (its sooner sample +72, the tree's later +61). The body stops moving at about the same time (3.7 and 3.8 s for 2.8 and 3.5 s).
+- What changes late is one thing under both laws: the pale layer one cell high on top of the pool (row 38) goes undrawn a cell at a time from its inner edge toward a wall, no particle moving. The tree's second sample does it over 22 cells until +61; LZ's second over 38 cells until +130 (`tools/p4_late.py`).
+- **A burst of spray is the tree's own.** Where a bubble reaches the surface a cluster of cells is thrown up to 25 or 30 cells high: in the tree's second sample at ticks 25 and 36, in LZ's second sample at tick 174 (11 ticks before the stop, which is part of why that sample's layer is wider). Neither first sample has one. `ctl_jolt.py`: ticks after tick 12 whose net momentum changes by over 400 (1e9): the tree 0 and 6, LX's first sample 0, LZ's second 4, FX 64, LV 50. `seatshare` takes most of the flat law's jolts away.
+
+The pictures (`ctl10/pictures/`): `sheet_vessel_second_sample_R0_LZ.png`, `anim_vessel_second_sample_R0_LZ.gif`, `grid_vessel_LZs_eruption.png` (ticks 171 to 188), `grid_vessel_R0s_early_splash.png` (ticks 17 to 55), `sheet_vessel_pour_end_*.png`, `sheet_deep_water_R0_LV_LZ_LZs.png`, two pocket sheets.

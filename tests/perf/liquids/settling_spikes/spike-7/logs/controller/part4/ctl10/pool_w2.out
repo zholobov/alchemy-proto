@@ -1,0 +1,36 @@
+05:59:06 worker w2: started (pid 15567), deadline 11:15:46
+05:59:08 start: CAP=900 timeout 1000 $C chk_R0 - family@fill:9/16
+05:59:23 end (0): CAP=900 timeout 1000 $C chk_R0 - family@fill:9/16
+05:59:23 start: SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C chk_LWb "$LW" b:rise:Oil
+06:02:05 end (0): SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C chk_LWb "$LW" b:rise:Oil
+06:02:05 start: P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BLX "$LX" w:bowl:32:72
+06:11:20 end (0): P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BLX "$LX" w:bowl:32:72
+06:11:20 start: CAP=2400 timeout 2500 $C chk_LX "$LX" pours@pour:Water
+06:16:42 end (0): CAP=2400 timeout 2500 $C chk_LX "$LX" pours@pour:Water
+06:16:42 start: CAP=3600 timeout 3700 $C LZ "$LZ" w:pour2:Oil:Water
+06:27:37 end (0): CAP=3600 timeout 3700 $C LZ "$LZ" w:pour2:Oil:Water
+06:27:37 start: CAP=2400 timeout 2500 $C LZ "$LZ" pours@pour:Mercury
+06:31:20 end (0): CAP=2400 timeout 2500 $C LZ "$LZ" pours@pour:Mercury
+06:31:20 start: CAP=3600 timeout 3700 $C LZ "$LZ" w:second:Water
+06:38:38 end (0): CAP=3600 timeout 3700 $C LZ "$LZ" w:second:Water
+06:38:38 start: CAP=2700 timeout 2800 $C LZ "$LZ" sink@sink:oil_in_water
+06:48:07 end (0): CAP=2700 timeout 2800 $C LZ "$LZ" sink@sink:oil_in_water
+06:48:07 start: CAP=2700 timeout 2800 $C LZ "$LZ" g:poured
+06:50:40 end (0): CAP=2700 timeout 2800 $C LZ "$LZ" g:poured
+06:50:40 start: CAP=1800 timeout 1900 $C LZ "$LZ" rows
+06:53:42 end (0): CAP=1800 timeout 1900 $C LZ "$LZ" rows
+06:53:42 start: SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C LZb "$LZ" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+06:56:10 end (0): SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C LZb "$LZ" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+06:56:10 start: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" pours2@pour2:mw
+07:06:42 end (0): SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" pours2@pour2:mw
+07:06:42 start: SPK_SHIFT=1 CAP=2400 timeout 2500 $C LZs "$LZ" pours@pour:Water
+07:10:55 end (0): SPK_SHIFT=1 CAP=2400 timeout 2500 $C LZs "$LZ" pours@pour:Water
+07:10:55 start: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:second:Water
+07:18:01 end (0): SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:second:Water
+07:18:01 start: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:poured
+07:20:48 end (0): SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:poured
+07:20:49 start: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:wash
+07:24:22 end (0): SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:wash
+07:24:22 start: SPK_SHIFT=1 CAP=900 timeout 1000 $C LZs "$LZ" outside
+07:24:38 end (0): SPK_SHIFT=1 CAP=900 timeout 1000 $C LZs "$LZ" outside
+07:24:38 worker w2: queue empty, ended

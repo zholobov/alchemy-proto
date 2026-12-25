@@ -1,0 +1,24 @@
+diff --git a/tests/perf/liquids/settling/settling_scenes.gd b/tests/perf/liquids/settling/settling_scenes.gd
+index 00286dd..8313b8f 100644
+--- a/tests/perf/liquids/settling/settling_scenes.gd
++++ b/tests/perf/liquids/settling/settling_scenes.gd
+@@ -491,7 +491,8 @@ static func ticks(scene: String) -> int:
+ 		"heap":
+ 			return HEAP_TICKS
+ 		"slack", "deep":
+-			return SLACK_TICKS
++			# controller, 2026-12-25 (scratch copy chk11 only): a longer run of the slack probes on demand
++			return int(OS.get_environment("CTL_TICKS")) if OS.has_environment("CTL_TICKS") else SLACK_TICKS
+ 		"sink":
+ 			return SINK_TICKS
+ 		"game":
+@@ -520,7 +521,8 @@ static func ticks(scene: String) -> int:
+ 		"rows":
+ 			return ROWS_TICKS
+ 		"pockets":
+-			return POCKET_TICKS
++			# controller, 2026-12-25 (scratch copy chk11 only): a longer run of the gas pockets on demand
++			return int(OS.get_environment("CTL_TICKS")) if OS.has_environment("CTL_TICKS") else POCKET_TICKS
+ 	return 400 if scene == "a6" else 300
+ 
+ 

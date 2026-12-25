@@ -1,0 +1,41 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set pockets, 1 scenes ===
+CRSH pockets:rest:10:2:1 | w 8 | h 14 | pal 
+CRS pockets:rest:10:2:1 | t 0 | live 480 | unsorted 0 | spread 1048576 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:2097152:2420375552:5857476608 8:60817408:61864673280:123021295616 | g 0*25,16*6,0*2,16*6,0*2,16*6,0*2,16*6,0*2,16*6,0*2,16*6,0*2,16*6,0*2,16*4,10*1,16*1,0*2,16*2,10*1,16*3,0*2,16*6,0*9
+SCRIPT ERROR: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word
+          at: LiqViscosity._laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+          GDScript backtrace (most recent call first):
+              [0] _laplacian (res://src/liquids/twin/stage_viscosity.gd:168)
+              [1] run (res://src/liquids/twin/stage_viscosity.gd:111)
+              [2] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:434)
+              [3] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:281)
+              [4] _run_twin (res://tests/perf/liquids/settling/settling_probe.gd:836)
+              [5] _run (res://tests/perf/liquids/settling/settling_probe.gd:321)
+              [6] _init (res://tests/perf/liquids/settling/settling_probe.gd:263)
+CRSW pockets:rest:10:2:1 | 1*9,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*9
+CRSE pockets:rest:10:2:1 | cells 9:152000:1 11:131072:1 12:1025824:1 13:1048576:1 14:284608:1 17:1037056:1 18:788544:1 19:1048576:1 20:917504:1 21:1048576:1 22:1048576:1 25:988800:1 26:1015880:1 27:1048576:1 28:1048576:1 29:1048576:1 30:1048576:1 33:1037200:1 34:1048576:1 35:1048576:1 36:1266752:1 37:1048576:1 38:786432:1 41:1048576:1 42:1062116:1 43:1153104:1 44:1150000:1 45:1154864:1 46:1048576:1 49:1048576:1 50:1062116:1 51:1153103:1 52:1191471:1 53:1154864:1 54:1240416:2 57:1048576:1 58:707331:1 59:1050960:1 60:987597:1 61:955973:1 62:927650:2 65:890374:1 66:1048576:1 67:1050959:1 68:1048576:1 69:1015524:2 70:635213:1 73:1048576:2 74:969475:2 75:1048576:1 76:524288:1 78:655360:1 81:568544:1 82:960912:1 83:731362:1 84:796640:1 85:131072:1 89:655360:1 90:786432:1 91:786432:1 92:655360:1 93:503616:1 94:1048576:1 97:917504:1 98:1048576:1 99:393216:1 100:786432:1 101:1048576:1 102:1048576:1 | subs 8:60817408 5:2097152
+CRSR pockets:rest:10:2:1 | stop 0 | rest -1 | sorted_from 0 | books 0 | first_sleep -1 | ticks_run 0 | hash -2607806209453112845 | over 2 | holes 2 | short 23 | spread 2150749 | unsorted 0 | live 480
+SPK pockets:rest:10:2:1 | arm R0 | stop 0 | rest -1 | first sleep -1 | still at 1 (+0 past) | flicker 0 | flicker after the stop 0 | fill motion 0 q | moving 478 nonzero 478 | ticks 0 | steps most 0 sum most 0 total 0 threads 0 runs 0 members most 0 | steps a particle of the pair, most 0.00 (a pair of 0)
+XCH pockets:rest:10:2:1 | exchanges wanted 0 (in a paced pair 0) | made 0 (paced 0; in the second planning 0) | nothing deliverable on a side 0 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE pockets:rest:10:2:1 | stop 0 | at rest -1 | sorted from 0 | over 2 holes 2 short 23 | spread 2150749 q over 6 columns (5 reached), top row 1, top largest 226176 q | beads 0 q | unsorted 0 q in 0 columns | live 480 dead 0 least 2477 largest 322448 under 4 above 4 | moving 478 nonzero 478 gas 16 | hash -2607806209453112845 | fixed point -1 | books 0 | waiting 0, valuations most 197, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 8999 ms | ticks_run 0 | flat_from -1 | pairs_capped 0 | taken [0, 190, 398, 0, 0, 62, 0, 0] | first_sleep -1 | last_wake -1 | interface -2 | pocket_made 16 | rest_p_most 442059 | rest_errors 0 | p_most 8394703 | face_most 782528961 | stopped 5 | error_lines 1 | stop_line Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168)
+ROW { "arm": "", "books": 0, "books_bad": 0, "books_checked": true, "error_lines": 1, "face_most": 782528961, "fill_motion": 0, "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "flicker": 0, "flicker_after_stop": 0, "form": 1, "hash": -2607806209453112845, "interface": -2, "last_wake": -1, "m": { "above_max": 4, "beads_q": 0, "dead": 0, "fill_most": 1266752, "gas": 16, "holes": 2, "largest_q": 322448, "least_q": 2477, "live": 480, "moving": 478, "nonzero": 478, "over": 2, "pool_columns": 6, "short": 23, "spread_q": 2150749, "top_largest_q": 226176, "top_reached": 5, "top_row": 1, "top_speed": 655360, "under_min": 4, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 0, "ms": 8999, "no_receiver": 0, "p_most": 8394703, "pairs_capped": 0, "passes_closed": 0, "pocket_made": 16, "rest": -1, "rest_errors": 0, "rest_p_most": 442059, "scene": "pockets:rest:10:2:1", "set": "pockets", "sorted_from": 0, "stage_runs": 0, "steps_most": 0, "steps_sum_most": 0, "steps_total": 0, "still_at": 1, "still_past": 0, "stop": 0, "stop_line": "Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168)", "stopped": 5, "taken": [0, 190, 398, 0, 0, 62, 0, 0], "threads_total": 0, "ticks_run": 0, "valuations_most": 197, "waits": 0, "wakes": 0 }
+POCKETS TABLE
+| scene | steam particles | at the making: largest pressure, error lines | largest pressure | largest face | stopped at substep | error lines |
+| --- | --- | --- | --- | --- | --- | --- |
+| pockets:rest:10:2:1 | 16 | 442059, 0 | 8394703 | 782528961 | 5 | 1 |
+TABLE pockets
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pockets:rest:10:2:1 | 0 | -1 | - | 0 | 2 | 2 | 23 | 2150749 | 6 | 0 | 0 (0) | 480 | 478 | -1 | 0 | 0 | 8 |
+TALLY TABLE pockets
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pockets:rest:10:2:1 | 0 | 197 | 0 | 0 | 0 | MOVE_AB 190, MOVE_BA 398, SHARE 62 | - | -1 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+=== set pockets: 1 scenes in 8 s ===
+Loaded 19 substances

@@ -1,0 +1,6 @@
+07:27:03 worker x2: started (pid 35361), deadline 08:57:03
+07:27:04 start: CAP=2700 timeout 2800 $C LW "$LW" deep
+07:36:58 end (0): CAP=2700 timeout 2800 $C LW "$LW" deep
+07:36:58 start: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LXs "$LX" deep
+07:47:24 end (0): SPK_SHIFT=1 CAP=2700 timeout 2800 $C LXs "$LX" deep
+07:47:24 worker x2: queue empty, ended

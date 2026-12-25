@@ -1,0 +1,2 @@
+2026-12-25 05:59:24 arm chk_LWb LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil
+2026-12-25 06:02:05 arm chk_LWb: all jobs ended

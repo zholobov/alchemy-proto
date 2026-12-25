@@ -1,0 +1,6 @@
+07:27:03 worker x3: started (pid 35362), deadline 08:57:03
+07:27:05 start: SPK_SHIFT=1 CAP=2700 timeout 2800 $C R0s - deep
+07:44:30 end (0): SPK_SHIFT=1 CAP=2700 timeout 2800 $C R0s - deep
+07:44:30 start: CAP=3600 timeout 3700 $C LW "$LW" w:three
+07:59:11 end (0): CAP=3600 timeout 3700 $C LW "$LW" w:three
+07:59:11 worker x3: queue empty, ended

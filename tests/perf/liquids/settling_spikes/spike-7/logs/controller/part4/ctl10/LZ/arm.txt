@@ -1,0 +1,68 @@
+2026-12-25 06:06:20 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:bowl:32:72
+2026-12-25 06:12:24 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-25 06:13:10 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: pockets
+2026-12-25 06:15:35 arm LZ: all jobs ended
+2026-12-25 06:15:36 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-25 06:16:42 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:pour2:Oil:Water
+2026-12-25 06:18:48 arm LZ: all jobs ended
+2026-12-25 06:18:48 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:three
+2026-12-25 06:19:51 arm LZ: all jobs ended
+2026-12-25 06:19:51 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:wm
+2026-12-25 06:25:44 arm LZ: all jobs ended
+2026-12-25 06:25:44 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water
+2026-12-25 06:27:37 arm LZ: all jobs ended
+2026-12-25 06:27:37 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Mercury
+2026-12-25 06:29:42 arm LZ: all jobs ended
+2026-12-25 06:29:42 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:idle
+2026-12-25 06:30:35 arm LZ: all jobs ended
+2026-12-25 06:30:35 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:second:Mercury
+2026-12-25 06:31:20 arm LZ: all jobs ended
+2026-12-25 06:31:20 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: w:second:Water
+2026-12-25 06:32:29 arm LZ: all jobs ended
+2026-12-25 06:32:29 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: game
+2026-12-25 06:34:42 arm LZ: all jobs ended
+2026-12-25 06:34:42 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: deep
+2026-12-25 06:37:34 arm LZ: all jobs ended
+2026-12-25 06:37:34 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: odd
+2026-12-25 06:38:38 arm LZ: all jobs ended
+2026-12-25 06:38:38 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:oil_in_water
+2026-12-25 06:42:01 arm LZ: all jobs ended
+2026-12-25 06:42:01 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_oil
+2026-12-25 06:43:00 arm LZ: all jobs ended
+2026-12-25 06:43:00 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:water_in_mercury sink@sink:1
+2026-12-25 06:43:35 arm LZ: all jobs ended
+2026-12-25 06:43:35 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:cell_of_mercury_in_water
+2026-12-25 06:44:13 arm LZ: all jobs ended
+2026-12-25 06:44:13 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_water
+2026-12-25 06:45:43 arm LZ: all jobs ended
+2026-12-25 06:45:43 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_acid
+2026-12-25 06:46:20 arm LZ: all jobs ended
+2026-12-25 06:46:20 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:sand_in_water
+2026-12-25 06:46:53 arm LZ: all jobs ended
+2026-12-25 06:46:53 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:grain_in_water
+2026-12-25 06:48:07 arm LZ: all jobs ended
+2026-12-25 06:48:07 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: g:poured
+2026-12-25 06:48:37 arm LZ: all jobs ended
+2026-12-25 06:48:37 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: g:wash
+2026-12-25 06:49:36 arm LZ: all jobs ended
+2026-12-25 06:49:36 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: g:fill
+2026-12-25 06:50:09 arm LZ: all jobs ended
+2026-12-25 06:50:09 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: g:laid
+2026-12-25 06:50:40 arm LZ: all jobs ended
+2026-12-25 06:50:40 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: rows
+2026-12-25 06:52:05 arm LZ: all jobs ended
+2026-12-25 06:52:05 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: b:column b:sink:Mercury b:fall:Mercury b:rise:Acid b:riserow:Oil
+2026-12-25 06:52:17 arm LZ: all jobs ended
+2026-12-25 06:52:17 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: b:dam:Acid b:dam:Mercury
+2026-12-25 06:52:17 arm LZ: all jobs ended
+2026-12-25 06:52:17 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: outside
+2026-12-25 06:52:33 arm LZ: all jobs ended
+2026-12-25 06:52:33 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: heap
+2026-12-25 06:52:48 arm LZ: all jobs ended
+2026-12-25 06:52:48 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: flips
+2026-12-25 06:53:15 arm LZ: all jobs ended
+2026-12-25 06:53:15 arm LZ LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-25 06:53:33 arm LZ: all jobs ended
+2026-12-25 06:53:42 arm LZ: all jobs ended
+2026-12-25 06:53:49 arm LZ: all jobs ended
+2026-12-25 06:55:23 arm LZ: all jobs ended

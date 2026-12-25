@@ -1,0 +1,2 @@
+2026-12-25 07:37:00 arm LWs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4' SPK_SHIFT='1' SPK_PAST=100 jobs: deep
+2026-12-25 07:47:21 arm LWs: all jobs ended

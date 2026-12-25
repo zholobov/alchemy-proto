@@ -1,0 +1,4 @@
+05:59:06 worker w1: started (pid 15566), deadline 11:15:46
+05:59:07 start: SPK_SHIFT=1 P4_DEMAND=1 CAP=17400 timeout 17500 $C VLZs "$LZ" w:bowl:96:72
+07:29:46 end (0): SPK_SHIFT=1 P4_DEMAND=1 CAP=17400 timeout 17500 $C VLZs "$LZ" w:bowl:96:72
+07:29:46 worker w1: queue empty, ended

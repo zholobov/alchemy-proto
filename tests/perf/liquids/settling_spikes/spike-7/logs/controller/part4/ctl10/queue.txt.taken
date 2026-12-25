@@ -1,0 +1,68 @@
+05:59:06 w4: SPK_SHIFT=1 P4_DEMAND=1 CAP=17400 timeout 17500 $C VR0s - w:bowl:96:72
+05:59:07 w1: SPK_SHIFT=1 P4_DEMAND=1 CAP=17400 timeout 17500 $C VLZs "$LZ" w:bowl:96:72
+05:59:08 w2: CAP=900 timeout 1000 $C chk_R0 - family@fill:9/16
+05:59:09 w5: CAP=900 timeout 1000 $C chk_FX "$FX" family@fill:9/16
+05:59:11 w3: CAP=900 timeout 1000 $C chk_LV "$LV" family@a3:5
+05:59:13 w6: SPK_SHIFT=3 SPK_COUNT=1 CAP=900 timeout 1000 $C chk_LVs3 "$LV" family@a3:5
+05:59:22 w5: CAP=2400 timeout 2500 $C chk_LV "$LV" pockets
+05:59:23 w2: SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C chk_LWb "$LW" b:rise:Oil
+05:59:29 w3: P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BR0 - w:bowl:32:72
+06:01:17 w6: P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BLV "$LV" w:bowl:32:72
+06:02:05 w2: P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BLX "$LX" w:bowl:32:72
+06:06:20 w5: P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C LZ "$LZ" w:bowl:32:72
+06:11:20 w2: CAP=2400 timeout 2500 $C chk_LX "$LX" pours@pour:Water
+06:12:24 w6: CAP=2400 timeout 2500 $C LZ "$LZ" family
+06:13:10 w3: CAP=2400 timeout 2500 $C LZ "$LZ" pockets
+06:15:36 w5: CAP=3600 timeout 3700 $C LZ "$LZ" pours2@pour2:mw
+06:16:42 w2: CAP=3600 timeout 3700 $C LZ "$LZ" w:pour2:Oil:Water
+06:18:48 w3: CAP=3600 timeout 3700 $C LZ "$LZ" w:three
+06:19:51 w6: CAP=3600 timeout 3700 $C LZ "$LZ" pours2@pour2:wm
+06:25:44 w5: CAP=2400 timeout 2500 $C LZ "$LZ" pours@pour:Water
+06:27:37 w2: CAP=2400 timeout 2500 $C LZ "$LZ" pours@pour:Mercury
+06:29:42 w6: CAP=3600 timeout 3700 $C LZ "$LZ" w:idle
+06:30:35 w5: CAP=3600 timeout 3700 $C LZ "$LZ" w:second:Mercury
+06:31:20 w2: CAP=3600 timeout 3700 $C LZ "$LZ" w:second:Water
+06:32:29 w3: CAP=2700 timeout 2800 $C LZ "$LZ" game
+06:34:42 w6: CAP=2700 timeout 2800 $C LZ "$LZ" deep
+06:37:34 w5: CAP=2700 timeout 2800 $C LZ "$LZ" odd
+06:38:38 w2: CAP=2700 timeout 2800 $C LZ "$LZ" sink@sink:oil_in_water
+06:42:01 w3: CAP=2700 timeout 2800 $C LZ "$LZ" sink@sink:mercury_in_oil
+06:43:00 w6: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:water_in_mercury sink@sink:1
+06:43:35 w5: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:cell_of_mercury_in_water
+06:44:13 w6: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:mercury_in_water
+06:45:43 w5: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:mercury_in_acid
+06:46:20 w6: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:sand_in_water
+06:46:53 w3: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:grain_in_water
+06:48:07 w2: CAP=2700 timeout 2800 $C LZ "$LZ" g:poured
+06:48:37 w5: CAP=2700 timeout 2800 $C LZ "$LZ" g:wash
+06:49:36 w6: CAP=2700 timeout 2800 $C LZ "$LZ" g:fill
+06:50:09 w3: CAP=2700 timeout 2800 $C LZ "$LZ" g:laid
+06:50:40 w2: CAP=1800 timeout 1900 $C LZ "$LZ" rows
+06:52:05 w5: CAP=1800 timeout 1900 $C LZ "$LZ" b:column b:sink:Mercury b:fall:Mercury b:rise:Acid b:riserow:Oil
+06:52:17 w3: CAP=1800 timeout 1900 $C LZ "$LZ" b:dam:Acid b:dam:Mercury
+06:52:17 w6: CAP=900 timeout 1000 $C LZ "$LZ" outside
+06:52:33 w6: CAP=900 timeout 1000 $C LZ "$LZ" heap
+06:52:48 w6: CAP=900 timeout 1000 $C LZ "$LZ" flips
+06:53:15 w6: CAP=900 timeout 1000 $C LZ "$LZ" order
+06:53:33 w3: CAP=1500 timeout 1600 $C LZshuf "$LZ,shuf" order
+06:53:42 w2: SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C LZb "$LZ" b:rise:Oil b:rise:Oil@17 b:sinkrow:Mercury
+06:53:49 w6: SPK_BOUNDARY=1 CAP=1500 timeout 1600 $C LZb "$LZ" b:dam:Oil b:dam:Water
+06:54:06 w3: cd "$WT" && SPK_BOUNDARY=1 LIQ_SPIKE="$LZ" timeout 1500 godot --path . --headless --script "$S7/tools/spk_fixtures2.gd" > "$OUT/fixt_LZ_boundary.txt" 2>&1
+06:54:48 w3: timeout 3000 $S7/../spike-5/tools/cost_arm.sh "$WT" "$OUT/LZcost" "$S7/../spike-5/tools" "$LZ" LZ
+06:55:23 w5: SPK_SHIFT=1 CAP=2400 timeout 2500 $C LZs "$LZ" family
+06:56:10 w2: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" pours2@pour2:mw
+06:56:19 w6: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:pour2:Oil:Water
+06:59:31 w3: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:three
+07:02:42 w5: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" pours2@pour2:wm
+07:06:42 w2: SPK_SHIFT=1 CAP=2400 timeout 2500 $C LZs "$LZ" pours@pour:Water
+07:07:26 w6: SPK_SHIFT=1 CAP=2400 timeout 2500 $C LZs "$LZ" pours@pour:Mercury
+07:10:41 w3: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:second:Mercury
+07:10:55 w2: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:second:Water
+07:11:07 w6: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" game
+07:12:57 w5: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" deep
+07:17:44 w3: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" odd
+07:18:01 w2: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:poured
+07:20:49 w2: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:wash
+07:22:06 w6: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:fill
+07:22:29 w5: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" g:laid
+07:24:22 w2: SPK_SHIFT=1 CAP=900 timeout 1000 $C LZs "$LZ" outside

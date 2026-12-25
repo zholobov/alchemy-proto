@@ -1,0 +1,6 @@
+07:27:03 worker x1: started (pid 35360), deadline 08:57:03
+07:27:03 start: CAP=2700 timeout 2800 $C LX "$LX" deep
+07:37:03 end (0): CAP=2700 timeout 2800 $C LX "$LX" deep
+07:37:03 start: CAP=3600 timeout 3700 $C LX "$LX" w:three
+07:52:18 end (0): CAP=3600 timeout 3700 $C LX "$LX" w:three
+07:52:18 worker x1: queue empty, ended

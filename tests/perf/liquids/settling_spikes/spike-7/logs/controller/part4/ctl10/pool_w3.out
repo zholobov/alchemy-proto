@@ -1,0 +1,32 @@
+05:59:06 worker w3: started (pid 15568), deadline 11:15:46
+05:59:11 start: CAP=900 timeout 1000 $C chk_LV "$LV" family@a3:5
+05:59:29 end (0): CAP=900 timeout 1000 $C chk_LV "$LV" family@a3:5
+05:59:30 start: P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BR0 - w:bowl:32:72
+06:13:10 end (0): P4_AFTER=90 P4_DEMAND=1 CAP=5400 timeout 5500 $C chk_BR0 - w:bowl:32:72
+06:13:10 start: CAP=2400 timeout 2500 $C LZ "$LZ" pockets
+06:18:48 end (0): CAP=2400 timeout 2500 $C LZ "$LZ" pockets
+06:18:48 start: CAP=3600 timeout 3700 $C LZ "$LZ" w:three
+06:32:29 end (0): CAP=3600 timeout 3700 $C LZ "$LZ" w:three
+06:32:29 start: CAP=2700 timeout 2800 $C LZ "$LZ" game
+06:42:01 end (0): CAP=2700 timeout 2800 $C LZ "$LZ" game
+06:42:01 start: CAP=2700 timeout 2800 $C LZ "$LZ" sink@sink:mercury_in_oil
+06:46:53 end (0): CAP=2700 timeout 2800 $C LZ "$LZ" sink@sink:mercury_in_oil
+06:46:53 start: CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:grain_in_water
+06:50:09 end (0): CAP=1800 timeout 1900 $C LZ "$LZ" sink@sink:grain_in_water
+06:50:09 start: CAP=2700 timeout 2800 $C LZ "$LZ" g:laid
+06:52:17 end (0): CAP=2700 timeout 2800 $C LZ "$LZ" g:laid
+06:52:17 start: CAP=1800 timeout 1900 $C LZ "$LZ" b:dam:Acid b:dam:Mercury
+06:53:33 end (0): CAP=1800 timeout 1900 $C LZ "$LZ" b:dam:Acid b:dam:Mercury
+06:53:33 start: CAP=1500 timeout 1600 $C LZshuf "$LZ,shuf" order
+06:54:06 end (0): CAP=1500 timeout 1600 $C LZshuf "$LZ,shuf" order
+06:54:06 start: cd "$WT" && SPK_BOUNDARY=1 LIQ_SPIKE="$LZ" timeout 1500 godot --path . --headless --script "$S7/tools/spk_fixtures2.gd" > "$OUT/fixt_LZ_boundary.txt" 2>&1
+06:54:48 end (0): cd "$WT" && SPK_BOUNDARY=1 LIQ_SPIKE="$LZ" timeout 1500 godot --path . --headless --script "$S7/tools/spk_fixtures2.gd" > "$OUT/fixt_LZ_boundary.txt" 2>&1
+06:54:48 start: timeout 3000 $S7/../spike-5/tools/cost_arm.sh "$WT" "$OUT/LZcost" "$S7/../spike-5/tools" "$LZ" LZ
+06:59:31 end (0): timeout 3000 $S7/../spike-5/tools/cost_arm.sh "$WT" "$OUT/LZcost" "$S7/../spike-5/tools" "$LZ" LZ
+06:59:31 start: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:three
+07:10:41 end (0): SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:three
+07:10:41 start: SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:second:Mercury
+07:17:44 end (0): SPK_SHIFT=1 CAP=3600 timeout 3700 $C LZs "$LZ" w:second:Mercury
+07:17:44 start: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" odd
+07:24:38 end (0): SPK_SHIFT=1 CAP=2700 timeout 2800 $C LZs "$LZ" odd
+07:24:38 worker w3: queue empty, ended

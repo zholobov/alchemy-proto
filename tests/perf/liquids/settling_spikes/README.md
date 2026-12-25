@@ -48,7 +48,7 @@ To re-run either: a worktree at `079f573`, then `spike-6/spike.diff` (it is cumu
 
 ## Spike 7: is anything worse or unrealistic under the flat law? (2026-12-24 and 25)
 
-The owner chose the flat law with `loudx` (the arm FX) and asked first for a spike to "confirm we are not making any behavior worse or unrealistic". The same worktree at `079f573`, no commits, nothing in the tree. Three parts, one agent at a time.
+The owner chose the flat law with `loudx` (the arm FX) and asked first for a spike to "confirm we are not making any behavior worse or unrealistic". The same worktree at `079f573`, no commits, nothing in the tree. Four parts, one agent at a time, then the controller's own runs.
 
 - **Part 1 (`brief.md`, `report.md`, `spike.diff`, `logs/tables/`, `pictures/`): the comparison.** A harness that judges the tree's law (R0) against FX on what the renderer draws (the end state, stillness, times, the course of the motion against the scene's own scatter, physical sense), over 126 scenes and 45 fixtures on the twin. FX is the same or better in most; worse in a short list: stranded film on ledges, a lone cell of oil that never rises, sealed wells one cell wide that trade places, some later times.
 - **Part 2 (`brief-2.md`, `report-2.md`, `spike-2.diff`, `logs/tables2/`): the cures.**
@@ -61,7 +61,17 @@ The owner chose the flat law with `loudx` (the arm FX) and asked first for a spi
   - `ride`'s assertion is the tree's own open bound in the pressure stages (B4), not the delivery: the tree itself stops in 2 of the 40 pockets.
   - By the rule as fixed nothing was folded in (each change fails a point to the letter). The arm carried through the comparison is LU = FX + `loudfall` + `lone` + `loudway`: against the tree nothing later or worse on a drawn measure in the 85 scenes it ran, 1 and 0 stranded drawn cells for the tree's 25 and 33, 9.5 % more counted steps than FX. Its list of what is still later or worse is in `report-3.md` section 1 (14 rows; the full-width vessel first).
   - One Godot run of this part aborted the engine (02:46, the gates over a 2.9 GB log of stray trace prints, read whole by the probe's gate reader); `tools/gates7.sh` now refuses a log above 200 MB.
-- `logs/controller/` holds the controller's own re-runs of a sample of each part's rows on an independent copy, and the full-width vessel under R0 and FX.
+- **Part 4 (`brief-4.md`, `report-4.md`, `handback-4.md`, `spike-4.diff`, `logs/tables4/`): the candidate, and two more switches.**
+  - `liqfall` is `loudfall` kept to liquids (a pocket's gas no longer counts as a second class). The candidate is LV = FX + `liqfall` + `lone` + `loudway`: over its 130 scenes nothing later on a drawn time than the tree, 1 and 0 stranded drawn cells for the tree's 25 and 33, 6 802 counted steps on poured tick 57 for FX's 6 209.
+  - What stands on screen under LV: a deep pool of one liquid goes on moving after a pour (the vessel's picture still 11.8 s after the stop for the tree's 3.1 s). Traced on one state run under both laws: the tree's stage passes whole particles through faces and seats each at rest, the flat law's shares take no motion out.
+  - `seatshare` (a share that arrives sets its receiver's speed on that axis as a crosser's is set: the deep bowl then stops as the tree's does) and `rounds4` (a fourth round of an exchange: a lone cell of oil under water rises as under the tree) were built behind switches and run on part of the ring only.
+  - Not done: the candidate on the device (every device figure is FX's, spike 6).
+- **The controller's runs after part 4 (`logs/controller/part4/`, the section of that name in `logs/controller/README.md`): LZ = LV + `rounds4` + `seatshare` over the whole ring in two samples, and what no part had compared.**
+  - The ring: against the tree nothing later on a drawn time in 130 scenes, 13 sooner, 2 and 3 stranded drawn cells for 27 and 36; the 53 fixtures and the bare scenes nothing drawn worse; books exact, no script error, one hash whatever the thread order.
+  - The full-width vessel with two samples an arm: the body stops when the tree's does; the pale top layer goes undrawn cell by cell until 7.2 and 13.0 s after the stop for the tree's 3.1 and 6.1 s. A burst of spray where a bubble surfaces is the tree's own (its second sample has two).
+  - The deep column run to its rest: still at 14.2 s for the tree's 12.0 s, with a cleaner end.
+  - The gas pockets, never before compared on what is drawn, run 100 ticks: each flat arm stops in 1 of 40 on the tree's open bound (the tree in 2), so part 4's "none" holds for 20 ticks only; 2 of 40 never go quiet under LZ (the tree: none); bubbles left at the end 23 for 19.
+- `logs/controller/` holds the controller's own re-runs of a sample of each part's rows on an independent copy, and the full-width vessel under R0, FX and FX with `lone`.
 
 To re-run: a worktree at `079f573`, then the latest `spike-N.diff` of `spike-7/` (each is the whole change against `079f573` and holds the earlier ones); `tools/compare_arm.sh <arm> <LIQ_SPIKE or -> <job ...>` runs one arm, `tools/verdict.py` judges two.
 

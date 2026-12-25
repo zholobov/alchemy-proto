@@ -1,0 +1,17 @@
+2026-12-25 07:02:42 family status 0 seconds 438 switches [ ]
+2026-12-25 07:06:42 pours2__pour2_mw status 0 seconds 632 switches [ ]
+2026-12-25 07:07:26 run96__w_pour2_Oil_Water status 0
+2026-12-25 07:10:41 run96__w_three status 0
+2026-12-25 07:10:55 pours__pour_Water status 0 seconds 253 switches [ ]
+2026-12-25 07:11:07 pours__pour_Mercury status 0 seconds 221 switches [ ]
+2026-12-25 07:12:57 pours2__pour2_wm status 0 seconds 615 switches [ ]
+2026-12-25 07:17:44 run96__w_second_Mercury status 0
+2026-12-25 07:18:01 run96__w_second_Water status 0
+2026-12-25 07:20:48 run96__g_poured status 0
+2026-12-25 07:22:06 game status 0 seconds 658 switches [ ]
+2026-12-25 07:22:29 deep status 0 seconds 572 switches [ ]
+2026-12-25 07:24:22 run96__g_wash status 0
+2026-12-25 07:24:35 run96__g_laid status 0
+2026-12-25 07:24:38 outside status 0 seconds 16 switches [ ]
+2026-12-25 07:24:38 odd status 0 seconds 414 switches [ ]
+2026-12-25 07:25:00 run96__g_fill status 0

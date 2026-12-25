@@ -1,0 +1,8 @@
+07:27:03 x1: CAP=2700 timeout 2800 $C LX "$LX" deep
+07:27:04 x2: CAP=2700 timeout 2800 $C LW "$LW" deep
+07:27:05 x3: SPK_SHIFT=1 CAP=2700 timeout 2800 $C R0s - deep
+07:27:06 x4: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LVs "$LV" deep
+07:36:58 x2: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LXs "$LX" deep
+07:37:00 x4: SPK_SHIFT=1 CAP=2700 timeout 2800 $C LWs "$LW" deep
+07:37:03 x1: CAP=3600 timeout 3700 $C LX "$LX" w:three
+07:44:30 x3: CAP=3600 timeout 3700 $C LW "$LW" w:three

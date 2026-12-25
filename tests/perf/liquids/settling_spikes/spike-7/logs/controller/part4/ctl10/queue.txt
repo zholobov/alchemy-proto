@@ -1,0 +1,4 @@
+# the full-width vessel: second samples (the tree's, the candidate's with both switches)
+# sample re-runs of part 4's rows
+# the ring under LZ, first sample
+# the ring under LZ, second sample (the inputs a tick later)
