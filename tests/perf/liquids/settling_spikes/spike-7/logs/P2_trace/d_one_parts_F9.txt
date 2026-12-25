@@ -1,0 +1,112 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+DBGTICK d:one tick 2
+PARTS d:one tick 2 substep 0 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 19555 vy 16602 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 1 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 20987 vy 17182 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 2 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 22460 vy 17683 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 3 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 23970 vy 18111 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 4 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 25509 vy 18467 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 5 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 27072 vy 18756 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 6 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 28653 vy 18981 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 7 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 30249 vy 19148 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 8 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 31854 vy 19257 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 9 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 33463 vy 19313 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 10 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 35073 vy 19319 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 11 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 36680 vy 19278 x 16384 vx 0 a 1048576 cr 0
+DBGTICK d:one tick 3
+PARTS d:one tick 3 substep 0 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 38279 vy 19191 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 1 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 39867 vy 19062 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 2 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 41442 vy 18893 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 3 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 42999 vy 18686 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 4 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 44536 vy 18446 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 5 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 46050 vy 18173 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 6 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 47539 vy 17868 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 7 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 49001 vy 17536 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 8 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 50432 vy 17177 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 9 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 51832 vy 16795 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 10 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 0 | W#1 (1,2) y 53198 vy 16390 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 3 substep 11 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 5056 | W#1 (1,2) y 54528 vy 15964 x 16384 vx 0 a 1048576 cr 0
+DBGTICK d:one tick 4
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 0 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 10112 | W#1 (1,2) y 55821 vy 15520 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 1 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 15168 | W#1 (1,2) y 57076 vy 15057 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 2 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 20224 | W#1 (1,2) y 58291 vy 14580 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 3 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 25280 | W#1 (1,2) y 59465 vy 14087 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 4 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 30336 | W#1 (1,2) y 60583 vy 13413 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 5 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 35392 | W#1 (1,2) y 61646 vy 12765 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 6 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 40448 | W#1 (1,2) y 62658 vy 12142 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 7 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 45504 | W#1 (1,2) y 63620 vy 11545 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 8 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 50560 | W#1 (1,2) y 64535 vy 10974 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 9 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 55616 | W#1 (1,2) y 65404 vy 10428 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 10 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 60672 | W#1 (1,2) y 65535 vy 0 x 16384 vx 0 a 1048576 cr 0
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 1048576 even true | down: whole 1048576 giver -1 receiver -1 share 0 | up: whole 1048576 giver -1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+PARTS d:one tick 4 substep 11 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+DBGTICK d:one tick 5
+PARTS d:one tick 5 substep 0 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 1 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 2 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 3 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 4 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 5 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 6 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 7 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 8 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 9 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 10 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 11 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+DBGTICK d:one tick 6
+PARTS d:one tick 6 substep 0 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 1 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 2 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 3 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 4 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 5 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 6 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 7 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 8 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 9 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 10 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 11 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+DBGTICK d:one tick 7
+PARTS d:one tick 7 substep 0 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 1 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 2 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 3 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 4 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 5 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 6 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 7 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 8 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 9 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 10 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 11 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+DBGTICK d:one tick 8
+PARTS d:one tick 8 substep 0 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 1 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 2 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 3 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 4 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 5 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 6 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 7 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 8 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 9 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 10 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 11 (skipped) | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 0 vy 0 x 16384 vx 0 a 1048576 cr 0
+FIXT d:one | arm flat,change,both,paceup,paydue | at rest -1 | first asleep 6 | ticks run 8 | sorted from 4 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 0, 0, 0, 0, 0, 1] | hash -2794565924058619231
+FIXC d:one | pairs of two classes run 49, loud 23 | flat stage's exchanges: wanted 25 (in a paced pair 25), made 1, nothing deliverable on a side 24, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN d:one | ticks 8 | drawn changes 2 | drawn-still from 5 | quiet from -1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576

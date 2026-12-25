@@ -1,0 +1,7 @@
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:grain_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_oil
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:oil_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" deep
+# tail re-laid at 23:10: g:poured moved to pool F
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:idle
+# 23:25: defect 3 on pour:Water moved to pool F; on pour2:mw dropped (it could not end before the hand-back)

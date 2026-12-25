@@ -1,0 +1,81 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+DBGTICK d:one tick 1
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+CELLS d:one at the end of tick 1:
+CELL d:one (1, 1) fill 1048576 | M:1048576
+CELL d:one (1, 2) fill 1048576 | W:1048576
+DBGTICK d:one tick 2
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 1048576 even true | down: whole 1048576 giver -1 receiver -1 share 0 | up: whole 1048576 giver -1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+CELLS d:one at the end of tick 2:
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576
+DBGTICK d:one tick 3
+DBG pair 4,7 v loud true gravity true fills 0 2097152 class 0 t -1048576 crossers 1 share 0 members 0 2
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+CELLS d:one at the end of tick 3:
+CELL d:one (1, 1) fill 1048576 | M:1048576
+CELL d:one (1, 2) fill 1048576 | W:1048576
+DBGTICK d:one tick 4
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 1048576 even true | down: whole 1048576 giver -1 receiver -1 share 0 | up: whole 1048576 giver -1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+CELLS d:one at the end of tick 4:
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576
+DBGTICK d:one tick 5
+CELLS d:one at the end of tick 5:
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576
+DBGTICK d:one tick 6
+CELLS d:one at the end of tick 6:
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576
+DBGTICK d:one tick 7
+DBG pair 4,7 v loud true gravity true fills 0 2097152 class 0 t -1048576 crossers 1 share 0 members 0 2
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+CELLS d:one at the end of tick 7:
+CELL d:one (1, 1) fill 1048576 | M:1048576
+CELL d:one (1, 2) fill 1048576 | W:1048576
+DBGTICK d:one tick 8
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 0 even true | down: whole 0 giver 0 receiver -1 share 0 | up: whole 0 giver 1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+DBG exchange pair 4,7 v classes 0 down 1 up: g -858993459200 h 409600 t_max 1048576 t 1048576 -> v 1048576 even true | down: whole 1048576 giver -1 receiver -1 share 0 | up: whole 1048576 giver -1 receiver -1 share 0 | fills 1048576 1048576 paced true gain 5056 cap 80896
+CELLS d:one at the end of tick 8:
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576
+FIXT d:one | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 8 | sorted from 8 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 1 nonzero 1 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 2, 0, 0, 0, 0, 3] | hash 3651026453812122376
+FIXC d:one | pairs of two classes run 96, loud 44 | flat stage's exchanges: wanted 39 (in a paced pair 39), made 3, nothing deliverable on a side 36, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN d:one | ticks 8 | drawn changes 10 | drawn-still from 9 | quiet from -1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 8, among the flicker 0 | changes in the last 100 ticks 10
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576

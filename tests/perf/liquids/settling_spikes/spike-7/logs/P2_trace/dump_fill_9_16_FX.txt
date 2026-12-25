@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+DUMP fill:9/16: at rest from tick 28, stopped at tick 48
+DUMP fill:9/16 arm 'flat,change,both,paceup,paydue,loudx': unsorted 0 q, spread 10426 q, over 0, holes 0, short 0, live 95
+DUMP fill:9/16 steps: the greatest of one pair thread 49, the greatest sum of a substep 427, the most particles of a pair 32, the most steps a particle of its pair 1.72 (a pair of 11)
+DUMP fill:9/16 exchanges of the flat stage: wanted 0 (in a paced pair 0), made 0 (paced 0), given up unequal after the rounds 0, nothing deliverable on a side 0, under the dead band 0
+CELL (3, 8) #131 fill 69289 type 0 p 0 | 4:69289
+CELL (4, 8) #132 fill 68259 type 0 p 0 | 4:68259
+CELL (5, 9) #149 fill 678240 type 1 p 3277 | 4:54274 4:65838 4:56192 4:61720 4:100060 4:55436 4:52294 4:66392 4:55704 4:59528 4:50802
+CELL (6, 9) #150 fill 676435 type 1 p 3276 | 4:40126 4:57208 4:43355 4:49152 4:59949 4:77312 4:77248 4:54534 4:51432 4:51783 4:54728 4:59608
+CELL (7, 9) #151 fill 674625 type 1 p 3277 | 4:45624 4:63629 4:73870 4:62714 4:55511 4:69477 4:74271 4:64606 4:53496 4:57262 4:54165
+CELL (8, 9) #152 fill 673337 type 1 p 3276 | 4:18159 4:35954 4:72739 4:57840 4:61711 4:67501 4:55807 4:55011 4:63693 4:65210 4:65050 4:54662
+CELL (9, 9) #153 fill 671390 type 1 p 3276 | 4:47044 4:54667 4:64402 4:59393 4:65536 4:51533 4:98304 4:98304 4:67360 4:64847
+CELL (10, 9) #154 fill 669503 type 1 p 3275 | 4:46915 4:64331 4:49152 4:54367 4:49709 4:63200 4:67364 4:47449 4:66925 4:53595 4:57344 4:49152
+CELL (11, 9) #155 fill 667814 type 1 p 3274 | 4:70707 4:71824 4:88300 4:71794 4:70838 4:71637 4:70475 4:74415 4:77824
+CELL (8, 10) #168 fill 1049348 type 1 p 6552 | 4:74388 4:47800 4:65536 4:98304 4:98304 4:62336 4:50722 4:98304 4:98304 4:60438 4:49152 4:49152 4:49152 4:49152 4:49152 4:49152

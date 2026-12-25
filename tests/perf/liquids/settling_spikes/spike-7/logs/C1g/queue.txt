@@ -1,0 +1,7 @@
+2026-12-24 22:28:36 family status 0 seconds 788 switches [ ]
+2026-12-24 22:32:39 pours2__pour2_mw status 0 seconds 1031 switches [ ]
+2026-12-24 22:38:40 pours__pour_Water status 0 seconds 360 switches [ ]
+2026-12-24 22:39:52 pours2__pour2_wm status 0 seconds 675 switches [ ]
+2026-12-24 22:41:37 order status 0 seconds 104 switches [ ]
+2026-12-24 22:45:12 pours__pour_Mercury status 0 seconds 391 switches [ ]
+2026-12-24 23:58:21 pockets__pockets_rest_6_2_3 status 0 seconds 13 switches [ ]

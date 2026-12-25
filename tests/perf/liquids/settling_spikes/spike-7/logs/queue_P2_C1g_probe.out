@@ -1,0 +1,8 @@
+arm C1g: 6 jobs, 2 at once, switches [ ]
+done     family in 788 s
+done     pours2__pour2_mw in 1031 s
+done     pours__pour_Water in 360 s
+done     pours2__pour2_wm in 675 s
+done     order in 104 s
+done     pours__pour_Mercury in 391 s
+arm C1g: queue empty, 0 job(s) cut

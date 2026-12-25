@@ -1,0 +1,37 @@
+22:49:15 start: ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/FCcost $S7/../spike-5/tools "$FC" FC
+22:56:16 end (0): ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/FCcost $S7/../spike-5/tools "$FC" FC
+22:56:16 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:rise:Oil b:rise:Oil@17 b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+23:05:24 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:rise:Oil b:rise:Oil@17 b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+23:05:26 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:fill
+23:08:24 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:fill
+23:08:26 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:wash
+23:12:41 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:wash
+23:12:43 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:laid
+23:15:09 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:laid
+23:15:09 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@fill:9/16
+23:15:14 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@fill:9/16
+23:15:15 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@a5
+23:15:25 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@a5
+23:15:25 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@gen:2:11:13:4
+23:15:49 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@gen:2:11:13:4
+23:15:49 start: tools/gates7.sh logs/C1g logs/tables2/gates_C1g.txt
+23:15:49 end (0): tools/gates7.sh logs/C1g logs/tables2/gates_C1g.txt
+23:15:51 start: tools/gates7.sh logs/C3 logs/tables2/gates_C3.txt
+23:15:51 end (0): tools/gates7.sh logs/C3 logs/tables2/gates_C3.txt
+23:15:53 start: tools/gates7.sh logs/C2 logs/tables2/gates_C2.txt
+23:15:54 end (0): tools/gates7.sh logs/C2 logs/tables2/gates_C2.txt
+23:15:55 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" g:poured
+23:20:54 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" g:poured
+23:20:54 start: ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C1gcost $S7/../spike-5/tools "$FX,lone,ride" C1g
+23:29:48 end (0): ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C1gcost $S7/../spike-5/tools "$FX,lone,ride" C1g
+23:29:50 start: ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C3cost $S7/../spike-5/tools "$FX,loudway" C3
+23:43:48 end (0): ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C3cost $S7/../spike-5/tools "$FX,loudway" C3
+23:43:49 start: tools/gates7.sh $S7/logs/C1g $S7/logs/tables2/gates_C1g.txt
+23:43:53 end (0): tools/gates7.sh $S7/logs/C1g $S7/logs/tables2/gates_C1g.txt
+23:43:54 start: tools/gates7.sh $S7/logs/C3 $S7/logs/tables2/gates_C3.txt
+23:43:56 end (0): tools/gates7.sh $S7/logs/C3 $S7/logs/tables2/gates_C3.txt
+23:43:58 start: tools/gates7.sh $S7/logs/C2 $S7/logs/tables2/gates_C2.txt
+23:44:00 end (0): tools/gates7.sh $S7/logs/C2 $S7/logs/tables2/gates_C2.txt
+23:44:02 start: SPK_COUNT=1 JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BG "$FX,biggiver" pours@pour:Water
+23:55:09 end (0): SPK_COUNT=1 JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BG "$FX,biggiver" pours@pour:Water
+23:55:09 pool F: list ended

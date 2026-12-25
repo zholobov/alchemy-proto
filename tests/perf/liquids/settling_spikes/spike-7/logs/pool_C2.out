@@ -1,0 +1,11 @@
+22:50:44 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:grain_in_water
+22:55:27 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:grain_in_water
+22:55:27 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_oil
+23:02:40 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_oil
+23:02:42 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:oil_in_water
+23:15:58 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:oil_in_water
+23:15:59 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" deep
+23:30:20 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" deep
+23:30:22 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:idle
+23:44:46 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:idle
+23:44:46 pool C2: list ended

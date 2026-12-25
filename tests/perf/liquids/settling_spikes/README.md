@@ -46,6 +46,21 @@ These two came after the design was built, at the owner's pause after the plan's
 
 To re-run either: a worktree at `079f573`, then `spike-6/spike.diff` (it is cumulative and holds spike 5's change).
 
+## Spike 7: is anything worse or unrealistic under the flat law? (2026-12-24 and 25)
+
+The owner chose the flat law with `loudx` (the arm FX) and asked first for a spike to "confirm we are not making any behavior worse or unrealistic". The same worktree at `079f573`, no commits, nothing in the tree. Three parts, one agent at a time.
+
+- **Part 1 (`brief.md`, `report.md`, `spike.diff`, `logs/tables/`, `pictures/`): the comparison.** A harness that judges the tree's law (R0) against FX on what the renderer draws (the end state, stillness, times, the course of the motion against the scene's own scatter, physical sense), over 126 scenes and 45 fixtures on the twin. FX is the same or better in most; worse in a short list: stranded film on ledges, a lone cell of oil that never rises, sealed wells one cell wide that trade places, some later times.
+- **Part 2 (`brief-2.md`, `report-2.md`, `spike-2.diff`, `logs/tables2/`): the cures.**
+  - The film and the lone oil cell are spike 5's bead. `lone` (the boundary's size rule divides a liquid particle alone of its key in its cell) with `ride` (a remainder with no receiver and no stayer passes with a crosser) leaves 1 stranded drawn cell over the family for FX's 34 and the tree's 25 (33 with the tree's inputs a tick later), and raises the lone oil cell at the tree's ticks. `ride` meets a failed assertion in 1 of 40 gas-pocket fixtures, not traced there.
+  - The wells: part 1's "never rest" was the fixture tool running without the tick boundary. With it, as the game runs, FX rests four of five, sorted at 16 to 37 ticks for the tree's 5. `loudway` (in a loud pair a particle moving against the way of an exchange takes no part) brings them to 7 to 18.
+  - New: under `loudx` a pool of two liquids can go on moving by its own exchanges (a3:5 sorted from tick 52, and from 128 with its inputs a tick later; the tree 43 and 34; the flat law without `loudx` 42 and 35). Not traced there.
+  - Nothing was folded in: the judging rule fixed in the brief (no scene later by more than 10 ticks, one run an arm) is failed by a law against itself with its inputs a tick later.
+- **Part 3 (`brief-3.md`)**: the trace of the motion `loudx` feeds, the trace of `ride`'s assertion, and the changes judged again with two samples a scene.
+- `logs/controller/` holds the controller's own re-runs of a sample of each part's rows on an independent copy, and the full-width vessel under R0 and FX.
+
+To re-run: a worktree at `079f573`, then the latest `spike-N.diff` of `spike-7/` (each is the whole change against `079f573` and holds the earlier ones); `tools/compare_arm.sh <arm> <LIQ_SPIKE or -> <job ...>` runs one arm, `tools/verdict.py` judges two.
+
 ## Re-running
 
 The scripts in each `tools/` hard-code the worktree and workspace paths of the session that ran them. To re-run one of spikes 1 to 4:

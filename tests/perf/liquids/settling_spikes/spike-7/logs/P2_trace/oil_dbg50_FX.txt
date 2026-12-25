@@ -1,0 +1,84 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+DBGTICK r:oil tick 5
+DBG exchange pair 50,51 h classes 1 down 0 up: g 24348110 h 6554 t_max 218605 t 1857 -> v 1857 even true | down: whole 0 giver 216 receiver 218 share 1857 | up: whole 0 giver 200 receiver 207 share 1857 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8302502336 h 6554 t_max 218208 t 218208 -> v 0 even false | down: whole 0 giver 160 receiver 204 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 23273254 h 6554 t_max 218208 t 1775 -> v 1775 even true | down: whole 0 giver 216 receiver 218 share 1775 | up: whole 0 giver 200 receiver 204 share 1775 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8300011816 h 6554 t_max 217828 t 217828 -> v 0 even false | down: whole 0 giver 160 receiver 206 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 22231168 h 6554 t_max 217828 t 1696 -> v 1696 even true | down: whole 0 giver 216 receiver 218 share 1696 | up: whole 0 giver 200 receiver 206 share 1696 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8297632714 h 6554 t_max 217465 t 217465 -> v 0 even false | down: whole 0 giver 160 receiver 202 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 21241514 h 6554 t_max 217465 t 1620 -> v 1620 even true | down: whole 0 giver 216 receiver 218 share 1620 | up: whole 0 giver 200 receiver 202 share 1620 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8295358476 h 6554 t_max 217118 t 217118 -> v 0 even false | down: whole 0 giver 160 receiver 203 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 20291184 h 6554 t_max 217118 t 1548 -> v 1548 even true | down: whole 0 giver 216 receiver 218 share 1548 | up: whole 0 giver 200 receiver 203 share 1548 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8293189102 h 6554 t_max 216787 t 216787 -> v 0 even false | down: whole 0 giver 160 receiver 206 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 19386732 h 6554 t_max 216787 t 1479 -> v 1479 even true | down: whole 0 giver 216 receiver 218 share 1479 | up: whole 0 giver 200 receiver 206 share 1479 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8291118038 h 6554 t_max 216471 t 216471 -> v 0 even false | down: whole 0 giver 160 receiver 204 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 18528158 h 6554 t_max 216471 t 1413 -> v 1413 even true | down: whole 0 giver 216 receiver 218 share 1413 | up: whole 0 giver 200 receiver 204 share 1413 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8289138730 h 6554 t_max 216169 t 216169 -> v 0 even false | down: whole 0 giver 160 receiver 207 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 17702354 h 6554 t_max 216169 t 1350 -> v 1350 even true | down: whole 0 giver 216 receiver 218 share 1350 | up: whole 0 giver 200 receiver 207 share 1350 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8287244624 h 6554 t_max 215880 t 215880 -> v 0 even false | down: whole 0 giver 160 receiver 205 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 16909320 h 6554 t_max 215880 t 1290 -> v 1290 even true | down: whole 0 giver 216 receiver 218 share 1290 | up: whole 0 giver 200 receiver 205 share 1290 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8285435720 h 6554 t_max 215604 t 215604 -> v 0 even false | down: whole 0 giver 160 receiver 202 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 16149056 h 6554 t_max 215604 t 1232 -> v 1232 even true | down: whole 0 giver 216 receiver 218 share 1232 | up: whole 0 giver 200 receiver 202 share 1232 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8283712018 h 6554 t_max 215341 t 215341 -> v 0 even false | down: whole 0 giver 160 receiver 205 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 15434670 h 6554 t_max 215341 t 1177 -> v 1177 even true | down: whole 0 giver 216 receiver 218 share 1177 | up: whole 0 giver 200 receiver 205 share 1177 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8282060410 h 6554 t_max 215089 t 215089 -> v 0 even false | down: whole 0 giver 160 receiver 204 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 14739946 h 6554 t_max 215089 t 1124 -> v 1124 even true | down: whole 0 giver 216 receiver 218 share 1124 | up: whole 0 giver 200 receiver 204 share 1124 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8280487450 h 6554 t_max 214849 t 214849 -> v 0 even false | down: whole 0 giver 160 receiver 206 share 17472 | up: whole 0 giver 216 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBGTICK r:oil tick 6
+DBG exchange pair 50,51 h classes 1 down 0 up: g 14084546 h 6554 t_max 214849 t 1074 -> v 1074 even true | down: whole 0 giver 216 receiver 218 share 1074 | up: whole 0 giver 200 receiver 206 share 1074 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8278980030 h 6554 t_max 214619 t 214619 -> v 17472 even false | down: whole 0 giver 160 receiver 207 share 17472 | up: whole 83547 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 13455362 h 6554 t_max 214619 t 1026 -> v 1026 even true | down: whole 0 giver 216 receiver 218 share 1026 | up: whole 0 giver 200 receiver 207 share 1026 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8277544704 h 6554 t_max 214400 t 214400 -> v 17472 even false | down: whole 0 giver 160 receiver 203 share 17472 | up: whole 83328 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 12858948 h 6554 t_max 214400 t 981 -> v 981 even true | down: whole 0 giver 216 receiver 218 share 981 | up: whole 0 giver 200 receiver 203 share 981 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8277544704 h 6554 t_max 214400 t 214400 -> v 17472 even false | down: whole 0 giver 160 receiver 203 share 17472 | up: whole 83328 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 14871026 h 6554 t_max 214400 t 1134 -> v 1134 even true | down: whole 0 giver 216 receiver 218 share 1134 | up: whole 0 giver 200 receiver 203 share 1134 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8275958636 h 6554 t_max 214158 t 214158 -> v 17472 even false | down: whole 0 giver 160 receiver 202 share 17472 | up: whole 83086 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 13665090 h 6554 t_max 214158 t 1042 -> v 1042 even true | down: whole 0 giver 216 receiver 218 share 1042 | up: whole 0 giver 200 receiver 202 share 1042 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8274497094 h 6554 t_max 213935 t 213935 -> v 17472 even false | down: whole 0 giver 160 receiver 207 share 17472 | up: whole 82863 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 12649220 h 6554 t_max 213935 t 965 -> v 965 even true | down: whole 0 giver 216 receiver 218 share 965 | up: whole 0 giver 200 receiver 207 share 965 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8274497094 h 6554 t_max 213935 t 213935 -> v 17472 even false | down: whole 0 giver 160 receiver 207 share 17472 | up: whole 82863 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 14333598 h 6554 t_max 213935 t 1093 -> v 1093 even true | down: whole 0 giver 216 receiver 218 share 1093 | up: whole 0 giver 200 receiver 207 share 1093 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8272963458 h 6554 t_max 213701 t 213701 -> v 17472 even false | down: whole 0 giver 160 receiver 206 share 17472 | up: whole 82629 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 12944150 h 6554 t_max 213701 t 987 -> v 987 even true | down: whole 0 giver 216 receiver 218 share 987 | up: whole 0 giver 200 receiver 206 share 987 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8272963458 h 6554 t_max 213701 t 213701 -> v 17472 even false | down: whole 0 giver 160 receiver 206 share 17472 | up: whole 82629 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 14425354 h 6554 t_max 213701 t 1100 -> v 1100 even true | down: whole 0 giver 216 receiver 218 share 1100 | up: whole 0 giver 200 receiver 206 share 1100 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8271423268 h 6554 t_max 213466 t 213466 -> v 17472 even false | down: whole 0 giver 160 receiver 204 share 17472 | up: whole 82394 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 12832732 h 6554 t_max 213466 t 979 -> v 979 even true | down: whole 0 giver 216 receiver 218 share 979 | up: whole 0 giver 200 receiver 204 share 979 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8271423268 h 6554 t_max 213466 t 213466 -> v 17472 even false | down: whole 0 giver 160 receiver 204 share 17472 | up: whole 82394 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+DBG exchange pair 50,51 h classes 1 down 0 up: g 12832732 h 6554 t_max 213466 t 979 -> v 979 even true | down: whole 0 giver 216 receiver 218 share 979 | up: whole 0 giver 200 receiver 204 share 979 | fills 1048576 1048576 paced false gain 0 cap 0
+DBG exchange pair 43,50 v classes 0 down 1 up: g -8271423268 h 6554 t_max 213466 t 213466 -> v 17472 even false | down: whole 0 giver 160 receiver 204 share 17472 | up: whole 82394 giver 217 receiver -1 share 0 | fills 1048576 1048576 paced true gain 1092 cap 17472
+FIXT r:oil | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 6 | sorted from -1 | unsorted 5242880 q in 5 columns | spread 0 q | over 0 holes 0 short 0 | live 240 (laid 240) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 0, 0, 0, 0, 263, 4] | hash -8054291743809769557
+FIXC r:oil | pairs of two classes run 637, loud 0 | flat stage's exchanges: wanted 635 (in a paced pair 354), made 267, nothing deliverable on a side 321, under the dead band 14, unequal after the rounds 33 | whole particles past the optimum 0
+DRAWN r:oil | ticks 6 | drawn changes 1 | drawn-still from 2 | quiet from -1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL r:oil (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 7) fill 1048576 | W:139255 W:139093 W:139079 W:139085 W:139305 W:139293 O:82394 O:131072
+CELL r:oil (2, 7) fill 1048576 | W:139548 W:139525 W:139503 W:139470 W:139519 W:139503 O:80436 O:131072
+CELL r:oil (3, 7) fill 1048576 | W:137755 W:142428 W:140508 W:139112 O:78762 O:131072 W:138499 W:140440
+CELL r:oil (4, 7) fill 1048576 | O:207889 W:54255 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 7) fill 1048576 | O:205879 W:56265 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072

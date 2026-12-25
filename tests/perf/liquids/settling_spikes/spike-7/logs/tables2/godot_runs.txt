@@ -1,0 +1,319 @@
+Part 2: every launch of compare_arm.sh (the arm.txt line it wrote), then every pool's lines. Each line of an arm.txt is one call; a call runs one Godot process a job, headless, under timeout, with < /dev/null, without -d.
+## logs/C1a/arm.txt
+2026-12-24 22:08:15 arm C1 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-24 22:20:48 arm C1: all jobs ended
+## logs/C1g/arm.txt
+2026-12-24 22:15:27 arm C1g LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride' SPK_SHIFT='' SPK_PAST=100 jobs: family pours2@pour2:mw pours2@pour2:wm pours@pour:Water pours@pour:Mercury order
+2026-12-24 22:45:12 arm C1g: all jobs ended
+2026-12-24 23:58:06 arm C1g LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride' SPK_SHIFT='' SPK_PAST=100 jobs: pockets@pockets:rest:6:2:3
+2026-12-24 23:58:21 arm C1g: all jobs ended
+## logs/C1gb/arm.txt
+2026-12-24 23:41:20 arm C1gb LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17
+2026-12-24 23:46:24 arm C1gb: all jobs ended
+## logs/C1gs/arm.txt
+2026-12-24 22:48:31 arm C1gs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride' SPK_SHIFT='1' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 22:48:52 arm C1gs: all jobs ended
+## logs/C2/arm.txt
+2026-12-24 22:08:15 arm C2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudpart' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-24 22:15:27 arm C2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudpart' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw pours2@pour2:wm order
+2026-12-24 22:20:25 arm C2: all jobs ended
+2026-12-24 22:32:52 arm C2: all jobs ended
+## logs/C2s/arm.txt
+2026-12-24 22:48:53 arm C2s LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudpart' SPK_SHIFT='1' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 22:49:07 arm C2s: all jobs ended
+## logs/C3/arm.txt
+2026-12-24 22:23:22 arm C3 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-24 22:33:40 arm C3: all jobs ended
+2026-12-24 22:34:17 arm C3 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:wm pours2@pour2:mw
+2026-12-24 22:49:58 arm C3: all jobs ended
+2026-12-24 23:58:06 arm C3 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pockets@pockets:rest:6:2:3
+2026-12-24 23:58:28 arm C3: all jobs ended
+## logs/C3s/arm.txt
+2026-12-24 22:47:52 arm C3s LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 22:48:07 arm C3s: all jobs ended
+## logs/FC/started_as_F13/arm.txt
+2026-12-24 22:32:21 arm F13 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-24 22:44:25 arm F13: all jobs ended
+## logs/F9a/arm.txt
+2026-12-24 22:47:20 arm F9a LIQ_SPIKE='flat,change,both,paceup,paydue' SPK_SHIFT='' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 22:47:35 arm F9a: all jobs ended
+## logs/F9s/arm.txt
+2026-12-24 22:47:37 arm F9s LIQ_SPIKE='flat,change,both,paceup,paydue' SPK_SHIFT='1' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 22:47:50 arm F9s: all jobs ended
+## logs/FC/arm.txt
+2026-12-24 22:44:50 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-24 22:44:50 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:wm
+2026-12-24 22:32:21 arm F13 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-24 22:44:25 arm F13: all jobs ended
+2026-12-24 22:45:32 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-24 22:46:25 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_water
+2026-12-24 22:47:01 arm FC: all jobs ended
+2026-12-24 22:49:48 arm FC: all jobs ended
+2026-12-24 22:49:51 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:cell_of_mercury_in_water
+2026-12-24 22:50:45 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:grain_in_water
+2026-12-24 22:53:24 arm FC: all jobs ended
+2026-12-24 22:53:27 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:water_in_mercury
+2026-12-24 22:54:57 arm FC: all jobs ended
+2026-12-24 22:54:59 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:1
+2026-12-24 22:55:01 arm FC: all jobs ended
+2026-12-24 22:55:03 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_acid
+2026-12-24 22:55:27 arm FC: all jobs ended
+2026-12-24 22:55:27 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:mercury_in_oil
+2026-12-24 22:56:16 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17 b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+2026-12-24 22:56:30 arm FC: all jobs ended
+2026-12-24 22:56:30 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:three
+2026-12-24 22:58:50 arm FC: all jobs ended
+2026-12-24 22:58:51 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:sand_in_water
+2026-12-24 23:00:08 arm FC: all jobs ended
+2026-12-24 23:00:11 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:pour2:Oil:Water
+2026-12-24 23:02:40 arm FC: all jobs ended
+2026-12-24 23:02:42 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: sink@sink:oil_in_water
+2026-12-24 23:04:16 arm FC: all jobs ended
+2026-12-24 23:04:17 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: outside
+2026-12-24 23:04:42 arm FC: all jobs ended
+2026-12-24 23:04:45 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: heap
+2026-12-24 23:05:12 arm FC: all jobs ended
+2026-12-24 23:05:13 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: flips
+2026-12-24 23:05:24 arm FC: all jobs ended
+2026-12-24 23:05:27 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:fill
+2026-12-24 23:06:05 arm FC: all jobs ended
+2026-12-24 23:06:07 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: rows
+2026-12-24 23:08:24 arm FC: all jobs ended
+2026-12-24 23:08:26 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:wash
+2026-12-24 23:09:47 arm FC: all jobs ended
+2026-12-24 23:09:48 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: odd
+2026-12-24 23:12:12 arm FC: all jobs ended
+2026-12-24 23:12:13 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:second:Mercury
+2026-12-24 23:12:41 arm FC: all jobs ended
+2026-12-24 23:12:43 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:laid
+2026-12-24 23:13:59 arm FC: all jobs ended
+2026-12-24 23:13:59 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:second:Water
+2026-12-24 23:15:09 arm FC: all jobs ended
+2026-12-24 23:15:56 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: g:poured
+2026-12-24 23:15:58 arm FC: all jobs ended
+2026-12-24 23:15:59 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: deep
+2026-12-24 23:18:34 arm FC: all jobs ended
+2026-12-24 23:18:36 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: game
+2026-12-24 23:20:54 arm FC: all jobs ended
+2026-12-24 23:24:11 arm FC: all jobs ended
+2026-12-24 23:24:12 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Mercury
+2026-12-24 23:26:48 arm FC: all jobs ended
+2026-12-24 23:26:51 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pockets
+2026-12-24 23:30:20 arm FC: all jobs ended
+2026-12-24 23:30:22 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: w:idle
+2026-12-24 23:33:35 arm FC: all jobs ended
+2026-12-24 23:33:37 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+2026-12-24 23:41:18 arm FC: all jobs ended
+2026-12-24 23:42:04 arm FC: all jobs ended
+2026-12-24 23:42:06 arm FC LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water
+2026-12-24 23:44:46 arm FC: all jobs ended
+2026-12-24 23:44:53 arm FC: all jobs ended
+2026-12-24 23:53:34 arm FC: all jobs ended
+## logs/FCb/arm.txt
+2026-12-24 22:48:59 arm FCb LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17
+2026-12-24 22:52:14 arm FCb: all jobs ended
+## logs/FCs/arm.txt
+2026-12-24 22:48:10 arm FCs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='1' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 22:48:29 arm FCs: all jobs ended
+## logs/FCshuf/arm.txt
+2026-12-24 22:47:01 arm FCshuf LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway,shuf' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-24 22:48:59 arm FCshuf: all jobs ended
+## logs/FXb/arm.txt
+2026-12-24 22:52:17 arm FXb LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17
+2026-12-24 22:52:50 arm FXb: all jobs ended
+## logs/FXchk/arm.txt
+2026-12-24 22:07:26 arm FXchk LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@fill:9/16 family@a5 family@gen:2:11:13:4
+2026-12-24 22:08:04 arm FXchk: all jobs ended
+2026-12-24 23:02:01 arm FXchk LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water
+2026-12-24 23:07:38 arm FXchk: all jobs ended
+2026-12-24 23:07:39 arm FXchk LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-24 23:21:46 arm FXchk: all jobs ended
+## logs/FXchk2/arm.txt
+2026-12-24 23:15:09 arm FXchk2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@fill:9/16
+2026-12-24 23:15:14 arm FXchk2: all jobs ended
+2026-12-24 23:15:15 arm FXchk2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@a5
+2026-12-24 23:15:25 arm FXchk2: all jobs ended
+2026-12-24 23:15:25 arm FXchk2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@gen:2:11:13:4
+2026-12-24 23:15:49 arm FXchk2: all jobs ended
+## logs/FXover/arm.txt
+2026-12-24 22:01:32 arm FXover LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,over' SPK_SHIFT='' SPK_PAST=100 jobs: family@gen:2:11:13:4 pours2@pour2:wm
+2026-12-24 22:13:05 arm FXover: all jobs ended
+## logs/FXover1/arm.txt
+2026-12-24 22:01:32 arm FXover1 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,over1' SPK_SHIFT='' SPK_PAST=100 jobs: family@gen:2:11:13:4 pours2@pour2:wm
+2026-12-24 22:13:43 arm FXover1: all jobs ended
+## logs/FXs/arm.txt
+2026-12-24 22:32:21 arm FXs LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='1' SPK_PAST=100 jobs: family
+2026-12-24 22:42:24 arm FXs: all jobs ended
+## logs/R0b/arm.txt
+2026-12-24 22:52:51 arm R0b LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17
+2026-12-24 22:55:55 arm R0b: all jobs ended
+## logs/R0chk/arm.txt
+2026-12-24 23:00:20 arm R0chk LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: family@gen:2:11:13:4
+2026-12-24 23:01:21 arm R0chk: all jobs ended
+2026-12-24 23:01:22 arm R0chk LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: family@a5
+2026-12-24 23:01:59 arm R0chk: all jobs ended
+2026-12-24 23:22:57 arm R0chk LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: pours2@pour2:mw
+2026-12-24 23:55:24 arm R0chk: all jobs ended
+## logs/BG/arm.txt
+2026-12-24 23:44:03 arm BG LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,biggiver' SPK_SHIFT='' SPK_PAST=100 jobs: pours@pour:Water
+2026-12-24 23:55:09 arm BG: all jobs ended
+## logs/pool_A_failed_2243.out
+xargs: command line cannot be assembled, too long
+22:43:01 pool A: list ended
+## logs/pool_A_failed_2244.out
+xargs: command line cannot be assembled, too long
+22:44:30 pool A: list ended
+## logs/pool_A.out
+22:44:50 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:mw
+22:44:50 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:wm
+22:56:30 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:wm
+22:56:30 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:three
+23:00:08 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:mw
+23:00:10 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:pour2:Oil:Water
+23:12:12 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:three
+23:12:13 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Mercury
+23:13:59 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:pour2:Oil:Water
+23:13:59 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Water
+23:24:11 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Mercury
+23:24:12 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Mercury
+23:26:49 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Water
+23:26:51 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pockets
+23:33:35 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Mercury
+23:33:37 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+23:41:18 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pockets
+23:41:20 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh C1gb "$FX,lone,ride" b:rise:Oil b:rise:Oil@17
+23:44:53 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+23:46:25 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh C1gb "$FX,lone,ride" b:rise:Oil b:rise:Oil@17
+23:46:25 pool A: list ended
+## logs/pool_C1.out
+22:46:25 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_water
+22:49:49 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_water
+22:49:51 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:cell_of_mercury_in_water
+22:53:24 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:cell_of_mercury_in_water
+22:53:27 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:water_in_mercury
+22:54:57 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:water_in_mercury
+22:54:59 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:1
+22:55:01 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:1
+22:55:03 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_acid
+22:58:50 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_acid
+22:58:50 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:sand_in_water
+23:04:16 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:sand_in_water
+23:04:16 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" outside
+23:04:43 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" outside
+23:04:45 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" heap
+23:05:12 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" heap
+23:05:13 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" flips
+23:06:05 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" flips
+23:06:07 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" rows
+23:09:47 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" rows
+23:09:47 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" odd
+23:18:34 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" odd
+23:18:36 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" game
+23:42:04 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" game
+23:42:06 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Water
+23:53:34 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Water
+23:53:34 pool C1: list ended
+## logs/pool_C2.out
+22:50:44 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:grain_in_water
+22:55:27 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:grain_in_water
+22:55:27 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_oil
+23:02:40 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_oil
+23:02:42 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:oil_in_water
+23:15:58 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:oil_in_water
+23:15:59 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" deep
+23:30:20 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" deep
+23:30:22 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:idle
+23:44:46 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:idle
+23:44:46 pool C2: list ended
+## logs/pool_E.out
+22:45:32 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FC "$FC" order
+22:47:01 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FC "$FC" order
+22:47:01 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FCshuf "$FC,shuf" order
+22:48:59 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FCshuf "$FC,shuf" order
+22:48:59 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FCb "$FC" b:rise:Oil b:rise:Oil@17
+22:52:15 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FCb "$FC" b:rise:Oil b:rise:Oil@17
+22:52:16 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FXb "$FX" b:rise:Oil b:rise:Oil@17
+22:52:50 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FXb "$FX" b:rise:Oil b:rise:Oil@17
+22:52:51 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh R0b - b:rise:Oil b:rise:Oil@17
+22:55:55 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh R0b - b:rise:Oil b:rise:Oil@17
+22:55:55 start: tools/p2_fixtures.sh FC "$FC"
+22:56:28 end (0): tools/p2_fixtures.sh FC "$FC"
+22:56:28 start: tools/p2_fixtures.sh FC "$FC" boundary
+22:57:22 end (0): tools/p2_fixtures.sh FC "$FC" boundary
+22:57:23 start: tools/p2_fixtures.sh R0 - boundary
+22:58:57 end (0): tools/p2_fixtures.sh R0 - boundary
+22:59:00 start: tools/p2_fixtures.sh R0 -
+23:00:19 end (0): tools/p2_fixtures.sh R0 -
+23:00:19 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@gen:2:11:13:4
+23:01:21 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@gen:2:11:13:4
+23:01:21 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@a5
+23:01:59 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@a5
+23:02:00 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FXchk "$FX" pours@pour:Water
+23:07:38 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FXchk "$FX" pours@pour:Water
+23:07:39 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXchk "$FX" pours2@pour2:mw
+23:21:46 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXchk "$FX" pours2@pour2:mw
+23:21:46 start: SPK_COUNT=1 SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXscnt "$FX" family@a3:5
+23:22:12 end (0): SPK_COUNT=1 SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXscnt "$FX" family@a3:5
+23:22:13 start: SPK_COUNT=1 SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9scnt flat,change,both,paceup,paydue family@a3:5
+23:22:21 end (0): SPK_COUNT=1 SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9scnt flat,change,both,paceup,paydue family@a3:5
+23:22:21 start: JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh RL "$FX,relieflight" family@a3:5
+23:22:37 end (0): JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh RL "$FX,relieflight" family@a3:5
+23:22:39 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh RLs "$FX,relieflight" family@a3:5
+23:22:57 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh RLs "$FX,relieflight" family@a3:5
+23:22:57 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0chk - pours2@pour2:mw
+23:55:24 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0chk - pours2@pour2:mw
+23:55:24 pool E: list ended
+## logs/pool_F.out
+22:49:15 start: ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/FCcost $S7/../spike-5/tools "$FC" FC
+22:56:16 end (0): ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/FCcost $S7/../spike-5/tools "$FC" FC
+22:56:16 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:rise:Oil b:rise:Oil@17 b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+23:05:24 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:rise:Oil b:rise:Oil@17 b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+23:05:26 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:fill
+23:08:24 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:fill
+23:08:26 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:wash
+23:12:41 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:wash
+23:12:43 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:laid
+23:15:09 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:laid
+23:15:09 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@fill:9/16
+23:15:14 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@fill:9/16
+23:15:15 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@a5
+23:15:25 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@a5
+23:15:25 start: JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@gen:2:11:13:4
+23:15:49 end (0): JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXchk2 "$FX" family@gen:2:11:13:4
+23:15:49 start: tools/gates7.sh logs/C1g logs/tables2/gates_C1g.txt
+23:15:49 end (0): tools/gates7.sh logs/C1g logs/tables2/gates_C1g.txt
+23:15:51 start: tools/gates7.sh logs/C3 logs/tables2/gates_C3.txt
+23:15:51 end (0): tools/gates7.sh logs/C3 logs/tables2/gates_C3.txt
+23:15:53 start: tools/gates7.sh logs/C2 logs/tables2/gates_C2.txt
+23:15:54 end (0): tools/gates7.sh logs/C2 logs/tables2/gates_C2.txt
+23:15:55 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" g:poured
+23:20:54 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" g:poured
+23:20:54 start: ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C1gcost $S7/../spike-5/tools "$FX,lone,ride" C1g
+23:29:48 end (0): ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C1gcost $S7/../spike-5/tools "$FX,lone,ride" C1g
+23:29:50 start: ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C3cost $S7/../spike-5/tools "$FX,loudway" C3
+23:43:48 end (0): ../spike-5/tools/cost_arm.sh /private/tmp/claude-501/s/920716249564/scratchpad/spike5 $S7/logs/C3cost $S7/../spike-5/tools "$FX,loudway" C3
+23:43:49 start: tools/gates7.sh $S7/logs/C1g $S7/logs/tables2/gates_C1g.txt
+23:43:53 end (0): tools/gates7.sh $S7/logs/C1g $S7/logs/tables2/gates_C1g.txt
+23:43:54 start: tools/gates7.sh $S7/logs/C3 $S7/logs/tables2/gates_C3.txt
+23:43:56 end (0): tools/gates7.sh $S7/logs/C3 $S7/logs/tables2/gates_C3.txt
+23:43:58 start: tools/gates7.sh $S7/logs/C2 $S7/logs/tables2/gates_C2.txt
+23:44:00 end (0): tools/gates7.sh $S7/logs/C2 $S7/logs/tables2/gates_C2.txt
+23:44:02 start: SPK_COUNT=1 JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BG "$FX,biggiver" pours@pour:Water
+23:55:09 end (0): SPK_COUNT=1 JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh BG "$FX,biggiver" pours@pour:Water
+23:55:09 pool F: list ended
+## logs/pool_S.out
+22:47:20 start: JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9a flat,change,both,paceup,paydue family@a3:5
+22:47:35 end (0): JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9a flat,change,both,paceup,paydue family@a3:5
+22:47:37 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9s flat,change,both,paceup,paydue family@a3:5
+22:47:50 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9s flat,change,both,paceup,paydue family@a3:5
+22:47:52 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C3s "$FX,loudway" family@a3:5
+22:48:07 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C3s "$FX,loudway" family@a3:5
+22:48:09 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FCs "$FC" family@a3:5
+22:48:29 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FCs "$FC" family@a3:5
+22:48:31 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C1gs "$FX,lone,ride" family@a3:5
+22:48:52 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C1gs "$FX,lone,ride" family@a3:5
+22:48:53 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C2s "$FX,loudpart" family@a3:5
+22:49:07 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C2s "$FX,loudpart" family@a3:5
+22:49:07 pool S: list ended
+## the fixture tool's whole runs (logs/queue_P2_fix_FX.out and the pools above hold the rest)
+22:23:38 fixtures FX plain: exit 0, 53 FIXT lines, 53 DRAWN lines

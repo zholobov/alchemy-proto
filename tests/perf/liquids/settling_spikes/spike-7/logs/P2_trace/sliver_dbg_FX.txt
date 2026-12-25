@@ -1,0 +1,107 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+DBGTICK s:sliver tick 3
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBGTICK s:sliver tick 4
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 0 of 3 t 60 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 1 of 3 t 60 | giver 7 (amount 209941) receiver -1 raw share 0 change 0 | members 6 10
+DBG nothing pair 10,13 v loud false gravity true fills 1047630 1048516 class 2 of 3 t 60 | giver 8 (amount 51098) receiver 19 raw share 60 change 0 | members 6 10
+DBG exchange pair 10,13 v classes 1 down 2 up: g -5605301946 h 6554 t_max 5846 t 5846 -> v 0 even false | down: whole 0 giver 7 receiver -1 share 0 | up: whole 0 giver 19 receiver 8 share 5846 | fills 1047630 1048516 paced true gain 1092 cap 17472
+FIXT s:sliver | arm flat,change,both,paceup,paydue,loudx, the boundary each tick | at rest -1 | first asleep -1 | ticks run 4 | sorted from -1 | unsorted 23384 q in 1 columns | spread 0 q | over 0 holes 0 short 0 | live 23 (laid 23) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash -8000072928066575521
+FIXC s:sliver | pairs of two classes run 96, loud 0 | flat stage's exchanges: wanted 48 (in a paced pair 48), made 0, nothing deliverable on a side 48, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN s:sliver | ticks 4 | drawn changes 0 | drawn-still from 0 | quiet from -1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL s:sliver (1, 2) fill 698178 | O:72912 O:98232 O:105764 O:149742 O:79710 O:112032 O:79786
+CELL s:sliver (1, 3) fill 1047630 | W:209941 O:51098 W:209751 O:147189 W:209754 W:219897
+CELL s:sliver (1, 4) fill 1048516 | M:33527 M:58420 M:133866 M:96304 M:125063 M:190622 O:5846 M:124491 M:122533 M:157844

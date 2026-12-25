@@ -1,0 +1,46 @@
+The order set: the solver's hash (the ROW's twin_hash; the world's own hash goes on changing with the tick while the solver sleeps) of each scene with the threads reversed (the arm's own order.log) against the same arm with the threads in a seeded shuffle, by hashcheck.py; and against the family's run of the same scene (threads forward) where the names match.
+## logs/FXshuf against logs/FX
+EQUAL  order:a1: 9154864471573472068 against 9154864471573472068 in FX
+EQUAL  order:a3:5: 4439713409661613564 against 4439713409661613564 in FX
+EQUAL  order:fill:11/16: -1495260604875880829 against -1495260604875880829 in FX
+EQUAL  order:gen:2:6:13:2: 5400777064654591276 against 5400777064654591276 in FX
+equal 4, differ 0, without a record 0
+## logs/FCshuf against logs/FC
+EQUAL  order:a1: -1353391978541602711 against -1353391978541602711 in FC
+EQUAL  order:a3:5: 1788321332559163495 against 1788321332559163495 in FC
+EQUAL  order:fill:11/16: 1341022504989113019 against 1341022504989113019 in FC
+EQUAL  order:gen:2:6:13:2: 2105584221667228260 against 2105584221667228260 in FC
+equal 4, differ 0, without a record 0
+## logs/FCcost/FCshuf against logs/FC
+EQUAL  order:a1: -1353391978541602711 against -1353391978541602711 in FC
+EQUAL  order:a3:5: 1788321332559163495 against 1788321332559163495 in FC
+EQUAL  order:fill:11/16: 1341022504989113019 against 1341022504989113019 in FC
+EQUAL  order:gen:2:6:13:2: 2105584221667228260 against 2105584221667228260 in FC
+equal 4, differ 0, without a record 0
+## logs/C1gcost/C1gshuf against logs/C1g
+EQUAL  order:a1: -1334580101691952087 against -1334580101691952087 in C1g
+EQUAL  order:a3:5: -2808660751833102911 against -2808660751833102911 in C1g
+EQUAL  order:fill:11/16: 1341022504989113019 against 1341022504989113019 in C1g
+EQUAL  order:gen:2:6:13:2: 2316186854508880400 against 2316186854508880400 in C1g
+equal 4, differ 0, without a record 0
+## logs/C3cost/C3shuf against logs/C3
+NONE   order:a1: no record holds it
+NONE   order:a3:5: no record holds it
+NONE   order:fill:11/16: no record holds it
+NONE   order:gen:2:6:13:2: no record holds it
+equal 0, differ 0, without a record 4
+## FX: order:<scene> (reversed) and the family's <scene> (forward), twin_hash
+a1: reversed "twin_hash": 9154864471573472068 forward "twin_hash": 9154864471573472068
+gen:2:6:13:2: reversed "twin_hash": 5400777064654591276 forward "twin_hash": 5400777064654591276
+a3:5: reversed "twin_hash": 4439713409661613564 forward "twin_hash": 4439713409661613564
+fill:11/16: reversed "twin_hash": -1495260604875880829 forward "twin_hash": -1495260604875880829
+## C1g: order:<scene> (reversed) and the family's <scene> (forward), twin_hash
+a1: reversed "twin_hash": -1334580101691952087 forward "twin_hash": -1334580101691952087
+gen:2:6:13:2: reversed "twin_hash": 2316186854508880400 forward "twin_hash": 2316186854508880400
+a3:5: reversed "twin_hash": -2808660751833102911 forward "twin_hash": -2808660751833102911
+fill:11/16: reversed "twin_hash": 1341022504989113019 forward "twin_hash": 1341022504989113019
+## FC: order:<scene> (reversed) and the family's <scene> (forward), twin_hash
+a1: reversed "twin_hash": -1353391978541602711 forward "twin_hash": -1353391978541602711
+gen:2:6:13:2: reversed "twin_hash": 2105584221667228260 forward "twin_hash": 2105584221667228260
+a3:5: reversed "twin_hash": 1788321332559163495 forward "twin_hash": -1816240806458937896
+fill:11/16: reversed "twin_hash": 1341022504989113019 forward "twin_hash": 1341022504989113019

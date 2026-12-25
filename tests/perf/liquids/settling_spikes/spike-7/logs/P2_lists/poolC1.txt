@@ -1,0 +1,14 @@
+# the cured arm FC: the sink set (K9), the small sets, the game set, deep, pockets, the one-liquid pours; then the checks of FX and R0 with every new switch off
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:cell_of_mercury_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:water_in_mercury
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:1
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:mercury_in_acid
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" sink@sink:sand_in_water
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" outside
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" heap
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" flips
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" rows
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" odd
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" game
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Water

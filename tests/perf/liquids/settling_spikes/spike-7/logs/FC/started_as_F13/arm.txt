@@ -1,0 +1,2 @@
+2026-12-24 22:32:21 arm F13 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,lone,ride,loudway' SPK_SHIFT='' SPK_PAST=100 jobs: family
+2026-12-24 22:44:25 arm F13: all jobs ended

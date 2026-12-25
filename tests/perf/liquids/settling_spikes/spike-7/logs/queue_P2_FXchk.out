@@ -1,0 +1,5 @@
+arm FXchk: 3 jobs, 2 at once, switches [ ]
+done     family__fill_9_16 in 6 s
+done     family__a5 in 13 s
+done     family__gen_2_11_13_4 in 32 s
+arm FXchk: queue empty, 0 job(s) cut

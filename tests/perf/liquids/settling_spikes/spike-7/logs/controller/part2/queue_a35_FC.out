@@ -1,0 +1,3 @@
+arm a35_FC: 1 jobs, 1 at once, switches [ ]
+done     family__a3_5 in 108 s
+arm a35_FC: queue empty, 0 job(s) cut

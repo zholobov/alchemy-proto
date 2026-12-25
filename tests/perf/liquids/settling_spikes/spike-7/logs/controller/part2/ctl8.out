@@ -1,0 +1,21 @@
+00:10:36 f9_R0 exit 0
+00:10:56 a35_FX exit 0
+00:11:00 f9_FX exit 0
+00:11:18 a35_R0 exit 0
+00:11:21 f9_C1g exit 0
+00:11:55 pk_FX exit 0
+00:11:55 a35_R0s exit 0
+00:11:56 fixtures FX boundary exit 0
+00:12:03 a35_FXs exit 0
+00:12:07 pk_C1ride exit 0
+00:12:10 a35_F9 exit 0
+00:12:28 a35_F9s exit 0
+00:12:32 pk_C1lone exit 0
+00:13:52 a35_FC exit 0
+00:14:24 fixtures FC boundary exit 0
+00:14:30 a35_FCs exit 0
+00:16:42 fixtures R0 boundary exit 0
+00:16:42 ctl8 ended
+ctl8 exit 0
+
+[exited with code 0]

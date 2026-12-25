@@ -1,0 +1,5 @@
+arm C2: 3 jobs, 2 at once, switches [ ]
+done     pours2__pour2_wm in 840 s
+done     order in 77 s
+done     pours2__pour2_mw in 1043 s
+arm C2: queue empty, 0 job(s) cut

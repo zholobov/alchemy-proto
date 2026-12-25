@@ -1,0 +1,21 @@
+22:44:50 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:mw
+22:44:50 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:wm
+22:56:30 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:wm
+22:56:30 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:three
+23:00:08 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:mw
+23:00:10 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:pour2:Oil:Water
+23:12:12 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:three
+23:12:13 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Mercury
+23:13:59 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:pour2:Oil:Water
+23:13:59 start: JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Water
+23:24:11 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Mercury
+23:24:12 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Mercury
+23:26:49 end (0): JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Water
+23:26:51 start: JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pockets
+23:33:35 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Mercury
+23:33:37 start: JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+23:41:18 end (0): JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pockets
+23:41:20 start: SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh C1gb "$FX,lone,ride" b:rise:Oil b:rise:Oil@17
+23:44:53 end (0): JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+23:46:25 end (0): SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh C1gb "$FX,lone,ride" b:rise:Oil b:rise:Oil@17
+23:46:25 pool A: list ended

@@ -1,0 +1,92 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+PARTS d:one tick 2 substep 0 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 45980 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 1 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 46112 vy 1593 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 2 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 46370 vy 3094 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 3 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 46746 vy 4513 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 4 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 47234 vy 5857 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 5 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 47829 vy 7135 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 6 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 48525 vy 8354 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 7 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 49318 vy 9520 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 8 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 50205 vy 10639 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 9 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 51181 vy 11718 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 10 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 52245 vy 12759 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 2 substep 11 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 53392 vy 13769 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 0 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 54621 vy 14750 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 1 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 55930 vy 15706 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 2 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 57317 vy 16641 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 3 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 58780 vy 17558 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 4 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 60318 vy 18459 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 5 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 61931 vy 19347 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 6 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 63616 vy 20226 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 7 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,1) y 65374 vy 21095 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 8 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 192 | W#1 (1,2) y 1668 vy 21958 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 9 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 5248 | W#1 (1,2) y 3561 vy 22719 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 10 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 10304 | W#1 (1,2) y 5509 vy 23376 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 3 substep 11 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 15360 | W#1 (1,2) y 7504 vy 23935 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 0 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 20416 | W#1 (1,2) y 9537 vy 24403 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 1 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 25472 | W#1 (1,2) y 11603 vy 24784 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 2 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 30528 | W#1 (1,2) y 13693 vy 25084 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 3 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 35584 | W#1 (1,2) y 15802 vy 25307 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 4 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 40640 | W#1 (1,2) y 17923 vy 25457 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 5 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 45696 | W#1 (1,2) y 20052 vy 25540 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 6 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 50752 | W#1 (1,2) y 22181 vy 25559 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 7 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 55808 | W#1 (1,2) y 24308 vy 25518 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 8 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 60864 | W#1 (1,2) y 26426 vy 25421 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 9 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 37003 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 10 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 37109 vy 1282 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 4 substep 11 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 37317 vy 2493 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 0 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 37621 vy 3641 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 1 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 38015 vy 4732 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 2 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 38496 vy 5772 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 3 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 39060 vy 6767 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 4 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 39703 vy 7720 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 5 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 40423 vy 8639 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 6 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 41217 vy 9526 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 7 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 42082 vy 10385 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 8 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 43017 vy 11220 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 9 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 44020 vy 12035 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 10 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 45089 vy 12831 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 5 substep 11 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 46224 vy 13613 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 0 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 47422 vy 14383 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 1 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 48684 vy 15142 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 2 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 50009 vy 15893 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 3 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 51395 vy 16638 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 4 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 52843 vy 17378 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 5 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 54353 vy 18114 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 6 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 55924 vy 18849 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 7 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 57556 vy 19584 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 8 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 59249 vy 20319 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 9 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 61003 vy 21055 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 10 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 62820 vy 21795 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 6 substep 11 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,1) y 64698 vy 22539 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 0 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 384 | W#1 (1,2) y 1102 vy 23286 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 1 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 5440 | W#1 (1,2) y 3100 vy 23975 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 2 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 10496 | W#1 (1,2) y 5147 vy 24563 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 3 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 15552 | W#1 (1,2) y 7235 vy 25056 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 4 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 20608 | W#1 (1,2) y 9357 vy 25459 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 5 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 25664 | W#1 (1,2) y 11505 vy 25778 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 6 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 30720 | W#1 (1,2) y 13673 vy 26017 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 7 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 35776 | W#1 (1,2) y 15855 vy 26182 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 8 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 40832 | W#1 (1,2) y 18045 vy 26277 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 9 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 45888 | W#1 (1,2) y 20237 vy 26306 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 10 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 50944 | W#1 (1,2) y 22426 vy 26273 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 7 substep 11 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 56000 | W#1 (1,2) y 24608 vy 26183 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 0 | M#0 (1,1) y 8192 vy 0 x 16384 vx 0 a 1048576 cr 61056 | W#1 (1,2) y 26778 vy 26038 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 1 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 36603 vy 0 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 2 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 36708 vy 1268 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 3 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 36914 vy 2466 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 4 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 37214 vy 3602 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 5 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 37604 vy 4681 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 6 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 38080 vy 5710 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 7 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 38638 vy 6694 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 8 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 39274 vy 7639 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 9 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 39987 vy 8548 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 10 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 40772 vy 9426 x 16384 vx 0 a 1048576 cr 0
+PARTS d:one tick 8 substep 11 | M#0 (1,2) y 57343 vy 0 x 16384 vx 0 a 1048576 cr 576 | W#1 (1,1) y 41629 vy 10278 x 16384 vx 0 a 1048576 cr 0
+FIXT d:one | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 8 | sorted from 8 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 1 nonzero 1 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 2, 0, 0, 0, 0, 3] | hash 3651026453812122376
+FIXC d:one | pairs of two classes run 96, loud 44 | flat stage's exchanges: wanted 39 (in a paced pair 39), made 3, nothing deliverable on a side 36, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN d:one | ticks 8 | drawn changes 10 | drawn-still from 9 | quiet from -1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 8, among the flicker 0 | changes in the last 100 ticks 10
+CELL d:one (1, 1) fill 1048576 | W:1048576
+CELL d:one (1, 2) fill 1048576 | M:1048576

@@ -1,0 +1,126 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+FIXT r:oil | arm R0 | at rest 27 | first asleep 27 | ticks run 47 | sorted from 26 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 240 (laid 240) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 18, 0, 0, 263, 31] | hash -717674491005793563
+FIXC r:oil | pairs of two classes run 4336, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil | ticks 47 | drawn changes 1 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 1
+CELL r:oil (1, 2) fill 1048576 | W:48677 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:131072 O:82395
+CELL r:oil (2, 2) fill 1048576 | W:50635 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:131072 O:80437
+CELL r:oil (3, 2) fill 1048576 | W:52313 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:131072 O:78759
+CELL r:oil (4, 2) fill 1048576 | W:54265 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:207879
+CELL r:oil (5, 2) fill 1048576 | W:56254 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:205890
+CELL r:oil (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (3, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (4, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (5, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil (2, 6) fill 1048576 | W:131072 W:132224 W:130853 W:130830 W:130850 W:130838 W:130837 W:131072
+CELL r:oil (3, 6) fill 1048576 | W:131072 W:133645 W:130708 W:130728 W:130767 W:130544 W:130554 W:130558
+CELL r:oil (4, 6) fill 1048576 | W:131072 W:133346 W:130741 W:130747 W:130758 W:130770 W:130569 W:130573
+CELL r:oil (5, 6) fill 1048576 | W:131072 W:132266 W:130812 W:130833 W:130850 W:130837 W:130834 W:131072
+CELL r:oil (1, 7) fill 1048576 | W:214619 W:139032 W:138851 W:139079 W:139085 W:139070 W:138840
+CELL r:oil (2, 7) fill 1048576 | W:212930 W:139155 W:139296 W:139305 W:139297 W:139297 W:139296
+CELL r:oil (3, 7) fill 1048576 | W:209532 W:139781 W:140144 W:139780 W:139780 W:139780 W:139779
+CELL r:oil (4, 7) fill 1048576 | W:131072 W:120262 W:120276 W:195764 W:120255 W:120268 W:120405 W:120274
+CELL r:oil (5, 7) fill 1048576 | W:131072 W:120433 W:120622 W:120637 W:120652 W:120664 W:194056 W:120440
+FIXT r:oil_w1 | arm R0 | at rest 60 | first asleep 60 | ticks run 80 | sorted from 59 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 48 (laid 48) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 40, 0, 0, 0, 0] | hash -4247875803352774109
+FIXC r:oil_w1 | pairs of two classes run 1292, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil_w1 | ticks 80 | drawn changes 10 | drawn-still from 60 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 8 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 10
+CELL r:oil_w1 (1, 2) fill 1048576 | O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072 O:131072
+CELL r:oil_w1 (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_w1 (1, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT r:oil_one | arm R0 | at rest 27 | first asleep 27 | ticks run 47 | sorted from 26 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 240 (laid 240) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 5] | hash 5086431036632727920
+FIXC r:oil_one | pairs of two classes run 1256, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil_one | ticks 47 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL r:oil_one (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 2) fill 1048576 | W:52429 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:209715
+CELL r:oil_one (4, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (1, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (2, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (3, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (4, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_one (5, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT r:oil_two | arm R0 | at rest 27 | first asleep 27 | ticks run 47 | sorted from 26 | unsorted 0 q in 0 columns | spread 0 q | over 0 holes 0 short 0 | live 241 (laid 241) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 11] | hash 5519968021996469650
+FIXC r:oil_two | pairs of two classes run 2190, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN r:oil_two | ticks 47 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL r:oil_two (1, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 2) fill 1048576 | W:26214 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:104858
+CELL r:oil_two (3, 2) fill 1048576 | W:26215 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 O:104857
+CELL r:oil_two (4, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 2) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 3) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 4) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 5) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (4, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 6) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (1, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (2, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (3, 7) fill 1048576 | W:235929 W:131072 W:131072 W:131072 W:131072 W:131072 W:157287
+CELL r:oil_two (4, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+CELL r:oil_two (5, 7) fill 1048576 | W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072 W:131072
+FIXT l:ledge | arm R0 | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 1117865 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash -4579934070574285374
+FIXC l:ledge | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:ledge | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL l:ledge (1, 2) fill 69289 | W:69289
+CELL l:ledge (2, 2) fill 68259 | W:68259
+FIXT l:ledge_two | arm R0 | at rest 5 | first asleep 5 | ticks run 25 | sorted from 0 | unsorted 0 q in 0 columns | spread 1100835 q | over 0 holes 0 short 0 | live 4 (laid 4) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 1, 0, 0, 0, 5, 0, 0] | hash -8853248462911741779
+FIXC l:ledge_two | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:ledge_two | ticks 25 | drawn changes 2 | drawn-still from 2 | quiet from 1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 2
+CELL l:ledge_two (1, 2) fill 52259 | W:25855 W:26404
+CELL l:ledge_two (2, 2) fill 51159 | W:51159
+CELL l:ledge_two (3, 3) fill 34130 | W:34130
+FIXT l:floor | arm R0 | at rest 2 | first asleep 2 | ticks run 22 | sorted from 0 | unsorted 0 q in 0 columns | spread 68259 q | over 0 holes 0 short 0 | live 1 (laid 1) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point 1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash 5906238595177522769
+FIXC l:floor | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:floor | ticks 22 | drawn changes 0 | drawn-still from 0 | quiet from 0 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL l:floor (2, 2) fill 68259 | W:68259

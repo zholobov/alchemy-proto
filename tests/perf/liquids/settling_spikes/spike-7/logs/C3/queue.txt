@@ -1,0 +1,4 @@
+2026-12-24 22:33:40 family status 0 seconds 618 switches [ ]
+2026-12-24 22:46:41 pours2__pour2_wm status 0 seconds 744 switches [ ]
+2026-12-24 22:49:57 pours2__pour2_mw status 0 seconds 940 switches [ ]
+2026-12-24 23:58:28 pockets__pockets_rest_6_2_3 status 0 seconds 21 switches [ ]

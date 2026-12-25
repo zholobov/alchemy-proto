@@ -1,0 +1,13 @@
+# the cured arm FC (FX + lone + ride + loudway): the two-liquid pours, the sandbox scenes
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" pours2@pour2:wm
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:three
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:pour2:Oil:Water
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Mercury
+# tail re-laid at 22:58 (g:poured and w:idle moved to pool C2)
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FC "$FC" w:second:Water
+# appended 23:10 from pools C1 and E
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pours@pour:Mercury
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" pockets
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh C1gb "$FX,lone,ride" b:rise:Oil b:rise:Oil@17

@@ -1,0 +1,4 @@
+arm FXover1: 2 jobs, 2 at once, switches [ ]
+done     family__gen_2_11_13_4 in 33 s
+done     pours2__pour2_wm in 730 s
+arm FXover1: queue empty, 0 job(s) cut

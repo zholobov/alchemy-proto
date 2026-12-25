@@ -1,0 +1,2 @@
+2026-12-24 23:21:46 arm FXscnt LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='1' SPK_PAST=100 jobs: family@a3:5
+2026-12-24 23:22:12 arm FXscnt: all jobs ended

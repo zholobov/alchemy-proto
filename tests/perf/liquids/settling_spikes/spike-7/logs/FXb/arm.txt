@@ -1,0 +1,2 @@
+2026-12-24 22:52:17 arm FXb LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: b:rise:Oil b:rise:Oil@17
+2026-12-24 22:52:50 arm FXb: all jobs ended

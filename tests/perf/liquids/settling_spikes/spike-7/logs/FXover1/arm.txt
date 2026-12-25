@@ -1,0 +1,2 @@
+2026-12-24 22:01:32 arm FXover1 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,over1' SPK_SHIFT='' SPK_PAST=100 jobs: family@gen:2:11:13:4 pours2@pour2:wm
+2026-12-24 22:13:43 arm FXover1: all jobs ended

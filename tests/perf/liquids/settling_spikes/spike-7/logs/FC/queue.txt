@@ -1,0 +1,44 @@
+2026-12-24 22:44:25 family status 0 seconds 723 switches [ ]
+2026-12-24 22:47:00 order status 0 seconds 88 switches [ ]
+2026-12-24 22:49:48 sink__sink_mercury_in_water status 0 seconds 202 switches [ ]
+2026-12-24 22:53:24 sink__sink_cell_of_mercury_in_water status 0 seconds 212 switches [ ]
+2026-12-24 22:54:57 sink__sink_water_in_mercury status 0 seconds 90 switches [ ]
+2026-12-24 22:55:01 sink__sink_1 status 0 seconds 2 switches [ ]
+2026-12-24 22:55:27 sink__sink_grain_in_water status 0 seconds 281 switches [ ]
+2026-12-24 22:56:30 pours2__pour2_wm status 0 seconds 700 switches [ ]
+2026-12-24 22:57:53 run96__b_rise_Oil status 0
+2026-12-24 22:58:50 sink__sink_mercury_in_acid status 0 seconds 226 switches [ ]
+2026-12-24 22:59:05 run96__b_rise_Oil@17 status 0
+2026-12-24 23:00:08 pours2__pour2_mw status 0 seconds 917 switches [ ]
+2026-12-24 23:02:40 sink__sink_mercury_in_oil status 0 seconds 432 switches [ ]
+2026-12-24 23:03:35 run96__b_riserow_Oil status 0
+2026-12-24 23:04:06 run96__b_sink_Mercury status 0
+2026-12-24 23:04:16 sink__sink_sand_in_water status 0 seconds 324 switches [ ]
+2026-12-24 23:04:42 outside status 0 seconds 24 switches [ ]
+2026-12-24 23:05:12 heap status 0 seconds 25 switches [ ]
+2026-12-24 23:05:13 run96__b_sinkrow_Mercury status 0
+2026-12-24 23:05:23 run96__b_rise_Acid status 0
+2026-12-24 23:06:05 flips status 0 seconds 51 switches [ ]
+2026-12-24 23:08:24 run96__g_fill status 0
+2026-12-24 23:09:47 rows status 0 seconds 219 switches [ ]
+2026-12-24 23:12:11 run96__w_three status 0
+2026-12-24 23:12:41 run96__g_wash status 0
+2026-12-24 23:13:59 run96__w_pour2_Oil_Water status 0
+2026-12-24 23:15:09 run96__g_laid status 0
+2026-12-24 23:15:58 sink__sink_oil_in_water status 0 seconds 795 switches [ ]
+2026-12-24 23:18:34 odd status 0 seconds 526 switches [ ]
+2026-12-24 23:20:54 run96__g_poured status 0
+2026-12-24 23:24:11 run96__w_second_Mercury status 0
+2026-12-24 23:26:48 run96__w_second_Water status 0
+2026-12-24 23:30:20 deep status 0 seconds 861 switches [ ]
+2026-12-24 23:33:35 pours__pour_Mercury status 0 seconds 563 switches [ ]
+2026-12-24 23:33:53 run96__b_column status 0
+2026-12-24 23:35:37 run96__b_dam_Water status 0
+2026-12-24 23:41:18 pockets status 0 seconds 866 switches [ ]
+2026-12-24 23:41:22 run96__b_dam_Oil status 0
+2026-12-24 23:42:03 game status 0 seconds 1406 switches [ ]
+2026-12-24 23:43:57 run96__b_dam_Acid status 0
+2026-12-24 23:44:46 run96__w_idle status 0
+2026-12-24 23:44:49 run96__b_dam_Mercury status 0
+2026-12-24 23:44:53 run96__b_fall_Mercury status 0
+2026-12-24 23:53:34 pours__pour_Water status 0 seconds 686 switches [ ]

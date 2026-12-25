@@ -1,0 +1,23 @@
+a3:5 alone: the ROW line's sorted_from and rest (ticks from the start; the pour stops at 13), by arm
+R0: "rest": 50 "sorted_from": 43 
+R0s: "rest": 40 "sorted_from": 34 
+F9a: "rest": 49 "sorted_from": 42 
+F9s: "rest": 43 "sorted_from": 35 
+FX: "rest": 58 "sorted_from": 52 
+FXs: "rest": 137 "sorted_from": 128 
+C3: "rest": 65 "sorted_from": 57 
+C3s: "rest": 52 "sorted_from": 45 
+C1g: "rest": 96 "sorted_from": 89 
+C1gs: "rest": 72 "sorted_from": 66 
+C2: "rest": 133 "sorted_from": 125 
+C2s: "rest": 54 "sorted_from": 48 
+FC: "rest": 185 "sorted_from": 180 
+FCs: "rest": 66 "sorted_from": 61 
+ticks with a denser liquid drawn over a lighter one in a3:5 (order_ticks.py), pairs of arms
+R0, FX: | a3:5 | 24 | 10 |
+R0s, FXs: | a3:5 | 18 | 32 |
+F9a, F9s: | a3:5 | 24 | 17 |
+C3, C3s: | a3:5 | 24 | 13 |
+C1g, C1gs: | a3:5 | 20 | 9 |
+C2, C2s: | a3:5 | 52 | 14 |
+FC, FCs: | a3:5 | 73 | 13 |

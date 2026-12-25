@@ -1,0 +1,6 @@
+2026-12-24 23:15:09 arm FXchk2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@fill:9/16
+2026-12-24 23:15:14 arm FXchk2: all jobs ended
+2026-12-24 23:15:15 arm FXchk2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@a5
+2026-12-24 23:15:25 arm FXchk2: all jobs ended
+2026-12-24 23:15:25 arm FXchk2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx' SPK_SHIFT='' SPK_PAST=100 jobs: family@gen:2:11:13:4
+2026-12-24 23:15:49 arm FXchk2: all jobs ended

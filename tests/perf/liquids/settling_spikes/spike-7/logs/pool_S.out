@@ -1,0 +1,13 @@
+22:47:20 start: JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9a flat,change,both,paceup,paydue family@a3:5
+22:47:35 end (0): JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9a flat,change,both,paceup,paydue family@a3:5
+22:47:37 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9s flat,change,both,paceup,paydue family@a3:5
+22:47:50 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9s flat,change,both,paceup,paydue family@a3:5
+22:47:52 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C3s "$FX,loudway" family@a3:5
+22:48:07 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C3s "$FX,loudway" family@a3:5
+22:48:09 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FCs "$FC" family@a3:5
+22:48:29 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FCs "$FC" family@a3:5
+22:48:31 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C1gs "$FX,lone,ride" family@a3:5
+22:48:52 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C1gs "$FX,lone,ride" family@a3:5
+22:48:53 start: SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C2s "$FX,loudpart" family@a3:5
+22:49:07 end (0): SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C2s "$FX,loudpart" family@a3:5
+22:49:07 pool S: list ended

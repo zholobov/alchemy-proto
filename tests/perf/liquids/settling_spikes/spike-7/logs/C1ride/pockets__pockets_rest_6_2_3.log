@@ -1,0 +1,44 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set pockets, 1 scenes ===
+CRSH pockets:rest:6:2:3 | w 8 | h 10 | pal 
+CRS pockets:rest:6:2:3 | t 0 | live 288 | unsorted 0 | spread 1048576 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:2097152:2421293056:3770941440 8:35651584:36139958272:54160785408 | g 0*25,16*6,0*2,16*6,0*2,16*6,0*2,16*4,10*1,16*1,0*2,16*2,10*1,16*3,0*2,16*6,0*9
+CRS pockets:rest:6:2:3 | t 1 | live 288 | unsorted 0 | spread 1627936 | over 0 | holes 1 | nonzero 284 | mom 5592787480,-34939338646 | subs 5:2097152:2311716864:1600651264 8:35651584:36516772138:44167238540 | g 0*9,16*3,17*2,16*1,0*2,17*1,16*2,17*1,16*1,10*1,0*2,16*5,17*1,0*2,16*1,17*1,16*2,17*2,0*2,17*1,16*4,17*1,0*2,16*1,17*5,0*2,17*1,0*1,17*2,16*2,0*2,17*1,16*1,17*2,16*2,0*9
+CRS pockets:rest:6:2:3 | t 2 | live 288 | unsorted 0 | spread 1366567 | over 0 | holes 0 | nonzero 284 | mom 61679542237,77576466939 | subs 5:2097152:2235039744:1151205376 8:35651584:36334199589:44828103482 | g 0*9,16*2,17*1,16*2,10*1,0*2,16*5,17*1,0*2,11*1,16*1,17*1,16*3,0*2,16*1,17*1,16*2,17*2,0*2,17*2,16*1,17*2,16*1,0*2,17*6,0*2,17*4,16*2,0*2,17*1,16*1,17*1,16*3,0*9
+SCRIPT ERROR: Assertion failed: LiquidMath.div_oriented_i64: the quotient does not fit a signed word
+          at: LiquidMath.div_oriented_i64 (res://src/liquids/liquid_math.gd:174)
+          GDScript backtrace (most recent call first):
+              [0] div_oriented_i64 (res://src/liquids/liquid_math.gd:174)
+              [1] _loss (res://src/liquids/twin/stage_gradient.gd:113)
+              [2] run (res://src/liquids/twin/stage_gradient.gd:83)
+              [3] _run_substep (res://src/liquids/twin/liquid_twin_solver.gd:432)
+              [4] run_substeps (res://src/liquids/twin/liquid_twin_solver.gd:281)
+              [5] _run_twin (res://tests/perf/liquids/settling/settling_probe.gd:801)
+              [6] _run (res://tests/perf/liquids/settling/settling_probe.gd:321)
+              [7] _init (res://tests/perf/liquids/settling/settling_probe.gd:263)
+CRSW pockets:rest:6:2:3 | 1*9,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*2,0*6,1*9
+CRSE pockets:rest:6:2:3 | cells 9:1049483:2 10:859153:2 11:1048576:1 12:583788:1 13:1048576:1 14:1048576:1 17:981666:2 18:918272:1 19:763675:1 20:1048576:1 21:629973:1 22:1048576:1 25:707079:2 26:975442:1 27:864674:1 28:1048576:1 29:1048576:1 30:1048576:1 33:667064:2 34:202664:1 35:830272:1 36:862926:1 37:131072:1 38:514901:1 41:855746:1 42:489576:1 43:786432:2 44:912284:1 45:780194:1 46:786432:1 49:262144:1 50:637544:1 51:828528:1 52:833720:1 53:630080:1 54:524288:1 57:786432:1 58:370976:1 59:602240:1 60:680640:1 61:655360:1 62:917504:1 65:786432:1 66:1025872:1 67:786432:1 68:782016:1 69:1048576:1 70:1048576:1 | subs 8:35651584 5:2097152
+CRSR pockets:rest:6:2:3 | stop 0 | rest -1 | sorted_from 0 | books 0 | first_sleep -1 | ticks_run 2 | hash 2596188669357669523 | over 0 | holes 0 | short 33 | spread 1442912 | unsorted 0 | live 288
+SPK pockets:rest:6:2:3 | arm flat,change,both,paceup,paydue,loudx,ride | stop 0 | rest -1 | first sleep -1 | still at 3 (+0 past) | flicker 47 | flicker after the stop 47 | fill motion 1048576 q | moving 279 nonzero 279 | ticks 2 | steps most 79 sum most 1699 total 298801 threads 18110 runs 268 members most 32 | steps a particle of the pair, most 3.41 (a pair of 12)
+XCH pockets:rest:6:2:3 | exchanges wanted 0 (in a paced pair 0) | made 0 (paced 0; in the second planning 0) | nothing deliverable on a side 0 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE pockets:rest:6:2:3 | stop 0 | at rest -1 | sorted from 0 | over 0 holes 0 short 33 | spread 1442912 q over 6 columns (5 reached), top row 1, top largest 252300 q | beads 0 q | unsorted 0 q in 0 columns | live 288 dead 0 least 7553 largest 296160 under 3 above 1 | moving 279 nonzero 279 gas 16 | hash 2596188669357669523 | fixed point -1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 7368 ms | ticks_run 2 | flat_from -1 | pairs_capped 0 | taken [0, 164, 328, 0, 0, 241, 0, 0] | first_sleep -1 | last_wake -1 | interface -2 | pocket_made 16 | rest_p_most 265428 | rest_errors 0 | p_most 7281020 | face_most 34931642 | stopped 27 | error_lines 1 | stop_line Assertion failed: LiquidMath.div_oriented_i64: the quotient does not fit a signed word (LiquidMath.div_oriented_i64, res://src/liquids/liquid_math.gd:174)
+ROW { "arm": "flat,change,both,paceup,paydue,loudx,ride", "books": 0, "books_bad": 0, "books_checked": true, "error_lines": 1, "face_most": 34931642, "fill_motion": 1048576, "first_sleep": -1, "fixed": -1, "flags": 0, "flat_from": -1, "flicker": 47, "flicker_after_stop": 47, "form": 1, "hash": 2596188669357669523, "interface": -2, "last_wake": -1, "m": { "above_max": 1, "beads_q": 0, "dead": 0, "fill_most": 1049483, "gas": 16, "holes": 0, "largest_q": 296160, "least_q": 7553, "live": 288, "moving": 279, "nonzero": 279, "over": 0, "pool_columns": 6, "short": 33, "spread_q": 1442912, "top_largest_q": 252300, "top_reached": 5, "top_row": 1, "top_speed": 421045, "under_min": 3, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 32, "ms": 7368, "no_receiver": 0, "p_most": 7281020, "pairs_capped": 0, "passes_closed": 0, "pocket_made": 16, "rest": -1, "rest_errors": 0, "rest_p_most": 265428, "scene": "pockets:rest:6:2:3", "set": "pockets", "sorted_from": 0, "stage_runs": 268, "steps_most": 79, "steps_sum_most": 1699, "steps_total": 298801, "still_at": 3, "still_past": 0, "stop": 0, "stop_line": "Assertion failed: LiquidMath.div_oriented_i64: the quotient does not fit a signed word (LiquidMath.div_oriented_i64, res://src/liquids/liquid_math.gd:174)", "stopped": 27, "taken": [0, 164, 328, 0, 0, 241, 0, 0], "threads_total": 18110, "ticks_run": 2, "valuations_most": 0, "waits": 0, "wakes": 0 }
+POCKETS TABLE
+| scene | steam particles | at the making: largest pressure, error lines | largest pressure | largest face | stopped at substep | error lines |
+| --- | --- | --- | --- | --- | --- | --- |
+| pockets:rest:6:2:3 | 16 | 265428, 0 | 7281020 | 34931642 | 27 | 1 |
+TABLE pockets
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pockets:rest:6:2:3 | 0 | -1 | - | 0 | 0 | 0 | 33 | 1442912 | 6 | 0 | 0 (0) | 288 | 279 | -1 | 0 | 0 | 7 |
+TALLY TABLE pockets
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| pockets:rest:6:2:3 | 0 | 0 | 0 | 0 | 0 | MOVE_AB 164, MOVE_BA 328, SHARE 241 | - | -1 | 0 | -1 | - | - | - | - | - | -2 |
+GATE H1 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; 0 at rest, fixed point broken in: none)
+GATE H4 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; 0 at rest, over in: none)
+GATE H5 pockets: FAIL (incomplete: 39 of 40 scenes missing: pockets:cold:6:1:0, pockets:cold:6:1:1, pockets:cold:6:1:2, pockets:cold:6:1:3, pockets:cold:6:1:4, pockets:cold:6:1:5, ...; the rows given read PASS; 0 at rest, a hole or a short cell in: none)
+=== set pockets: 1 scenes in 7 s ===
+Loaded 19 substances

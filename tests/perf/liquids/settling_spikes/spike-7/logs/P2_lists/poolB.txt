@@ -1,0 +1,18 @@
+# the cured arm FC: order plain and shuffled, the bare scenes, the bare rise and sink scenes with the tick boundary under R0, FX and FC
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FC "$FC" order
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FCshuf "$FC,shuf" order
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FCb "$FC" b:rise:Oil b:rise:Oil@17
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FXb "$FX" b:rise:Oil b:rise:Oil@17
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh R0b - b:rise:Oil b:rise:Oil@17
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:rise:Oil b:rise:Oil@17 b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 5000 tools/compare_arm.sh FC "$FC" b:column b:dam:Water b:dam:Oil b:dam:Acid b:dam:Mercury b:fall:Mercury
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 4000 tools/compare_arm.sh FCb "$FC" b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 4000 tools/compare_arm.sh FXb "$FX" b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 4000 tools/compare_arm.sh R0b - b:riserow:Oil b:sink:Mercury b:sinkrow:Mercury b:rise:Acid
+tools/p2_fixtures.sh FC "$FC"
+tools/p2_fixtures.sh FC "$FC" boundary
+tools/p2_fixtures.sh R0 - boundary
+tools/p2_fixtures.sh R0 -
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:fill
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:wash
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FC "$FC" g:laid

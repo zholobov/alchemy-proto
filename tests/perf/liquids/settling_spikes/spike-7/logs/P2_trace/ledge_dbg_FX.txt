@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+DBGTICK l:ledge tick 1
+FIXT l:ledge | arm flat,change,both,paceup,paydue,loudx | at rest -1 | first asleep -1 | ticks run 1 | sorted from 0 | unsorted 0 q in 0 columns | spread 1117865 q | over 0 holes 0 short 0 | live 2 (laid 2) | moving 0 nonzero 0 | amounts by substance equal to the start true | stage books bad 0 | fixed point -1 | taken [0, 0, 0, 0, 0, 0, 0, 0] | hash -4579934070574285374
+FIXC l:ledge | pairs of two classes run 0, loud 0 | flat stage's exchanges: wanted 0 (in a paced pair 0), made 0, nothing deliverable on a side 0, under the dead band 0, unequal after the rounds 0 | whole particles past the optimum 0
+DRAWN l:ledge | ticks 1 | drawn changes 0 | drawn-still from 0 | quiet from -1 | flicker (changes later than quiet + 20, or than tick 20 when never quiet) 0 | churn (a cell A, B, A within 10 ticks) 0, among the flicker 0 | changes in the last 100 ticks 0
+CELL l:ledge (1, 2) fill 69289 | W:69289
+CELL l:ledge (2, 2) fill 68259 | W:68259

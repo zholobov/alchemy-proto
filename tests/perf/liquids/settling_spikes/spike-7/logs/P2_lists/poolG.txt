@@ -1,0 +1,4 @@
+# the probe's gates over the cure arms' logs (the first calls, 23:16 in pool F, gave a relative output path that gates7.sh, which changes to the worktree, could not write: no Godot ran)
+tools/gates7.sh $S7/logs/C1g $S7/logs/tables2/gates_C1g.txt
+tools/gates7.sh $S7/logs/C3 $S7/logs/tables2/gates_C3.txt
+tools/gates7.sh $S7/logs/C2 $S7/logs/tables2/gates_C2.txt

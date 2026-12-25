@@ -1,0 +1,12 @@
+## FXchk (FX with every new switch off, the law files as they stand) against part 1's FX
+EQUAL  a5: 1394552490147529037 against 1394552490147529037 in FX
+EQUAL  fill:9/16: -431745614816575716 against -431745614816575716 in FX
+EQUAL  gen:2:11:13:4: -7665460604118448433 against -7665460604118448433 in FX
+EQUAL  pour2:mw: 468324443544456268 against 468324443544456268 in FX
+EQUAL  pour:Water: -8489224008993991278 against -8489224008993991278 in FX
+equal 5, differ 0, without a record 0
+## R0chk (the tree's law, the files as they stand) against part 1's R0
+EQUAL  a5: -5077658631534145234 against -5077658631534145234 in R0
+EQUAL  gen:2:11:13:4: -973110698165718100 against -973110698165718100 in R0
+EQUAL  pour2:mw: -3468778703066853129 against -3468778703066853129 in R0
+equal 3, differ 0, without a record 0

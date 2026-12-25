@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+COST fill at the hash point of tick 52 (the tree's laws to here): live 284, cells holding particles 26, most in one cell 16
+COST fill the tree's stage (twin): taken [0, 0, 5, 0, 0, 21, 0, 0], valuations most 74, 25.9 ms (side figure)
+COST fill arm flat,change,both,paceup,paydue,loudx,lone,ride,loudway p0: pair threads 13, steps sum 410, greatest of one thread 48 (members most 30), particle threads 284, words changed 44
+COST fill arm flat,change,both,paceup,paydue,loudx,lone,ride,loudway p1: pair threads 13, steps sum 407, greatest of one thread 44 (members most 29), particle threads 284, words changed 40
+COST fill arm flat,change,both,paceup,paydue,loudx,lone,ride,loudway p2: pair threads 25, steps sum 293, greatest of one thread 17 (members most 16), particle threads 284, words changed 0
+COST fill arm flat,change,both,paceup,paydue,loudx,lone,ride,loudway p3: pair threads 3, steps sum 52, greatest of one thread 48 (members most 30), particle threads 284, words changed 0
+COST fill arm flat,change,both,paceup,paydue,loudx,lone,ride,loudway the four phases: steps sum 1162, greatest of one thread 48, taken [0, 0, 0, 0, 0, 21, 0, 0], twin 9.7 ms (side figure)
+COST fill arm flat,change,both,paceup,paydue,loudx,lone,ride,loudway: the most steps a particle of its pair 1.65 (a pair of 23 particles)

@@ -1,0 +1,8 @@
+# a3:5 (water poured on a floor of mercury half a cell deep) alone, plain and with the inputs a tick later, by arm:
+# how long the two liquids go on moving before they sort. F9 is FX without loudx.
+JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9a flat,change,both,paceup,paydue family@a3:5
+SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9s flat,change,both,paceup,paydue family@a3:5
+SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C3s "$FX,loudway" family@a3:5
+SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FCs "$FC" family@a3:5
+SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C1gs "$FX,lone,ride" family@a3:5
+SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh C2s "$FX,loudpart" family@a3:5

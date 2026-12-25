@@ -1,0 +1,6 @@
+# the checks with every new switch off: FX on pour:Water and pour2:mw, R0 on gen:2:11:13:4, a5 and pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@gen:2:11:13:4
+JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@a5
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FXchk "$FX" pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXchk "$FX" pours2@pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0chk - pours2@pour2:mw

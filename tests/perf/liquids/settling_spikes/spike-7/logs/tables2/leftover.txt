@@ -1,0 +1,10 @@
+The family's 58 scenes: what is left off the pool at the end, drawn and not drawn (tools/leftover.py)
+R0: 58 scenes | stranded drawn cells 25, 2040297 q | cells holding liquid and not drawn 77, 1772040 q
+R0s: 58 scenes | stranded drawn cells 33, 2496885 q | cells holding liquid and not drawn 71, 1908842 q
+FX: 58 scenes | stranded drawn cells 34, 2978478 q | cells holding liquid and not drawn 74, 1313299 q
+FXs: 58 scenes | stranded drawn cells 34, 3097172 q | cells holding liquid and not drawn 62, 1005508 q
+C1a: 58 scenes | stranded drawn cells 0, 0 q | cells holding liquid and not drawn 118, 2885201 q
+C1g: 58 scenes | stranded drawn cells 1, 66057 q | cells holding liquid and not drawn 114, 2778025 q
+C2: 58 scenes | stranded drawn cells 32, 2887144 q | cells holding liquid and not drawn 68, 1368144 q
+C3: 58 scenes | stranded drawn cells 33, 2890807 q | cells holding liquid and not drawn 71, 1564128 q
+FC: 58 scenes | stranded drawn cells 1, 66057 q | cells holding liquid and not drawn 118, 2863574 q

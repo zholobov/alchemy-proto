@@ -1,0 +1,9 @@
+   1 DBG nothing pair 10,18 v loud false gravity true fills 0 68259 class 0 of 1 t 490158 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 0 1
+   1 DBG nothing pair 17,18 h loud false gravity true fills 69289 68259 class 0 of 1 t 515 | giver 0 (amount 69289) receiver 1 raw share 515 change 0 | members 1 1
+   1 DBG nothing pair 18,19 h loud false gravity true fills 68259 0 class 0 of 1 t 34129 | giver 1 (amount 68259) receiver -1 raw share 0 change 0 | members 1 0
+   1 DBGTICK l:ledge tick 1
+-- cell 18
+   1 DBG nothing pair 17,18 h loud false gravity true fills 69289 68259 class 0 of 1 t 515 | giver 0 (amount 69289) receiver 1 raw share 515 change 0 | members 1 1
+   1 DBG nothing pair 9,17 v loud false gravity true fills 0 69289 class 0 of 1 t 489643 | giver -1 (amount -1) receiver -1 raw share 0 change 0 | members 0 1
+   1 DBGTICK l:ledge tick 1
+-- cell 17

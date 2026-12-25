@@ -1,0 +1,31 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+CROWD crowd 64: live particles 63, their amount 63189 (FRAC_ONE 1048576)
+CROWD crowd 64 p0: pair threads 2, steps sum 452, greatest of one thread 449, members most 62, words changed 0, twin 0.5 ms
+CROWD crowd 64 p1: pair threads 2, steps sum 452, greatest of one thread 449, members most 62, words changed 0, twin 0.5 ms
+CROWD crowd 64 p2: pair threads 1, steps sum 451, greatest of one thread 451, members most 63, words changed 0, twin 0.6 ms
+CROWD crowd 64 p3: pair threads 2, steps sum 142, greatest of one thread 139, members most 62, words changed 0, twin 0.4 ms
+CROWD crowd 64: taken [0, 0, 0, 0, 0, 0, 0, 0], books equal true
+CROWD crowd 64: fills by cell after one run { 136: 62186, 152: 1003 }
+CROWD crowd 256: live particles 251, their amount 251752 (FRAC_ONE 1048576)
+CROWD crowd 256 p0: pair threads 2, steps sum 1768, greatest of one thread 1765, members most 250, words changed 0, twin 1.6 ms
+CROWD crowd 256 p1: pair threads 2, steps sum 1768, greatest of one thread 1765, members most 250, words changed 0, twin 1.5 ms
+CROWD crowd 256 p2: pair threads 1, steps sum 1767, greatest of one thread 1767, members most 251, words changed 0, twin 2.0 ms
+CROWD crowd 256 p3: pair threads 2, steps sum 518, greatest of one thread 515, members most 250, words changed 0, twin 1.4 ms
+CROWD crowd 256: taken [0, 0, 0, 0, 0, 0, 0, 0], books equal true
+CROWD crowd 256: fills by cell after one run { 136: 250749, 152: 1003 }
+CROWD crowd 512: live particles 502, their amount 503509 (FRAC_ONE 1048576)
+CROWD crowd 512 p0: pair threads 2, steps sum 3526, greatest of one thread 3515, members most 500, words changed 0, twin 2.8 ms
+CROWD crowd 512 p1: pair threads 2, steps sum 3526, greatest of one thread 3515, members most 500, words changed 0, twin 2.9 ms
+CROWD crowd 512 p2: pair threads 1, steps sum 3519, greatest of one thread 3519, members most 502, words changed 0, twin 3.8 ms
+CROWD crowd 512 p3: pair threads 2, steps sum 1026, greatest of one thread 1015, members most 500, words changed 0, twin 2.6 ms
+CROWD crowd 512: taken [0, 0, 0, 0, 0, 0, 0, 0], books equal true
+CROWD crowd 512: fills by cell after one run { 136: 501505, 152: 2004 }
+CROWD crowd 1200: live particles 1176, their amount 1179528 (FRAC_ONE 1048576)
+CROWD crowd 1200 p0: pair threads 2, steps sum 5877, greatest of one thread 5866, members most 1174, words changed 467, twin 6.9 ms
+CROWD crowd 1200 p1: pair threads 3, steps sum 6684, greatest of one thread 3861, members most 707, words changed 233, twin 6.4 ms
+CROWD crowd 1200 p2: pair threads 3, steps sum 7557, greatest of one thread 3337, members most 476, words changed 679, twin 8.3 ms
+CROWD crowd 1200 p3: pair threads 4, steps sum 3087, greatest of one thread 1426, members most 467, words changed 0, twin 6.1 ms
+CROWD crowd 1200: taken [0, 701, 233, 0, 0, 0, 0, 0], books equal true
+CROWD crowd 1200: fills by cell after one run { 137: 468402, 136: 240716, 152: 236705, 135: 233705 }

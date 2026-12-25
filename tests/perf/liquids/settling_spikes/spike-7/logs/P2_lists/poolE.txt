@@ -1,0 +1,21 @@
+# the cured arm FC: order plain and shuffled, the bare scenes, the bare rise and sink scenes with the tick boundary under R0, FX and FC
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FC "$FC" order
+JOBS=1 RUN96_JOBS=1 CAP=900 timeout 1000 tools/compare_arm.sh FCshuf "$FC,shuf" order
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FCb "$FC" b:rise:Oil b:rise:Oil@17
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh FXb "$FX" b:rise:Oil b:rise:Oil@17
+SPK_BOUNDARY=1 JOBS=1 RUN96_JOBS=1 CAP=900 timeout 2400 tools/compare_arm.sh R0b - b:rise:Oil b:rise:Oil@17
+tools/p2_fixtures.sh FC "$FC"
+tools/p2_fixtures.sh FC "$FC" boundary
+tools/p2_fixtures.sh R0 - boundary
+tools/p2_fixtures.sh R0 -
+# the checks with every new switch off: FX on pour:Water and pour2:mw, R0 on gen:2:11:13:4, a5 and pour2:mw
+JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@gen:2:11:13:4
+JOBS=1 RUN96_JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh R0chk - family@a5
+JOBS=1 RUN96_JOBS=1 CAP=1500 timeout 1600 tools/compare_arm.sh FXchk "$FX" pours@pour:Water
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh FXchk "$FX" pours2@pour2:mw
+# inserted 23:05: a3:5 with the inputs a tick later and the stage counts a tick (SPK_COUNT), under FX and F9; and under FX + relieflight plain and a tick later
+SPK_COUNT=1 SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh FXscnt "$FX" family@a3:5
+SPK_COUNT=1 SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh F9scnt flat,change,both,paceup,paydue family@a3:5
+JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh RL "$FX,relieflight" family@a3:5
+SPK_SHIFT=1 JOBS=1 CAP=600 timeout 700 tools/compare_arm.sh RLs "$FX,relieflight" family@a3:5
+JOBS=1 RUN96_JOBS=1 CAP=2700 timeout 2800 tools/compare_arm.sh R0chk - pours2@pour2:mw
