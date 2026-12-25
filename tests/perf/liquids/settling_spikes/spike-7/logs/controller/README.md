@@ -46,7 +46,22 @@ FX is worse than the tree on it in A, B and C:
 
 The rest tick, the spread and the live count are spike 5's figures for F9 on this scene to the q (one liquid: `loudx` does not act). Books exact, no script error, fixed point 1 under both.
 
-`ctl8_vessel.sh` runs the same scene under FX with `lone` and under C1g (`lone,ride`) on `scratchpad/chk8`; its logs are added here when it ends.
+## The same scene under FX with `lone` and under C1g (`lone,ride`)
+
+`ctl8_vessel.sh` on `scratchpad/chk8` (`079f573` with `spike-2.diff`), 2026-12-25 00:56 to 03:19 (FX with `lone` 8 221 s, C1g 8 549 s; exit 0, no script error, books exact). In one liquid the arm LU of part 3 (FX with `loudfall`, `lone`, `loudway`) is FX with `lone`: fill:9/16 ends on the same hash under both (`part3/`). The verdicts are `vessel/verdict_R0_FXlone.md`, `verdict_FX_FXlone.md`, `verdict_R0_C1g.md`, `verdict_FX_C1g.md`; `vessel/sheet_vessel_lone.png` shows R0, FX and FX with `lone` side by side, `vessel/anim_vessel_lone.gif` R0 beside FX with `lone`.
+
+| | R0 | FX | FX with `lone` | C1g |
+| --- | --- | --- | --- | --- |
+| at rest, from the stop | +79 | +126 | +139 | +155 |
+| drawn-still | +31 | +123 | +118 | +152 |
+| drawn sorted | +16 | +47 | +51 | +49 |
+| motion 0 | +35 | +66 | +60 | +58 |
+| drawn cell changes in ticks 185 to 214, 215 to 244, 245 to 274, 275 to 304, 305 on | 368, 3, 0, 0, 0 | 741, 144, 8, 4, 1 | 598, 124, 14, 18, 0 | 735, 146, 16, 5, 9 |
+| flicker | 0 | 5 | 0 | 0 |
+| the end state | flat | a strip: 14 drawn cells over the amount | flat: drawn cells equal the amount; spread 109 710 q | steps 1, 4 drawn cells over the amount; spread 139 687 q |
+| live particles at the end | 19 538 | 16 245 | 16 659 | 16 959 |
+
+`lone` takes the strip and the flicker away and leaves the time: the surface is still about 12 s after the pour stops where the tree's is still after 3. On the sheet the bulk looks alike under all three from about tick 216; what goes on changing under the flat arms is a layer one cell high on top of the pool along both walls, which shrinks slowly until about tick 300.
 
 # The controller's sample re-runs of spike 7 part 3 (`part3/`)
 

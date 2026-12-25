@@ -1,0 +1,95 @@
+{
+ "width:vessel": {
+  "A": [
+   "worse in q",
+   [],
+   [],
+   [
+    "spread 109710 q for 90395"
+   ],
+   []
+  ],
+  "B": [
+   "same",
+   [],
+   [],
+   [],
+   []
+  ],
+  "C": [
+   "worse",
+   [
+    "drawn sorted +51 for +16",
+    "still +118 for +31"
+   ],
+   [],
+   [
+    "rest +139 for +79",
+    "motion0 +60 for +35"
+   ],
+   []
+  ]
+ },
+ "_vals": {
+  "width:vessel": {
+   "A": [
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 90395,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 2285,
+     "amount_cells": 2285.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    },
+    {
+     "books": 0,
+     "order": 0,
+     "unsorted_q": 0,
+     "floating": 0,
+     "spread_q": 109710,
+     "mottle": 0,
+     "steps": 0,
+     "over": 0,
+     "holes": 0,
+     "drawn": 2285,
+     "amount_cells": 2285.0,
+     "drawn_less_amount": 0.0,
+     "stranded": 0,
+     "stranded_q": 0,
+     "beads": 0,
+     "speckle": 0,
+     "pools": 1
+    }
+   ],
+   "C": [
+    {
+     "stop": 184,
+     "sorted": 0,
+     "drawn sorted": 16,
+     "still": 31,
+     "rest": 79,
+     "motion0": 35
+    },
+    {
+     "stop": 184,
+     "sorted": 0,
+     "drawn sorted": 51,
+     "still": 118,
+     "rest": 139,
+     "motion0": 60
+    }
+   ]
+  }
+ }
+}
