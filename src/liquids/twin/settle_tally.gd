@@ -26,6 +26,18 @@ extends RefCounted
 ##   books_bad        the runs of the stage after which the books
 ##                    (LiqSettle.books) differed from before.
 ##
+## The counts of the flat law (settling amendment 3 of 2026-12-26; its
+## plan's decision 5), those a pair's plan feeds so far (LiqSettlePlan;
+## the plan's Task F3):
+##   steps            the list entries the plans visited (N16's work),
+##                    summed over the pairs that ran;
+##   steps_most       the most one pair's plan visited;
+##   transfers        the single transfers that passed an amount (S27):
+##                    one for a class of a pair whose delivery wrote an
+##                    order.
+## A plan also counts a pair whose guard N5 is closed in passes_closed,
+## once a pair a phase.
+##
 ## The watch (rulings R187, R192 and R201b of the settling plan's
 ## ledger; plan Task 14). watched is one particle's index, -1 for none;
 ## while it names a particle the stage counts, of the pairs that run
@@ -51,6 +63,9 @@ var waits := 0
 var no_receiver := 0
 var valuations_most := 0
 var books_bad := 0
+var steps := 0
+var steps_most := 0
+var transfers := 0
 var watched := -1
 var watch_pairs := 0
 var watch_loud := 0
