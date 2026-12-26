@@ -1,0 +1,2 @@
+2026-12-26 13:01:32 arm RED2 LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare' SPK_SHIFT='' SPK_PAST=100 jobs: heap
+2026-12-26 13:02:15 arm RED2: all jobs ended
