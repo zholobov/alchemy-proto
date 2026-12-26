@@ -198,6 +198,8 @@ The pictures (`ctl10/pictures/`): `sheet_vessel_second_sample_R0_LZ.png`, `anim_
 | LZ, 3 ticks later | 185 | +139 | +41 | 417 | +145 | 198 |
 | LZ, 4 ticks later | 185 | +113 | +48 | 499 | +115 | 198 |
 
+(Correction, 2026-12-26: the row "LZ, first" is part 4's `logs/VLS`, which was run **without `rounds4`** (LV + `seatshare`), not under LZ's full list. The fourth round changed nothing where both forms ran in a pour of one liquid: `pour:Water` (`ctl10/chk_LX` against `ctl10/LZ`) and `w:bowl:32:72` (`logs/BLS` against `ctl10/LZ`) end on the same hash with it and without it. It was not run both ways on the vessel. The other four LZ rows are under the full list.)
+
 Sorted, with the median:
 
 | | the tree | LZ |
@@ -237,3 +239,9 @@ Sorted, with the median:
 - Drawn cells of another dominant inside the pool (bubbles of gas, palette 1): 52 to 100 cell-ticks in the pour under the tree, 35 to 173 under LZ: one scale.
 
 The pictures (`ctl13/pictures/`): `sheet_vessel_mid_pour_R0s2_LZs2.png` (ticks 60, 110, 160), `sheet_vessel_pour_end_R0s2_LZs2_LZs4.png` (ticks 172 to 194).
+
+## For amendment 3's draft: the four pours' times by the judge's measures (2026-12-26)
+
+No new run. `part4/tools/ctl_gate_times.py <tools dir> <scene> name=dir ...` prints, for one scene in several arm folders, `verdict.py`'s own `stillness` and `times` (the tick from which the picture is still, the ticks after the stop of sorted, drawn sorted, still, rest and motion 0). Its output for `pour:Water`, `pour:Mercury`, `pour2:wm` and `pour2:mw` under the tree's two samples (`logs/R0`, `logs/R0s`) and LZ's two (`part4/ctl10/LZ`, `LZs`) is `part4/ctl10/tables/pours_times.txt`. It is the source of the table in section 8.1 of `docs/superpowers/specs/2026-12-26-liquid-settling-amendment-3-design.md`: under LZ `pour:Water`'s picture is still 15 ticks after the stop in both samples (the tree 13 and 15), no particle holds a velocity from 19 (the tree 19), and the solver is asleep at +54 and +32 (the tree +35 and +30), which is why gate K1's 50 ticks fail in the first sample while nothing drawn differs.
+
+The builder check of that draft is `../../builder-check-amendment-3.md`.

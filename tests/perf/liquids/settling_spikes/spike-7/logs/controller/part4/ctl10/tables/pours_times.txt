@@ -1,0 +1,28 @@
+== pour:Water
+| arm | stop | picture still from | after stop | quiet from | rest | first asleep |
+| --- | --- | --- | --- | --- | --- | --- |
+| R0 | 60 | {'quiet_from': 74, 'still_from': 73, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 372, 'changes_after_stop': 628, 'ran_to': 195} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 13, 'rest': 35, 'motion0': 19} |  |
+| R0s | 60 | {'quiet_from': 76, 'still_from': 75, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 446, 'changes_after_stop': 723, 'ran_to': 190} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 15, 'rest': 30, 'motion0': 19} |  |
+| LZ | 60 | {'quiet_from': 76, 'still_from': 75, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 400, 'changes_after_stop': 669, 'ran_to': 214} | {'stop': 60, 'sorted': 0, 'drawn sorted': 2, 'still': 15, 'rest': 54, 'motion0': 19} |  |
+| LZs | 60 | {'quiet_from': 76, 'still_from': 75, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 451, 'changes_after_stop': 725, 'ran_to': 192} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 15, 'rest': 32, 'motion0': 19} |  |
+== pour:Mercury
+| arm | stop | picture still from | after stop | quiet from | rest | first asleep |
+| --- | --- | --- | --- | --- | --- | --- |
+| R0 | 60 | {'quiet_from': 75, 'still_from': 74, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 429, 'changes_after_stop': 703, 'ran_to': 185} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 14, 'rest': 25, 'motion0': 20} |  |
+| R0s | 60 | {'quiet_from': 78, 'still_from': 77, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 518, 'changes_after_stop': 806, 'ran_to': 193} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 17, 'rest': 33, 'motion0': 21} |  |
+| LZ | 60 | {'quiet_from': 83, 'still_from': 82, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 425, 'changes_after_stop': 688, 'ran_to': 189} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 22, 'rest': 29, 'motion0': 28} |  |
+| LZs | 60 | {'quiet_from': 76, 'still_from': 75, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 460, 'changes_after_stop': 744, 'ran_to': 182} | {'stop': 60, 'sorted': 0, 'drawn sorted': 0, 'still': 15, 'rest': 22, 'motion0': 20} |  |
+== pour2:wm
+| arm | stop | picture still from | after stop | quiet from | rest | first asleep |
+| --- | --- | --- | --- | --- | --- | --- |
+| R0 | 147 | {'quiet_from': 168, 'still_from': 167, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 479, 'changes_after_stop': 912, 'ran_to': 357} | {'stop': 147, 'sorted': 24, 'drawn sorted': 18, 'still': 20, 'rest': 110, 'motion0': 31} |  |
+| R0s | 155 | {'quiet_from': 175, 'still_from': 174, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 537, 'changes_after_stop': 1023, 'ran_to': 294} | {'stop': 155, 'sorted': 23, 'drawn sorted': 16, 'still': 19, 'rest': 39, 'motion0': 25} |  |
+| LZ | 151 | {'quiet_from': 164, 'still_from': 163, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 361, 'changes_after_stop': 602, 'ran_to': 307} | {'stop': 151, 'sorted': 15, 'drawn sorted': 0, 'still': 12, 'rest': 56, 'motion0': 18} |  |
+| LZs | 144 | {'quiet_from': 158, 'still_from': 157, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 364, 'changes_after_stop': 607, 'ran_to': 310} | {'stop': 144, 'sorted': 15, 'drawn sorted': 4, 'still': 13, 'rest': 66, 'motion0': 20} |  |
+== pour2:mw
+| arm | stop | picture still from | after stop | quiet from | rest | first asleep |
+| --- | --- | --- | --- | --- | --- | --- |
+| R0 | 181 | {'quiet_from': 223, 'still_from': 222, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 457, 'changes_after_stop': 785, 'ran_to': 323} | {'stop': 181, 'sorted': 14, 'drawn sorted': 11, 'still': 41, 'rest': 42, 'motion0': 18} |  |
+| R0s | 181 | {'quiet_from': 211, 'still_from': 210, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 476, 'changes_after_stop': 793, 'ran_to': 341} | {'stop': 181, 'sorted': 16, 'drawn sorted': 10, 'still': 29, 'rest': 60, 'motion0': 20} |  |
+| LZ | 173 | {'quiet_from': 196, 'still_from': 195, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 371, 'changes_after_stop': 613, 'ran_to': 299} | {'stop': 173, 'sorted': 16, 'drawn sorted': 9, 'still': 22, 'rest': 26, 'motion0': 19} |  |
+| LZs | 182 | {'quiet_from': 206, 'still_from': 205, 'flicker': 0, 'churn_late': 0, 'churn_after_stop': 371, 'changes_after_stop': 635, 'ran_to': 308} | {'stop': 182, 'sorted': 16, 'drawn sorted': 9, 'still': 23, 'rest': 26, 'motion0': 18} |  |
