@@ -1,0 +1,28 @@
+03:25:31 worker v4: started (pid 60820), deadline 11:25:31
+03:25:35 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:16:Acid
+03:25:43 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:16:Acid
+03:25:43 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:33:Acid
+03:26:35 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:33:Acid
+03:26:35 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:64:Acid
+03:31:29 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:64:Acid
+03:31:29 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:90:Acid
+03:47:32 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:90:Acid
+03:47:32 start: CAP=9000 timeout 9100 $C WR0 - width@width:64:Oil
+04:00:12 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:64:Oil
+04:00:12 start: CAP=3000 timeout 3100 $C WLZ "$LZ" eruption
+04:00:13 end (0): CAP=3000 timeout 3100 $C WLZ "$LZ" eruption
+04:00:13 start: CAP=3000 timeout 3100 $C WR0 - eruption
+04:00:13 end (0): CAP=3000 timeout 3100 $C WR0 - eruption
+04:00:13 start: CAP=3000 timeout 3100 $C WLZ "$LZ" motion
+04:00:18 end (0): CAP=3000 timeout 3100 $C WLZ "$LZ" motion
+04:00:18 start: CAP=3000 timeout 3100 $C WR0 - motion
+04:00:24 end (0): CAP=3000 timeout 3100 $C WR0 - motion
+04:00:24 start: CAP=3000 timeout 3100 $C WLZ "$LZ" trap
+04:00:25 end (0): CAP=3000 timeout 3100 $C WLZ "$LZ" trap
+04:00:25 start: CAP=3000 timeout 3100 $C WR0 - trap
+04:00:25 end (0): CAP=3000 timeout 3100 $C WR0 - trap
+04:00:25 start: CAP=3000 timeout 3100 $C WLZ "$LZ" sliver
+04:00:54 end (0): CAP=3000 timeout 3100 $C WLZ "$LZ" sliver
+04:00:54 start: CAP=3000 timeout 3100 $C WLZ "$LZ" slack
+04:01:30 end (0): CAP=3000 timeout 3100 $C WLZ "$LZ" slack
+04:01:31 worker v4: queue empty, ended

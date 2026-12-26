@@ -1,0 +1,14 @@
+03:25:31 worker v1: started (pid 60817), deadline 11:25:31
+03:25:31 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:half:16
+03:25:38 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:half:16
+03:25:38 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:33:Water
+03:26:14 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:33:Water
+03:26:14 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:64:Water
+03:29:41 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:64:Water
+03:29:41 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:90:Mercury
+03:32:36 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:90:Mercury
+03:32:36 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:90:Oil
+03:58:50 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:90:Oil
+03:58:50 start: CAP=9000 timeout 9100 $C WR0 - width@width:90:Oil
+04:25:52 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:90:Oil
+04:25:52 worker v1: queue empty, ended

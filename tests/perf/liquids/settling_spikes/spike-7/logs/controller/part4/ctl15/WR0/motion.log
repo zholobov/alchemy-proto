@@ -1,0 +1,181 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set motion, 2 scenes ===
+CRSH motion:bubble | w 16 | h 12 | pal 1:cccce6:8f8fa1 2:d9bf73:988650 3:666666:474747 4:3380e6:2459a1 5:e6e6f2:a1a1aa 6:80808c:595962 7:8c8073:625950 8:c7ccd9:8b8f98
+CRS motion:bubble | t 0 | live 64 | unsorted 0 | spread 2097152 | over 0 | holes 13 | nonzero 0 | mom 0,0 | subs 4:8388608:18253611008:20669530112 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 1 | live 64 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18253611008:20669530112 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 2 | live 64 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18253611008:20669530112 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 3 | live 64 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18253611008:20669530112 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 4 | live 65 | unsorted 0 | spread 130941 | over 0 | holes 0 | nonzero 1 | mom 0,-3945529344 | subs 4:8388608:18290963520:20652540307 5:131072:283639808:358875136 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 5 | live 65 | unsorted 0 | spread 130968 | over 0 | holes 0 | nonzero 6 | mom -20054016,-785907712 | subs 4:8388608:18291390912:20662758147 5:131072:283639808:339476480 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 6 | live 65 | unsorted 0 | spread 292175 | over 0 | holes 0 | nonzero 11 | mom -232735117,-869220561 | subs 4:8388608:18299164026:20582813806 5:131072:283639808:317849600 | g 0*135,9*4,0*10,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 7 | live 64 | unsorted 0 | spread 71799 | over 0 | holes 0 | nonzero 28 | mom -657501944,-3224897017 | subs 4:8388608:18229484032:20662532409 | g 0*136,9*1,0*12,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 8 | live 64 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 37 | mom -587404168,-4265004149 | subs 4:8388608:18239004617:20647983135 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 9 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 29 | mom 113650459,-2030644772 | subs 4:8388608:18238858385:20636749524 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 10 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 9 | mom -147128693,-344153442 | subs 4:8388608:18238377627:20632908105 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 11 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 2 | mom -766392,213096800 | subs 4:8388608:18238542162:20632952322 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 12 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 2 | mom -855172,115759244 | subs 4:8388608:18238538982:20633607154 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 13 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 2 | mom -818868,62962984 | subs 4:8388608:18238538982:20633914562 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 14 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 15 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 16 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 17 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 18 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 19 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 20 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 21 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 22 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 23 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 24 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 25 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 26 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 27 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 28 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 29 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 30 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 31 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 32 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 33 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 34 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 35 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 36 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 37 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 38 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 39 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 40 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 41 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 42 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 43 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 44 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 45 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 46 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 47 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 48 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 49 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 50 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 51 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 52 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 53 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 54 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 55 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 56 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 57 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 58 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 59 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 60 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 61 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 62 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRS motion:bubble | t 63 | live 63 | unsorted 0 | spread 15554 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:8388608:18238538982:20633954578 | g 0*149,8*7,0*12,8*1,0*23
+CRSW motion:bubble | 0*32,1*2,0*12,1*4,0*12,1*4,0*12,1*4,0*12,1*4,0*12,1*5,0*11,1*5,0*11,1*7,0*7,1*12,0*1,1*23
+CRSE motion:bubble | cells 138:12874:1 149:1045328:1 150:1045131:1 151:1047031:1 152:1048416:1 153:1047587:1 154:1047811:1 155:1045854:1 168:1048576:1 | subs 4:8388608
+CRSR motion:bubble | stop 3 | rest 15 | sorted_from 0 | books 0 | first_sleep 15 | ticks_run 64 | hash 3920360113456724985 | over 0 | holes 0 | short 0 | spread 15554 | unsorted 0 | live 63
+SPK motion:bubble | arm R0 | stop 3 | rest 15 | first sleep 15 | still at 9 (+55 past) | flicker 0 | flicker after the stop 8 | fill motion 0 q | moving 0 nonzero 0 | ticks 64 | steps most 0 sum most 0 total 0 threads 0 runs 0 members most 0 | steps a particle of the pair, most 0.00 (a pair of 0)
+XCH motion:bubble | exchanges wanted 0 (in a paced pair 0) | made 0 (paced 0; in the second planning 0) | nothing deliverable on a side 0 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE motion:bubble | stop 3 | at rest 15 | sorted from 0 | over 0 holes 0 short 0 | spread 15554 q over 11 columns (7 reached), top row 9, top largest 155624 q | beads 0 q | unsorted 0 q in 0 columns | live 63 dead 0 least 12874 largest 155624 under 1 above 0 | moving 0 nonzero 0 gas 0 | hash 3920360113456724985 | fixed point 1 | books 0 | waiting 0, valuations most 37, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 1630 ms | twin_hash -4219454103303683059 | ticks_run 64 | over_ticks 0 | pit [0, 0] | flat_from 7 | credit_tick 7 | pairs_capped 0 | taken [0, 6, 13, 0, 0, 287, 0, 0] | first_sleep 15 | last_wake -1 | live_falls 2 | live_fall_most [1, 7] | cell_fall_most [1, 8, 149, 9, 8] | live_moves_asleep 0 | after_mend [1048576, 18178, 0] | momentum_lost [0, 0, 17072122263] | interface -2
+ROW { "after_mend": Array[int]([1048576, 18178, 0]), "arm": "", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([1, 8, 149, 9, 8]), "credit_tick": 7, "fill_motion": 0, "first_sleep": 15, "fixed": 1, "flags": 0, "flat_from": 7, "flicker": 0, "flicker_after_stop": 8, "form": 0, "hash": 3920360113456724985, "interface": -2, "last_wake": -1, "live_fall_most": Array[int]([1, 7]), "live_falls": 2, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1048576, "gas": 0, "holes": 0, "largest_q": 155624, "least_q": 12874, "live": 63, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 11, "short": 0, "spread_q": 15554, "top_largest_q": 155624, "top_reached": 7, "top_row": 9, "top_speed": 0, "under_min": 1, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 0, "momentum_lost": Array[int]([0, 0, 17072122263]), "ms": 1630, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 15, "scene": "motion:bubble", "set": "motion", "sorted_from": 0, "stage_runs": 0, "steps_most": 0, "steps_sum_most": 0, "steps_total": 0, "still_at": 9, "still_past": 55, "stop": 3, "taken": [0, 6, 13, 0, 0, 287, 0, 0], "threads_total": 0, "ticks_run": 64, "twin_hash": -4219454103303683059, "valuations_most": 37, "waits": 0, "wakes": 0 }
+CRSH motion:wash | w 16 | h 12 | pal 1:cccce6:8f8fa1 2:d9bf73:988650 3:666666:474747 4:3380e6:2459a1 5:e6e6f2:a1a1aa 6:80808c:595962 7:8c8073:625950 8:c7ccd9:8b8f98
+CRS motion:wash | t 0 | live 0 | unsorted 0 | spread 0 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs  | g 0*192
+CRS motion:wash | t 1 | live 12 | unsorted 0 | spread 1572864 | over 0 | holes 6 | nonzero 12 | mom 326205769,45523913936 | subs 4:524288:1275854871:424935308 | g 0*41,9*1,0*15,9*1,0*134
+CRS motion:wash | t 2 | live 24 | unsorted 0 | spread 2097152 | over 0 | holes 4 | nonzero 24 | mom 487258801,111658637728 | subs 4:1048576:2551141796:1071251173 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*102
+CRS motion:wash | t 3 | live 36 | unsorted 0 | spread 2621440 | over 0 | holes 1 | nonzero 36 | mom -205982784,198404171376 | subs 4:1572864:3827258864:2019556874 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*54
+CRS motion:wash | t 4 | live 48 | unsorted 0 | spread 3145728 | over 0 | holes 0 | nonzero 48 | mom -249510960,255173614133 | subs 4:2097152:5100361247:3301397216 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*38
+CRS motion:wash | t 5 | live 60 | unsorted 0 | spread 2534062 | over 0 | holes 0 | nonzero 59 | mom -58247998651,281307856193 | subs 4:2621440:6228935121:4663759461 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*14,9*2,0*14,9*1,0*23
+CRS motion:wash | t 6 | live 72 | unsorted 0 | spread 2271918 | over 0 | holes 0 | nonzero 67 | mom -84880184678,263827283506 | subs 4:3145728:7288826880:6036039598 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*14,9*2,0*14,9*1,0*23
+CRS motion:wash | t 7 | live 85 | unsorted 0 | spread 2376473 | over 0 | holes 0 | nonzero 79 | mom -74113353130,252217696223 | subs 2:17177:43492164:42736376 4:3670016:8295765051:7393595870 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*12,9*4,0*14,9*1,0*23
+CRS motion:wash | t 8 | live 96 | unsorted 0 | spread 2315605 | over 0 | holes 0 | nonzero 90 | mom -79552136175,255606899235 | subs 4:4194304:9284790125:8734244235 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*11,9*5,0*14,9*1,0*23
+CRS motion:wash | t 9 | live 108 | unsorted 5362 | spread 2336755 | over 0 | holes 0 | nonzero 97 | mom -68731942077,259449107770 | subs 2:22539:49456740:60482099 4:4718592:10225974593:10089703504 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*11,9*2,8*1,9*2,0*14,9*1,0*23
+CRS motion:wash | t 10 | live 112 | unsorted 5362 | spread 2179173 | over 0 | holes 0 | nonzero 100 | mom -101859406044,253267175785 | subs 2:5362:11539024:12541718 4:5242880:11082399199:11430176833 | g 0*41,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*11,9*2,8*1,9*2,0*14,9*1,0*23
+CRS motion:wash | t 11 | live 110 | unsorted 5362 | spread 1742268 | over 0 | holes 0 | nonzero 97 | mom -103877004562,202072076299 | subs 2:5362:11104702:13222692 4:5242880:10667294461:12325136350 | g 0*73,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*15,9*1,0*11,9*1,8*2,9*2,0*14,9*1,0*23
+CRS motion:wash | t 12 | live 108 | unsorted 5438 | spread 780994 | over 0 | holes 0 | nonzero 92 | mom -54163603765,136486827744 | subs 2:11845:24954899:29201034 4:5242880:10465137307:12990327036 | g 0*105,9*1,0*15,9*1,0*15,9*1,0*11,9*1,8*2,9*2,0*14,8*1,0*23
+CRS motion:wash | t 13 | live 98 | unsorted 5438 | spread 639690 | over 0 | holes 0 | nonzero 87 | mom -112566504076,30378784728 | subs 2:11845:23177208:28026643 4:5242880:9951111894:13255509437 | g 0*135,9*1,0*1,9*1,0*11,8*3,9*2,0*14,8*1,0*23
+CRS motion:wash | t 14 | live 91 | unsorted 0 | spread 1086593 | over 0 | holes 0 | nonzero 77 | mom -85624570819,-27998797407 | subs 2:11845:18349626:29952939 4:5242880:9580710206:13154982285 | g 0*135,9*2,0*12,8*3,9*2,0*14,8*1,0*23
+CRS motion:wash | t 15 | live 83 | unsorted 0 | spread 1138753 | over 0 | holes 0 | nonzero 71 | mom -28728867499,-5153659934 | subs 2:11845:19041582:29728694 4:5242880:9562291953:13033425676 | g 0*135,9*1,0*13,8*3,9*2,0*14,8*1,0*23
+CRS motion:wash | t 16 | live 80 | unsorted 0 | spread 506445 | over 0 | holes 0 | nonzero 59 | mom -5654412914,-1118262708 | subs 2:6407:12141265:15517754 4:5242880:9724432757:13148861350 | g 0*134,9*1,0*14,8*2,9*3,0*14,8*1,0*23
+CRS motion:wash | t 17 | live 78 | unsorted 0 | spread 178491 | over 0 | holes 0 | nonzero 45 | mom -2284439967,-328676517 | subs 4:5242880:9969805965:13180297724 | g 0*149,8*2,9*1,8*1,9*1,0*14,8*1,0*23
+CRS motion:wash | t 18 | live 79 | unsorted 0 | spread 18084 | over 0 | holes 0 | nonzero 30 | mom -1251459324,190814787 | subs 2:6407:14761728:15812476 4:5242880:10040989510:13185614091 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 19 | live 78 | unsorted 0 | spread 9472 | over 0 | holes 0 | nonzero 22 | mom -965215413,279730596 | subs 4:5242880:10052119849:13189295775 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 20 | live 79 | unsorted 6407 | spread 10320 | over 0 | holes 0 | nonzero 12 | mom -586682366,241036879 | subs 2:6407:13121536:16184082 4:5242880:10048978913:13193067363 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 21 | live 79 | unsorted 0 | spread 5515 | over 0 | holes 0 | nonzero 6 | mom -272030799,77873041 | subs 2:6407:13121536:16613351 4:5242880:10049987746:13191072533 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 22 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 1 | mom -15519725,41054065 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 23 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 24 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 25 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 26 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 27 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 28 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 29 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 30 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 31 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 32 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 33 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 34 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 35 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 36 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 37 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 38 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 39 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 40 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 41 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 42 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 43 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 44 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 45 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 46 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 47 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 48 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 49 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 50 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 51 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 52 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 53 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 54 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 55 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 56 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 57 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 58 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 59 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 60 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 61 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 62 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 63 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 64 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 65 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 66 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 67 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 68 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 69 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 70 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 71 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 72 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 73 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 74 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 75 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 76 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 77 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 78 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRS motion:wash | t 79 | live 78 | unsorted 0 | spread 5822 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 4:5242880:10050700970:13192764351 | g 0*149,8*5,0*14,8*1,0*23
+CRSW motion:wash | 0*32,1*2,0*12,1*4,0*12,1*4,0*12,1*4,0*12,1*4,0*12,1*5,0*11,1*5,0*11,1*7,2*1,0*4,2*2,1*12,2*1,1*23
+CRSE motion:wash | cells 131:58279:1 132:57160:1 149:818905:1 150:817090:1 151:815865:1 152:813970:1 153:813922:1 168:1047689:1 | subs 4:5242880
+CRSR motion:wash | stop 10 | rest 24 | sorted_from 0 | books 0 | first_sleep 24 | ticks_run 80 | hash 4628153437665416649 | over 0 | holes 0 | short 0 | spread 5822 | unsorted 0 | live 78
+SPK motion:wash | arm R0 | stop 10 | rest 24 | first sleep 24 | still at 19 (+61 past) | flicker 0 | flicker after the stop 20 | fill motion 0 q | moving 0 nonzero 0 | ticks 80 | steps most 0 sum most 0 total 0 threads 0 runs 0 members most 0 | steps a particle of the pair, most 0.00 (a pair of 0)
+XCH motion:wash | exchanges wanted 0 (in a paced pair 0) | made 0 (paced 0; in the second planning 0) | nothing deliverable on a side 0 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE motion:wash | stop 10 | at rest 24 | sorted from 0 | over 0 holes 0 short 0 | spread 5822 q over 5 columns (5 reached), top row 9, top largest 138410 q | beads 115439 q | unsorted 0 q in 0 columns | live 78 dead 0 least 43691 largest 138410 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash 4628153437665416649 | fixed point 1 | books 0 | waiting 25, valuations most 145, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 3169 ms | twin_hash -4920429337354622526 | ticks_run 80 | over_ticks 0 | pit [0, 0] | flat_from 18 | landing_speed 85248 | pairs_capped 0 | taken [0, 66, 29, 8, 0, 247, 0, 1] | first_sleep 24 | last_wake -1 | live_falls 11 | live_fall_most [10, 12] | cell_fall_most [7, 9, 151, 23, 16] | live_moves_asleep 0 | after_mend [1032403, 196576, 0] | momentum_lost [156066679, 368872893, 382216763257] | interface -2
+ROW { "after_mend": Array[int]([1032403, 196576, 0]), "arm": "", "books": 0, "books_bad": 0, "cell_fall_most": Array[int]([7, 9, 151, 23, 16]), "fill_motion": 0, "first_sleep": 24, "fixed": 1, "flags": 0, "flat_from": 18, "flicker": 0, "flicker_after_stop": 20, "form": 0, "hash": 4628153437665416649, "interface": -2, "landing_speed": 85248, "last_wake": -1, "live_fall_most": Array[int]([10, 12]), "live_falls": 11, "live_moves_asleep": 0, "m": { "above_max": 0, "beads_q": 115439, "dead": 0, "fill_most": 1047689, "gas": 0, "holes": 0, "largest_q": 138410, "least_q": 43691, "live": 78, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 5, "short": 0, "spread_q": 5822, "top_largest_q": 138410, "top_reached": 5, "top_row": 9, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 0, "momentum_lost": Array[int]([156066679, 368872893, 382216763257]), "ms": 3169, "no_receiver": 0, "over_ticks": 0, "pairs_capped": 0, "passes_closed": 0, "pit": [0, 0], "rest": 24, "scene": "motion:wash", "set": "motion", "sorted_from": 0, "stage_runs": 0, "steps_most": 0, "steps_sum_most": 0, "steps_total": 0, "still_at": 19, "still_past": 61, "stop": 10, "taken": [0, 66, 29, 8, 0, 247, 0, 1], "threads_total": 0, "ticks_run": 80, "twin_hash": -4920429337354622526, "valuations_most": 145, "waits": 25, "wakes": 0 }
+TABLE motion
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| motion:bubble | 3 | 15 | 12 | 0 | 0 | 0 | 0 | 15554 | 11 | 0 | 0 (0) | 63 | 0 | 1 | 0 | 0 | 1 |
+| motion:wash | 10 | 24 | 14 | 0 | 0 | 0 | 0 | 5822 | 5 | 115439 | 0 (0) | 78 | 0 | 1 | 0 | 0 | 3 |
+TALLY TABLE motion
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| motion:bubble | 0 | 37 | 0 | 0 | 0 | MOVE_AB 6, MOVE_BA 13, SHARE 287 | - | 15 | 0 | -1 | 2 | 1 (7) | 8, 149, 9, 8 | [1048576, 18178, 0] | 0 | -2 |
+| motion:wash | 25 | 145 | 0 | 0 | 0 | MOVE_AB 66, MOVE_BA 29, SWAP 8, SHARE 247, CHANGE 1 | - | 24 | 0 | -1 | 11 | 10 (12) | 9, 151, 23, 16 | [1032403, 196576, 0] | 0 | -2 |
+GATE H1 motion: PASS (scenes with a failed identity or books moved: none)
+GATE H2 motion: PASS (passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 motion: PASS (2 at rest, fixed point broken in: none)
+GATE H4 motion: PASS (2 at rest, over in: none)
+GATE H5 motion: PASS (2 at rest, a hole or a short cell in: none)
+GATE K7 motion: PASS (the bubble credited at tick 7 (no earlier than 7), the first landing speed 85248 (above 64210))
+=== set motion: 2 scenes in 4 s ===
+Loaded 19 substances

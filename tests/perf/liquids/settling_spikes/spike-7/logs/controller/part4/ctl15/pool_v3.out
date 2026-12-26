@@ -1,0 +1,30 @@
+03:25:31 worker v3: started (pid 60819), deadline 11:25:31
+03:25:34 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:16:Mercury
+03:25:37 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:16:Mercury
+03:25:38 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:16:Oil
+03:25:52 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:16:Oil
+03:25:52 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:33:Oil
+03:27:30 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:33:Oil
+03:27:30 start: CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:half:90
+03:38:23 end (0): CAP=9000 timeout 9100 $C WLZ "$LZ" width@width:half:90
+03:38:23 start: CAP=9000 timeout 9100 $C WR0 - width@width:half:16
+03:38:46 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:half:16
+03:38:46 start: CAP=9000 timeout 9100 $C WR0 - width@width:16:Water
+03:38:58 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:16:Water
+03:38:58 start: CAP=9000 timeout 9100 $C WR0 - width@width:16:Mercury
+03:39:05 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:16:Mercury
+03:39:05 start: CAP=9000 timeout 9100 $C WR0 - width@width:16:Acid
+03:39:21 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:16:Acid
+03:39:21 start: CAP=9000 timeout 9100 $C WR0 - width@width:16:Oil
+03:39:44 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:16:Oil
+03:39:45 start: CAP=9000 timeout 9100 $C WR0 - width@width:33:Water
+03:41:09 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:33:Water
+03:41:09 start: CAP=9000 timeout 9100 $C WR0 - width@width:half:64
+03:48:14 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:half:64
+03:48:14 start: CAP=9000 timeout 9100 $C WR0 - width@width:half:90
+04:00:43 end (0): CAP=9000 timeout 9100 $C WR0 - width@width:half:90
+04:00:44 start: CAP=3000 timeout 3100 $C WR0 - sliver
+04:01:12 end (0): CAP=3000 timeout 3100 $C WR0 - sliver
+04:01:12 start: CAP=3000 timeout 3100 $C WR0 - slack
+04:01:57 end (0): CAP=3000 timeout 3100 $C WR0 - slack
+04:01:57 worker v3: queue empty, ended

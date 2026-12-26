@@ -198,7 +198,7 @@ The pictures (`ctl10/pictures/`): `sheet_vessel_second_sample_R0_LZ.png`, `anim_
 | LZ, 3 ticks later | 185 | +139 | +41 | 417 | +145 | 198 |
 | LZ, 4 ticks later | 185 | +113 | +48 | 499 | +115 | 198 |
 
-(Correction, 2026-12-26: the row "LZ, first" is part 4's `logs/VLS`, which was run **without `rounds4`** (LV + `seatshare`), not under LZ's full list. The fourth round changed nothing where both forms ran in a pour of one liquid: `pour:Water` (`ctl10/chk_LX` against `ctl10/LZ`) and `w:bowl:32:72` (`logs/BLS` against `ctl10/LZ`) end on the same hash with it and without it. It was not run both ways on the vessel. The other four LZ rows are under the full list.)
+(Correction, 2026-12-26, and its end: the row "LZ, first" is part 4's `logs/VLS`, which was run **without `rounds4`** (LV + `seatshare`), not under LZ's full list. The vessel was then run under the full list, unshifted (`part4/ctl14/VLZ0/`, 02:24 to 04:16 on 2026-12-26, one process, headless on the twin, exit 0, no script error): **it ends on the same line as `logs/VLS`** (stop 184, first asleep 278, 324 ticks, hash 1195740678890627274, live 17 885). So the fourth round changes nothing on the vessel and the row is LZ's in fact. The same holds in `pour:Water` (`ctl10/chk_LX` against `ctl10/LZ`) and `w:bowl:32:72` (`logs/BLS` against `ctl10/LZ`).)
 
 Sorted, with the median:
 
@@ -245,3 +245,32 @@ The pictures (`ctl13/pictures/`): `sheet_vessel_mid_pour_R0s2_LZs2.png` (ticks 6
 No new run. `part4/tools/ctl_gate_times.py <tools dir> <scene> name=dir ...` prints, for one scene in several arm folders, `verdict.py`'s own `stillness` and `times` (the tick from which the picture is still, the ticks after the stop of sorted, drawn sorted, still, rest and motion 0). Its output for `pour:Water`, `pour:Mercury`, `pour2:wm` and `pour2:mw` under the tree's two samples (`logs/R0`, `logs/R0s`) and LZ's two (`part4/ctl10/LZ`, `LZs`) is `part4/ctl10/tables/pours_times.txt`. It is the source of the table in section 8.1 of `docs/superpowers/specs/2026-12-26-liquid-settling-amendment-3-design.md`: under LZ `pour:Water`'s picture is still 15 ticks after the stop in both samples (the tree 13 and 15), no particle holds a velocity from 19 (the tree 19), and the solver is asleep at +54 and +32 (the tree +35 and +30), which is why gate K1's 50 ticks fail in the first sample while nothing drawn differs.
 
 The builder check of that draft is `../../builder-check-amendment-3.md`.
+
+## The six probe sets the candidate's ring never ran (`part4/ctl15/`; 2026-12-26, 03:25 to 04:26)
+
+Found while amendment 3's plan was written: the settling probe has nineteen sets and every ring of this spike ran thirteen. Never run under the candidate: `width` (the twenty boxes of amendment 2; only the set's twenty-first scene, the vessel, ran, by the other runner), `slack`, `motion`, `eruption`, `trap` and `sliver`. `part4/tools/ctl15.sh`, five workers on `scratchpad/chk10`, by `tools/compare_arm.sh` (`SPK_PAST=100`): each box a job and each small set a job, under LZ (`ctl15/WLZ`) and under the tree's law (`ctl15/WR0`); 50 jobs, every one exit 0, no cut file, no script error line, books exact in every row, no new crash report. One sample an arm.
+
+**The gates under LZ** (`ctl15/tables/gates_WLZ.txt`; the tree's law by the same reader in `gates_WR0.txt`): every line of the five small sets passes, with the figures of the tree's record: K7 `motion` (the bubble credited at tick 7, the first landing speed 85 248), K1 `slack` (at rest within 60 ticks), H7 `eruption`, the trap's H4. The width lines read "incomplete: 1 of 21 scenes missing: width:vessel; the rows given read PASS; 20 at rest, fixed point broken in: none" in both arms (the vessel is not in this run).
+
+**End hashes:** `eruption` (2), `trap` and the twelve `sliver` scenes end on the tree's own hash under LZ. The others differ, as the law does.
+
+**Times** (`ctl15/tables/verdict_WR0_WLZ.md`, by `tools/verdict.py`; 24 scenes with a course in both arms): later by more than 10 ticks: none, on any of sorted, drawn sorted, still, at rest, motion 0. Sooner by more than 10: the picture still in 9 scenes, at rest in 4.
+
+| box | at rest, the tree | at rest, LZ | picture still, the tree | picture still, LZ |
+| --- | --- | --- | --- | --- |
+| `width:16:Oil` | 67 | 69 | 7 | 8 |
+| `width:33:Oil` | 246 | 244 | 61 | 40 |
+| `width:64:Water` | 275 | 268 | 100 | 61 |
+| `width:64:Acid` | 393 | 384 | 143 | 86 |
+| `width:64:Oil` | 750 | 732 | 270 | 165 |
+| `width:90:Mercury` | 164 | 163 | 73 | 51 |
+| `width:90:Water` | 473 | 457 | 205 | 123 |
+| `width:90:Acid` | 678 | 658 | 293 | 176 |
+| `width:90:Oil` | 1291 | 1255 | 556 | 337 |
+| `width:half:90` | 479 | 472 | 196 | 192 |
+
+Every box of the twenty is asleep at a fixed point at its run's end in both arms. LZ is at rest later than the tree in two rows, by two ticks each (`width:16:Oil` 69 for 67, `motion:wash` 16 for 14 after its stop).
+
+**The judge's one "worse" line** is `width:half:90`, "flicker 24 for 0". It is the rule's letter and not a difference on screen: in both arms the film's edge changes one drawn cell at a time every few ticks until tick 192 (LZ) and 196 (the tree), 92 and 90 drawn changes in all. Under LZ one pause between two of those changes is ten ticks long (ticks 88 to 97), which the rule reads as "quiet from 88" and then counts the 24 later changes as flicker; under the tree the longest pause is eight ticks, so nothing is counted.
+
+**What it changes:** amendment 3's gate H9 takes `ctl15/WLZ`'s 38 `ROW` lines into its reference, so that the build is held to all nineteen sets (the design's dated note of 2026-12-26; ruling R396).

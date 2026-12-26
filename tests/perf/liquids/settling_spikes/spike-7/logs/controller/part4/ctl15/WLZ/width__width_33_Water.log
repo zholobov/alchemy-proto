@@ -1,0 +1,218 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== settling probe: set width, 1 scenes ===
+CRSH width:33:Water | w 35 | h 6 | pal 
+CRS width:33:Water | t 0 | live 363 | unsorted 0 | spread 1048576 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:178937397248:51518636032 | g 0*106,10*12,11*1,0*22,10*33,0*36
+CRS width:33:Water | t 1 | live 363 | unsorted 0 | spread 1048576 | over 0 | holes 0 | nonzero 12 | mom 4620419072,298844160 | subs 5:47579136:180388278841:51540263040 | g 0*106,10*10,11*7,0*18,10*33,0*36
+CRS width:33:Water | t 2 | live 368 | unsorted 0 | spread 1043959 | over 0 | holes 0 | nonzero 12 | mom 5114036224,591921152 | subs 5:47579136:181586726446:51560918560 | g 0*106,10*9,11*10,0*16,10*33,0*36
+CRS width:33:Water | t 3 | live 373 | unsorted 0 | spread 1028535 | over 0 | holes 0 | nonzero 12 | mom 4858052608,629145600 | subs 5:47579136:182736742833:51565572128 | g 0*106,10*8,11*12,0*15,10*33,0*36
+CRS width:33:Water | t 4 | live 375 | unsorted 0 | spread 1005054 | over 0 | holes 0 | nonzero 12 | mom 4541382656,649068544 | subs 5:47579136:183789295051:51579630944 | g 0*106,10*8,11*13,0*14,10*33,0*36
+CRS width:33:Water | t 5 | live 377 | unsorted 0 | spread 977867 | over 0 | holes 0 | nonzero 12 | mom 3741843456,597819392 | subs 5:47579136:184938866079:51588575744 | g 0*106,10*8,11*15,0*12,10*33,0*36
+CRS width:33:Water | t 6 | live 379 | unsorted 0 | spread 949153 | over 0 | holes 0 | nonzero 12 | mom 3030515712,523239424 | subs 5:47579136:185987793710:51590460896 | g 0*106,10*7,11*17,0*11,10*33,0*36
+CRS width:33:Water | t 7 | live 381 | unsorted 0 | spread 920963 | over 0 | holes 0 | nonzero 12 | mom 2621833216,363200512 | subs 5:47579136:186989831965:51591867264 | g 0*106,10*6,11*18,0*11,10*33,0*36
+CRS width:33:Water | t 8 | live 383 | unsorted 0 | spread 896355 | over 0 | holes 0 | nonzero 10 | mom 2085224448,137756672 | subs 5:47579136:187908043396:51592718802 | g 0*106,10*6,11*20,0*9,10*33,0*36
+CRS width:33:Water | t 9 | live 384 | unsorted 0 | spread 873006 | over 0 | holes 0 | nonzero 8 | mom 1373802840,66245416 | subs 5:47579136:188934243784:51589571649 | g 0*106,10*6,11*20,0*9,10*33,0*36
+CRS width:33:Water | t 10 | live 385 | unsorted 0 | spread 850630 | over 0 | holes 0 | nonzero 4 | mom 655384576,26828800 | subs 5:47579136:189859178734:51590157745 | g 0*106,10*5,11*22,0*8,10*33,0*36
+CRS width:33:Water | t 11 | live 386 | unsorted 0 | spread 828780 | over 0 | holes 0 | nonzero 3 | mom 334102528,-11665408 | subs 5:47579136:190711843704:51589096101 | g 0*106,10*4,11*24,0*7,10*33,0*36
+CRS width:33:Water | t 12 | live 387 | unsorted 0 | spread 808249 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:191526809470:51587093020 | g 0*106,10*3,11*25,0*7,10*33,0*36
+CRS width:33:Water | t 13 | live 389 | unsorted 0 | spread 752781 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:192339284688:51583289294 | g 0*106,11*29,0*6,10*33,0*36
+CRS width:33:Water | t 14 | live 388 | unsorted 0 | spread 722861 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:193139654656:51578098542 | g 0*106,11*30,0*5,10*33,0*36
+CRS width:33:Water | t 15 | live 387 | unsorted 0 | spread 695630 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:193876815208:51573897599 | g 0*106,11*31,0*4,10*33,0*36
+CRS width:33:Water | t 16 | live 387 | unsorted 0 | spread 669828 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:194577957715:51568059740 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 17 | live 386 | unsorted 0 | spread 645185 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:195258162836:51563974134 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 18 | live 386 | unsorted 0 | spread 621615 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:195929723861:51560290328 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 19 | live 385 | unsorted 0 | spread 599013 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:196568550309:51555318612 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 20 | live 385 | unsorted 0 | spread 577240 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:197177627552:51549043287 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 21 | live 383 | unsorted 0 | spread 555957 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:197758724529:51543416493 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 22 | live 384 | unsorted 0 | spread 535990 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:198320645685:51539346454 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 23 | live 382 | unsorted 0 | spread 516769 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:198858325871:51533846441 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 24 | live 382 | unsorted 0 | spread 498261 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:199377309939:51527717353 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 25 | live 381 | unsorted 0 | spread 480439 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:199879847081:51522470181 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 26 | live 382 | unsorted 0 | spread 463276 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:200361694678:51516904617 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 27 | live 382 | unsorted 0 | spread 446741 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:200827838186:51511425307 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 28 | live 381 | unsorted 0 | spread 430809 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:201279160146:51506279067 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 29 | live 381 | unsorted 0 | spread 415454 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:201714683774:51503596076 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 30 | live 380 | unsorted 0 | spread 400653 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:202134229473:51498259070 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 31 | live 380 | unsorted 0 | spread 386385 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:202538518104:51492850009 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 32 | live 379 | unsorted 0 | spread 372626 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:202930095924:51487607614 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 33 | live 380 | unsorted 0 | spread 359361 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:203307783740:51485302195 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 34 | live 379 | unsorted 0 | spread 346569 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:203672546173:51480433138 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 35 | live 381 | unsorted 0 | spread 334349 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:204028345959:51475130802 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 36 | live 379 | unsorted 0 | spread 323176 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:204369491302:51469986594 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 37 | live 379 | unsorted 0 | spread 311275 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:204697990931:51464590587 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 38 | live 381 | unsorted 0 | spread 300345 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:205013664955:51463626038 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 39 | live 382 | unsorted 0 | spread 290149 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:205319910076:51463061586 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 40 | live 381 | unsorted 0 | spread 280157 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:205614983856:51457565398 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 41 | live 383 | unsorted 0 | spread 270246 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:205900528488:51457151744 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 42 | live 384 | unsorted 0 | spread 260658 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:206178880318:51453321235 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 43 | live 388 | unsorted 0 | spread 251237 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:206444524230:51457684988 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 44 | live 388 | unsorted 0 | spread 242873 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:206699842164:51453650463 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 45 | live 388 | unsorted 0 | spread 234402 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:206946216345:51449689405 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 46 | live 388 | unsorted 0 | spread 225690 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:207183788132:51445681972 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 47 | live 388 | unsorted 0 | spread 218116 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:207412707055:51441602125 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 48 | live 388 | unsorted 0 | spread 210441 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:207635741290:51437720213 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 49 | live 388 | unsorted 0 | spread 202992 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:207848854791:51434059353 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 50 | live 388 | unsorted 0 | spread 195794 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:208054095428:51430538576 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 51 | live 388 | unsorted 0 | spread 188847 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:208251950003:51426988216 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 52 | live 388 | unsorted 0 | spread 182415 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:208442190515:51423714668 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 53 | live 388 | unsorted 0 | spread 176424 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:208625346381:51423188593 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 54 | live 388 | unsorted 0 | spread 170220 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:208802205617:51420162685 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 55 | live 388 | unsorted 0 | spread 164658 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:208972848522:51417199076 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 56 | live 388 | unsorted 0 | spread 159136 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:209137578280:51414320035 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 57 | live 388 | unsorted 0 | spread 154071 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:209297967230:51411392219 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 58 | live 388 | unsorted 0 | spread 148842 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:209450814554:51408788610 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 59 | live 388 | unsorted 0 | spread 143685 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:209598191086:51406195480 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 60 | live 388 | unsorted 0 | spread 138663 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:209740271988:51403801906 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 61 | live 388 | unsorted 0 | spread 133794 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:209879680947:51401285255 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 62 | live 388 | unsorted 0 | spread 128966 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210011326495:51398979499 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 63 | live 388 | unsorted 0 | spread 125301 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210137850778:51396767512 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 64 | live 388 | unsorted 0 | spread 121596 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210259420539:51394538889 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 65 | live 388 | unsorted 0 | spread 117763 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210377010733:51392448140 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 66 | live 388 | unsorted 0 | spread 113884 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210492604335:51392911395 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 67 | live 388 | unsorted 0 | spread 110046 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210601887467:51390988259 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 68 | live 388 | unsorted 0 | spread 106285 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210707372927:51389196774 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 69 | live 388 | unsorted 0 | spread 102581 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210808215454:51387248520 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 70 | live 388 | unsorted 0 | spread 100102 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:210904879620:51385608505 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 71 | live 388 | unsorted 0 | spread 96328 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211001205158:51383817581 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 72 | live 388 | unsorted 0 | spread 93788 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211093269051:51382054879 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 73 | live 388 | unsorted 0 | spread 90625 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211179643880:51382812603 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 74 | live 388 | unsorted 0 | spread 88118 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211262374177:51381194581 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 75 | live 388 | unsorted 0 | spread 85605 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211341909559:51379746763 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 76 | live 388 | unsorted 0 | spread 83076 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211418665774:51378231600 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 77 | live 388 | unsorted 0 | spread 81176 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211491259727:51379311437 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 78 | live 388 | unsorted 0 | spread 78647 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211564050048:51377849106 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 79 | live 388 | unsorted 0 | spread 76114 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211632889374:51376535624 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 80 | live 388 | unsorted 0 | spread 74844 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211695426149:51375355466 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 81 | live 388 | unsorted 0 | spread 72302 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211758876857:51374012563 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 82 | live 388 | unsorted 0 | spread 71031 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211815934835:51372957858 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 83 | live 388 | unsorted 0 | spread 68485 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211873785167:51371807112 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 84 | live 388 | unsorted 0 | spread 67211 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211926512291:51370694579 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 85 | live 388 | unsorted 0 | spread 65938 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:211975367346:51369710241 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 86 | live 388 | unsorted 0 | spread 64664 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212022089133:51368753833 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 87 | live 388 | unsorted 0 | spread 63390 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212065714093:51367816269 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 88 | live 388 | unsorted 0 | spread 62115 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212104256546:51366915076 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 89 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143006824:51366134131 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 90 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 91 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 92 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 93 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 94 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 95 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 96 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 97 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 98 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 99 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 100 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 101 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 102 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 103 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 104 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 105 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 106 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 107 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 108 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 109 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 110 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 111 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 112 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 113 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 114 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 115 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 116 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 117 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 118 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 119 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 120 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 121 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 122 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 123 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 124 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 125 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 126 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 127 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 128 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 129 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 130 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 131 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 132 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 133 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 134 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 135 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 136 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 137 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 138 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 139 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 140 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 141 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 142 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 143 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 144 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 145 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 146 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 147 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 148 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 149 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 150 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 151 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 152 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 153 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 154 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 155 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 156 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 157 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 158 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 159 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 160 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 161 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 162 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 163 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 164 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 165 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 166 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 167 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 168 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 169 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 170 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 171 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 172 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 173 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 174 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 175 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 176 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 177 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 178 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 179 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 180 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 181 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 182 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 183 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 184 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 185 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 186 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 187 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 188 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 189 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 190 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRS width:33:Water | t 191 | live 388 | unsorted 0 | spread 60841 | over 0 | holes 0 | nonzero 0 | mom 0,0 | subs 5:47579136:212143170664:51366093171 | g 0*106,11*33,0*2,10*33,0*36
+CRSW width:33:Water | 1*36,0*33,1*2,0*33,1*2,0*33,1*2,0*33,1*36
+CRSE width:33:Water | cells 106:423564:1 107:421650:1 108:419736:1 109:417825:1 110:415914:1 111:414002:1 112:412091:1 113:410179:1 114:408265:1 115:406349:1 116:404435:1 117:402521:1 118:400607:1 119:398691:1 120:397410:1 121:395485:1 122:393551:1 123:391609:1 124:389665:1 125:387723:1 126:385783:1 127:383850:1 128:381917:1 129:379987:1 130:378058:1 131:376133:1 132:374212:1 133:372294:1 134:370376:1 135:368462:1 136:366548:1 137:364636:1 138:362723:1 141:1048576:1 142:1048576:1 143:1048576:1 144:1048576:1 145:1048576:1 146:1048576:1 147:1048576:1 148:1048576:1 149:1048576:1 150:1048576:1 151:1047808:1 152:1047925:1 153:1047757:1 154:1047624:1 155:1047884:1 156:1047613:1 157:1049513:1 158:1049438:1 159:1049478:1 160:1049341:1 161:1049204:1 162:1049204:1 163:1048576:1 164:1048576:1 165:1048576:1 166:1048576:1 167:1048576:1 168:1048576:1 169:1048576:1 170:1048576:1 171:1048576:1 172:1048576:1 173:1048576:1 | subs 5:47579136
+CRSR width:33:Water | stop 0 | rest 91 | sorted_from 0 | books 0 | first_sleep 91 | ticks_run 191 | hash -2626492657636356085 | over 0 | holes 0 | short 0 | spread 60841 | unsorted 0 | live 388
+SPK width:33:Water | arm flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare | stop 0 | rest 91 | first sleep 91 | still at 17 (+383 past) | flicker 0 | flicker after the stop 32 | fill motion 0 q | moving 0 nonzero 0 | ticks 191 | steps most 27 sum most 1745 total 1870137 threads 140174 runs 1095 members most 17 | steps a particle of the pair, most 1.87 (a pair of 8)
+XCH width:33:Water | exchanges wanted 0 (in a paced pair 0) | made 0 (paced 0; in the second planning 0) | nothing deliverable on a side 0 | of those made as a swap 0 | under the dead band 0 | unequal after the rounds 0 | whole particles past the optimum 0
+SCENE width:33:Water | stop 0 | at rest 91 | sorted from 0 | over 0 holes 0 short 0 | spread 60841 q over 33 columns (33 reached), top row 3, top largest 151759 q | beads 0 q | unsorted 0 q in 0 columns | live 388 dead 0 least 19911 largest 167936 under 0 above 0 | moving 0 nonzero 0 gas 0 | hash -2626492657636356085 | fixed point 1 | books 0 | waiting 0, valuations most 0, passes closed 0, changes refused 0, stage books 0 | wakes after the first sleep 0 | 35740 ms | ticks_run 191 | flat_from 58 | pairs_capped 0 | taken [0, 257, 41, 0, 0, 30642, 0, 0] | first_sleep 91 | last_wake -1 | live_falls 13 | live_rises 21 | interface -2 | boundary 1
+ROW { "arm": "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare", "books": 0, "books_bad": 0, "books_checked": true, "boundary": 1, "fill_motion": 0, "first_sleep": 91, "fixed": 1, "flags": 0, "flat_from": 58, "flicker": 0, "flicker_after_stop": 32, "form": 1, "hash": -2626492657636356085, "interface": -2, "last_wake": -1, "live_falls": 13, "live_rises": 21, "m": { "above_max": 0, "beads_q": 0, "dead": 0, "fill_most": 1049513, "gas": 0, "holes": 0, "largest_q": 167936, "least_q": 19911, "live": 388, "moving": 0, "nonzero": 0, "over": 0, "pool_columns": 33, "short": 0, "spread_q": 60841, "top_largest_q": 151759, "top_reached": 33, "top_row": 3, "top_speed": 0, "under_min": 0, "unsorted_columns": 0, "unsorted_q": 0 }, "members_most": 17, "ms": 35740, "no_receiver": 0, "pairs_capped": 0, "passes_closed": 0, "rest": 91, "scene": "width:33:Water", "set": "width", "sorted_from": 0, "stage_runs": 1095, "steps_most": 27, "steps_sum_most": 1745, "steps_total": 1870137, "still_at": 17, "still_past": 383, "stop": 0, "taken": [0, 257, 41, 0, 0, 30642, 0, 0], "threads_total": 140174, "ticks_run": 191, "valuations_most": 0, "waits": 0, "wakes": 0 }
+TABLE width
+| scene | stop | at rest | +ticks | sorted from | over | holes | short | spread q | n | beads q | unsorted q (columns) | live | nonzero | fixed | books | wakes | s |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| width:33:Water | 0 | 91 | 91 | 0 | 0 | 0 | 0 | 60841 | 33 | 0 | 0 (0) | 388 | 0 | 1 | 0 | 0 | 35 |
+TALLY TABLE width
+| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced | first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to | after it: fill most, top speed, over | live moved asleep | interface |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| width:33:Water | 0 | 0 | 0 | 0 | 0 | MOVE_AB 257, MOVE_BA 41, SHARE 30642 | - | 91 | 0 | -1 | 13 | - | - | - | - | -2 |
+GATE H1 width: FAIL (incomplete: 20 of 21 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; scenes with a failed identity or books moved: none)
+GATE H2 width: FAIL (incomplete: 20 of 21 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; passes closed by N5 in: none; the asserts of 7.3 are read by --gates from the set's log)
+GATE H3 width: FAIL (incomplete: 20 of 21 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; 1 at rest, fixed point broken in: none)
+GATE H4 width: FAIL (incomplete: 20 of 21 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; 1 at rest, over in: none)
+GATE H5 width: FAIL (incomplete: 20 of 21 scenes missing: width:16:Water, width:16:Oil, width:16:Acid, width:16:Mercury, width:33:Oil, width:33:Acid, ...; the rows given read PASS; 1 at rest, a hole or a short cell in: none)
+=== set width: 1 scenes in 35 s ===
+Loaded 19 substances
