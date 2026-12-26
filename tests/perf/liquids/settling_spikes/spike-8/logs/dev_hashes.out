@@ -1,0 +1,40 @@
+h_dev_poured_lz_vulkan start 05:51:49 load { 34.99 39.28 33.16 }
+h_dev_poured_lz_vulkan exit 0 end 05:52:21 load { 34.38 38.65 33.14 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+h_dev_fill_lz_vulkan start 05:52:22 load { 34.38 38.65 33.14 }
+h_dev_fill_lz_vulkan exit 0 end 05:53:02 load { 34.60 38.23 33.25 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+h_dev_wash_lz_vulkan start 05:53:05 load { 34.63 38.18 33.26 }
+h_dev_wash_lz_vulkan exit 0 end 05:53:32 load { 36.06 38.25 33.43 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+h_dev_laid_lz_vulkan start 05:53:34 load { 36.14 38.23 33.45 }
+h_dev_laid_lz_vulkan exit 0 end 05:53:57 load { 35.88 38.03 33.48 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+h_dev_pour2_lz_vulkan start 05:53:58 load { 35.88 38.03 33.48 }
+h_dev_pour2_lz_vulkan exit 0 end 05:55:20 load { 35.91 37.76 33.82 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+h_dev_poured_lz_metal start 05:55:22 load { 35.91 37.76 33.82 }
+h_dev_poured_lz_metal exit 0 end 05:55:56 load { 29.82 36.04 33.36 }
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+h_dev_fill_lz_metal start 05:55:56 load { 29.82 36.04 33.36 }
+h_dev_fill_lz_metal exit 0 end 05:56:19 load { 32.75 36.29 33.53 }
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+h_dev_wash_lz_metal start 05:56:19 load { 32.75 36.29 33.53 }
+h_dev_wash_lz_metal exit 0 end 05:56:42 load { 29.23 35.26 33.22 }
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+h_dev_laid_lz_metal start 05:56:42 load { 29.23 35.26 33.22 }
+h_dev_laid_lz_metal exit 0 end 05:57:02 load { 26.53 34.24 32.90 }
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+h_dev_pour2_lz_metal start 05:57:02 load { 26.53 34.24 32.90 }
+h_dev_pour2_lz_metal exit 0 end 05:58:14 load { 21.55 31.14 31.83 }
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).

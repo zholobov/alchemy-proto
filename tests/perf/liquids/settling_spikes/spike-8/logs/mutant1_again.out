@@ -1,0 +1,15 @@
+cures 1..4 written with mutant 1
+101c101
+< const int ROUNDS = 4;
+---
+> const int ROUNDS = 3;
+m1_vulkan start 06:21:23 load { 41.83 38.52 35.53 }
+m1_vulkan exit 0 end 06:24:19 load { 23.19 34.98 34.88 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+cures 1..4 written
+m1 restored: the three shaders equal the good copies
+m0_green2_lz_vulkan start 06:24:19 load { 23.19 34.98 34.88 }
+m0_green2_lz_vulkan exit 0 end 06:26:40 load { 25.41 29.52 32.54 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).

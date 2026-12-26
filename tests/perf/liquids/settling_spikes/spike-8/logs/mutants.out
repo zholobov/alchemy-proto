@@ -1,0 +1,60 @@
+cures 1..4 written with mutant 1
+101c101
+< const int ROUNDS = 4;
+---
+> const int ROUNDS = 3;
+m1_vulkan start 05:59:28 load { 18.79 28.18 30.65 }
+m1_vulkan exit 127 end 06:01:53 load { 18.64 24.32 28.68 }
+/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/run_one.sh: line 13: im: command not found
+cures 1..4 written
+m1 restored: equal to the good copy
+cures 1..4 written with mutant 2
+68c68
+<             set_particle(i, axis_word, (v_was > 0) ? slowed : -slowed);
+---
+>             set_particle(i, axis_word, (v_was > 0) ? abs(v_was) : -abs(v_was));
+m2_vulkan start 06:01:53 load { 18.64 24.32 28.68 }
+m2_vulkan exit 0 end 06:04:47 load { 53.57 35.09 32.09 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+cures 1..4 written
+m2 restored: equal to the good copy
+cures 1..4 written with mutant 3
+397c397
+<         if (against != 0 && moving_against(i, against)) {
+---
+>         if (false && against != 0 && moving_against(i, against)) {
+m3_vulkan start 06:04:48 load { 53.57 35.09 32.09 }
+m3_vulkan exit 0 end 06:08:04 load { 34.74 34.52 32.44 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+cures 1..4 written
+m3 restored: equal to the good copy
+cures 1..4 written with mutant 4
+800c800
+<     bool fall = loud && gravity && !horizontal && type[cell_a] == TYPE_FLUID && bitCount(no_gas) >= 2;
+---
+>     bool fall = false;
+m4_vulkan start 06:08:08 load { 35.24 34.63 32.49 }
+m4_vulkan exit 0 end 06:11:17 load { 30.91 34.33 32.86 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+cures 1..4 written
+m4 restored: equal to the good copy
+641c641
+<         if (j != i && particles[j * PARTICLE_WORDS + W_AMOUNT] > 0 && same_key(i, j)) {
+---
+>         if (false && j != i && particles[j * PARTICLE_WORDS + W_AMOUNT] > 0 && same_key(i, j)) {
+m5_vulkan start 06:11:17 load { 30.91 34.33 32.86 }
+m5_vulkan exit 0 end 06:13:50 load { 35.56 34.75 33.25 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+m5 restored: equal to the good copy
+m0_green_lz_vulkan start 06:13:51 load { 35.35 34.72 33.25 }
+m0_green_lz_vulkan exit 0 end 06:17:06 load { 35.39 35.25 33.76 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+m0_green_lone_vulkan start 06:17:07 load { 35.44 35.26 33.77 }
+m0_green_lone_vulkan exit 0 end 06:19:59 load { 42.42 37.32 34.82 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).

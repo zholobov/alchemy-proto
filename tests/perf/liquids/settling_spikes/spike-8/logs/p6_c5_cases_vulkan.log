@@ -1,0 +1,497 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+LONE arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'
+LONE edits_each_kind, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 9 -> 9
+LONE edits_removes_kill, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 6 -> 6
+LONE edits_one_key_twice, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 3 -> 3
+LONE edits_energy_wide, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 11 -> 11
+LONE edits_two_batches, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 5 -> 5
+LONE edits_crowded, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 4096 -> 4096
+LONE edits_dense, liq_apply: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 198 -> 198
+LONE compact_dead_first, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 150 -> 147
+LONE compact_dead_last, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 150 -> 147
+LONE compact_dead_run, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 230 -> 130
+LONE compact_none_dead, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 77 -> 77
+LONE compact_all_dead, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 130 -> 0
+LONE compact_alternate, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 256 -> 128
+LONE compact_empty, liq_compact: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 0 -> 0
+LONE spawn_into_empty, liq_spawn: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 0 -> 6
+LONE spawn_one_slot, liq_spawn: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 255 -> 256
+LONE spawn_full_pool, liq_spawn: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 256 -> 256
+LONE spawn_wide_draws, liq_spawn: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 9 -> 15
+LONE spawn_none, liq_spawn: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 9 -> 9
+LONE spawn_past_the_pool, liq_spawn: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 0 -> 256
+LONE merge_blocked, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 69 -> 69
+LONE merge_cascade, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 57 -> 58
+LONE merge_means, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 21 -> 21
+LONE split_axes, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 40 -> 79
+LONE split_axes_wide, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 40 -> 79
+LONE split_pool_short, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE split_order, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 4 -> 8
+LONE merge_frees_no_slot, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE reshape_crowded, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 702 -> 704
+LONE apply_mixed, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 209
+LONE apply_nothing, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 57 -> 18
+LONE apply_full, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 20
+LONE apply_dense, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 198 -> 216
+LONE apply_past_the_pool, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 0 -> 256
+LONE size_mend_partner_and_ceiling, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 47 -> 50
+LONE size_division_edge, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 4 -> 5
+LONE size_division_edge, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 5 -> 5
+LONE size_cap_of_three, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 12 -> 17
+LONE size_cap_of_three, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 17 -> 19
+LONE size_cap_of_three, walk 3, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 19 -> 19
+LONE size_whole_cell_in_two_boundaries, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 5 -> 7
+LONE size_whole_cell_in_two_boundaries, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 7 -> 11
+LONE size_whole_cell_in_two_boundaries, walk 3, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 11 -> 11
+LONE size_mend_merge_split_in_one_cell, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 19 -> 20
+LONE size_clause_in_force_counts_after_the_mend, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 9 -> 10
+LONE size_moves_nothing_between_cells, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 7 -> 9
+LONE size_walk_in_force_within: merge_above_merges_lowest_pair, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 51 -> 51
+LONE size_walk_in_force_within: merge_above_merges_lowest_pair, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 48 -> 48
+LONE size_walk_in_force_within: merge_no_pair: seventeen of 65_537, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 17 -> 17
+LONE size_walk_in_force_within: merge_no_pair: the control, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 17 -> 17
+LONE size_walk_in_force_within: merge_no_pair: three keys, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 17 -> 17
+LONE size_walk_in_force_within: merge_cell_of_a_cell: 32, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 32 -> 32
+LONE size_walk_in_force_within: merge_cell_of_a_cell: 17, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 17 -> 17
+LONE size_walk_in_force_within: merge_cell_of_a_cell: above a cell, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 17 -> 17
+LONE size_walk_in_force_within: merge_count_a_neighbours_half: 17, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 18 -> 19
+LONE size_walk_in_force_within: merge_count_a_neighbours_half: 17, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 18 -> 18
+LONE size_walk_in_force_within: merge_count_a_neighbours_half: 16, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 17 -> 18
+LONE size_walk_in_force_within: split_below_halves, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 10 -> 14
+LONE size_walk_in_force_within: split_below_halves, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 14 -> 18
+LONE size_walk_in_force_within: split_half_stays_in_its_cell, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 5 -> 10
+LONE size_walk_in_force_within: pool_split_waits: the pool full, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 256 -> 256
+LONE size_walk_in_force_within: pool_split_waits: one slot, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE size_walk_in_force_within: pool_split_waits: two for one slot, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE size_walk_in_force_within: pool_split_waits: a slot freed, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE size_walk_in_force_departs: the mended cells, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 69 -> 72
+LONE size_walk_in_force_departs: the dead slot, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE size_walk_in_force_departs: the dead slot, walk 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 237 -> 238
+LONE size_walk_in_force_departs: 1 above the size, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 1 -> 2
+LONE size_walk_in_force_departs: 2 above the size, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 2 -> 4
+LONE size_walk_in_force_departs: 3 above the size, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 3 -> 6
+LONE size_walk_in_force_departs: the grid of two a cell, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 32 -> 64
+LONE size_returns_reshaped: 0, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 2 -> 2
+LONE size_returns_reshaped: 1, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 4 -> 5
+LONE size_returns_reshaped: 2, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 4 -> 4
+LONE size_returns_reshaped: 3, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 4 -> 4
+LONE credit_merge_and_mend_mean, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 55 -> 56
+LONE credit_split_copies, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 5 -> 7
+LONE credit_range_merge_products, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 15 -> 15
+LONE sized_ceiling_on_either_side, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 24 -> 24
+LONE sized drawn 0, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 1, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 120 -> 134
+LONE sized drawn 2, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 205 -> 225
+LONE sized drawn 3, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 141 -> 160
+LONE sized drawn 4, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 5, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 6, woken true | live 168 -> 192
+LONE sized drawn 6, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 4, woken true | live 97 -> 118
+LONE sized drawn 7, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 201 -> 229
+LONE sized drawn 8, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 9, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 64 -> 80
+LONE sized drawn 10, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 218 -> 237
+LONE sized drawn 11, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 142 -> 162
+LONE sized drawn 12, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 13, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 5, woken true | live 160 -> 185
+LONE sized drawn 14, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 9, woken true | live 166 -> 183
+LONE sized drawn 15, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 149 -> 167
+LONE sized drawn 16, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 17, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 160 -> 183
+LONE sized drawn 18, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 170 -> 193
+LONE sized drawn 19, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 7, woken true | live 162 -> 180
+LONE sized drawn 20, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 21, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 141 -> 165
+LONE sized drawn 22, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 179 -> 203
+LONE sized drawn 23, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 3, woken true | live 153 -> 171
+LONE sized drawn 24, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 25, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 204 -> 229
+LONE sized drawn 26, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 1, woken true | live 139 -> 161
+LONE sized drawn 27, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 165 -> 182
+LONE sized drawn 28, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 29, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 102 -> 117
+LONE sized drawn 30, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 157 -> 174
+LONE sized drawn 31, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 157 -> 175
+LONE sized drawn 32, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 33, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 105 -> 120
+LONE sized drawn 34, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 162 -> 178
+LONE sized drawn 35, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 113 -> 127
+LONE sized drawn 36, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 37, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 189 -> 207
+LONE sized drawn 38, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 169 -> 193
+LONE sized drawn 39, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 7, woken true | live 82 -> 93
+LONE sized drawn 40, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 41, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 116 -> 130
+LONE sized drawn 42, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 9, woken true | live 171 -> 189
+LONE sized drawn 43, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 7, woken true | live 125 -> 144
+LONE sized drawn 44, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 45, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 178 -> 200
+LONE sized drawn 46, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 7, woken true | live 93 -> 106
+LONE sized drawn 47, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 2, woken true | live 191 -> 216
+LONE sized drawn 48, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 49, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 208 -> 228
+LONE sized drawn 50, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 2, woken true | live 192 -> 214
+LONE sized drawn 51, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 158 -> 183
+LONE sized drawn 52, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 53, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 108 -> 124
+LONE sized drawn 54, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 182 -> 204
+LONE sized drawn 55, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 171 -> 190
+LONE sized drawn 56, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 253 -> 256
+LONE sized drawn 57, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 250 -> 256
+LONE sized drawn 58, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 139 -> 157
+LONE sized drawn 59, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 8, woken true | live 157 -> 179
+LONE sized drawn 60, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 61, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 154 -> 175
+LONE sized drawn 62, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 102 -> 114
+LONE sized drawn 63, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 86 -> 105
+LONE sized drawn 64, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 65, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 141 -> 164
+LONE sized drawn 66, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 2, woken true | live 185 -> 207
+LONE sized drawn 67, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 116 -> 134
+LONE sized drawn 68, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 69, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 12, woken true | live 119 -> 139
+LONE sized drawn 70, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 158 -> 181
+LONE sized drawn 71, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 8, woken true | live 170 -> 188
+LONE sized drawn 72, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 73, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 141 -> 154
+LONE sized drawn 74, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 174 -> 190
+LONE sized drawn 75, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 198 -> 216
+LONE sized drawn 76, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 77, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 114 -> 133
+LONE sized drawn 78, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 13, woken true | live 157 -> 175
+LONE sized drawn 79, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 163 -> 188
+LONE sized drawn 80, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 81, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 175 -> 202
+LONE sized drawn 82, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 96 -> 112
+LONE sized drawn 83, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 206 -> 223
+LONE sized drawn 84, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 85, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 232 -> 254
+LONE sized drawn 86, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 164 -> 180
+LONE sized drawn 87, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 6, woken true | live 132 -> 151
+LONE sized drawn 88, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 89, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 4, woken true | live 153 -> 173
+LONE sized drawn 90, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 118 -> 132
+LONE sized drawn 91, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 140 -> 155
+LONE sized drawn 92, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 93, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 109 -> 126
+LONE sized drawn 94, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 139 -> 157
+LONE sized drawn 95, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 145 -> 164
+LONE sized drawn 96, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 97, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 213 -> 236
+LONE sized drawn 98, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 131 -> 149
+LONE sized drawn 99, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 5, woken true | live 149 -> 172
+LONE sized drawn 100, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 101, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 167 -> 185
+LONE sized drawn 102, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 99 -> 119
+LONE sized drawn 103, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 144 -> 166
+LONE sized drawn 104, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 254 -> 256
+LONE sized drawn 105, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 151 -> 175
+LONE sized drawn 106, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 104 -> 116
+LONE sized drawn 107, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 170 -> 184
+LONE sized drawn 108, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 109, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 115 -> 130
+LONE sized drawn 110, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 167 -> 191
+LONE sized drawn 111, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 241 -> 256
+LONE sized drawn 112, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 113, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 204 -> 234
+LONE sized drawn 114, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 203 -> 228
+LONE sized drawn 115, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 155 -> 177
+LONE sized drawn 116, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 117, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 6, woken true | live 155 -> 180
+LONE sized drawn 118, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 188 -> 214
+LONE sized drawn 119, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 92 -> 110
+LONE sized drawn 120, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 121, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 142 -> 156
+LONE sized drawn 122, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 8, woken true | live 168 -> 186
+LONE sized drawn 123, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 2, woken true | live 224 -> 256
+LONE sized drawn 124, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 253 -> 256
+LONE sized drawn 125, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 216 -> 246
+LONE sized drawn 126, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 152 -> 178
+LONE sized drawn 127, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 159 -> 180
+LONE sized drawn 128, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 129, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 170 -> 194
+LONE sized drawn 130, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 141 -> 159
+LONE sized drawn 131, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 6, woken true | live 146 -> 170
+LONE sized drawn 132, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 133, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 150 -> 166
+LONE sized drawn 134, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 187 -> 213
+LONE sized drawn 135, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 142 -> 163
+LONE sized drawn 136, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 137, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 94 -> 107
+LONE sized drawn 138, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 157 -> 172
+LONE sized drawn 139, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 167 -> 195
+LONE sized drawn 140, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 141, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 8, woken true | live 148 -> 168
+LONE sized drawn 142, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 160 -> 183
+LONE sized drawn 143, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 153 -> 178
+LONE sized drawn 144, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 145, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 185 -> 204
+LONE sized drawn 146, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 134 -> 155
+LONE sized drawn 147, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 149 -> 173
+LONE sized drawn 148, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 149, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 162 -> 185
+LONE sized drawn 150, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 181 -> 202
+LONE sized drawn 151, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 127 -> 144
+LONE sized drawn 152, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 153, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 166 -> 186
+LONE sized drawn 154, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 211 -> 233
+LONE sized drawn 155, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 193 -> 220
+LONE sized drawn 156, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 157, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 1, woken true | live 84 -> 99
+LONE sized drawn 158, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 82 -> 95
+LONE sized drawn 159, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 199 -> 228
+LONE sized drawn 160, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 254 -> 256
+LONE sized drawn 161, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 110 -> 130
+LONE sized drawn 162, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 163 -> 184
+LONE sized drawn 163, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 175 -> 197
+LONE sized drawn 164, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 165, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 9, woken true | live 188 -> 216
+LONE sized drawn 166, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 145 -> 170
+LONE sized drawn 167, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 200 -> 223
+LONE sized drawn 168, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 169, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 112 -> 135
+LONE sized drawn 170, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 6, woken true | live 145 -> 165
+LONE sized drawn 171, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 176 -> 203
+LONE sized drawn 172, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 173, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 175 -> 197
+LONE sized drawn 174, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 7, woken true | live 121 -> 139
+LONE sized drawn 175, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 239 -> 256
+LONE sized drawn 176, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 177, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 170 -> 195
+LONE sized drawn 178, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 6, woken true | live 143 -> 158
+LONE sized drawn 179, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 161 -> 181
+LONE sized drawn 180, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 181, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 155 -> 175
+LONE sized drawn 182, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 128 -> 142
+LONE sized drawn 183, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 7, woken true | live 156 -> 176
+LONE sized drawn 184, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 185, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 7, woken true | live 165 -> 187
+LONE sized drawn 186, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 146 -> 162
+LONE sized drawn 187, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 5, woken true | live 113 -> 138
+LONE sized drawn 188, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 189, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 170 -> 191
+LONE sized drawn 190, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 167 -> 182
+LONE sized drawn 191, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 6, woken true | live 147 -> 171
+LONE sized drawn 192, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 193, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 126 -> 140
+LONE sized drawn 194, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 85 -> 96
+LONE sized drawn 195, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 189 -> 211
+LONE sized drawn 196, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 254 -> 256
+LONE sized drawn 197, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 108 -> 120
+LONE sized drawn 198, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 151 -> 173
+LONE sized drawn 199, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 158 -> 179
+LONE sized drawn 200, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 201, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 187 -> 203
+LONE sized drawn 202, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 177 -> 201
+LONE sized drawn 203, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 91 -> 109
+LONE sized drawn 204, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 205, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 152 -> 169
+LONE sized drawn 206, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 215 -> 240
+LONE sized drawn 207, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 178 -> 200
+LONE sized drawn 208, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 209, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 9, woken true | live 146 -> 161
+LONE sized drawn 210, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 147 -> 162
+LONE sized drawn 211, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 135 -> 163
+LONE sized drawn 212, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 213, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 156 -> 173
+LONE sized drawn 214, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 149 -> 166
+LONE sized drawn 215, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 167 -> 188
+LONE sized drawn 216, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 217, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 171 -> 190
+LONE sized drawn 218, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 148 -> 169
+LONE sized drawn 219, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 172 -> 198
+LONE sized drawn 220, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 221, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 198 -> 223
+LONE sized drawn 222, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 145 -> 167
+LONE sized drawn 223, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 219 -> 245
+LONE sized drawn 224, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 225, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 115 -> 131
+LONE sized drawn 226, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 134 -> 148
+LONE sized drawn 227, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 8, woken true | live 109 -> 127
+LONE sized drawn 228, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 229, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 4, woken true | live 173 -> 199
+LONE sized drawn 230, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 9, woken true | live 173 -> 188
+LONE sized drawn 231, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 7, woken true | live 135 -> 154
+LONE sized drawn 232, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 233, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 134 -> 149
+LONE sized drawn 234, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 168 -> 188
+LONE sized drawn 235, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 144 -> 161
+LONE sized drawn 236, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 237, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 158 -> 175
+LONE sized drawn 238, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 149 -> 167
+LONE sized drawn 239, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 135 -> 153
+LONE sized drawn 240, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 241, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 172 -> 194
+LONE sized drawn 242, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 7, woken true | live 101 -> 114
+LONE sized drawn 243, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 6, woken true | live 154 -> 169
+LONE sized drawn 244, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 245, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 2, woken true | live 145 -> 164
+LONE sized drawn 246, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 106 -> 126
+LONE sized drawn 247, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 139 -> 158
+LONE sized drawn 248, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 249, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 145 -> 168
+LONE sized drawn 250, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 176 -> 192
+LONE sized drawn 251, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 132 -> 151
+LONE sized drawn 252, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 254 -> 256
+LONE sized drawn 253, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 139 -> 161
+LONE sized drawn 254, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 3, woken true | live 140 -> 163
+LONE sized drawn 255, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 153 -> 171
+LONE sized drawn 256, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 257, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 124 -> 144
+LONE sized drawn 258, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 158 -> 177
+LONE sized drawn 259, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 213 -> 237
+LONE sized drawn 260, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 261, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 110 -> 129
+LONE sized drawn 262, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 149 -> 168
+LONE sized drawn 263, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 154 -> 178
+LONE sized drawn 264, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 265, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 142 -> 164
+LONE sized drawn 266, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 4, woken true | live 203 -> 228
+LONE sized drawn 267, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 155 -> 171
+LONE sized drawn 268, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 269, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 150 -> 167
+LONE sized drawn 270, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 129 -> 146
+LONE sized drawn 271, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 163 -> 187
+LONE sized drawn 272, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 273, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 118 -> 140
+LONE sized drawn 274, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 144 -> 167
+LONE sized drawn 275, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 153 -> 178
+LONE sized drawn 276, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 277, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 161 -> 185
+LONE sized drawn 278, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 112 -> 129
+LONE sized drawn 279, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 112 -> 130
+LONE sized drawn 280, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 281, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 153 -> 172
+LONE sized drawn 282, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 121 -> 140
+LONE sized drawn 283, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 119 -> 135
+LONE sized drawn 284, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 285, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 157 -> 180
+LONE sized drawn 286, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 96 -> 108
+LONE sized drawn 287, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 158 -> 175
+LONE sized drawn 288, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 289, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 7, woken true | live 177 -> 194
+LONE sized drawn 290, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 7, woken true | live 98 -> 116
+LONE sized drawn 291, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 8, woken true | live 187 -> 208
+LONE sized drawn 292, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 253 -> 256
+LONE sized drawn 293, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 210 -> 239
+LONE sized drawn 294, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 2, woken true | live 114 -> 136
+LONE sized drawn 295, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 151 -> 176
+LONE sized drawn 296, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 297, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 2, woken true | live 146 -> 171
+LONE sized drawn 298, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 143 -> 164
+LONE sized drawn 299, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 204 -> 230
+LONE sized drawn 300, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 301, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 5, woken true | live 199 -> 215
+LONE sized drawn 302, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 115 -> 132
+LONE sized drawn 303, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 166 -> 191
+LONE sized drawn 304, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 305, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 149 -> 171
+LONE sized drawn 306, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 4, woken true | live 184 -> 212
+LONE sized drawn 307, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 173 -> 196
+LONE sized drawn 308, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 253 -> 256
+LONE sized drawn 309, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 222 -> 250
+LONE sized drawn 310, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 151 -> 175
+LONE sized drawn 311, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 7, woken true | live 73 -> 90
+LONE sized drawn 312, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 254 -> 256
+LONE sized drawn 313, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 128 -> 147
+LONE sized drawn 314, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 183 -> 213
+LONE sized drawn 315, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 231 -> 256
+LONE sized drawn 316, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 317, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 187 -> 207
+LONE sized drawn 318, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 99 -> 113
+LONE sized drawn 319, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 221 -> 243
+LONE sized drawn 320, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 321, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 99 -> 117
+LONE sized drawn 322, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 176 -> 199
+LONE sized drawn 323, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 150 -> 169
+LONE sized drawn 324, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 254 -> 256
+LONE sized drawn 325, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 161 -> 175
+LONE sized drawn 326, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 123 -> 143
+LONE sized drawn 327, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 4, woken true | live 119 -> 139
+LONE sized drawn 328, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 329, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 153 -> 175
+LONE sized drawn 330, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 2, woken true | live 138 -> 164
+LONE sized drawn 331, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 125 -> 143
+LONE sized drawn 332, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 333, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 232 -> 256
+LONE sized drawn 334, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 3, woken true | live 120 -> 138
+LONE sized drawn 335, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 143 -> 157
+LONE sized drawn 336, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 337, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 157 -> 176
+LONE sized drawn 338, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 1, woken true | live 127 -> 146
+LONE sized drawn 339, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 180 -> 201
+LONE sized drawn 340, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 341, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 121 -> 137
+LONE sized drawn 342, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 112 -> 123
+LONE sized drawn 343, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 149 -> 163
+LONE sized drawn 344, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 345, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 6, woken true | live 148 -> 171
+LONE sized drawn 346, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 122 -> 144
+LONE sized drawn 347, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 125 -> 147
+LONE sized drawn 348, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 253 -> 256
+LONE sized drawn 349, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 1, woken true | live 225 -> 250
+LONE sized drawn 350, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 184 -> 207
+LONE sized drawn 351, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 116 -> 136
+LONE sized drawn 352, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 353, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 7, woken true | live 189 -> 213
+LONE sized drawn 354, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 209 -> 230
+LONE sized drawn 355, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 4, woken true | live 170 -> 187
+LONE sized drawn 356, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 357, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 185 -> 207
+LONE sized drawn 358, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 151 -> 173
+LONE sized drawn 359, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 107 -> 120
+LONE sized drawn 360, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 254 -> 256
+LONE sized drawn 361, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 6, woken true | live 94 -> 118
+LONE sized drawn 362, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 2, woken true | live 104 -> 117
+LONE sized drawn 363, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 10, woken true | live 132 -> 155
+LONE sized drawn 364, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 365, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 8, woken true | live 118 -> 136
+LONE sized drawn 366, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 180 -> 200
+LONE sized drawn 367, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 8, woken true | live 170 -> 189
+LONE sized drawn 368, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 254 -> 256
+LONE sized drawn 369, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken true | live 129 -> 145
+LONE sized drawn 370, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 10, woken true | live 105 -> 116
+LONE sized drawn 371, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 206 -> 234
+LONE sized drawn 372, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 373, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 249 -> 256
+LONE sized drawn 374, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 162 -> 189
+LONE sized drawn 375, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 6, woken true | live 163 -> 177
+LONE sized drawn 376, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 255 -> 256
+LONE sized drawn 377, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 5, woken true | live 151 -> 171
+LONE sized drawn 378, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 1, woken true | live 101 -> 116
+LONE sized drawn 379, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 3, woken true | live 159 -> 178
+LONE sized drawn 380, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 381, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 181 -> 206
+LONE sized drawn 382, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 5, woken true | live 148 -> 168
+LONE sized drawn 383, liq_merge_split: differing words 0 | twin: S33 divisions 4, flight refusals 2, woken true | live 184 -> 207
+LONE sized drawn 384, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 253 -> 256
+LONE sized drawn 385, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 155 -> 184
+LONE sized drawn 386, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 4, woken true | live 124 -> 138
+LONE sized drawn 387, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 129 -> 146
+LONE sized drawn 388, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 256 -> 256
+LONE sized drawn 389, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 7, woken true | live 117 -> 125
+LONE sized drawn 390, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 3, woken true | live 201 -> 228
+LONE sized drawn 391, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 5, woken true | live 63 -> 77
+LONE sized drawn 392, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 255 -> 256
+LONE sized drawn 393, liq_merge_split: differing words 0 | twin: S33 divisions 5, flight refusals 4, woken true | live 98 -> 116
+LONE sized drawn 394, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 140 -> 158
+LONE sized drawn 395, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 3, woken true | live 77 -> 89
+LONE sized drawn 396, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 1, woken true | live 254 -> 256
+LONE sized drawn 397, liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 1, woken true | live 189 -> 216
+LONE sized drawn 398, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 4, woken true | live 151 -> 168
+LONE sized drawn 399, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 9, woken true | live 200 -> 220
+LONE box_boundary, tick 1, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 176 -> 181
+LONE box_boundary, tick 2, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 181 -> 182
+LONE box_boundary, tick 3, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 182 -> 183
+LONE box_boundary, tick 4, whole: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 183 -> 185
+LONE box_boundary, tick 5, whole: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 185 -> 187
+LONE box_boundary, tick 6, whole: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 187 -> 190
+LONE box_boundary, tick 20, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 186 -> 188
+LONE box_boundary, tick 24, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 186 -> 188
+LONE box_boundary, tick 25, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken true | live 188 -> 190
+LONE TOTAL cases 488, differing words 0, S33 divisions in the twin 501, refused by the flight test alone 1389, 127699 ms (load 34.90 32.02 27.51)
+godot_safe: no script error (Godot's exit status 0).

@@ -1,0 +1,25 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+FLAT arm flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare, stage names liq_flatx_<phase> and liq_flatx
+FLAT bare rise:Oil: tick 6 substep 0, the stage takes round4 3; live particles 920
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx_3: ["particle 840 word 6: twin 113600, gpu 131072", "particle 840 word 7: twin 520075, gpu 600064", "particle 848 word 6: twin 113600, gpu 131072", "particle 848 word 7: twin 520075, gpu 600064", "particle 856 word 6: twin 113600, gpu 131072", "particle 856 word 7: twin 520075, gpu 600064"]
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx: ["particle 840 word 6: twin 113600, gpu 131072", "particle 840 word 7: twin 520075, gpu 600064", "particle 848 word 6: twin 113600, gpu 131072", "particle 848 word 7: twin 520075, gpu 600064", "particle 856 word 6: twin 113600, gpu 131072", "particle 856 word 7: twin 520075, gpu 600064"]
+FLAT bare rise:Oil tick 6 substep 0 (round4): differing words 54 | liq_flatx_0 0 (the twin changed 16 particle words; 5.9 ms) | liq_flatx_1 0 (the twin changed 8 particle words; 1.1 ms) | liq_flatx_2 0 (the twin changed 0 particle words; 0.9 ms) | liq_flatx_3 27 (the twin changed 67 particle words; 1.0 ms) | liq_flatx 27 (the twin changed 79 particle words; 2.1 ms)
+FLAT_CURES bare rise:Oil tick 6 substep 0 (round4): before round4 0 (turn4 0) | seats 0 (seat orders 0) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0; after round4 6 (turn4 6) | seats 0 (seat orders 20) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT bare rise:Oil: tick 16 substep 6, the stage takes round4 1; live particles 920
+FLAT_DIFF bare rise:Oil tick 16 substep 6 (round4) liq_flatx: ["particle 776 word 6: twin 113600, gpu 131072", "particle 776 word 7: twin 520075, gpu 600064", "particle 821 word 6: twin 157626, gpu 140154", "particle 821 word 7: twin 721631, gpu 641642", "particle 898 word 1: twin 1679359, gpu 1728512", "particle 898 word 6: twin 17472, gpu 119907"]
+FLAT bare rise:Oil tick 16 substep 6 (round4): differing words 9 | liq_flatx_0 0 (the twin changed 16 particle words; 5.7 ms) | liq_flatx_1 0 (the twin changed 16 particle words; 1.0 ms) | liq_flatx_2 0 (the twin changed 17 particle words; 1.0 ms) | liq_flatx_3 0 (the twin changed 38 particle words; 1.1 ms) | liq_flatx 9 (the twin changed 76 particle words; 2.3 ms)
+FLAT_CURES bare rise:Oil tick 16 substep 6 (round4): before round4 6 (turn4 6) | seats 0 (seat orders 20) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0; after round4 7 (turn4 7) | seats 0 (seat orders 42) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT bare rise:Oil: tick 21 substep 7, the stage takes round4 1; live particles 920
+FLAT_DIFF bare rise:Oil tick 21 substep 7 (round4) liq_flatx: ["particle 696 word 14: twin 1092, gpu 0", "particle 697 word 14: twin 1092, gpu 0", "particle 698 word 14: twin 1092, gpu 0", "particle 699 word 14: twin 1092, gpu 0", "particle 700 word 14: twin 1092, gpu 0", "particle 701 word 14: twin 1092, gpu 0"]
+FLAT bare rise:Oil tick 21 substep 7 (round4): differing words 64 | liq_flatx_0 0 (the twin changed 16 particle words; 6.2 ms) | liq_flatx_1 0 (the twin changed 16 particle words; 1.0 ms) | liq_flatx_2 0 (the twin changed 38 particle words; 1.1 ms) | liq_flatx_3 0 (the twin changed 8 particle words; 1.0 ms) | liq_flatx 64 (the twin changed 73 particle words; 2.3 ms)
+FLAT_CURES bare rise:Oil tick 21 substep 7 (round4): before round4 7 (turn4 7) | seats 0 (seat orders 42) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0; after round4 8 (turn4 8) | seats 0 (seat orders 63) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT bare rise:Oil: 3 state(s) found that take round4 in 40 ticks
+FLAT bare sink:Mercury: 0 state(s) found that take way_skips in 40 ticks
+FLAT CURES over every state compared: round4 8 (turn4 8) | seats 0 (seat orders 63) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT TOTAL runs 15 (in 14 of them the twin changed particle words, 484 words in all), differing words 127, repeat differences 0, 136358 ms (load 36.57 29.64 21.76)
+godot_safe: no script error (Godot's exit status 0).

@@ -1,0 +1,17 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+T1 poured at the hash point of tick 57 after 14449 ms (the tree's law on the device); live 478; load 37.24 39.38 38.93
+T1 poured tick 57 take 0 law tree: settle phases 31.60 ms (plan 31.60, apply 0.00; by phase 13.02, 10.64, 7.06, 0.88), lists before them 2.61 ms, the stage whole as one submission (liq_settle) 32.41 ms; T4 the substep's other stages: before the settle stage 6.86 ms, liq_surface 0.24 ms, sum 7.10 ms; load 37.24 39.38 38.93
+T1 poured tick 57 take 0 law lz: settle phases 3.55 ms (plan 1.21, apply 2.34; by phase 0.25+0.99, 0.30+0.83, 0.33+0.22, 0.33+0.30), lists before them 3.82 ms, the stage whole as one submission (liq_flatx) 2.23 ms; T4 the substep's other stages: before the settle stage 10.07 ms, liq_surface 0.28 ms, sum 10.35 ms; load 37.24 39.38 38.93
+T1 poured tick 57 take 1 law tree: settle phases 31.38 ms (plan 31.38, apply 0.00; by phase 13.08, 10.63, 6.71, 0.96), lists before them 3.09 ms, the stage whole as one submission (liq_settle) 32.71 ms; T4 the substep's other stages: before the settle stage 9.14 ms, liq_surface 0.39 ms, sum 9.53 ms; load 37.24 39.38 38.93
+T1 poured tick 57 take 1 law lz: settle phases 1.98 ms (plan 1.16, apply 0.82; by phase 0.33+0.20, 0.27+0.16, 0.26+0.17, 0.30+0.29), lists before them 2.17 ms, the stage whole as one submission (liq_flatx) 2.58 ms; T4 the substep's other stages: before the settle stage 7.24 ms, liq_surface 0.23 ms, sum 7.46 ms; load 37.24 39.38 38.93
+T1 poured tick 57 take 2 law tree: settle phases 31.44 ms (plan 31.44, apply 0.00; by phase 13.08, 10.65, 6.86, 0.84), lists before them 3.93 ms, the stage whole as one submission (liq_settle) 32.40 ms; T4 the substep's other stages: before the settle stage 8.12 ms, liq_surface 0.72 ms, sum 8.84 ms; load 37.24 39.38 38.93
+T1 poured tick 57 take 2 law lz: settle phases 1.85 ms (plan 1.11, apply 0.74; by phase 0.29+0.18, 0.28+0.18, 0.29+0.15, 0.26+0.22), lists before them 2.22 ms, the stage whole as one submission (liq_flatx) 2.22 ms; T4 the substep's other stages: before the settle stage 5.30 ms, liq_surface 0.39 ms, sum 5.69 ms; load 37.24 39.38 38.93
+T1_SUM poured tick 57 law tree over 3 takes: phases least 31.38 middle 31.44; plan least 31.38 middle 31.44; apply least 0.00 middle 0.00; lists least 2.61 middle 3.09; whole least 32.40 middle 32.41; rest least 7.10 middle 8.84
+T1_SUM poured tick 57 law lz over 3 takes: phases least 1.85 middle 1.98; plan least 1.11 middle 1.16; apply least 0.74 middle 0.82; lists least 2.17 middle 2.22; whole least 2.22 middle 2.23; rest least 5.69 middle 7.46
+T1 done (load 37.78 39.45 38.96)
+godot_safe: no script error (Godot's exit status 0).

@@ -1,0 +1,22 @@
+crash reports before the chain: 2 files, Godot 1
+gave up after 40 polls: load { 37.43 39.60 39.00 } Sat Dec 26 06:48:47 PST 2026
+t1_poured57_vulkan start 06:48:47  6:48  up 9 days, 18:06, 7 users, load averages: 37.43 39.60 39.00
+t1_poured57_vulkan exit 0 end 06:49:18  6:49  up 9 days, 18:06, 7 users, load averages: 37.78 39.45 38.96
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+gave up after 40 polls: load { 29.33 29.53 31.52 } Sat Dec 26 07:09:24 PST 2026
+t1_poured57_metal start 07:09:24  7:09  up 9 days, 18:27, 7 users, load averages: 29.33 29.53 31.52
+t1_poured57_metal exit 0 end 07:09:59  7:09  up 9 days, 18:27, 7 users, load averages: 31.49 30.04 31.62
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+gave up after 40 polls: load { 31.19 26.62 26.08 } Sat Dec 26 07:30:05 PST 2026
+t2_vulkan start 07:30:05  7:30  up 9 days, 18:47, 7 users, load averages: 31.19 26.62 26.08
+t2_vulkan exit 0 end 07:31:30  7:31  up 9 days, 18:49, 7 users, load averages: 36.54 29.69 27.32
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+gave up after 40 polls: load { 32.88 28.44 28.04 } Sat Dec 26 07:51:35 PST 2026
+t2_metal start 07:51:36  7:51  up 9 days, 19:09, 7 users, load averages: 32.88 28.44 28.04
+t2_metal exit 0 end 07:53:13  7:53  up 9 days, 19:10, 7 users, load averages: 41.95 32.77 29.76
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).
+crash reports after the chain: 2 files, Godot 1

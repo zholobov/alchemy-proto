@@ -1,0 +1,27 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+LONE arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'
+LONE takes: FLUID cell; at two slivers, liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 2 -> 4 | conditions 0:KAMCF 1:KAMCF
+LONE takes: FLUID cell; at two slivers, whole: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 2 -> 4
+LONE takes: floor row; over FLUID; carried by the fit test, liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 0, woken true | live 3 -> 6 | conditions 1:KAMCF 2:KAMCF 0:KAMCF
+LONE takes: floor row; over FLUID; carried by the fit test, whole: differing words 0 | twin: S33 divisions 3, flight refusals 0, woken true | live 3 -> 6
+LONE refused: kind (sediment, gas), liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 2 -> 2 | conditions 0:k 1:k
+LONE refused: kind (sediment, gas), whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 2 -> 2
+LONE refused: not alone (cell 14); two keys alone (cell 15), liq_merge_split: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 4 -> 6 | conditions 0:KaMCF 1:KaMCF 2:KAMCF 3:KAMCF
+LONE refused: not alone (cell 14); two keys alone (cell 15), whole: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 4 -> 6
+LONE refused: amount one under two slivers, liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 1 -> 1 | conditions 0:KAmCF
+LONE refused: amount one under two slivers, whole: differing words 0 | twin: S33 divisions 0, flight refusals 0, woken false | live 1 -> 1
+LONE refused: the count (16 in cell 14; the second of cell 15 at 15 + 1), liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 31 -> 32 | conditions 0:KAMcF 1:KAmcF 2:KAmcF 3:KAmcF 4:KAmcF 5:KAmcF 6:KAmcF 7:KAmcF 8:KAmcF 9:KAmcF 10:KAmcF 11:KAmcF 12:KAmcF 13:KAmcF 14:KAmcF 15:KAmcF 16:KAMCF 17:KAMCF 18:KAmCF 19:KAmCF 20:KAmCF 21:KAmCF 22:KAmCF 23:KAmCF 24:KAmCF 25:KAmCF 26:KAmCF 27:KAmCF 28:KAmCF 29:KAmCF 30:KAmCF
+LONE refused: the count (16 in cell 14; the second of cell 15 at 15 + 1), whole: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 31 -> 32
+LONE refused: in flight (over empty AIR; over a full lighter cell), liq_merge_split: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken false | live 2 -> 2 | conditions 0:KAMCf 1:KAMCf
+LONE refused: in flight (over empty AIR; over a full lighter cell), whole: differing words 0 | twin: S33 divisions 0, flight refusals 2, woken false | live 2 -> 2
+LONE the cap of three (four eligible), liq_merge_split: differing words 0 | twin: S33 divisions 3, flight refusals 0, woken true | live 4 -> 7 | conditions 0:KAMCF 1:KAMCF 2:KAMCF 3:KAMCF
+LONE the cap of three (four eligible), whole: differing words 0 | twin: S33 divisions 3, flight refusals 0, woken true | live 4 -> 7
+LONE the free-slot rule (one slot free, two eligible), liq_merge_split: differing words 0 | twin: S33 divisions 1, flight refusals 0, woken true | live 143 -> 144 | conditions 0:KAMCF 1:KAMCF
+LONE the free-slot rule (one slot free, two eligible), whole: differing words 0 | twin: S33 divisions 2, flight refusals 0, woken true | live 143 -> 4
+LONE TOTAL cases 18, differing words 0, S33 divisions in the twin 25, refused by the flight test alone 4, 3924 ms (load 31.82 28.20 25.52)
+godot_safe: no script error (Godot's exit status 0).

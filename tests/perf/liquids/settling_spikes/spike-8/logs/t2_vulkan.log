@@ -1,0 +1,13 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+T2 poured law tree (arm ''): 160 ticks, the longest call of 12 354.6 ms at tick 58, the mean 98.7 ms over 159 calls, calls at or over 100 ms 83, the longest whole tick 438.4 ms; [run, skipped] [1266, 642]; hash -4206206308385234683; load before 32.58 27.13 26.27, after 36.28 28.49 26.79
+T2 poured law lz (arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'): 160 ticks, the longest call of 12 52.5 ms at tick 58, the mean 20.1 ms over 159 calls, calls at or over 100 ms 0, the longest whole tick 153.4 ms; [run, skipped] [785, 1123]; hash 4488589862486720545; load before 36.28 28.49 26.79, after 36.75 28.85 26.93
+T2 wash law tree (arm ''): 60 ticks, the longest call of 12 79.3 ms at tick 41, the mean 57.8 ms over 59 calls, calls at or over 100 ms 0, the longest whole tick 161.7 ms; [run, skipped] [708, 0]; hash 10458800410092856; load before 36.75 28.85 26.93, after 37.10 29.18 27.07
+T2 wash law lz (arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'): 60 ticks, the longest call of 12 54.0 ms at tick 29, the mean 47.6 ms over 59 calls, calls at or over 100 ms 0, the longest whole tick 156.1 ms; [run, skipped] [708, 0]; hash 782238095601321121; load before 37.10 29.18 27.07, after 37.01 29.29 27.13
+T2 fill law tree (arm ''): 80 ticks, the longest call of 12 65.6 ms at tick 50, the mean 44.5 ms over 79 calls, calls at or over 100 ms 0, the longest whole tick 161.2 ms; [run, skipped] [796, 152]; hash -607841409693636938; load before 37.01 29.29 27.13, after 36.93 29.53 27.24
+T2 fill law lz (arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'): 80 ticks, the longest call of 12 55.6 ms at tick 35, the mean 41.0 ms over 79 calls, calls at or over 100 ms 0, the longest whole tick 159.5 ms; [run, skipped] [805, 143]; hash 4452960484574539233; load before 36.93 29.53 27.24, after 36.54 29.69 27.32
+godot_safe: no script error (Godot's exit status 0).

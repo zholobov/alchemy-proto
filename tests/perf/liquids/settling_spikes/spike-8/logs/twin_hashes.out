@@ -1,0 +1,15 @@
+h_twin_poured_lz start 05:27:39 load { 27.04 27.35 25.27 }
+h_twin_fill_lz start 05:27:39 load { 27.04 27.35 25.27 }
+h_twin_laid_lz start 05:27:39 load { 27.04 27.35 25.27 }
+h_twin_wash_lz start 05:27:39 load { 27.04 27.35 25.27 }
+h_twin_pour2_lz start 05:27:39 load { 27.04 27.35 25.27 }
+h_twin_laid_lz exit 0 end 05:30:23 script errors 0
+HASHES laid lz on the twin: 170 ticks in 162486 ms; arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'; books []; final hash 304710817385528841
+h_twin_fill_lz exit 0 end 05:31:06 script errors 0
+HASHES fill lz on the twin: 180 ticks in 205818 ms; arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'; books []; final hash 5112598319921404361
+h_twin_poured_lz exit 0 end 05:31:20 script errors 0
+HASHES poured lz on the twin: 260 ticks in 219943 ms; arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'; books []; final hash 4488589862486720545
+h_twin_wash_lz exit 0 end 05:32:13 script errors 0
+HASHES wash lz on the twin: 160 ticks in 272587 ms; arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'; books []; final hash 7655109031721733311
+h_twin_pour2_lz exit 0 end 05:41:49 script errors 0
+HASHES pour2 lz on the twin: 410 ticks in 848218 ms; arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare'; books []; final hash -2320693724441748596

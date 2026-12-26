@@ -75,6 +75,14 @@ The owner chose the flat law with `loudx` (the arm FX) and asked first for a spi
 
 To re-run: a worktree at `079f573`, then the latest `spike-N.diff` of `spike-7/` (each is the whole change against `079f573` and holds the earlier ones); `tools/compare_arm.sh <arm> <LIQ_SPIKE or -> <job ...>` runs one arm, `tools/verdict.py` judges two.
 
+## Spike 8: the candidate's five cures on the device (2026-12-26)
+
+Task F1 of amendment 3's plan (`docs/superpowers/plans/2026-12-26-liquid-settling-amendment-3.md`): LZ's five cures (`rounds4`, `seatshare`, `loudway`, `liqfall`, `lone`) ported into spike 6's shaders and `liq_merge_split.glsl` in a scratch worktree at `079f573` (`spike-8/spike.diff`, cumulative over spike 7's `spike-4.diff`), each held to the twin, and K11 timed. Nothing of it is in the tree.
+
+- **Parity.** One cure at a time, each followed by a parity run: 0 differing words each time. With all five on 200 states (the added `pour2` states at ticks 140 and 150 and three `rise:Oil` substeps that take a fourth round): 0 words over 1 000 stage runs on Vulkan and on Metal; S33 through the boundary on 9 hand states (each of its five conditions refused once, each path of the flight test taken) and Task 17's 488 cases: 0 words on both. Every count of the cures is above 0 over the states. The five whole scenes (poured, fill, wash, laid, the oil-and-water pour) equal the twin at every tick on both drivers and end on spike 7's reference hashes. Each of five mutants turns the check red.
+- **K11: met on both drivers.** LZ's four settle phases on poured tick 57 (the middle of three takes): 1.98 ms on Vulkan, 1.66 ms on Metal, for the gate's 3.0 and spike 6's FX at 1.55 and 1.57. A call of twelve substeps in poured, wash and fill: none at or over 100 ms on either driver (the longest 52.5 to 67.6 ms; the tree's law has 83 and 87 on poured). Every run but one was taken at a load of 26 to 42 from other projects (the Metal T1 retake at 7; its first take, under a load of 31, read 3.16 ms and is kept).
+- Notes: a function named `divides` does not compile on Metal (`metal::divides`, as R301 found); spike 6's parity tool counted a missing device state as 0 words (the spike-8 copy prints `FLAT MISSING`, 0 in every green run).
+
 ## Re-running
 
 The scripts in each `tools/` hard-code the worktree and workspace paths of the session that ran them. To re-run one of spikes 1 to 4:

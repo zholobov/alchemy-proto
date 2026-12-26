@@ -1,0 +1,2438 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+FLAT arm flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare, stage names liq_flatx_<phase> and liq_flatx
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:76)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:76)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:76)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:76)
+ERROR: LiquidGpuSolver.setup: a stage of the 96x72 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [3] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:76)
+WARNING: Never signaled fence.
+     at: wait (drivers/metal/rendering_device_driver_metal3.cpp:52)
+     GDScript backtrace (most recent call first):
+         [0] _release (res://src/liquids/liquid_gpu_frame.gd:1160)
+         [1] cleanup (res://src/liquids/liquid_gpu_frame.gd:1119)
+         [2] setup (res://src/liquids/liquid_gpu_frame.gd:708)
+         [3] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+         [4] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+         [5] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+         [6] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:76)
+FLAT poured: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:78)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:78)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:78)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:78)
+ERROR: LiquidGpuSolver.setup: a stage of the 96x72 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [3] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:78)
+FLAT fill: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: LiquidGpuSolver.setup: a stage of the 96x72 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [3] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+FLAT pour2: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [4] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [5] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+ERROR: LiquidGpuSolver.setup: a stage of the 96x72 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] on_device (res://tests/integration/liquids/test_liquid_parity_boundary.gd:247)
+       [3] _scene (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:198)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:85)
+FLAT pour2: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: LiquidGpuSolver.setup: a stage of the 7x30 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+FLAT bare rise:Oil: tick 6 substep 0, the stage takes round4 3; live particles 920
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx_0: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx_1: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx_2: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx_3: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 6 substep 0 (round4) liq_flatx: ["a state is missing"]
+FLAT bare rise:Oil tick 6 substep 0 (round4): differing words 0 | liq_flatx_0 -1 (the twin changed 16 particle words; 0.0 ms) | repeat -1 | liq_flatx_1 -1 (the twin changed 8 particle words; 0.0 ms) | repeat -1 | liq_flatx_2 -1 (the twin changed 0 particle words; 0.0 ms) | repeat -1 | liq_flatx_3 -1 (the twin changed 67 particle words; 0.0 ms) | repeat -1 | liq_flatx -1 (the twin changed 79 particle words; 0.0 ms) | repeat -1
+FLAT_CURES bare rise:Oil tick 6 substep 0 (round4): before round4 0 (turn4 0) | seats 0 (seat orders 0) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0; after round4 6 (turn4 6) | seats 0 (seat orders 20) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: LiquidGpuSolver.setup: a stage of the 7x30 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+FLAT bare rise:Oil: tick 16 substep 6, the stage takes round4 1; live particles 920
+FLAT_DIFF bare rise:Oil tick 16 substep 6 (round4) liq_flatx_0: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 16 substep 6 (round4) liq_flatx_1: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 16 substep 6 (round4) liq_flatx_2: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 16 substep 6 (round4) liq_flatx_3: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 16 substep 6 (round4) liq_flatx: ["a state is missing"]
+FLAT bare rise:Oil tick 16 substep 6 (round4): differing words 0 | liq_flatx_0 -1 (the twin changed 16 particle words; 0.0 ms) | repeat -1 | liq_flatx_1 -1 (the twin changed 16 particle words; 0.0 ms) | repeat -1 | liq_flatx_2 -1 (the twin changed 17 particle words; 0.0 ms) | repeat -1 | liq_flatx_3 -1 (the twin changed 38 particle words; 0.0 ms) | repeat -1 | liq_flatx -1 (the twin changed 76 particle words; 0.0 ms) | repeat -1
+FLAT_CURES bare rise:Oil tick 16 substep 6 (round4): before round4 6 (turn4 6) | seats 0 (seat orders 20) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0; after round4 7 (turn4 7) | seats 0 (seat orders 42) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+ERROR: LiquidGpuSolver.setup: a stage of the 7x30 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _bare (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:273)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:89)
+FLAT bare rise:Oil: tick 21 substep 7, the stage takes round4 1; live particles 920
+FLAT_DIFF bare rise:Oil tick 21 substep 7 (round4) liq_flatx_0: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 21 substep 7 (round4) liq_flatx_1: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 21 substep 7 (round4) liq_flatx_2: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 21 substep 7 (round4) liq_flatx_3: ["a state is missing"]
+FLAT_DIFF bare rise:Oil tick 21 substep 7 (round4) liq_flatx: ["a state is missing"]
+FLAT bare rise:Oil tick 21 substep 7 (round4): differing words 0 | liq_flatx_0 -1 (the twin changed 16 particle words; 0.0 ms) | repeat -1 | liq_flatx_1 -1 (the twin changed 16 particle words; 0.0 ms) | repeat -1 | liq_flatx_2 -1 (the twin changed 38 particle words; 0.0 ms) | repeat -1 | liq_flatx_3 -1 (the twin changed 8 particle words; 0.0 ms) | repeat -1 | liq_flatx -1 (the twin changed 73 particle words; 0.0 ms) | repeat -1
+FLAT_CURES bare rise:Oil tick 21 substep 7 (round4): before round4 7 (turn4 7) | seats 0 (seat orders 42) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0; after round4 8 (turn4 8) | seats 0 (seat orders 63) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT bare rise:Oil: 3 state(s) found that take round4 in 40 ticks
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 4x3 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state level_three_one: no device
+FLAT state level_one_three: no device
+FLAT state level_two_one: no device
+FLAT state level_one_none: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state move_two_classes: no device
+FLAT state relief_before_gravity: no device
+FLAT state pressed_100_40: no device
+FLAT state pressed_40_100: no device
+FLAT state pressed_70_70: no device
+FLAT state pressed_100_-50: no device
+FLAT state sped_three_at_the_gate: no device
+FLAT state sped_three_under_the_gate: no device
+FLAT state sped_nine_at_the_gate: no device
+FLAT state sped_nine_under_the_gate: no device
+FLAT state ties_to_first_around: no device
+FLAT state ties_across_classes: no device
+FLAT state pass_cap_forty: no device
+FLAT state guard_closed_three: no device
+FLAT state guard_closed_mixed: no device
+FLAT state guard_closed_by_an_out_particle: no device
+FLAT state gas_alone_relieves: no device
+FLAT state water_alone_relieves: no device
+FLAT state gas_beside_liquid: no device
+FLAT state gas_with_water_in_a: no device
+FLAT state thin_gas_4_9: no device
+FLAT state thin_gas_7_8: no device
+FLAT state film_over_3: no device
+FLAT state film_over_4: no device
+FLAT state classes_by_shift: no device
+FLAT state dead_particle_absent: no device
+FLAT state out_particles_count: no device
+FLAT state one_class_two_keys: no device
+FLAT state one_class_upright: no device
+FLAT state flight_over_air: no device
+FLAT state tracer_first_swap: no device
+FLAT state swap_levels_an_interface: no device
+FLAT state swap_loud_at_the_gate: no device
+FLAT state swap_loud_under_the_gate: no device
+FLAT state swap_loud_relief: no device
+FLAT state swap_closed: no device
+FLAT state exchange_one_for_two: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x5 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state exchange_one_for_two_even_row: no device
+FLAT state three_tries_one_short: no device
+FLAT state three_tries_reaching: no device
+FLAT state three_tries_all_short: no device
+FLAT state three_classes_below: no device
+FLAT state three_classes_alternating: no device
+FLAT state exchange_from_below: no device
+FLAT state exchange_loud_at_the_gate: no device
+FLAT state exchange_loud_under_the_gate: no device
+FLAT state exchange_not_in_a_closed_pass: no device
+FLAT state exchange_needs_two_classes: no device
+FLAT state exchange_out_particles_absent: no device
+FLAT state exchange_out_beside: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state group_passes_over_out: no device
+FLAT state swap_exchange_ties: no device
+FLAT state swap_exchange_ties_keyed: no device
+FLAT state valued_h: no device
+FLAT state valued_v: no device
+FLAT state whole_mercury_over_water: no device
+FLAT state exchange_tries_tie: no device
+FLAT state share_worked_water: no device
+FLAT state share_worked_mercury: no device
+FLAT state share_film: no device
+FLAT state share_remainder_under: no device
+FLAT state share_remainder_at: no device
+FLAT state share_ceiling_near: no device
+FLAT state share_ceiling_smallest: no device
+FLAT state share_ceiling_mirrored: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 4x3 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state share_band_Mercury_202047_200000: no device
+FLAT state share_band_Oil_202047_200000: no device
+FLAT state share_band_Mercury_202048_200000: no device
+FLAT state share_band_Oil_202048_200000: no device
+FLAT state share_band_Mercury_200000_202047: no device
+FLAT state share_band_Mercury_200000_202048: no device
+FLAT state share_level: no device
+FLAT state share_upright: no device
+FLAT state share_books: no device
+FLAT state share_with_dead_in_b: no device
+FLAT state share_with_dead_alone: no device
+FLAT state share_with_dead_in_a: no device
+FLAT state share_two_keys: no device
+FLAT state share_ends_film: no device
+FLAT state share_ends_quantum: no device
+FLAT state share_ends_ones: no device
+FLAT state share_ends_salted: no device
+FLAT state share_ends_whole: no device
+FLAT state share_range_words: no device
+FLAT state share_range_words_wide: no device
+FLAT state share_two_classes_sums: no device
+FLAT state share_over: no device
+FLAT state share_over_loud: no device
+FLAT state share_crowd_closed: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 4x3 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state share_heavy_closed: no device
+FLAT state share_out_particles_absent: no device
+FLAT state share_whole_amount_ties: no device
+FLAT state xshare_level: no device
+FLAT state xshare_near: no device
+FLAT state xshare_shut: no device
+FLAT state xshare_scene_0: no device
+FLAT state xshare_scene_1: no device
+FLAT state xshare_scene_2: no device
+FLAT state xshare_scene_3: no device
+FLAT state xshare_scene_4: no device
+FLAT state xshare_scene_5: no device
+FLAT state xshare_scene_6: no device
+FLAT state xshare_scene_7: no device
+FLAT state xshare_scene_8: no device
+FLAT state xshare_scene_9: no device
+FLAT state xshare_scene_10: no device
+FLAT state xshare_amount_and_bands: no device
+FLAT state xshare_sorts_water: no device
+FLAT state xshare_loud_water: no device
+FLAT state xshare_levels_water: no device
+FLAT state xshare_sorts_sand: no device
+FLAT state xshare_loud_sand: no device
+FLAT state xshare_levels_sand: no device
+FLAT state xshare_only_when_nothing_lowers_compression: no device
+FLAT state xshare_two_waters_0: no device
+FLAT state xshare_two_waters_1: no device
+FLAT state xshare_two_waters_2: no device
+FLAT state xshare_two_waters_3: no device
+FLAT state xshare_keys_order_and_ties: no device
+FLAT state xshare_keys_nesting: no device
+FLAT state xshare_dead_giver: no device
+FLAT state xshare_dead_giver_absent: no device
+FLAT state xshare_out_particles_absent: no device
+FLAT state change_grain: no device
+FLAT state change_grain_even_row: no device
+FLAT state change_receiver_smallest: no device
+FLAT state change_receiver_keyed: no device
+FLAT state change_receiver_tie: no device
+FLAT state change_receiver_first: no device
+FLAT state change_receiver_crossing: no device
+FLAT state change_ceiling_met: no device
+FLAT state change_ceiling_over: no device
+FLAT state change_no_receiver_of_the_key: no device
+FLAT state change_fitting_swap_wins: no device
+FLAT state change_level_small: no device
+FLAT state change_carries_energy_and_solutes: no device
+FLAT state change_loud_at_the_gate: no device
+FLAT state change_loud_under_the_gate: no device
+FLAT state change_only_when_nothing_lowers_compression: no device
+FLAT state change_ends_quantum: no device
+FLAT state change_ends_whole: no device
+FLAT state change_ends_mercury: no device
+FLAT state change_ends_below: no device
+FLAT state change_from_below: no device
+FLAT state change_from_below_three: no device
+FLAT state change_levels_an_interface: no device
+FLAT state sink_tracer_waits: no device
+FLAT state sink_tracer_even_row: no device
+FLAT state sink_credit_read_-65536: no device
+FLAT state sink_credit_read_65536: no device
+FLAT state sink_credit_read_60480: no device
+FLAT state sink_credit_read_60479: no device
+FLAT state sink_reset_of_a_non_holder: no device
+FLAT state sink_reset_sorted: no device
+FLAT state sink_reset_moved: no device
+FLAT state sink_below: no device
+FLAT state sink_change_below: no device
+FLAT state sink_gain_water_first: no device
+FLAT state sink_gain_sand_first: no device
+FLAT state sink_not_asked_behind_a_relief: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x6 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state sink_column_of_three: no device
+FLAT state sink_stored_range: no device
+FLAT state sink_medium_at_equal_amounts: no device
+FLAT state sink_medium_of_two_substances: no device
+FLAT state sink_share_cap_water: no device
+FLAT state sink_share_cap_sand: no device
+FLAT state sink_shares_leave_credits: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 13x10 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state edge_fill_at_the_words_end: no device
+FLAT state edge_pressure_top_0: no device
+FLAT state edge_pressure_top_share_0: no device
+FLAT state edge_pressure_top_1: no device
+FLAT state edge_pressure_top_share_1: no device
+FLAT state edge_pressure_top_2: no device
+FLAT state edge_pressure_top_share_2: no device
+FLAT state edge_pressure_top_3: no device
+FLAT state edge_pressure_top_share_3: no device
+FLAT state edge_guard_open: no device
+FLAT state edge_guard_closed: no device
+FLAT state edge_guard_open_upright: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 4x3 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state edge_class_two_share: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state edge_class_two_under_water: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state edge_class_top_over_water: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state edge_class_top_over_class_two: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state memo_ten_classes_upright: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 4x3 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state memo_ten_classes_side_by_side: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 3x3 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state scene_open_edges: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 4x4 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state scene_open_unformed: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 6x5 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state scene_rooms: no device
+ERROR: Error compiling shader liq_merge_split: program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:13: error: reference to 'divides' is ambiguous
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+            ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:878:28: error: expected ')'
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                           ^
+program_source:878:20: note: to match this '('
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:20: error: cannot use parentheses when declaring variable with deduced class template specialization type
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                   ^
+program_source:878:21: error: variable declaration in condition must have an initializer
+        if (divides(param_1, param_2, param_3, param_4, _517, k, _545, _575, _588, _608, _759, _1398))
+                    ^
+program_source:1050:14: error: reference to 'divides' is ambiguous
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+program_source:842:6: note: candidate found by name lookup is 'divides'
+bool divides(thread const int& i, thread const int& first, thread const int& n, thread const int& held, device Particles& _517, constant Constants& k, device Dominant& _545, device Obstacle& _575, device FillAll& _588, device SubstanceDensity& _608, device CellParticles& _759, device Type& _1398)
+     ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate found by name lookup is 'metal::divides'
+struct divides
+       ^
+program_source:1050:14: error: no viable constructor or deduction guide for deduction of template arguments of 'divides'
+        if (!divides(param_9, param_10, param_11, param_12, _517, k, _545, _575, _588, _608, _759, _1398))
+             ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 1 argument, but 12 were provided
+struct divides
+       ^
+/System/Library/PrivateFrameworks/GPUCompiler.framework/Versions/32023/Libraries/lib/clang/32023/include/metal/metal_functional:2031:8: note: candidate function template not viable: requires 0 arguments, but 12 were provided
+
+   at: operator() (drivers/metal/metal_objects_shared.cpp:873)
+ERROR: Failed to compile Metal library
+   at: _create_function (drivers/metal/rendering_device_driver_metal.cpp:1854)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "std::holds_alternative<Error>(function_or_err)" is true. Returning: PipelineID()
+   at: compute_pipeline_create (drivers/metal/rendering_device_driver_metal.cpp:2330)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: Condition "!pipeline.driver_id" is true. Returning: RID()
+   at: compute_pipeline_create (servers/rendering/rendering_device.cpp:5184)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1209)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver: the device made no pipeline of the stage liq_merge_split
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _make_stages (res://src/liquids/liquid_gpu_frame.gd:1211)
+       [1] setup (res://src/liquids/liquid_gpu_frame.gd:706)
+       [2] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [3] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [4] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+ERROR: LiquidGpuSolver.setup: a stage of the 26x5 grid could not be made; the solver is not available
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] setup (res://src/liquids/liquid_gpu_frame.gd:707)
+       [1] setup (res://src/liquids/liquid_gpu_solver.gd:451)
+       [2] _states (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:399)
+       [3] _process (/Users/zholobov/src/gd-alchemy-proto/tests/perf/liquids/settling_spikes/spike-8/tools/flat_parity.gd:93)
+FLAT state scene_every_kind: no device
+FLAT states: 193 cases on 18 solvers, 193 without a device
+FLAT CURES over every state compared: round4 8 (turn4 8) | seats 0 (seat orders 63) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT TOTAL runs 15 (in 14 of them the twin changed particle words, 484 words in all), differing words 0, repeat differences 0, 60320 ms (load 26.77 28.18 27.39)
+godot_safe: no script error (Godot's exit status 0).
