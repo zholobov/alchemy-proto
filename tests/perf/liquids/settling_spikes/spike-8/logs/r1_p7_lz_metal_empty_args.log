@@ -1,0 +1,11 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+WARNING: The parameter "s" is never used in the function "_over()". If this is intended, prefix it with an underscore: "_s".
+     at: GDScript::reload (res://src/liquids/twin/settle_flat.gd:669)
+Loaded 19 substances
+FLAT arm flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare, stage names liq_flatx_<phase> and liq_flatx
+FLAT CURES over every state compared: round4 0 (turn4 0) | seats 0 (seat orders 0) | fall_pairs 0 | way_skips 0 (way_avail 0) | lone_splits 0 | lone_flight 0
+FLAT TOTAL runs 0 (in 0 of them the twin changed particle words, 0 words in all), differing words 0, repeat differences 0, 0 ms (load 52.81 32.75 26.84)
+FLAT MISSING stage runs with no device state 0, states with no device 0
+godot_safe: no script error (Godot's exit status 0).

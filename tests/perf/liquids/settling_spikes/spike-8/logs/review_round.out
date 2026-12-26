@@ -1,0 +1,8 @@
+r1_p7_lz_vulkan start 08:29:44 load { 47.43 32.53 26.86 }
+r1_p7_lz_vulkan exit 0 end 08:32:05 load { 15.46 25.00 24.69 }
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+godot_safe: no script error (Godot's exit status 0).
+r1_p7_lz_metal start 08:32:05 load { 15.46 25.00 24.69 }
+r1_p7_lz_metal exit 0 end 08:34:31 load { 19.83 21.77 23.32 }
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+godot_safe: no script error (Godot's exit status 0).

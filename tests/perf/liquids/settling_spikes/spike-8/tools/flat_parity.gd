@@ -99,7 +99,7 @@ func _process(_delta: float) -> bool:
 	print("FLAT TOTAL runs %d (in %d of them the twin changed particle words, %d words in all), differing words %d, repeat differences %d, %d ms (load %s)" % [_total_runs, _moved_runs, _moved_total, _total_diff, _repeat_diff,
 		Time.get_ticks_msec() - began, TestLiquidParityTick.load_average()])
 	print("FLAT MISSING stage runs with no device state %d, states with no device %d%s" % [_missing, _no_device,
-		"" if _missing == 0 and _no_device == 0 else " (NOT A GREEN RUN)"])
+		"" if _missing == 0 and _no_device == 0 and _total_runs > 0 else " (NOT A GREEN RUN)"])
 	quit(0)
 	return false
 

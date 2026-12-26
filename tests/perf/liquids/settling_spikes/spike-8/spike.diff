@@ -3039,10 +3039,10 @@ index 0000000..1b25ff1
 +}
 diff --git a/src/shaders/liquids/liq_flat_apply.glsl b/src/shaders/liquids/liq_flat_apply.glsl
 new file mode 100644
-index 0000000..dc98129
+index 0000000..88ae3b1
 --- /dev/null
 +++ b/src/shaders/liquids/liq_flat_apply.glsl
-@@ -0,0 +1,114 @@
+@@ -0,0 +1,117 @@
 +#[compute]
 +#version 450
 +
@@ -3094,9 +3094,11 @@ index 0000000..dc98129
 +}
 +
 +void apply(int i, int phase) {
++    // The op word is cleared behind op's last use (the re-read rule, R165):
++    // here on the early return, else at the end of the function.
 +    int op = flat_orders[i * FLAT_WORDS] & OP_FLAGS;
-+    flat_orders[i * FLAT_WORDS] = 0;
 +    if (op == 0) {
++        flat_orders[i * FLAT_WORDS] = 0;
 +        return;
 +    }
 +    if ((op & OP_SEAT) != 0 && (op & OP_RECV) != 0) {
@@ -3145,6 +3147,7 @@ index 0000000..dc98129
 +        set_particle(i, horizontal ? W_VEL_X : W_VEL_Y, 0);
 +        set_particle(i, horizontal ? W_CARRY_X : W_CARRY_Y, 0);
 +    }
++    flat_orders[i * FLAT_WORDS] = 0;
 +}
 +
 +void main() {

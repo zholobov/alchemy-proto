@@ -166,6 +166,35 @@ if n >= 4:
 """)
     plan = rep(plan, "int t = optimum_flat(kc, !relief_only);", "int t = optimum_flat(kc, !relief_only || fall);")
 
+# The review's round (2026-12-26), on every N: the re-read rule (R165) in the
+# apply. Spike 6's text formed op from the op word, stored the word 0 and used op
+# behind that store; the word is now cleared behind op's last use, at the end of
+# apply(), and on the early return for op == 0 (the word's bits above OP_FLAGS,
+# the class index and OP_OUT, are still zeroed on every path). No law changes.
+apply_ = rep(apply_, """    int op = flat_orders[i * FLAT_WORDS] & OP_FLAGS;
+    flat_orders[i * FLAT_WORDS] = 0;
+    if (op == 0) {
+        return;
+    }
+""", """    // The op word is cleared behind op's last use (the re-read rule, R165):
+    // here on the early return, else at the end of the function.
+    int op = flat_orders[i * FLAT_WORDS] & OP_FLAGS;
+    if (op == 0) {
+        flat_orders[i * FLAT_WORDS] = 0;
+        return;
+    }
+""")
+apply_ = rep(apply_, """        set_particle(i, horizontal ? W_CARRY_X : W_CARRY_Y, 0);
+    }
+}
+
+void main() {""", """        set_particle(i, horizontal ? W_CARRY_X : W_CARRY_Y, 0);
+    }
+    flat_orders[i * FLAT_WORDS] = 0;
+}
+
+void main() {""")
+
 open(root + "/src/shaders/liquids/liq_flat_plan.glsl", "w").write(plan)
 open(root + "/src/shaders/liquids/liq_flat_apply.glsl", "w").write(apply_)
 print("cures 1..%d written%s" % (n, (" with mutant %d" % mutant) if mutant else ""))
