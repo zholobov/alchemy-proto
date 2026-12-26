@@ -49,7 +49,7 @@ Inputs the design implies and no gate set exercises, most likely first. Each has
 
 Each is the controller's call (ruling R393), binding on the tasks so that their interfaces meet.
 
-1. **The order words on the twin** are one array in `LiquidState`, `settle_orders: PackedInt32Array`, `LiquidConstants.SETTLE_ORDER_WORDS` (6) words a particle slot, laid as the device lays them: the op bits, the amount, the energy, the two solute parts, the gain. It is a derived field: sized and zeroed in `_init`, not hashed, not saved, not compared by `LiquidParity.compare`, not copied by `LiquidParity.copy_of` (a copy starts clear). The apply clears a slot's six words when it has carried them out, as the device's does, so the array is all zero outside a phase.
+1. **The order words on the twin** are one array in `LiquidState`, `settle_orders: PackedInt32Array`, `LiquidConstants.SETTLE_ORDER_WORDS` (6) words a particle slot, laid as the device lays them: the op bits, the amount, the energy, the two solute parts, the gain. It is a derived field: sized and zeroed in `_init`, not hashed, not saved, not compared by `LiquidParity.compare`, not copied by `LiquidParity.copy_of` (a copy starts clear). The apply clears a slot's six words when it has carried them out, as the device's does, so the array is all zero outside a phase. It is a stage's working memory and no state, and the state says so by name: `LiquidState.STAGE_WORK: PackedStringArray = ["settle_orders"]`. The guard `gpu_buffer_rows_cover_state` (`tests/unit/test_liquid_gpu_frame.gd`), which holds every array of the state to a row of `LiquidGpuFrame.buffer_rows`, takes a member named there as covered, does not count it among the rows' arrays, and fails if a name of the list is no `PackedInt32Array` of the state or is also a buffer row; from F8 it also holds each name to a row of `non_state_rows` of the same words (ruling R406, on F2's question: the plan had left the guard out).
 2. **The twin's classes** (all in `src/liquids/twin/`):
    - `LiqSettleOrders` (`settle_orders.gd`): the layout and the op bits, and the writes with their assert's predicate.
    - `LiqSettleApply` (`settle_apply.gd`): the apply (S26, S32).
@@ -120,13 +120,13 @@ Each is the controller's call (ruling R393), binding on the tasks so that their 
 
 **Files:**
 - Create: `src/liquids/twin/settle_orders.gd`, `src/liquids/twin/settle_apply.gd`
-- Modify: `src/liquids/liquid_constants.gd`, `src/liquids/liquid_state.gd`, `src/liquids/twin/stage_settle.gd` (the constant `SHUFFLED := 4` alone), `tests/integration/liquids/liquid_parity.gd` (only if `copy_of` or `compare` walks every array by reflection: the orders are left out)
+- Modify: `src/liquids/liquid_constants.gd`, `src/liquids/liquid_state.gd`, `src/liquids/twin/stage_settle.gd` (the constant `SHUFFLED := 4` alone), `tests/integration/liquids/liquid_parity.gd` (only if `copy_of` or `compare` walks every array by reflection: the orders are left out), `tests/unit/test_liquid_gpu_frame.gd` (the guard `gpu_buffer_rows_cover_state` takes `LiquidState.STAGE_WORK`, decision 1)
 - Test: `tests/unit/test_liquid_settle_apply.gd`; rows in `tests/COVERAGE.md`
 
 **Interfaces:**
 - Produces:
   - `LiquidConstants.SETTLE_ROUNDS := 4`, `SETTLE_CLASSES := 24`, `SETTLE_ORDER_WORDS := 6`, each with its derivation in its comment (amendment 3, 6.1).
-  - `LiquidState.settle_orders: PackedInt32Array`, `SETTLE_ORDER_WORDS * capacity` words, zero (decision 1).
+  - `LiquidState.settle_orders: PackedInt32Array`, `SETTLE_ORDER_WORDS * capacity` words, zero, and `LiquidState.STAGE_WORK: PackedStringArray = ["settle_orders"]` (decision 1).
   - `LiqSettleOrders`: `const OP := 0`, `AMOUNT := 1`, `ENERGY := 2`, `SOLUTE_A := 3`, `SOLUTE_B := 4`, `GAIN := 5`; the bits `CROSS := 1`, `GIVE := 2`, `RECV := 4`, `HOLDER := 8`, `UPPER := 16`, `EVEN := 32`, `PAY := 64`, `SEAT := 128`; `static func op(s: LiquidState, i: int) -> int`; `static func word(s: LiquidState, i: int, w: int) -> int`; `static func free(s: LiquidState, i: int) -> bool` (the particle holds none of `CROSS`, `GIVE`, `RECV`); `static func add(s: LiquidState, i: int, bits: int) -> void`; `static func set_share(s: LiquidState, i: int, bits: int, amount: int, energy: int, solute_a: int, solute_b: int) -> void`; `static func set_gain(s: LiquidState, i: int, gain: int) -> void`; `static func clear_slot(s: LiquidState, i: int) -> void`; `static func order_of(n: int, reversed: bool, shuffled: bool, seed_value: int) -> PackedInt32Array` (the spike's `_order`, the walk order of `n` threads).
   - `LiqSettle.SHUFFLED := 4` (decision 4).
   - `LiqSettleApply`: `static func run_particle(s: LiquidState, i: int, phase: int) -> void`; `static func run(s: LiquidState, phase: int, flags: int = 0) -> void` (every slot under `s.live`, in the order `order_of(s.live, reversed, shuffled, 104729 + phase)` gives for the flags).
