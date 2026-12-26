@@ -29,7 +29,10 @@ extends RefCounted
 ##   crossers  the particles that cross whole, in the walk's order; the
 ##             stopper of a crossing with change is not among them
 ##             (write marks it);
-##   steps     the list entries the delivery's walks visited (N16).
+##   steps     the list entries the delivery's walks visited (N16);
+##   way_skips the particles the giving cell's walk passed over for
+##             their motion against the delivery's way (S31's second
+##             clause), a count for the tally and no law's input.
 
 var whole: int = 0
 var giver: int = -1
@@ -39,3 +42,4 @@ var change: bool = false
 var due: bool = false
 var crossers: PackedInt32Array = PackedInt32Array()
 var steps: int = 0
+var way_skips: int = 0

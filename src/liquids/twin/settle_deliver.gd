@@ -22,7 +22,8 @@ extends RefCounted
 ##      order. A particle is passed over when it takes no part (S4:
 ##      LiqSettlePair.takes_part), is not of class k, holds an order of
 ##      the phase while skip_ordered is set (passed; S29), or moves
-##      against the delivery's way (moves_against; S31). Of the others,
+##      against the delivery's way (moves_against; S31; the delivery
+##      counts those in way_skips, for the tally). Of the others,
 ##      one that may cross whole crosses while the amounts crossed
 ##      before it, plus its own, come to no more than target; the first
 ##      that would pass target is the stopper, and the walk ends there.
@@ -134,6 +135,7 @@ static func plan(s: LiquidState, pair: LiqSettlePair, src: PackedInt32Array, dst
 		if not pair.takes_part(i) or pair.class_at(i) != k or passed(s, i, skip_ordered):
 			continue
 		if moves_against(s, pair, i, against):
+			d.way_skips += 1
 			continue
 		var amount := pair.amount_of(i)
 		var eligible := not no_whole and (not due_only or s.particle(i, LiquidConstants.W_SINK_CREDIT) + gain >= POS_ONE)

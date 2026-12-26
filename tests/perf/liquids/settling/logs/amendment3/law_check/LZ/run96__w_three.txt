@@ -1,0 +1,4 @@
+RUN96 w:three on the twin, arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare', past 100, shift false
+CRSR w:three | stop 90 | rest -9 | sorted_from -9 | books 0 | first_sleep 287 | ticks_run 440 | hash -7756428430512979622 | over 0 | holes 0 | short 0 | spread 53123 | unsorted 0 | live 844
+RUN96END w:three | books [] | ticks asleep 153 | final hash -7756428430512979622
+A3CHECK calls 3421 differing 0 first '' steps_differing 0 counts_differing 0 first_count '' build: steps 35862376 steps_most 353 transfers 104104 exchanges_wanted 297736 exchanges_made 119226 round4 0 seats 327580 fall_pairs 8978 way_skips 11422 waits 22788 passes_closed 0 books_bad 0; spike: steps_total 35862376 steps_most 353 round4 0 turn4 0 seats 80837 seat_orders 327580 fall_pairs 8978 way_skips 11422 way_avail 51401

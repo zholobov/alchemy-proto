@@ -11,7 +11,12 @@ extends RefCounted
 ## and fills the transfers before it left. It writes order words
 ## (LiqSettleOrders) and nothing else; nothing of the substep calls it
 ## yet: these tests do. Every expected value is an integer derived in
-## its test's comment and compared by equality (exact T1).
+## its test's comment and compared by equality (exact T1). The plan's
+## second step, the exchanges of a pair of two classes or more (S29,
+## S30, S31's other clauses; the plan's Task F4), has its own suites
+## (TestLiquidSettleExchange, TestLiquidSettlePace,
+## TestLiquidSettleLoud); here it shows in the steps of such a pair
+## alone, but for one holder the tests name.
 ##
 ## The single transfer of a class (S27; the measured code is
 ## LiqSettleFlat._plan of spike 7 under the candidate's switches):
@@ -43,11 +48,15 @@ extends RefCounted
 ## not 0; the figures are [the class sums of a, of b, the fill of a, of
 ## b] as the plan left them; steps counts the list entries it visited:
 ## the gather's (the two lists' lengths), one a class asked, and each
-## delivery's. The op words: CROSS 1, GIVE 2, RECV 4, UPPER 16, EVEN 32,
-## SEAT 128; a seated receiver reads 132, the giver of a crossing with
-## change 3. _carried carries the orders out (LiqSettleApply.run, phase
-## 1 for the horizontal fixture, 3 for the vertical one) and returns
-## [the cells, the amounts].
+## delivery's; and in a pair of two classes or more whose guard is
+## open, the exchange step's: the two lists' lengths for the amounts
+## that can take part (the same again in a loud pair), one for each two
+## classes, the upper list's length where holders are made, and each
+## round's two deliveries. The op words: CROSS 1, GIVE 2, RECV 4, HOLDER
+## 8, UPPER 16, EVEN 32, SEAT 128; a seated receiver reads 132, the
+## giver of a crossing with change 3. _carried carries the orders out
+## (LiqSettleApply.run, phase 1 for the horizontal fixture, 3 for the
+## vertical one) and returns [the cells, the amounts].
 ##
 ## The fixture is LiquidTestHelpers' (settle_pair, lay, settle_fields):
 ## a walled state whose only open cells are the pair's, a = width + 1
@@ -82,6 +91,7 @@ static func run_tests() -> Array:
 		_test_dead_band_at_1023_and_1024(),
 		_test_pace_by_each_registry_liquid(),
 		_test_classes_densest_first(),
+		_test_passes_up_the_denser_class_first(),
 		_test_change_paced_floor_and_ceiling(),
 		_test_compression_alone_in_a_loud_pair(),
 		_test_compression_alone_under_a_closed_guard(),
@@ -501,7 +511,10 @@ static func _test_classes_densest_first() -> Dictionary:
 	## second stops the walk with nothing left. Both cells stand at
 	## 393_216 q with one eighth of mercury each.
 	## Steps: 6 gathered; mercury: 1, 2 entries of a, 1 of b; water: 1, 4
-	## entries of a (the two of mercury are walked past).
+	## entries of a (the two of mercury are walked past): 15. Then the
+	## exchange step, the pair being of two classes: 6 for the amounts
+	## that can take part and 1 for the class pair, whose g is 0, the
+	## mercury standing level at 131_072 q a cell: 22.
 	## On the sums as found water would read D_a = 16_384 * (2 * 262_144 +
 	## 2 * 393_216) and D_b = 16_384 * 262_144: t_g = 1_048_576 / 4 =
 	## 262_144, and two eighths of water would cross.
@@ -510,13 +523,59 @@ static func _test_classes_densest_first() -> Dictionary:
 	var s := _classes_scene()
 	var got: Array = [_planned(s, true), _carried(s, true)[0]]
 	var expected: Array = [
-		[[[0, 1, 0], [2, 1, 0]], [[131_072, 262_144], [131_072, 262_144], 393_216, 393_216], 15],
+		[[[0, 1, 0], [2, 1, 0]], [[131_072, 262_144], [131_072, 262_144], 393_216, 393_216], 22],
 		[6, 5, 6, 5, 5, 6],
 	]
 	var ok := got == expected
 	var msg := "expected, for two eighths of mercury and three of water beside one of water, [[the orders [particle, op, amount], the figures [sums of a, of b, fill of a, of b], the steps], the cells once carried out] %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("single_classes_densest_first", ok, msg)
+
+
+static func _test_passes_up_the_denser_class_first() -> Dictionary:
+	## S27: the classes are asked densest first whatever the way: where
+	## the lower cell of a vertical pair stands over a cell, the relief
+	## passes up the densest class that can give (the code as measured;
+	## its switch that asks the lightest first, `relieflight`, is off).
+	## a holds six eighths of water (indices 0 to 5), 262_144 q under a
+	## cell; b an eighth of mercury (6) and eight of water (7 to 14),
+	## 131_072 q over. Mercury is class 0 and water class 1; the pair is
+	## paced, so a's six are marked UPPER (16).
+	##   - Mercury: the interval is [-262_144, -131_072]. D_a = 221_184 *
+	##     2 * 1_048_576 + 2 * 16_384 * 786_432 and D_b = 221_184 * 2 *
+	##     131_072 + 2 * 16_384 * 1_048_576: t_g = (221_184 * 1_835_008 -
+	##     32_768 * 262_144) / 884_736 = 458_752 - 9709 (.03) = 449_042,
+	##     held to the interval's top: 131_072 q b to a. b's eighth of
+	##     mercury crosses whole (9 entries: no particle stops the
+	##     walk), up into the cell of water. The sums: a mercury 131_072,
+	##     water 786_432 (917_504); b water 1_048_576, exactly full.
+	##   - Water, on those: the interval is [-131_072, 0]; D_a = 16_384 *
+	##     (2 * 1_048_576 + 2 * 131_072 + 2 * 786_432) and D_b = 16_384 *
+	##     2 * 1_048_576: t_g = 1_835_008 / 4 = 458_752, held to 0:
+	##     nothing.
+	##   Steps: 15 gathered; mercury 1 and 9; water 1: 26. The exchange
+	##   step: 15 for the amounts that can take part and 1 for the class
+	##   pair: mercury would pass down (g = 409_600 * (0 - 131_072 -
+	##   1_048_576) < 0) and a's list holds none (the particle that
+	##   crosses stands in b's list, with its order): nothing wanted: 42.
+	##   Carried out, the mercury particle stands in a.
+	## Break: ask the lightest class first for a relief up (the first
+	## eighth of b's water, 7, would cross and the mercury stay), or ask
+	## the classes on the sums as found (water would be asked 131_072 q
+	## up as well: two particles cross and b stands under a cell).
+	var s := _stand(false, [_water(_eighths(6))], [_mercury(_eighths(1)), _water(_eighths(8))])
+	var got: Array = [_planned(s, false), _carried(s, false)[0]]
+	var expected: Array = [
+		[
+			[[0, 16, 0], [1, 16, 0], [2, 16, 0], [3, 16, 0], [4, 16, 0], [5, 16, 0], [6, 1, 0]],
+			[[131_072, 786_432], [0, 1_048_576], 917_504, 1_048_576], 42,
+		],
+		[4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7],
+	]
+	var ok := got == expected
+	var msg := "expected, for six eighths of water over an eighth of mercury and eight of water, [[the orders [particle, op, amount], the figures [sums of a, of b, fill of a, of b], the steps], the cells once carried out] %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("single_passes_up_the_denser_class_first", ok, msg)
 
 
 static func _test_change_paced_floor_and_ceiling() -> Dictionary:
@@ -711,29 +770,47 @@ static func _test_loud_fall_asks_gravity() -> Dictionary:
 	##     131_072 + 2 * 655_360): t_g = 1_572_864 / 4 = 393_216, held to
 	##     the top, 1_048_576 - 786_432 = 262_144: two eighths cross (17)
 	##     and the third stops the walk with nothing left. b stands
-	##     exactly full. Steps: 10 gathered; 1 and 5 entries; 1 and 4.
+	##     exactly full. Steps: 10 gathered; 1 and 5 entries; 1 and 4:
+	##     21. The exchange step (the guard is open): 10 for the amounts
+	##     that can take part and, the pair being loud, 10 more; 1 for
+	##     the class pair: mercury would pass down (g = 409_600 *
+	##     (131_072 - 0 - 1_048_576) < 0) and a holds none without an
+	##     order: nothing wanted: 42.
 	##   - Quiet (the last particle at 16_383): the same orders by the
-	##     quiet pair's own reading; the clause is not what asked.
+	##     quiet pair's own reading; the clause is not what asked. The
+	##     exchange step: 10 + 1: 32.
 	##   - The upper cell typed AIR (set by hand on the loud scene): the
 	##     clause fails: compression alone, and with no cell over a cell
-	##     nothing passes: the marks alone. Steps: 10 + 2.
+	##     nothing passes. Steps: 10 + 2. The exchange step, which a loud
+	##     pair has as a quiet one (S31's first clause): 10 + 10 + 1;
+	##     mercury would pass down, 131_072 q (t_max), the gain 5056:
+	##     the exchange is wanted and the mercury particle made a holder
+	##     (16 + 8 = 24; 5 entries); it is not due, gives nothing (5
+	##     entries of a, 5 of b) and no water may cross whole (5 of b, 5
+	##     of a): 0 against 131_072: no exchange: 58. (The pace suite
+	##     derives such a round: pace_holders_and_gain.)
 	##   - Horizontal: _classes_scene (a typed FLUID at 655_360 q) with
 	##     b's particle at 16_384: nothing passes though a quiet pair
 	##     would level (single_classes_densest_first). Steps: 6 + 2; no
-	##     pace, no mark.
+	##     pace, no mark. The exchange step: 6 + 6 + 1: mercury would
+	##     pass a to b against b's water, and b's one particle moves
+	##     against the way b to a (S31's second clause): none can take
+	##     part: 21.
 	##   - One class and a gas. a holds five eighths of water (0 to 4) and
 	##     1000 q of steam as gas (5), 656_360 q, FLUID; b five eighths of
 	##     water (6 to 10), the last at 16_384. The pair's classes are two
 	##     (water and steam, class 629 >> 6 = 9) and its particles that
 	##     are no gas are of one: the clause fails, nothing passes; the
 	##     six of a are marked. Steps: 11 + 2. (Counting the gas, three
-	##     eighths of water would cross.)
+	##     eighths of water would cross.) The exchange step: 11 + 11 + 1:
+	##     water would pass down against steam, and a gas beside a liquid
+	##     takes no part: 36.
 	##   - The guard closed. Heavy, a vertical pair typed FLUID by hand: a
 	##     holds 900_000 q of Heavy (0) and 100_000 q of water (1), b
 	##     600_000 q of water (2) at 16_384. The guard: 900_000 *
 	##     (1_048_576 + 1_000_000 + 900_000), past 2^40: closed, so the
 	##     clause fails and nothing passes; the two of a are marked.
-	##     Steps: 3 + 2.
+	##     Steps: 3 + 2; a closed guard plans no exchange.
 	## Break: leave a loud pair of two liquids to compression alone (the
 	## denser liquid thrown up by the substep's motion is never brought
 	## down), count a pocket's gas as a second class, ask in a horizontal
@@ -753,12 +830,13 @@ static func _test_loud_fall_asks_gravity() -> Dictionary:
 	]
 	var fallen: Array = [[0, 17, 0], [1, 17, 0], [2, 17, 0], [3, 16, 0], [4, 16, 0]]
 	var marked: Array = [[0, 16, 0], [1, 16, 0], [2, 16, 0], [3, 16, 0], [4, 16, 0]]
+	var held: Array = [[0, 24, 0], [1, 16, 0], [2, 16, 0], [3, 16, 0], [4, 16, 0]]
 	var expected: Array = [
-		[FLUID, true, fallen, [[0, 262_144], [131_072, 917_504], 262_144, 1_048_576], 21],
-		[FLUID, false, fallen, [[0, 262_144], [131_072, 917_504], 262_144, 1_048_576], 21],
-		[AIR_TYPE, false, marked, [[131_072, 524_288], [0, 655_360], 655_360, 655_360], 12],
-		[FLUID, false, [], [[262_144, 393_216], [0, 131_072], 655_360, 131_072], 8],
-		[FLUID, false, marked + [[5, 16, 0]], [[655_360, 1000], [655_360, 0], 656_360, 655_360], 13],
+		[FLUID, true, fallen, [[0, 262_144], [131_072, 917_504], 262_144, 1_048_576], 42],
+		[FLUID, false, fallen, [[0, 262_144], [131_072, 917_504], 262_144, 1_048_576], 32],
+		[AIR_TYPE, false, held, [[131_072, 524_288], [0, 655_360], 655_360, 655_360], 58],
+		[FLUID, false, [], [[262_144, 393_216], [0, 131_072], 655_360, 131_072], 21],
+		[FLUID, false, marked + [[5, 16, 0]], [[655_360, 1000], [655_360, 0], 656_360, 655_360], 36],
 		[FLUID, false, [[0, 16, 0], [1, 16, 0]], [[900_000, 100_000], [0, 600_000], 1_000_000, 600_000], 5],
 	]
 	var ok := got == expected
@@ -796,7 +874,17 @@ static func _test_plan_reads_guard_and_loudness_once() -> Dictionary:
 	##     a and is under SIZE_MIN_Q: the transfer is 262_144. The sums:
 	##     a Heavy 450_000, water 262_144; b Heavy 400_000, water 337_856.
 	##   Steps: 7 gathered; Heavy: 1, 2 entries of a, 5 of b, 2 more of a;
-	##   water: 1, 3 entries of b, 2 of a.
+	##   water: 1, 3 entries of b, 2 of a: 23.
+	##   - The exchange step, under the guard as found: 7 for the
+	##     amounts that can take part, 1 for the class pair. On the sums
+	##     the transfers left, g = h * (400_000 - 450_000) < 0: Heavy
+	##     would pass a to b, 50_000 / 2 = 25_000 q. Heavy out of a: the
+	##     400_000 q is passed over for its order and the 450_000 q
+	##     stops; b's list holds no Heavy and a no other without an
+	##     order: 0 (2 entries of a, 5 of b, 2 of a). Water out of b: the
+	##     two with an order are passed over and the third stops; a's
+	##     list holds no water; a crossing with change is found (3 of b,
+	##     2 of a, 5 of b). 0 against 25_000: no exchange: 50.
 	## The quiet gate. Mercury and water, a horizontal pair: a holds an
 	## eighth of mercury at vel_x 16_384 (0) and eight of water (1 to 8),
 	## 131_072 q over a cell; b two eighths of water (9, 10). The pair is
@@ -807,7 +895,11 @@ static func _test_plan_reads_guard_and_loudness_once() -> Dictionary:
 	## plan has just ordered across, which the apply seats, the pair
 	## would be quiet and water's t_g = (2 * 1_048_576 - 2 * 131_072 - 2 *
 	## 262_144) / 4 = 327_680 would cross two eighths and share.) Steps:
-	## 11 gathered; mercury: 1 and 9 entries; water: 1.
+	## 11 gathered; mercury: 1 and 9 entries; water: 1: 22. The exchange
+	## step: 11 for the amounts that can take part and, the pair being
+	## loud as found, 11 more; 1 for the class pair: on the sums the
+	## transfer left water would pass a to b against mercury (g = 409_600
+	## * 131_072 > 0) and b's list holds no mercury: nothing wanted: 45.
 	## Break: form the guard from the plan's running fills, or the quiet
 	## gate from the particles that hold no order.
 	var heavy := _heavy_stand(true, [_liquid(HEAVY, [400_000, 450_000])], [_water(_eighths(4) + [75_712])])
@@ -822,8 +914,8 @@ static func _test_plan_reads_guard_and_loudness_once() -> Dictionary:
 		[loud_plan.pair != null and loud_plan.pair.loud, _orders(loud), _figures(loud_plan), loud_plan.steps],
 	]
 	var expected: Array = [
-		[true, false, true, [[0, 1, 0], [2, 1, 0], [3, 1, 0]], [[450_000, 262_144], [400_000, 337_856], 712_144, 737_856], 23],
-		[true, [[0, 1, 0]], [[0, 1_048_576], [131_072, 262_144], 1_048_576, 393_216], 22],
+		[true, false, true, [[0, 1, 0], [2, 1, 0], [3, 1, 0]], [[450_000, 262_144], [400_000, 337_856], 712_144, 737_856], 50],
+		[true, [[0, 1, 0]], [[0, 1_048_576], [131_072, 262_144], 1_048_576, 393_216], 45],
 	]
 	var ok := got == expected
 	var msg := "expected [[the guard on the fills as found, on the fills the first class leaves, the plan's guard, the orders [particle, op, amount], the figures [sums of a, of b, fill of a, of b], the steps] of Heavy beside water, [loud, the orders, the figures, the steps] of a pair whose one moving particle crosses] %s; got %s" % [
@@ -851,7 +943,10 @@ static func _test_plan_marks_the_upper_cell_of_a_paced_pair() -> Dictionary:
 	## 0 and each class's t_g is above it (mercury's (2 * 16_384 * 524_288
 	## + 2 * 9 * 1000) / 884_736 = 19_418; water's and the steam's, on a
 	## column standing over full mercury, larger): every t is 0. Steps:
-	## 13 gathered, 3 classes.
+	## 13 gathered, 3 classes; the exchange step: 13 for the amounts that
+	## can take part and 3 class pairs, none wanted (mercury and water: g
+	## = 0, the mercury filling b; with the steam, which takes no part,
+	## no amount can pass): 32.
 	##   - The fixture's pair, a in row 1: the five of a read 16.
 	##   - The same particles in a 3 by 5 state, a = 7 in row 2 over b =
 	##     10: the five read 48.
@@ -859,7 +954,8 @@ static func _test_plan_marks_the_upper_cell_of_a_paced_pair() -> Dictionary:
 	##     1 steps; the interval's top is 0 and t_g above it).
 	##   - A horizontal pair of two classes, an eighth of mercury and one
 	##     of water in each cell: level (each class's slopes are equal: t
-	##     = 0), no mark (4 + 2 steps).
+	##     = 0), no mark (4 + 2 steps; the exchange step 4 + 1, g = 0:
+	##     11).
 	## Break: mark in every pair, leave out the particles that take no
 	## part, mark b's particles, or read the row's parity off b.
 	var upper: Array = [_water(_eighths(4)), [H.STEAM, GAS, [1000]]]
@@ -873,10 +969,10 @@ static func _test_plan_marks_the_upper_cell_of_a_paced_pair() -> Dictionary:
 	var flat := _stand(true, level, level)
 	var got: Array = [_upper_rows(odd, 4, 7, false), _upper_rows(even, 7, 10, false), _upper_rows(one, 4, 7, false), _upper_rows(flat, 5, 6, true)]
 	var expected: Array = [
-		[[[0, 16, 0], [1, 16, 0], [2, 16, 0], [3, 16, 0], [4, 16, 0]], 16],
-		[[[0, 48, 0], [1, 48, 0], [2, 48, 0], [3, 48, 0], [4, 48, 0]], 16],
+		[[[0, 16, 0], [1, 16, 0], [2, 16, 0], [3, 16, 0], [4, 16, 0]], 32],
+		[[[0, 48, 0], [1, 48, 0], [2, 48, 0], [3, 48, 0], [4, 48, 0]], 32],
 		[[], 13],
-		[[], 6],
+		[[], 11],
 	]
 	var ok := got == expected
 	var msg := "expected [the orders [particle, op, amount], the steps] of water and a gas over full mercury with a in an odd row, in an even row, of water alone, and of a horizontal pair of two classes %s; got %s" % [
@@ -926,12 +1022,12 @@ static func _test_plan_tally_counts() -> Dictionary:
 	## One tally handed to four plans, each a scene of this suite with
 	## its figures derived there:
 	##   - single_prefix_and_share's: 14 steps, one transfer;
-	##   - single_classes_densest_first's: 15 steps, two transfers;
+	##   - single_classes_densest_first's: 22 steps, two transfers;
 	##   - the pit 537 q over: 12 steps, a transfer wanted and dropped
 	##     under the dead band: none counted;
 	##   - the closed guard's Heavy: 6 steps, one transfer, one pair
 	##     closed.
-	## Together: 47 steps, 15 the most (neither the first nor the last),
+	## Together: 54 steps, 22 the most (neither the first nor the last),
 	## four transfers, one closed. The counts never feed the plan: the
 	## orders of each scene planned with the tally are those of the same
 	## scene planned without one.
@@ -957,7 +1053,7 @@ static func _test_plan_tally_counts() -> Dictionary:
 				counts.append([tally.steps, tally.steps_most, tally.transfers, tally.passes_closed])
 		same.append(orders)
 	var got: Array = [counts, same[0] == same[1], same[0].size()]
-	var expected: Array = [[[14, 14, 1, 0], [29, 15, 3, 0], [41, 15, 3, 0], [47, 15, 4, 1]], true, 4]
+	var expected: Array = [[[14, 14, 1, 0], [36, 22, 3, 0], [48, 22, 3, 0], [54, 22, 4, 1]], true, 4]
 	var ok := got == expected
 	var msg := "expected [the tally's [steps, steps_most, transfers, passes_closed] after each of four plans, whether the orders with a tally are those without, the scenes] %s; got %s" % [
 		str(expected), str(got)]

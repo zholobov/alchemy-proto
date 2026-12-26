@@ -41,6 +41,7 @@ static func run_tests() -> Array:
 		_test_table_range_mass_at_the_bound(),
 		_test_table_range_product(),
 		_test_table_range_lists_every_fault(),
+		_test_table_range_classes_over_cap_refused(),
 	]
 
 
@@ -769,3 +770,64 @@ static func _test_table_range_lists_every_fault() -> Dictionary:
 		PackedStringArray([nil_fault]), 2]
 	var msg := "expected [faults, fault, fault_of water, of Void, of Lump, the faults of a table with a hole, its size, the faults of the table of Nil alone, its size] = %s; got %s" % [str(want), str(got)]
 	return H.result("table_range_lists_every_fault", got == want, msg)
+
+
+static func _test_table_range_classes_over_cap_refused() -> Dictionary:
+	## The table's own term (settling amendment 3 of 2026-12-26, 6.2's
+	## N17): a pair's thread of the settle stage holds SETTLE_CLASSES =
+	## 24 classes, a particle's class being its substance's density_q >>
+	## SETTLE_RHO_SHIFT (6), so a table whose carried substances
+	## (liquid, powder, gas) are of more distinct classes is refused,
+	## with one line after its rows'.
+	##   - The fixture's seven carried substances are of seven classes,
+	##     in id order: air 1258 >> 6 = 19, sand 2_621_440 >> 6 =
+	##     40_960, ash 524_288 >> 6 = 8192, water 16_384, steam 629 >> 6
+	##     = 9, gravel 2_306_867 >> 6 = 36_044, mercury 14_155_776 >> 6
+	##     = 221_184; iron, a solid, is no particle's substance.
+	##   - Seventeen more (ids 9 to 25: a powder, a gas and fifteen
+	##     liquids) at the classes 100_000 to 100_016, density_q (100_000
+	##     + k) << 6, each in range by every row term (heat capacity
+	##     34_603: a product about 2^37.7): 24 classes, the cap itself:
+	##     no fault.
+	##   - Two more that add no class: Twin (id 26), a liquid at
+	##     (100_000 << 6) + 63, the first one's class by another
+	##     density, and Block (id 27), a solid at the class 200_000: 24
+	##     still, no fault.
+	##   - Last (id 28), a liquid at the class 100_017: 25: the one
+	##     line, which fault returns alone.
+	##   - Void (id 29), a liquid of density 0 (its class 0 is a 26th):
+	##     its row's fault first, then the table's line.
+	## Break: count the substances and not their classes (27 carried
+	## substances of 24 classes would be refused), count a solid, test
+	## at 24 and not past it, or leave the term out of faults (a device
+	## thread would write past its 24 slots).
+	var p := L.props()
+	var fixture: Array = Array(LiquidTableRange.classes(p))
+	for k in range(17):
+		var phase: int = POWDER if k == 0 else (GAS if k == 1 else LIQUID)
+		var id := p.add_ppm("Extra%d" % k, phase, 6_000_000, 33_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000 if phase == LIQUID else 0)
+		p.density_q[id] = (100_000 + k) << 6
+	var at_cap: Array = [LiquidTableRange.classes(p).size(), LiquidTableRange.faults(p)]
+	var twin := p.add_ppm("Twin", LIQUID, 6_000_000, 33_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	p.density_q[twin] = (100_000 << 6) + 63
+	var block := p.add_ppm("Block", SOLID, 6_000_000, 33_000, 300_000, 10_000_000, Color.WHITE, 1_000_000)
+	p.density_q[block] = 200_000 << 6
+	var no_more: Array = [p.size(), LiquidTableRange.classes(p).size(), LiquidTableRange.class_fault(p), LiquidTableRange.faults(p)]
+	var last := p.add_ppm("Last", LIQUID, 6_000_000, 33_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	p.density_q[last] = 100_017 << 6
+	var over: Array = [LiquidTableRange.classes(p).size(), LiquidTableRange.faults(p), LiquidTableRange.fault(p)]
+	p.add_ppm("Void", LIQUID, 0, 1_000_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	var both: Array = [LiquidTableRange.faults(p)]
+	var line := "the table: 25 distinct settle classes (density_q >> 6) among the substances a solver carries, past SETTLE_CLASSES = 24 (a pair's thread of the settle stage holds no more, N17)"
+	var line_26 := "the table: 26 distinct settle classes (density_q >> 6) among the substances a solver carries, past SETTLE_CLASSES = 24 (a pair's thread of the settle stage holds no more, N17)"
+	var void_fault := "Void (id 29): density_q 0 is not above 0 (a particle's buoyancy divides by it)"
+	var got := [fixture, at_cap, no_more, over, both]
+	var want := [
+		[19, 40_960, 8192, 16_384, 9, 36_044, 221_184],
+		[24, PackedStringArray()],
+		[28, 24, "", PackedStringArray()],
+		[25, PackedStringArray([line]), line],
+		[PackedStringArray([void_fault, line_26])],
+	]
+	var msg := "expected [the fixture's classes, [classes, faults] with seventeen more, [the table's size, classes, class_fault, faults] with a second density of one class and a solid, [classes, faults, fault] with a twenty-fifth class, [faults] with a massless liquid besides] = %s; got %s" % [str(want), str(got)]
+	return H.result("table_range_classes_over_cap_refused", got == want, msg)

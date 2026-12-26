@@ -1,0 +1,147 @@
+diff -ruN a/src/liquids/a3_check.gd b/src/liquids/a3_check.gd
+--- a/src/liquids/a3_check.gd	1969-12-31 16:00:00
++++ b/src/liquids/a3_check.gd	2026-12-26 12:53:50
+@@ -0,0 +1,94 @@
++class_name A3Check
++extends RefCounted
++## Task F4's scratch check (amendment 3's plan, Step 6), in the scratch
++## copy alone: with the environment's A3_CHECK set, every settle call of
++## the twin runs the build's law (LiqSettlePhase.run) on a copy of the
++## state first and the spike's (LiqSettleFlat.run) on the state itself,
++## and the two are compared. The run's own state is the spike's
++## throughout. Statics: a scratch file, not the tree's.
++
++static var _read := false
++static var _on := false
++static var calls := 0
++static var differing := 0
++static var first := ""
++static var tally := LiqSettleTally.new()
++## The calls in which the build's count of steps is not the spike's
++## (LiqSpike.last_sum, the call's sum), and those in which one of the
++## build's counts round4, seats, fall_pairs and way_skips did not grow
++## by what the spike's own counter grew by (seats against the spike's
++## seat_orders); the first of each.
++static var steps_differing := 0
++static var counts_differing := 0
++static var first_count := ""
++## The calls whose build side ran under REVERSED alone, and under
++## SHUFFLED (with REVERSED).
++static var calls_reversed := 0
++static var calls_shuffled := 0
++
++
++static func on() -> bool:
++	if not _read:
++		_read = true
++		_on = OS.get_environment("A3_CHECK") != ""
++	return _on
++
++
++static func settle(s: LiquidState, flags: int, settle_tally: LiqSettleTally, tick: int, substep: int) -> void:
++	## The settle call under the check: the build's side on a copy with
++	## the flags the spike's walk comes to (REVERSED alone, or SHUFFLED
++	## with it where the spike shuffles: its flags hold REVERSED and its
++	## switch `shuf` is on), then the spike's side on the state, then the
++	## comparison over every array of the one list, the scalars and the
++	## changed flag (LiquidParity.compare), and the build's order words,
++	## which must all be zero outside a phase.
++	var c := LiquidParity.copy_of(s)
++	var build_flags := flags & LiqSettle.REVERSED
++	if build_flags != 0 and LiqSpike.on("shuf"):
++		build_flags |= LiqSettle.SHUFFLED
++	var build_was: Array[int] = [tally.steps, tally.round4, tally.seats, tally.fall_pairs, tally.way_skips]
++	LiqSettlePhase.run(c, build_flags, tally)
++	var spike_was: Array[int] = [LiqSpike.round4, LiqSpike.seat_orders, LiqSpike.fall_pairs, LiqSpike.way_skips]
++	LiqSettleFlat.run(s, flags, settle_tally)
++	calls += 1
++	if (build_flags & LiqSettle.SHUFFLED) != 0:
++		calls_shuffled += 1
++	elif build_flags != 0:
++		calls_reversed += 1
++	var build_grew: Array[int] = [tally.steps - build_was[0], tally.round4 - build_was[1], tally.seats - build_was[2],
++		tally.fall_pairs - build_was[3], tally.way_skips - build_was[4]]
++	var spike_grew: Array[int] = [LiqSpike.last_sum, LiqSpike.round4 - spike_was[0], LiqSpike.seat_orders - spike_was[1],
++		LiqSpike.fall_pairs - spike_was[2], LiqSpike.way_skips - spike_was[3]]
++	if build_grew[0] != spike_grew[0]:
++		steps_differing += 1
++	if build_grew.slice(1) != spike_grew.slice(1):
++		counts_differing += 1
++	if build_grew != spike_grew and first_count == "":
++		first_count = "call %d (tick %d, substep %d): [steps, round4, seats, fall_pairs, way_skips] build %s, spike %s" % [
++			calls, tick, substep, str(build_grew), str(spike_grew)]
++		print("A3CHECK FIRST COUNT DIFFERENCE " + first_count)
++	var verdict := LiquidParity.compare(c, s)
++	if verdict == "equal":
++		for at in range(c.settle_orders.size()):
++			if c.settle_orders[at] != 0:
++				verdict = "settle_orders[%d]: the build left %d" % [at, c.settle_orders[at]]
++				break
++	if verdict != "equal":
++		differing += 1
++		if first == "":
++			first = "call %d (tick %d, substep %d, flags %d, build flags %d): %s; arrays %s" % [
++				calls, tick, substep, flags, build_flags, verdict, str(LiquidParity.differing(c, s))]
++			print("A3CHECK FIRST DIFFERENCE " + first)
++
++
++static func report() -> void:
++	## The run's closing line: the calls compared, the differing ones,
++	## the first difference, the build's counts (decision 5) and the
++	## spike's own counters beside them.
++	if not on():
++		return
++	print("A3CHECK calls %d (reversed %d, shuffled %d) differing %d first '%s' steps_differing %d counts_differing %d first_count '%s' build: steps %d steps_most %d transfers %d exchanges_wanted %d exchanges_made %d round4 %d seats %d fall_pairs %d way_skips %d waits %d passes_closed %d books_bad %d; spike: steps_total %d steps_most %d round4 %d turn4 %d seats %d seat_orders %d fall_pairs %d way_skips %d way_avail %d" % [
++		calls, calls_reversed, calls_shuffled, differing, first, steps_differing, counts_differing, first_count, tally.steps, tally.steps_most, tally.transfers, tally.exchanges_wanted, tally.exchanges_made, tally.round4,
++		tally.seats, tally.fall_pairs, tally.way_skips, tally.waits, tally.passes_closed, tally.books_bad,
++		LiqSpike.steps_total, LiqSpike.steps_most, LiqSpike.round4, LiqSpike.turn4, LiqSpike.seats, LiqSpike.seat_orders, LiqSpike.fall_pairs,
++		LiqSpike.way_skips, LiqSpike.way_avail])
+diff -ruN a/src/liquids/twin/liquid_twin_solver.gd b/src/liquids/twin/liquid_twin_solver.gd
+--- a/src/liquids/twin/liquid_twin_solver.gd	2026-12-26 11:59:29
++++ b/src/liquids/twin/liquid_twin_solver.gd	2026-12-26 11:59:29
+@@ -436,7 +436,9 @@
+ 	LiqG2p.run(s)
+ 	LiqBuoyancy.run(s)
+ 	LiqAdvect.run(s)
+-	if LiqSpike.on("flat"):
++	if LiqSpike.on("flat") and A3Check.on():
++		A3Check.settle(s, settle_flags, settle_tally, _tick, index)
++	elif LiqSpike.on("flat"):
+ 		LiqSettleFlat.run(s, settle_flags, settle_tally)
+ 	else:
+ 		LiqSettle.run(s, settle_flags, settle_tally)
+diff -ruN a/src/liquids/twin/stage_settle.gd b/src/liquids/twin/stage_settle.gd
+--- a/src/liquids/twin/stage_settle.gd	2026-12-26 11:59:29
++++ b/src/liquids/twin/stage_settle.gd	2026-12-26 11:59:29
+@@ -132,6 +132,9 @@
+ ## (S2's order test); PLAIN values every candidate (no deduplication).
+ const REVERSED := 1
+ const PLAIN := 2
++## Task F4's scratch check: F2's one constant, added by hand (the copy's
++## file keeps the spike's lines).
++const SHUFFLED := 4
+ ## The phases of a run, and the first of the two vertical ones.
+ const PHASES := 4
+ const VERTICAL_FROM := 2
+diff -ruN a/tests/perf/liquids/settling/settling_probe.gd b/tests/perf/liquids/settling/settling_probe.gd
+--- a/tests/perf/liquids/settling/settling_probe.gd	2026-12-26 11:59:29
++++ b/tests/perf/liquids/settling/settling_probe.gd	2026-12-26 11:59:29
+@@ -270,6 +270,7 @@
+ 		print(text)
+ 	if set_name == "family" or set_name == "outside":
+ 		print("K3 reads the family and the outside together: run --gates on the run's logs")
++	A3Check.report()
+ 	print("=== set %s: %d scenes in %d s ===" % [set_name, rows.size(), (Time.get_ticks_msec() - began) / 1000])
+ 	quit(0)
+ 
+diff -ruN a/tests/perf/liquids/settling/spk_run96.gd b/tests/perf/liquids/settling/spk_run96.gd
+--- a/tests/perf/liquids/settling/spk_run96.gd	2026-12-26 11:59:29
++++ b/tests/perf/liquids/settling/spk_run96.gd	2026-12-26 11:59:29
+@@ -53,6 +53,7 @@
+ 		_bare(scene_name, forced)
+ 	else:
+ 		_world(scene_name, on_device, forced, past)
++	A3Check.report()
+ 	quit(0)
+ 	return false
+ 

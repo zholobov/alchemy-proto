@@ -1,0 +1,4 @@
+2026-12-26 11:53:04 arm LZshuf LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare,shuf' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-26 11:54:50 arm LZshuf: all jobs ended
+2026-12-26 12:51:59 arm LZshuf LIQ_SPIKE='flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare,shuf' SPK_SHIFT='' SPK_PAST=100 jobs: order
+2026-12-26 12:53:19 arm LZshuf: all jobs ended

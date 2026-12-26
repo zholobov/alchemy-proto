@@ -185,6 +185,20 @@ extends RefCounted
 ##     and under 2^27 of thermal mass (CellWorld.thermal_mass_fine_of,
 ##     thermal_mass_of).
 ##
+## Then of the table whole, once (settling amendment 3 of 2026-12-26,
+## 6.2's N17; its plan's Task F4): the distinct settle classes among the
+## substances a solver may hold as a particle are at most SETTLE_CLASSES
+## = 24. A particle's class in the settle stage is its substance's
+## density_q >> SETTLE_RHO_SHIFT (class_of), a pair's classes are those
+## of the particles in its two cells, and a pair's thread on the device
+## holds SETTLE_CLASSES of them; a pair's classes are classes of
+## distinct carried substances, so a table of no more distinct classes
+## never meets the cap in a run. Two substances whose density_q agree
+## above their low SETTLE_RHO_SHIFT bits are one class, and a solid's
+## density is no class of a particle. A table past the cap has one
+## fault line, after its rows' (class_fault), and is refused at setup on
+## the twin and on the device alike.
+##
 ## What is not a term: the pair. No term reads two substances together,
 ## so the condition under the density's edge above, the lightest weight
 ## carried times the pool's pressure, is held by nothing, and a table
@@ -257,15 +271,52 @@ static func fault_of(props: CellProps, id: int) -> String:
 	return ""
 
 
+static func class_of(density_q: int) -> int:
+	## The settle class of a density_q (the settle stage's S3): its bits
+	## above the low SETTLE_RHO_SHIFT. A plain shift, unasserted: the
+	## check reads tables whose rows may be out of range.
+	return density_q >> LiquidConstants.SETTLE_RHO_SHIFT
+
+
+static func classes(props: CellProps) -> PackedInt64Array:
+	## The distinct settle classes (class_of) of the substances of the
+	## table that a solver may hold as a particle (carried), in id order
+	## of their first substance.
+	var found := PackedInt64Array()
+	for id in range(1, props.size()):
+		if not carried(props.phase[id]):
+			continue
+		var settle_class := class_of(props.density_q[id])
+		if not found.has(settle_class):
+			found.append(settle_class)
+	return found
+
+
+static func class_fault(props: CellProps) -> String:
+	## "" when the table's carried substances are of SETTLE_CLASSES
+	## distinct settle classes at the most, else the table's one fault
+	## line for them (N17, the header).
+	var count := classes(props).size()
+	if count <= LiquidConstants.SETTLE_CLASSES:
+		return ""
+	return "the table: %d distinct settle classes (density_q >> %d) among the substances a solver carries, past SETTLE_CLASSES = %d (a pair's thread of the settle stage holds no more, N17)" % [
+		count, LiquidConstants.SETTLE_RHO_SHIFT, LiquidConstants.SETTLE_CLASSES]
+
+
 static func faults(props: CellProps) -> PackedStringArray:
 	## The first fault of every row of the table that is out of range, in
-	## id order (the empty id 0 is no substance, and its row is zeros);
-	## empty for a table a solver can take.
+	## id order (the empty id 0 is no substance, and its row is zeros),
+	## and then the table's fault for more distinct settle classes than a
+	## pair's thread holds (class_fault); empty for a table a solver can
+	## take.
 	var found := PackedStringArray()
 	for id in range(1, props.size()):
 		var fault_text := fault_of(props, id)
 		if fault_text != "":
 			found.append(fault_text)
+	var class_text := class_fault(props)
+	if class_text != "":
+		found.append(class_text)
 	return found
 
 

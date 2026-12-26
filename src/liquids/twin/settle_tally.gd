@@ -27,16 +27,37 @@ extends RefCounted
 ##                    (LiqSettle.books) differed from before.
 ##
 ## The counts of the flat law (settling amendment 3 of 2026-12-26; its
-## plan's decision 5), those a pair's plan feeds so far (LiqSettlePlan;
-## the plan's Task F3):
-##   steps            the list entries the plans visited (N16's work),
-##                    summed over the pairs that ran;
-##   steps_most       the most one pair's plan visited;
-##   transfers        the single transfers that passed an amount (S27):
-##                    one for a class of a pair whose delivery wrote an
-##                    order.
+## plan's decision 5), which a pair's plan feeds (LiqSettlePlan; the
+## plan's Tasks F3 and F4):
+##   steps             the list entries the plans visited (N16's work),
+##                     summed over the pairs that ran;
+##   steps_most        the most one pair's plan visited;
+##   transfers         the single transfers that passed an amount
+##                     (S27): one for a class of a pair whose delivery
+##                     wrote an order;
+##   exchanges_wanted  the class pairs whose exchange amount (S29's t)
+##                     was above 0; in a paced pair, those whose holders
+##                     were made (S30);
+##   exchanges_made    the exchanges whose orders were written;
+##   round4            those of them whose two deliveries came equal in
+##                     the fourth round (SETTLE_ROUNDS);
+##   seats             the orders with SEAT written (S32): one for each
+##                     share that crossed a pair's face, of a single
+##                     transfer or of an exchange; counted where the
+##                     plan writes the order, whatever the receiver's
+##                     velocity is when the apply carries it out;
+##   fall_pairs        the pairs that asked their single transfers with
+##                     gravity by S31's third clause, once a pair a
+##                     phase;
+##   way_skips         the particles a delivery's giving walk passed
+##                     over for their motion against its way (S31's
+##                     second clause), counted in every delivery of
+##                     every round of an exchange.
 ## A plan also counts a pair whose guard N5 is closed in passes_closed,
-## once a pair a phase.
+## once a pair a phase, and in waits a pair in which a holder that is
+## not due was made (S30), once a pair a phase. The phase
+## (LiqSettlePhase.run) counts in books_bad a stage call that did not
+## keep the books.
 ##
 ## The watch (rulings R187, R192 and R201b of the settling plan's
 ## ledger; plan Task 14). watched is one particle's index, -1 for none;
@@ -66,6 +87,12 @@ var books_bad := 0
 var steps := 0
 var steps_most := 0
 var transfers := 0
+var exchanges_wanted := 0
+var exchanges_made := 0
+var round4 := 0
+var seats := 0
+var fall_pairs := 0
+var way_skips := 0
 var watched := -1
 var watch_pairs := 0
 var watch_loud := 0
