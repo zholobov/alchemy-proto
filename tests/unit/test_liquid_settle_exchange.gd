@@ -43,8 +43,8 @@ extends RefCounted
 ## classes, i < l < j): g = 2 * (rho_i - rho_j) * (the sum over the
 ## classes up to i of s_b - s_a, less hh) + 2 * (rho_l - rho_j) * (s_b -
 ## s_a of class l). The classes: mercury 221_184, sand 40_960, water
-## 16_384, steam 9; h of mercury and water 409_600, of mercury and sand
-## 360_448, of sand and water 49_152. Water's viscosity_q is 314_572 = 2
+## 16_384, ash 8192, steam 9; h of mercury and water 409_600, of mercury
+## and sand 360_448, of sand and water 49_152, of sand and ash 65_536. Water's viscosity_q is 314_572 = 2
 ## * SHARE_PACE_Q, so water shares half; mercury's is SHARE_PACE_Q and
 ## sand's 0: unpaced. An eighth is 131_072 q. In two cells that stand
 ## exactly full every single transfer's interval is the point 0, so the
@@ -85,6 +85,7 @@ const SEDIMENT := LiquidConstants.KIND_SEDIMENT
 const GAS := LiquidConstants.KIND_GAS
 const W_AMOUNT := LiquidConstants.W_AMOUNT
 const W_SOLUTE_A := LiquidConstants.W_SOLUTE_A
+const W_CREDIT := LiquidConstants.W_SINK_CREDIT
 
 
 static func run_tests() -> Array:
@@ -101,6 +102,7 @@ static func run_tests() -> Array:
 		_test_passes_over_an_ordered_particle(),
 		_test_a_class_in_one_exchange_only(),
 		_test_amounts_summed_once(),
+		_test_two_made_in_one_pair(),
 	]
 
 
@@ -151,6 +153,12 @@ static func _mercury(amounts: Array) -> Array:
 static func _sand(amounts: Array) -> Array:
 	## One row of _stand: sediment particles of sand.
 	return [H.SAND, SEDIMENT, amounts]
+
+
+static func _ash(amounts: Array) -> Array:
+	## One row of _stand: sediment particles of ash (the fixture's powder
+	## of half water's density: the class 8192, viscosity 0).
+	return [H.ASH, SEDIMENT, amounts]
 
 
 static func _eighths(n: int) -> Array:
@@ -781,3 +789,163 @@ static func _test_amounts_summed_once() -> Dictionary:
 	var msg := "expected [orders [particle, op, amount, gain], figures [sums of a, of b, fill of a, of b], steps, [wanted, made, round4]] of a pair whose large mercury particle gave in the single transfer, of water beside water and a gas, and of a level pair of three classes %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("exchange_amounts_summed_once", ok, msg)
+
+
+static func _test_two_made_in_one_pair() -> Dictionary:
+	## S29: two exchanges made in one pair, which takes four classes (a
+	## class is in one exchange at the most), the second planned on the
+	## class sums the first left. The classes, densest first: mercury
+	## (0) 221_184, sand (1) 40_960, water (2) 16_384, ash (3) 8192; the
+	## class pairs are asked in the order (0, 1), (0, 2), (0, 3), (1, 2),
+	## (1, 3), (2, 3). With d_j = class j's amount in b less its amount in
+	## a, and hh a's height over b, S15's closed form on four classes is
+	##   g(0, 1) = 2 * 180_224 * (d_0 - hh)
+	##   g(0, 2) = 2 * 204_800 * (d_0 - hh) + 2 * 24_576 * d_1
+	##   g(1, 3) = 2 * 32_768 * (d_0 + d_1 - hh) + 2 * 8192 * d_2
+	## (the header's form: the denser class's slope over the classes up
+	## to it, and each class between the two by its density over the
+	## lighter's), and h is twice the two densities' difference: 360_448,
+	## 409_600 and 65_536. An eighth is e = 131_072 q.
+	##
+	## The first pair, horizontal (hh = 0), both cells exactly full, so no
+	## single transfer. a holds three eighths of mercury (indices 0 to 2),
+	## sand of e, e and 65_536 q (3 to 5), an eighth of water (6) and ash
+	## of e and 65_536 q (7, 8); b an eighth of water (9) and seven of ash
+	## (10 to 16). The sums: a [393_216, 327_680, 131_072, 196_608], b
+	## [0, 0, 131_072, 917_504]. Nothing holds an order, so the amounts
+	## that can take part are the sums.
+	##   - (0, 1): g = 360_448 * (0 - 393_216) < 0: mercury would pass a
+	##     to b against sand out of b, and b holds no sand: t_max = 0, no
+	##     exchange wanted.
+	##   - (0, 2), **the first exchange**: g = 409_600 * -393_216 + 49_152
+	##     * -327_680 = -161_061_273_600 - 16_106_127_360 =
+	##     -177_167_400_960 < 0: mercury passes a to b and water b to a.
+	##     |g| / (2 * h) = 177_167_400_960 / 819_200 = 216_268, over t_max
+	##     = min(393_216, b's water 131_072, FRAC_ONE) = 131_072: t =
+	##     131_072. Round 1: mercury out of a: the first eighth (0)
+	##     crosses, the second stops the prefix, nothing is left (2
+	##     entries of a); water out of b: its one eighth (9) crosses and
+	##     the walk ends with the list (8 entries). 131_072 each way:
+	##     made in the first round, as delivered. **The sums it leaves**:
+	##     a [262_144, 327_680, 262_144, 196_608], b [131_072, 0, 0,
+	##     917_504].
+	##   - (0, 3) and (1, 2): mercury and water are taken; not asked.
+	##   - (1, 3), **the second exchange, on those sums**: d_0 = 131_072
+	##     - 262_144 = -131_072, d_1 = -327_680, d_2 = 0 - 262_144 =
+	##     -262_144: g = 65_536 * -458_752 + 16_384 * -262_144 =
+	##     -30_064_771_072 - 4_294_967_296 = -34_359_738_368 < 0: sand
+	##     passes a to b and ash b to a. |g| / (2 * h) = 34_359_738_368
+	##     / 131_072 = 262_144, under t_max = min(a's sand 327_680, b's
+	##     ash 917_504, FRAC_ONE): t = 262_144, the form's own amount.
+	##     Round 1: sand out of a: the walk passes the three mercury,
+	##     two eighths of sand (3, 4) cross, the 65_536 q would pass the
+	##     amount and stops, nothing is left (6 entries); ash out of b:
+	##     the walk passes the water, two eighths (10, 11) cross, the
+	##     third stops (4 entries). 262_144 each way: made in the first
+	##     round. The sums: a [262_144, 65_536, 262_144, 458_752], b
+	##     [131_072, 262_144, 0, 655_360]; both fills stand.
+	##   - (2, 3): taken.
+	##   Nobody holds and nobody pays: a horizontal pair has no pace. Six
+	##   crossers (1), no share. Steps: 17 gathered, 4 classes; 17 for
+	##   the amounts, 6 class pairs, 2 and 8, 6 and 4: 64. Carried out:
+	##   particles 0, 3 and 4 stand in b (cell 6), particles 9, 10 and
+	##   11 in a (cell 5), every amount as it was.
+	##   On the sums as the pair was found (d_0 = -393_216, d_2 = 0) the
+	##   second exchange would read g = 65_536 * -720_896 =
+	##   -47_244_640_256, |g| / (2 * h) = 360_448, held to t_max =
+	##   327_680: all three sand cross, and of the ash two eighths cross
+	##   and the third gives 65_536 q to a's smaller ash (8): 327_680
+	##   each way.
+	##
+	## The second pair, vertical (hh = FRAC_ONE; a in an odd row: no
+	## EVEN), both cells full, the pace's: who holds and who pays. a
+	## holds an eighth of mercury (0) and one of sand (1), each with a
+	## stored credit of 60_480, and six of water (2 to 7); b four eighths
+	## of water (8 to 11) and four of ash (12 to 15). The sums: a
+	## [131_072, 131_072, 786_432, 0], b [0, 0, 524_288, 524_288]. Every
+	## particle of a is upper (16).
+	##   - (0, 1): g < 0, mercury down against sand up, and b holds no
+	##     sand: t_max = 0, not wanted, no holder made, both classes free.
+	##   - (0, 2), the first exchange: g = 409_600 * (-131_072 -
+	##     1_048_576) + 49_152 * -131_072 = -483_183_820_800 -
+	##     6_442_450_944 = -489_626_271_744 < 0: mercury passes down.
+	##     |g| / (2 * h) = 597_688, over t_max = min(131_072, 524_288,
+	##     FRAC_ONE): t = 131_072. The gain: water is the medium (the
+	##     larger amount, 1_310_720 q against 131_072): 10_922 * 204_800
+	##     / 221_184 = 10_112, times 157_286 / 314_572 = 5056. The
+	##     mercury is a holder (8) with the gain 5056 and is due: 60_480
+	##     + 5056 = 65_536 (8 entries, the upper list). Round 1: mercury
+	##     out of a: the due holder crosses, the walk ends with the list
+	##     (8 entries); a whole particle crossed, so water may cross
+	##     whole: b's first eighth (8) crosses, the second stops (2
+	##     entries). 131_072 each way: made. The holder crosses and pays:
+	##     16 + 8 + 1 + 64 = 89. The sums: a [0, 131_072, 917_504, 0], b
+	##     [131_072, 0, 393_216, 524_288].
+	##   - (0, 3) and (1, 2): taken.
+	##   - (1, 3), the second exchange, on those sums: d_0 = 131_072,
+	##     d_1 = -131_072, d_2 = 393_216 - 917_504 = -524_288: g = 65_536
+	##     * (0 - 1_048_576) + 16_384 * -524_288 = -68_719_476_736 -
+	##     8_589_934_592 = -77_309_411_328 < 0: sand passes down. |g| /
+	##     (2 * h) = 589_824, over t_max = min(131_072, 524_288,
+	##     FRAC_ONE): t = 131_072. The gain: ash is the medium (524_288 q
+	##     against 131_072), viscosity 0, unpaced: 10_922 * 32_768 /
+	##     40_960 = 357_892_096 / 40_960 = 8737. The sand is a holder
+	##     with the gain 8737 and is due: 60_480 + 8737 = 69_217 (8
+	##     entries). Round 1: sand out of a: the due holder crosses (8
+	##     entries); ash out of b: the walk passes the four water, the
+	##     first ash (12) crosses, the second stops (6 entries). 131_072
+	##     each way: made. The holder crosses and pays: 89. The sums: a
+	##     [0, 0, 917_504, 131_072], b [131_072, 131_072, 393_216,
+	##     393_216].
+	##   - (2, 3): taken.
+	##   Steps: 16 gathered, 4 classes; 16 for the amounts, 6 class
+	##   pairs; 8 for the holders, 8 and 2; 8 for the holders, 8 and 6:
+	##   82. Carried out (phase 3): particles 0 and 1 stand in b (cell
+	##   7), particles 8 and 12 in a (cell 4).
+	##   On the sums as found (d_0 = -131_072, d_2 = -262_144) the
+	##   second exchange would read g = 65_536 * -1_310_720 + 16_384 *
+	##   -262_144 = -90_194_313_216, |g| / (2 * h) = 688_128, held to
+	##   the same t_max: the same exchange. Gravity asks far more than
+	##   the particles allow in a full vertical pair, so this pair pins
+	##   who holds and pays in two exchanges of one pair, and the first
+	##   pair the second exchange's amount.
+	## Break: the plan's running sums not moved after an exchange (the
+	## second exchange of the first pair planned on the sums as found:
+	## 327_680 q each way, particle 5 crossing and particle 12 giving a
+	## share to particle 8; the figures of both pairs), or the second
+	## exchange's g and h taken from the pair's sums as found, or a pair
+	## that stops asking after its first made exchange.
+	var e := EIGHTH
+	var level := _stand(true,
+		[_mercury(_eighths(3)), _sand([e, e, 65_536]), _water(_eighths(1)), _ash([e, 65_536])],
+		[_water(_eighths(1)), _ash(_eighths(7))])
+	var paced := _stand(false,
+		[_mercury(_eighths(1)), _sand(_eighths(1)), _water(_eighths(6))],
+		[_water(_eighths(4)), _ash(_eighths(4))],
+		[[0, W_CREDIT, 60_480], [1, W_CREDIT, 60_480]])
+	var got: Array = [_planned(level, true), _carried(level, true), _planned(paced, false), _carried(paced, false)]
+	var expected: Array = [
+		[
+			[[0, 1, 0, 0], [3, 1, 0, 0], [4, 1, 0, 0], [9, 1, 0, 0], [10, 1, 0, 0], [11, 1, 0, 0]],
+			[[262_144, 65_536, 262_144, 458_752], [131_072, 262_144, 0, 655_360], 1_048_576, 1_048_576], 64, [2, 2, 0],
+		],
+		[
+			[6, 5, 5, 6, 6, 5, 5, 5, 5, 5, 5, 5, 6, 6, 6, 6, 6],
+			[e, e, e, e, e, 65_536, e, e, 65_536, e, e, e, e, e, e, e, e],
+		],
+		[
+			[
+				[0, 89, 0, 5056], [1, 89, 0, 8737], [2, 16, 0, 0], [3, 16, 0, 0], [4, 16, 0, 0], [5, 16, 0, 0], [6, 16, 0, 0],
+				[7, 16, 0, 0], [8, 1, 0, 0], [12, 1, 0, 0],
+			],
+			[[0, 0, 917_504, 131_072], [131_072, 131_072, 393_216, 393_216], 1_048_576, 1_048_576], 82, [2, 2, 0],
+		],
+		[
+			[7, 7, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 4, 7, 7, 7],
+			[e, e, e, e, e, e, e, e, e, e, e, e, e, e, e, e],
+		],
+	]
+	var ok := got == expected
+	var msg := "expected [orders [particle, op, amount, gain], figures [sums of a, of b, fill of a, of b], steps, [wanted, made, round4]] and then [cells, amounts] once carried out, of a level pair of four classes in which mercury and water exchange and then sand and ash, and the same of a paced pair %s; got %s" % [
+		str(expected), str(got)]
+	return H.result("exchange_two_made_in_one_pair", ok, msg)
