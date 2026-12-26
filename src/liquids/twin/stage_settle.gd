@@ -132,6 +132,14 @@ extends RefCounted
 ## (S2's order test); PLAIN values every candidate (no deduplication).
 const REVERSED := 1
 const PLAIN := 2
+## The flag for a shuffled order of the flat law's threads (settling
+## amendment 3 of 2026-12-26, gate H6; its plan's decision 4): a seeded
+## shuffle of a pass's threads (LiqSettleOrders.order_of), the spike's
+## permutation and seeds, so that a shuffled run can be held to the
+## spike's. With or without REVERSED it gives the shuffled order;
+## REVERSED alone the reversed one. The flat law's passes read it
+## (LiqSettleApply.run); this stage's own run_phase does not take it.
+const SHUFFLED := 4
 ## The phases of a run, and the first of the two vertical ones.
 const PHASES := 4
 const VERTICAL_FROM := 2

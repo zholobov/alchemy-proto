@@ -71,6 +71,22 @@ static func _rows_by_name(rows: Array[Array]) -> Dictionary:
 	return by_name
 
 
+static func _work_faults(work: PackedStringArray, int32_members: PackedStringArray, by_name: Dictionary) -> PackedStringArray:
+	## The faults of a list of stage work arrays (LiquidState.STAGE_WORK;
+	## ruling R406) against the names of the state's PackedInt32Array
+	## members and the buffer rows by name: a name that is no such member,
+	## and a name that is also a buffer row (it would be uploaded,
+	## downloaded and compared, which a work array is not). Empty for a
+	## right list.
+	var faults := PackedStringArray()
+	for array_name in work:
+		if not int32_members.has(array_name):
+			faults.append("%s: no PackedInt32Array of the state" % array_name)
+		if by_name.has(array_name):
+			faults.append("%s: also a buffer row" % array_name)
+	return faults
+
+
 static func _test_buffer_rows_cover_state() -> Dictionary:
 	## The one list (plan Task 17): LiquidGpuFrame.buffer_rows names every
 	## PackedInt32Array of LiquidState with the words of its buffer, and
@@ -91,19 +107,33 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 	## the spigot (a Dictionary whose keys are SPIGOT_KEYS in order), one of
 	## SHAPE (an int) or cell_count or capacity, which the shape gives (the
 	## particle pool, LiquidState.capacity_of: ruling R108 of 2026-11-11);
-	## no row names anything else, and no name is listed twice. The scalars buffer has
+	## no row names anything else, and no name is listed twice. One kind of
+	## array is accounted for without a row (settling amendment 3's plan,
+	## decision 1 and ruling R406): a stage's working memory, a
+	## PackedInt32Array member named in LiquidState.STAGE_WORK
+	## (settle_orders, the settle stage's order words). It is not state:
+	## all zero whenever no stage is running, in no hash, no save, no
+	## upload, no download and no parity compare, so it has no buffer row
+	## and is not counted among the rows' arrays; the list is held to the
+	## state both ways (_work_faults: each name a PackedInt32Array member of
+	## the state, none a buffer row), and the check proves itself on three
+	## lists made by hand, a right one, one naming no member and one
+	## naming a row. The scalars buffer has
 	## room for what it holds, the scalars, the spigot's keys and the lists'
 	## length (4 + 8 + 1 = 13 words today) within its SCALAR_WORDS. No
 	## count of arrays, scalars or keys is pinned, so a member added with
 	## its line passes. Break: leave an array out of the list (it is named
 	## as uncovered), list one the state has not (stale), size the u faces
-	## by the cells (miscounted), or size the particle buffer by the live
-	## count.
+	## by the cells (miscounted), size the particle buffer by the live
+	## count, add a work array to the state without its name in STAGE_WORK
+	## (uncovered), name there what the state does not hold, or name a
+	## buffer row there (a work fault each).
 	var s := LiquidState.new(3, 2, 2)
 	var capacity := LiquidGpuFrame.capacity_of(3, 2)
 	var rows := LiquidGpuFrame.buffer_rows(3, 2, 2, capacity)
 	var by_name := _rows_by_name(rows)
 	var uncovered := PackedStringArray()
+	var int32_members := PackedStringArray()
 	var arrays := 0
 	for prop in s.get_property_list():
 		var usage: int = prop["usage"]
@@ -113,8 +143,12 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 		var member_type: int = prop["type"]
 		var covered := false
 		if member_type == TYPE_PACKED_INT32_ARRAY:
-			arrays += 1
-			covered = by_name.has(member)
+			int32_members.append(member)
+			if LiquidState.STAGE_WORK.has(member):
+				covered = true
+			else:
+				arrays += 1
+				covered = by_name.has(member)
 		elif member_type == TYPE_INT:
 			covered = (LiquidGpuFrame.SCALARS.has(member) or LiquidGpuFrame.SHAPE.has(member) or member == "cell_count"
 				or member == "capacity")
@@ -152,12 +186,23 @@ static func _test_buffer_rows_cover_state() -> Dictionary:
 		LiquidGpuFrame.used_words("p", 6, 5, 7)]
 	var expected_sized: Array[int] = [96, 1536, 96, 8, 9, 7, 12, 36, 2, 2, 80, 7, 6]
 	var scalar_words := LiquidGpuFrame.SCALARS.size() + LiquidGpuFrame.SPIGOT_KEYS.size() + 1
+	var work_faults := _work_faults(LiquidState.STAGE_WORK, int32_members, by_name)
+	var made_members := PackedStringArray(["a", "b"])
+	var made_rows := {"b": 1}
+	var proof: Array = [
+		Array(_work_faults(PackedStringArray(["a"]), made_members, made_rows)),
+		Array(_work_faults(PackedStringArray(["c"]), made_members, made_rows)),
+		Array(_work_faults(PackedStringArray(["b"]), made_members, made_rows)),
+	]
+	var proof_expected: Array = [[], ["c: no PackedInt32Array of the state"], ["b: also a buffer row"]]
 	var ok := (uncovered.is_empty() and stale.is_empty() and miscounted.is_empty() and ints.is_empty()
+		and work_faults.is_empty() and proof == proof_expected
 		and rows.size() == arrays and by_name.size() == arrays and arrays > 0
 		and spigot_keys == LiquidGpuFrame.SPIGOT_KEYS and not spigot_keys.is_empty() and sized == expected_sized
 		and scalar_words <= LiquidGpuFrame.SCALAR_WORDS)
-	var msg := "expected every member of LiquidState mirrored (no uncovered member, no stale row, no miscounted row, no listed scalar that is not an int), one row per array with no name twice, the spigot's keys %s in order, [capacity, particles, cell_particles, u, v, cell_start, cell_sub_amount, merge_amount, changed, substance_density, the used words of particles, cell_particles and p for 5 live and 7 listed] = %s and the scalar words within the buffer's %d; got uncovered %s, stale %s, miscounted %s, not ints %s, %d rows and %d names for %d arrays, keys %s, %s, %d scalar words" % [
-		str(LiquidGpuFrame.SPIGOT_KEYS), str(expected_sized), LiquidGpuFrame.SCALAR_WORDS, str(uncovered), str(stale), str(miscounted), str(ints),
+	var msg := "expected every member of LiquidState mirrored or named as stage work (no uncovered member, no stale row, no miscounted row, no listed scalar that is not an int, no fault of the stage work list %s, whose check on [a right list, one naming no member, one naming a row] gives %s), one row per array that is no stage work with no name twice, the spigot's keys %s in order, [capacity, particles, cell_particles, u, v, cell_start, cell_sub_amount, merge_amount, changed, substance_density, the used words of particles, cell_particles and p for 5 live and 7 listed] = %s and the scalar words within the buffer's %d; got uncovered %s, stale %s, miscounted %s, not ints %s, work faults %s, the check's %s, %d rows and %d names for %d arrays, keys %s, %s, %d scalar words" % [
+		str(LiquidState.STAGE_WORK), str(proof_expected), str(LiquidGpuFrame.SPIGOT_KEYS), str(expected_sized), LiquidGpuFrame.SCALAR_WORDS,
+		str(uncovered), str(stale), str(miscounted), str(ints), str(work_faults), str(proof),
 		rows.size(), by_name.size(), arrays, str(spigot_keys), str(sized), scalar_words]
 	return H.result("gpu_buffer_rows_cover_state", ok, msg)
 

@@ -4,8 +4,10 @@ extends RefCounted
 ## exact arithmetic design 2026-10-20): the particle buffer, the staggered
 ## faces with their accumulators, the per-cell sums and fields, the
 ## per-cell particle lists, the two changed flags, the substance table,
-## the escaped sums, the spigot state with its sums and the boundary
-## merge's scratch, each array a
+## the escaped sums, the spigot state with its sums, the boundary
+## merge's scratch and the stage work arrays (STAGE_WORK: the settle
+## stage's order words, which are no state and have no buffer row), each
+## array a
 ## PackedInt32Array in the layout the GPU buffers use, so the twin
 ## (src/liquids/twin, one class per stage) and the GLSL stages read the
 ## same words at the same offsets. State and accessors only: every stage
@@ -220,7 +222,9 @@ var cell_particles := PackedInt32Array()
 ## v_old, the cell sums, cell_sub_amount, cell_sub_condensed,
 ## rest_liquid, cell_slab_amount, the merge scratch, the fills, mass,
 ## rho, inv_rho, type, dominant, p_air, div, p_next) never set it: they
-## are recomputed from the particles and p every substep. A substep is a
+## are recomputed from the particles and p every substep; nor do the
+## stage work arrays (STAGE_WORK), which a stage writes and clears
+## within its own run. A substep is a
 ## pure function of the particles, p, the obstacle mask, the substance
 ## table and the spigot state, so unchanged particles and p give an
 ## identical substep, and a substep that left its flag clear mapped the
@@ -311,6 +315,30 @@ var merge_solute_amt_a := PackedInt32Array()
 var merge_solute_b := PackedInt32Array()
 var merge_solute_amt_b := PackedInt32Array()
 
+## The stage work arrays (settling amendment 3 of 2026-12-26, 5.2's S26;
+## its plan's decision 1 and ruling R406): a stage's working memory that
+## lives in the state so that the stage's two passes meet in it, named
+## here because it is not state. The rule of an array named in STAGE_WORK:
+## it is all zero whenever no stage is running (the stage that writes it
+## clears what it wrote before it ends), and it is in no hash, no save, no
+## upload, no download and no parity compare; it is no row of
+## LiquidGpuFrame.buffer_rows, and the device holds its own buffer of the
+## same name as a row of LiquidGpuFrame.non_state_rows from the task that
+## builds the stage there. The guard gpu_buffer_rows_cover_state
+## (test_liquid_gpu_frame.gd) takes a member named here as accounted for
+## and fails on a name that is no PackedInt32Array of the state or is
+## also a buffer row.
+##
+## settle_orders: the order words of the settle stage's flat law, for one
+## phase: SETTLE_ORDER_WORDS = 6 words a particle slot of the pool, slot
+## i's at i * SETTLE_ORDER_WORDS, at LiqSettleOrders' offsets (the op
+## bits, a share's amount, its energy, its two solute parts, the sink
+## pace's gain), the device's layout. The phase's plan writes them, one
+## thread a pair of cells; its apply (LiqSettleApply) carries each
+## particle's order out and clears the slot. Sized once, by the capacity.
+const STAGE_WORK: PackedStringArray = ["settle_orders"]
+var settle_orders := PackedInt32Array()
+
 
 func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	width = p_width
@@ -372,6 +400,7 @@ func _init(p_width: int, p_height: int, p_sub_cap: int) -> void:
 	merge_solute_amt_a = _zeros(merge_entries)
 	merge_solute_b = _zeros(merge_entries)
 	merge_solute_amt_b = _zeros(merge_entries)
+	settle_orders = _zeros(LiquidConstants.SETTLE_ORDER_WORDS * capacity)
 
 
 func set_substance_table(props: CellProps) -> void:

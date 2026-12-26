@@ -275,3 +275,25 @@ const SINK_Q := 10_922
 ## far under SIZE_MAX_Q, and no half is one.
 const SIZE_MAX_Q := 262_144
 const SIZE_MIN_Q := 16_384
+
+## The flat settle law (settling amendment 3 of 2026-12-26, 5.2's S26, 5.5's
+## S29, 6.1 and 6.2's N16 and N17; its plan's decision 1): three constants.
+##
+## The rounds of an exchange (S29; as built: spike 5 made 3, spike 7 part 4
+## made 4 under its switch `rounds4`, the candidate the owner adopted): an
+## exchange's two deliveries are walked again with the lesser amount until
+## they are equal, at most this many times, so a class pair costs a thread
+## at most SETTLE_ROUNDS * 6 = 24 walks of a cell's list (N16).
+const SETTLE_ROUNDS := 4
+## The classes a pair's thread holds on the device (N17; as built, spike
+## 6): a pair's classes are densities of distinct substances, so at most
+## the table's count of distinct classes; a table with more than 24 is
+## refused at setup on both solvers, so the cap is never met in a run (the
+## registry has 19 substances).
+const SETTLE_CLASSES := 24
+## The order words of a particle slot (S26; decision 1, the device's
+## layout): the op bits, the amount of a share, its energy, its two solute
+## parts and the sink pace's gain, 1 + 1 + 1 + 2 + 1 = 6 words
+## (LiqSettleOrders names the six offsets; LiquidState.settle_orders holds
+## SETTLE_ORDER_WORDS * capacity of them).
+const SETTLE_ORDER_WORDS := 6
