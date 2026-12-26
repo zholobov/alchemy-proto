@@ -1,0 +1,26 @@
+COUNT pairs planned: 600
+COUNT pairs without a particle: 0
+COUNT pairs of 0 classes: 0
+COUNT pairs of 1 classes: 11
+COUNT pairs of 2 classes: 226
+COUNT pairs of 3 classes: 187
+COUNT pairs of 4 classes: 176
+COUNT horizontal pairs: 303
+COUNT vertical pairs: 297
+COUNT loud pairs: 151
+COUNT paced pairs: 292
+COUNT plans with a single transfer: 357
+COUNT plans with an exchange made: 429
+COUNT plans with two exchanges made: 51
+COUNT paced plans with two exchanges made: 10
+COUNT plans with a crossing with change: 163
+COUNT plans with a single transfer and an exchange: 242
+COUNT plans with an exchange wanted and not made: 98
+COUNT deliveries written: 1568
+COUNT particles with an order: 3415
+COUNT holders: 876
+COUNT particles that pay: 224
+COUNT particles passed over for their motion: 23
+FINDINGS 0
+LAID hash 142786215562274
+godot_safe: no script error (Godot's exit status 0).

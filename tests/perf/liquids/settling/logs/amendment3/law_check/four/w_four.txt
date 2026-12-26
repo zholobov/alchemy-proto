@@ -1,0 +1,18 @@
+RUN96 w:four on the twin, arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare', past 100, shift false
+LAYER w:four row 66 | Water 77151, Oil 15430780, Acid 87388
+LAYER w:four row 67 | Mercury 35340, Water 27192662, Oil 13606700, Acid 30666
+LAYER w:four row 68 | Mercury 3910780, Water 1767667, Acid 28919426
+LAYER w:four row 69 | Mercury 24117239
+LAYER w:four row 70 | Mercury 1048576
+CRSR w:four | stop 120 | rest -9 | sorted_from -9 | books 0 | first_sleep 379 | ticks_run 600 | hash 9031443206576751185 | over 0 | holes 0 | short 0 | spread 60349 | unsorted 8911 | live 1199
+RUN96END w:four | books [] | ticks asleep 221 | final hash 9031443206576751185
+A3CHECK calls 4535 (reversed 0, shuffled 0) differing 0 first '' steps_differing 0 counts_differing 0 first_count '' build: steps 73901995 steps_most 553 transfers 179838 exchanges_wanted 628246 exchanges_made 182092 round4 1 seats 510065 fall_pairs 15830 way_skips 16018 waits 42216 passes_closed 0 books_bad 0; spike: steps_total 73901995 steps_most 553 round4 1 turn4 3 seats 189107 seat_orders 510065 fall_pairs 15830 way_skips 16018 way_avail 75533
+MEAN w:four | t 599 | Oil 66.970 (29037480 q), Water 67.392 (29037480 q), Acid 68.292 (29037480 q), Mercury 69.250 (29111935 q) (rows from the top, lightest first where the layers are in order)
+RUN96 w:four:15 on the twin, arm 'flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare', past 100, shift false
+LAYER w:four:15 row 68 | Mercury 155563, Water 14518740, Oil 14518740, Acid 3800382
+LAYER w:four:15 row 69 | Mercury 13389056, Acid 10718358
+LAYER w:four:15 row 70 | Mercury 1048576
+CRSR w:four:15 | stop 60 | rest -9 | sorted_from -9 | books 0 | first_sleep 352 | ticks_run 600 | hash -7425521557895614244 | over 0 | holes 0 | short 0 | spread 31620 | unsorted 0 | live 570
+RUN96END w:four:15 | books [] | ticks asleep 248 | final hash -7425521557895614244
+A3CHECK calls 4211 (reversed 0, shuffled 0) differing 0 first '' steps_differing 0 counts_differing 0 first_count '' build: steps 44584952 steps_most 556 transfers 72504 exchanges_wanted 486836 exchanges_made 110069 round4 0 seats 283710 fall_pairs 4992 way_skips 9881 waits 14791 passes_closed 0 books_bad 0; spike: steps_total 44584952 steps_most 556 round4 0 turn4 1 seats 65498 seat_orders 283710 fall_pairs 4992 way_skips 9881 way_avail 46473
+MEAN w:four:15 | t 599 | Oil 68.246 (14518740 q), Water 68.250 (14518740 q), Acid 69.430 (14518740 q), Mercury 69.503 (14593195 q) (rows from the top, lightest first where the layers are in order)

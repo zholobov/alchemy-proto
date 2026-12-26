@@ -7,6 +7,7 @@ Run on 2026-12-26 in the scratch copy `a3dev` (a worktree at `079f573` with spik
 ## How the check works
 
 - Every file Tasks F2 to F4 created or changed under `src/` was copied over the scratch copy (`liquid_constants.gd`, `liquid_state.gd`, `liquid_table_range.gd`, `twin/settle_orders.gd`, `twin/settle_apply.gd`, `twin/settle_delivery.gd`, `twin/settle_deliver.gd`, `twin/settle_plan.gd`, `twin/settle_phase.gd`, `twin/settle_tally.gd`); `twin/stage_settle.gd` keeps the spike's lines and takes the one constant `SHUFFLED` by hand. The import ran with exit 0 and no error line.
+- A second file the build's side reads keeps the copy's lines and so differs from the tree's: `twin/settle_pair.gd`, by one counter of the spike's in `pass_amount` (two lines, `if held == d:` and `LiqSpike.emptied += 1`: a count, no law). It was not copied over because Tasks F2 to F4 did not change it. Every other file under `src/liquids/twin/` that the build's side reads is the tree's byte for byte.
 - `a3dev_check.patch` is the rest of the change to the copy: a scratch class `A3Check` and one call of it in `LiquidTwinSolver._run_substep`, taken when the environment holds `A3_CHECK`; the two probes print its closing line.
 - A settle call under the check: `LiquidParity.copy_of(s)`; the build's `LiqSettlePhase.run` on the copy with a tally of its own; the spike's `LiqSettleFlat.run` on the state itself; `LiquidParity.compare` of the two (the shape, the scalars, the spigot's keys, every array of the one list: the particle buffer and the changed flag among them); and the build's order words, which must all be zero. The run's own state is the spike's throughout, so its rows are the reference's.
 - The flags: the build's side is handed `REVERSED` where the spike's flags hold it, and `SHUFFLED` with it where the spike's switch `shuf` is on (the spike shuffles under `REVERSED` and `shuf`). No other flag reaches the build's side (`PLAIN` is the tree law's and the spike does not read it).
@@ -30,6 +31,8 @@ A3_CHECK=1 ... compare_arm.sh LZshuf '<the same>,shuf' order
 A3_CHECK=1 ... compare_arm.sh LZextra '<the same>' b:rise:Oil b:riserow:Oil
 A3_CHECK=1 SPK_BOUNDARY=1 ... compare_arm.sh LZb '<the same>' b:rise:Oil
 ```
+
+**Eight job files of arm LZ lack the words "(reversed N, shuffled N)" in their closing line**: `LZ/flips.txt`, `LZ/heap.txt`, `LZ/odd.txt`, `LZ/pockets.txt`, `LZ/rows.txt`, `LZ/sink__sink_1.txt`, `LZ/run96__b_sink_Mercury.txt` and `LZ/run96__w_three.txt` (25 767 of the 50 208 calls; the only gas job, `pockets`, and the only three-liquid job, `w:three`, are among them). These eight jobs ran the check script as it stood before its edit of 11:55 on the day of the run; every other job ran it after. That edit added two call counters, `calls_reversed` and `calls_shuffled`, and those words to the closing line, and nothing else: what a call runs and compares was not touched, so the eight results stand. `a3dev_check.patch` records the script after the edit.
 
 Each arm's folder here holds the runner's own `arm.txt` and `queue.txt` and, a job, its rows (`ROW`, `CRSR`), its gate lines, the check's lines and the probe's closing line. Every job ended with status 0; none was cut; no log holds a script error line. The logs whole are 4 MB together, the largest 0.76 MB (they stay in the scratchpad).
 
@@ -93,3 +96,7 @@ The task's queue never takes an exchange to its fourth round (`round4` 0 on both
 - Every count of the plan's decision 5 is above 0 over the task's queue but `round4`; with the extra jobs `round4` is 32.
 - The reversed order is in the check (1 186 calls) and the shuffled one (1 186 calls).
 - None of the tree's asserts fired (no script error line in any log; the runs carry no debugger, and Godot's debug build still evaluates `assert`).
+
+## Four classes in one pair (Task F4's review, fix round 1)
+
+The queue above holds no scene of four liquids, and two exchanges made in one pair need four classes: that part of the law was held by nothing here. `four/` holds what was added for it: the unit sweep's generated pairs (two to four classes) run through the build and through the spike's code, one phase a pair, under the three walks, and a first look at a scene of four liquids under the check. See `four/README.md`.

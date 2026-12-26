@@ -375,18 +375,39 @@ static func _test_against_the_way_receives_and_takes_change() -> Dictionary:
 	##   stopped: no skip counted.
 	##   Steps: 16 + 2; 16 + 16 + 1; 18 and 10. The orders are the quiet
 	##   pair's (exchange_g_and_h_closed_form).
+	## In that scene particle 3 moves against the way a to b, the
+	## mercury's, and with the way of the water's delivery, the one it
+	## receives from (b to a). The second scene is the first with
+	## particle 3 at vel_x +16_384: **against the way of the delivery
+	## that gives to it** (the water's, b to a: a velocity of +16_384 or
+	## over is against it) and with the mercury's.
+	##   The pair is loud by particles 2 and 3 as before. The amounts
+	##   that can give: a's mercury without particle 2, 262_144; b's
+	##   water whole (particle 3 is a's water, which gives in no
+	##   delivery of this pair): g, h and the amount as in the first
+	##   scene. The mercury's walk over a meets no particle against a to
+	##   b but particle 2, past its stop; the water's walk over b meets
+	##   none moving. The water's share finds its receiver among a's
+	##   water by the least amount, the first of five equal: particle 3,
+	##   whatever its motion. The orders, the steps and the counts are
+	##   the first scene's.
 	## Break: pass a particle that moves against the way over as a
 	## receiver or as a change's taker (no mercury left to take the
 	## change: the mercury's total 131_072 and the exchange made at that
-	## in a second round; the water's share to particle 4).
-	var s := _stand(true, [_mercury(_eighths(3)), _water(_eighths(5))], [_water(_eighths(8))], [[2, W_VEL_X, -QUIET], [3, W_VEL_X, -QUIET]])
-	var got: Array = _planned(s, true)
-	var expected: Array = [
+	## in a second round; the water's share to particle 4), or read the
+	## receiving walk's particles against the giving delivery's own way
+	## (the second scene's share to particle 4; the first scene's goes
+	## to particle 3 either way).
+	var with_way := _stand(true, [_mercury(_eighths(3)), _water(_eighths(5))], [_water(_eighths(8))], [[2, W_VEL_X, -QUIET], [3, W_VEL_X, -QUIET]])
+	var against_way := _stand(true, [_mercury(_eighths(3)), _water(_eighths(5))], [_water(_eighths(8))], [[2, W_VEL_X, -QUIET], [3, W_VEL_X, QUIET]])
+	var got: Array = [_planned(with_way, true), _planned(against_way, true)]
+	var row: Array = [
 		[[0, 1, 0, 0], [1, 3, 65_536, 0], [2, 4, 65_536, 0], [3, 132, 65_536, 0], [8, 1, 0, 0], [9, 2, 65_536, 0]],
 		79, [1, 1, 0, 0, 0],
 	]
+	var expected: Array = [row, row]
 	var ok := got == expected
-	var msg := "expected [orders [particle, op, amount, gain], steps, [wanted, made, way_skips, fall_pairs, passes_closed]] of three eighths of mercury beside none, the third and a's first water moving against the way %s; got %s" % [
+	var msg := "expected [orders [particle, op, amount, gain], steps, [wanted, made, way_skips, fall_pairs, passes_closed]] of three eighths of mercury beside none, the third mercury moving against the way a to b, with a's first water moving against it and then moving against the way b to a %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("loud_against_the_way_receives_and_takes_change", ok, msg)
 

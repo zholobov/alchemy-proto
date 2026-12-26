@@ -1,0 +1,200 @@
+diff -ruN a/tests/perf/liquids/settling/a3_four.gd b/tests/perf/liquids/settling/a3_four.gd
+--- a/tests/perf/liquids/settling/a3_four.gd	1969-12-31 16:00:00
++++ b/tests/perf/liquids/settling/a3_four.gd	2026-12-26 14:27:54
+@@ -0,0 +1,125 @@
++extends SceneTree
++## Task F4's fix round 1, part 2 (a): a scratch tool of the scratch copy
++## alone. The generated pairs of the unit sweep (tests/unit/
++## liquid_settle_sweep.gd, copied here byte for byte; seeds 0 to SEEDS -
++## 1), each pair's one phase run by the build (LiqSettlePhase.run_phase)
++## on a copy of the state and by the spike's code (LiqSettleFlat.
++## run_phase, arm LZ, with `shuf` for the shuffled walk) on the state,
++## and the two compared (LiquidParity.compare, and the build's order
++## words, all zero after a phase). Under three walks: no flag; REVERSED
++## on both sides; SHUFFLED with REVERSED on the build's side, REVERSED
++## under `shuf` on the spike's.
++##
++## Headless, without the debugger; quits on every path.
++##   godot --headless --path . --script tests/perf/liquids/settling/a3_four.gd
++
++const S := preload("res://tests/unit/liquid_settle_sweep.gd")
++const LZ := "flat,change,both,paceup,paydue,loudx,liqfall,lone,loudway,rounds4,seatshare"
++const SEEDS := 600
++const WALKS: Array = [["plain", 0, 0, false], ["reversed", 1, 1, false], ["shuffled", 5, 1, true]]
++var _done := false
++
++
++func _init() -> void:
++	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
++		print("REFUSED: run this through tests/godot_safe.sh")
++		_done = true
++		quit(2)
++		return
++	assert(LiqSettle.REVERSED == 1 and LiqSettle.SHUFFLED == 4, "the flags are not 1 and 4")
++	var held: Dictionary = S.table()
++	for walk: Array in WALKS:
++		_walk(walk, held)
++	_done = true
++	quit(0)
++
++
++func _process(_delta: float) -> bool:
++	if not _done:
++		print("A3FOUR ABORTED")
++		_done = true
++		quit(3)
++	return false
++
++
++func _walk(walk: Array, held: Dictionary) -> void:
++	var build_flags: int = walk[1]
++	var spike_flags: int = walk[2]
++	LiqSpike.set_arm(LZ + (",shuf" if walk[3] else ""))
++	var by_classes := {}
++	var laid := 0
++	var differing := 0
++	var first := ""
++	var counts_differing := 0
++	var first_count := ""
++	var build_two := 0
++	var spike_two := 0
++	var build_two_by := {}
++	var spike_two_by := {}
++	var build_sum: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
++	var spike_sum: Array[int] = [0, 0, 0, 0, 0, 0, 0, 0]
++	for pair_seed in range(SEEDS):
++		var made: Dictionary = S.pair(pair_seed, held)
++		var s: LiquidState = made["s"]
++		var phase: int = made["phase"]
++		laid = (laid * 31 + hash(s.particles.slice(0, s.live * LiquidConstants.PARTICLE_WORDS))) & 0xffffffffffff
++		# The pair's classes (those a particle that takes part holds), by a
++		# plan of the build on a copy of its own.
++		var look := LiquidParity.copy_of(s)
++		LiqCellLists.run(look)
++		var plan := LiqSettlePlan.new(look, made["a"], made["b"], made["horizontal"])
++		plan.run()
++		var part := PackedInt32Array()
++		for side in range(2):
++			for i in plan.members[side]:
++				if plan.pair.takes_part(i) and not part.has(plan.pair.class_at(i)):
++					part.append(plan.pair.class_at(i))
++		var classes := part.size()
++		by_classes[classes] = int(by_classes.get(classes, 0)) + 1
++		# The build's side on a copy, the spike's on the state.
++		var c := LiquidParity.copy_of(s)
++		LiqCellLists.run(c)
++		var tally := LiqSettleTally.new()
++		LiqSettlePhase.run_phase(c, phase, build_flags, tally)
++		LiqCellLists.run(s)
++		var was: Array[int] = [LiqSettleFlat.x_wanted, LiqSettleFlat.x_made, LiqSpike.round4, LiqSpike.seat_orders, LiqSpike.fall_pairs, LiqSpike.way_skips]
++		var spike_tally := LiqSettleTally.new()
++		LiqSettleFlat.run_phase(s, phase, spike_flags, spike_tally)
++		LiqSpike.end_substep()
++		var build: Array[int] = [tally.steps, tally.exchanges_wanted, tally.exchanges_made, tally.round4, tally.seats, tally.fall_pairs, tally.way_skips, tally.waits]
++		var spike: Array[int] = [LiqSpike.last_sum, LiqSettleFlat.x_wanted - was[0], LiqSettleFlat.x_made - was[1], LiqSpike.round4 - was[2],
++			LiqSpike.seat_orders - was[3], LiqSpike.fall_pairs - was[4], LiqSpike.way_skips - was[5], spike_tally.waits]
++		for k in range(build.size()):
++			build_sum[k] += build[k]
++			spike_sum[k] += spike[k]
++		if build[2] >= 2:
++			build_two += 1
++			build_two_by[classes] = int(build_two_by.get(classes, 0)) + 1
++		if spike[2] >= 2:
++			spike_two += 1
++			spike_two_by[classes] = int(spike_two_by.get(classes, 0)) + 1
++		var where := "seed %d (%s pair %d, %d, phase %d, %d classes)" % [pair_seed, "horizontal" if made["horizontal"] else "vertical", made["a"], made["b"], phase, classes]
++		if build != spike:
++			counts_differing += 1
++			if first_count == "":
++				first_count = "%s: [steps, wanted, made, round4, seats, fall_pairs, way_skips, waits] build %s, spike %s" % [where, str(build), str(spike)]
++		var verdict := LiquidParity.compare(c, s)
++		if verdict == "equal":
++			for at in range(c.settle_orders.size()):
++				if c.settle_orders[at] != 0:
++					verdict = "settle_orders[%d]: the build left %d" % [at, c.settle_orders[at]]
++					break
++		if verdict != "equal":
++			differing += 1
++			if first == "":
++				first = "%s: %s; arrays %s" % [where, verdict, str(LiquidParity.differing(c, s))]
++				print("A3FOUR FIRST DIFFERENCE (%s) %s" % [walk[0], first])
++	var keys := by_classes.keys()
++	keys.sort()
++	var by := PackedStringArray()
++	for classes: int in keys:
++		by.append("%d classes: %d pairs, two exchanges made in %d by the build and %d by the spike" % [
++			classes, by_classes[classes], int(build_two_by.get(classes, 0)), int(spike_two_by.get(classes, 0))])
++	print("A3FOUR walk %s (build flags %d, spike flags %d, arm '%s'): pairs %d, laid hash %d, differing %d first '%s', counts_differing %d first_count '%s' | %s | plans with two exchanges made: build %d, spike %d | [steps, wanted, made, round4, seats, fall_pairs, way_skips, waits] build %s, spike %s" % [
++		walk[0], build_flags, spike_flags, LiqSpike.arm(), SEEDS, laid, differing, first, counts_differing, first_count, "; ".join(by), build_two, spike_two,
++		str(build_sum), str(spike_sum)])
+diff -ruN a/tests/perf/liquids/settling/spk_run96.gd b/tests/perf/liquids/settling/spk_run96.gd
+--- a/tests/perf/liquids/settling/spk_run96.gd	2026-12-26 13:56:29
++++ b/tests/perf/liquids/settling/spk_run96.gd	2026-12-26 14:27:54
+@@ -11,6 +11,7 @@
+ ##   w:second:<liquid> the probe's pour:Water (the sandbox, 60 ticks of water),
+ ##                     then 30 ticks of <liquid> from tick 130; 410 ticks
+ ##   w:three           the sandbox: 30 ticks of mercury, 30 of water, 30 of oil; 440 ticks
++##   w:four[:<n>]      the sandbox: 30 (or n) ticks each of mercury, water, oil and acid; 600 ticks
+ ##   w:idle            pour:Water run 660 ticks
+ ##   b:column[:m]      a bare twin 17x14 (a ring of wall), water laid full at x 7 to 9,
+ ##                     rows 2 to 12, let go; 200 ticks (":m" the same mirrored: it is its own)
+@@ -96,6 +97,22 @@
+ 			SandboxSpigot.event(60, nozzle, aim, t.props.id_of("Oil"), true), SandboxSpigot.event(90, nozzle, aim, t.props.id_of("Oil"), false)])
+ 		ticks = 440
+ 		stop = 90
++	elif p[1] == "four":
++		# Task F4's fix round 1, part 2 (b): w:three with a fourth liquid: the sandbox,
++		# 30 ticks each (w:four:<n>: n ticks each) of mercury, water, oil and acid
++		# (the acid, denser than the water and the oil, last); 600 ticks.
++		var each := int(p[2]) if p.size() > 2 else 30
++		t = SettlingScenes._pour("Mercury", each)
++		var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
++		var aim := SettlingScenes._aim(nozzle)
++		var later: Array[String] = ["Water", "Oil", "Acid"]
++		var events := []
++		for k in range(later.size()):
++			events.append(SandboxSpigot.event(each * (k + 1), nozzle, aim, t.props.id_of(later[k]), true))
++			events.append(SandboxSpigot.event(each * (k + 2), nozzle, aim, t.props.id_of(later[k]), false))
++		t.apply_inputs(events)
++		ticks = 600
++		stop = 4 * each
+ 	elif p[1] == "idle":
+ 		t = SettlingScenes._pour("Water")
+ 		ticks = 660
+@@ -165,12 +182,36 @@
+ 	course.walls_of_world(t.world)
+ 	course.end(s_end)
+ 	_cells(scene_name, s_end, t.props)
++	if p[1] == "four":
++		_layers(scene_name, s_end, t.props)
+ 	var m := SettlingMeasure.measure_state(s_end)
+ 	Course.result({"scene": scene_name, "stop": stop, "rest": -9, "sorted_from": -9, "books": (run["books"] as PackedStringArray).size(),
+ 		"first_sleep": int(slept[0]) if slept.size() > 0 else -1, "ticks_run": ticks, "hash": t.state_hash(), "m": m})
+ 	print("RUN96END %s | books %s | ticks asleep %d | final hash %d" % [scene_name, str(run["books"]), slept.size(), t.state_hash()])
+ 	if on_device:
+ 		(t.solver as LiquidGpuSolver).cleanup()
++
++
++func _layers(scene_name: String, s: LiquidState, props: CellProps) -> void:
++	## Task F4's fix round 1 (a print): the end state's rows, each with the
++	## amount of every substance its cells hold (FRAC_ONE), top row first.
++	var rows := {}
++	for i in range(s.live):
++		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
++		if amount <= 0:
++			continue
++		var y := s.cell_of_particle(i) / s.width
++		var sub: String = props.names[s.particle(i, LiquidConstants.W_SUBSTANCE)]
++		if not rows.has(y):
++			rows[y] = {}
++		rows[y][sub] = int(rows[y].get(sub, 0)) + amount
++	var ys := rows.keys()
++	ys.sort()
++	for y: int in ys:
++		var parts := PackedStringArray()
++		for sub: String in rows[y]:
++			parts.append("%s %d" % [sub, rows[y][sub]])
++		print("LAYER %s row %d | %s" % [scene_name, y, ", ".join(parts)])
+ 
+ 
+ func _cells(scene_name: String, s: LiquidState, props: CellProps) -> void:

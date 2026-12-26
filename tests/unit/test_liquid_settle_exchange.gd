@@ -740,14 +740,15 @@ static func _test_amounts_summed_once() -> Dictionary:
 	##     648_576 q of water (4), 100_000 q under. The single transfer
 	##     of mercury is the point 100_000: particle 0 stops and gives
 	##     100_000 to particle 3, unpaced (1 + 1 + 2 steps); water: 0 (1
-	##     step). The sums: a mercury 850_000, b 450_000. The exchange:
-	##     |g| / (2 * h) = 400_000 / 2 = 200_000, but the mercury that
+	##     step). The sums: a mercury 850_000, b 400_000; water 198_576
+	##     and 648_576; both fills 1_048_576. The exchange: |g| / (2 *
+	##     h) = (850_000 - 400_000) / 2 = 225_000, but the mercury that
 	##     can take part in a is particle 1 alone: t = t_max = 50_000.
 	##     Mercury: particle 0 is passed over, particle 1 crosses
 	##     (50_000), nothing left (3 entries). Water: b's particle stops
 	##     and gives 50_000 to a's (2 of b, 3 of a). Equal in the first
 	##     round: made as delivered. Steps: 5; 4 and 1; 5 + 1; 3 and 5.
-	##     (With the running sum for the amount, t = 200_000 and the
+	##     (With the running sum for the amount, t = 225_000 and the
 	##     same exchange is found in a second round, 8 steps more.)
 	##   - A particle that takes no part is left out. a holds eight
 	##     eighths of water; b four of water and four of steam, a gas,

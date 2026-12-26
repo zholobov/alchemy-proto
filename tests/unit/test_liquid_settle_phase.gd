@@ -42,6 +42,10 @@ extends RefCounted
 ##     each, as its own tests run the tree's law.
 ##   - Single pairs of the fixture (LiquidTestHelpers.settle_pair), each
 ##     derived in the exchange, pace or loud suite, for the counts.
+##   - The sweep's generated pairs (LiquidSettleSweep, its own file: 600
+##     seeded pairs of one to four classes over the game's substance
+##     table), each planned by RecordingSettlePlan, the plan with a
+##     record of every delivery it writes.
 ##
 ## The op words: CROSS 1, GIVE 2, RECV 4, HOLDER 8, UPPER 16, EVEN 32,
 ## PAY 64, SEAT 128. An eighth is 131_072 q.
@@ -65,6 +69,29 @@ const REVERSED := LiqSettle.REVERSED
 const SHUFFLED := LiqSettle.SHUFFLED
 ## The stage calls the every-kind scene is run for.
 const RUNS := 12
+## The sweep's generated pairs (LiquidSettleSweep), the plan that keeps
+## its deliveries and the order words' names.
+const S := preload("res://tests/unit/liquid_settle_sweep.gd")
+const R := preload("res://tests/unit/recording_settle_plan.gd")
+const O := preload("res://src/liquids/twin/settle_orders.gd")
+const ORDER_BITS := LiqSettleOrders.CROSS | LiqSettleOrders.GIVE | LiqSettleOrders.RECV | LiqSettleOrders.SEAT
+const ALL_BITS := ORDER_BITS | LiqSettleOrders.HOLDER | LiqSettleOrders.UPPER | LiqSettleOrders.EVEN | LiqSettleOrders.PAY
+## The seeds of the sweep, 0 up.
+const SWEEP_SEEDS := 600
+## What the sweep counts, and of these what must be above 0 for the
+## sweep to have seen what it is for.
+const SWEEP_COUNTS: Array[String] = [
+	"pairs planned", "pairs without a particle", "pairs of 0 classes", "pairs of 1 classes", "pairs of 2 classes", "pairs of 3 classes",
+	"pairs of 4 classes", "horizontal pairs", "vertical pairs", "loud pairs", "paced pairs", "plans with a single transfer",
+	"plans with an exchange made", "plans with two exchanges made", "paced plans with two exchanges made",
+	"plans with a crossing with change", "plans with a single transfer and an exchange", "plans with an exchange wanted and not made",
+	"deliveries written", "particles with an order", "holders", "particles that pay", "particles passed over for their motion",
+]
+const SWEEP_SEEN: Array[String] = [
+	"pairs of 3 classes", "pairs of 4 classes", "plans with two exchanges made", "paced plans with two exchanges made",
+	"plans with a crossing with change", "plans with a single transfer and an exchange", "particles that pay",
+	"particles passed over for their motion",
+]
 
 
 static func run_tests() -> Array:
@@ -232,35 +259,43 @@ static func _test_stale_orders_change_nothing() -> Dictionary:
 	## Ruling R409: a phase clears every order word before it plans, so
 	## words left from elsewhere (a state saved or copied in the middle
 	## of a phase, a woken pool) plan and apply as a state whose words
-	## are clear. The trio with the lone particle (28, in no pair of
-	## phase 2), and stale words written by hand:
-	##   - particle 3 (a's water in the tracer's pair): CROSS;
-	##   - particle 20 (mercury in b of the second pair): UPPER, HOLDER
-	##     and PAY with a gain of 9999;
-	##   - particle 26 (the change's taker): GIVE of 5000 q;
-	##   - particle 28 (in no pair): CROSS.
-	## run_phase(2) leaves the particles of the same state run without
-	## them, which are the trio's (plans_then_applies) with particle 28
-	## where it lay (cell 8), and no order word.
+	## are clear; and ruling R406: the whole array is zero outside a
+	## phase, the slots past the live count too (the device's buffer is
+	## compared whole). The trio with the lone particle (28, in no pair
+	## of phase 2): 29 live particles in a pool of more slots. Rubbish is
+	## written by hand into **all six words of every slot of the array**,
+	## the live ones and those from the live count to the array's end:
+	## word k of the array holds 1 + (k * 7919 + 13) % 250, 1 to 250 and
+	## never 0 (word 0, slot 0's op word: 14; word 1, its amount: 1 +
+	## 7932 % 250 = 183). So every live slot holds op bits no plan wrote
+	## (crossings, shares, holders, payers), an amount, an energy, two
+	## solute parts and a gain.
+	## run_phase(2) leaves the particles of the same state run from
+	## clear words, which are the trio's (plans_then_applies) with
+	## particle 28 where it lay (cell 8), and no order word in the whole
+	## array.
 	## Break: no clearing (particle 28 would be carried across a face of
-	## no pair, particle 3 cross with the tracer's water, particle 26's
-	## order meet the plan's assert), or a clearing of the pairs'
-	## particles alone (particle 28).
+	## no pair, the shares would be given twice, the plan's assert met),
+	## a clearing of the pairs' particles alone (particle 28), or a
+	## clearing of the live slots alone (the slots past the live count
+	## keep their words: nothing reads them in the phase, and the array
+	## is not zero after it).
 	var clean := _trio(true)
 	LiqSettlePhase.run_phase(clean, 2)
 	var stale := _trio(true)
-	LiqSettleOrders.add(stale, 3, LiqSettleOrders.CROSS)
-	LiqSettleOrders.add(stale, 20, LiqSettleOrders.UPPER | LiqSettleOrders.HOLDER | LiqSettleOrders.PAY)
-	LiqSettleOrders.set_gain(stale, 20, 9999)
-	LiqSettleOrders.set_share(stale, 26, LiqSettleOrders.GIVE, 5000, 0, 0, 0)
-	LiqSettleOrders.add(stale, 28, LiqSettleOrders.CROSS)
+	var size := stale.settle_orders.size()
+	for k in range(size):
+		stale.settle_orders[k] = 1 + (k * 7919 + 13) % 250
 	var written := _order_words(stale)
 	LiqSettlePhase.run_phase(stale, 2)
-	var got: Array = [written, stale.particles == clean.particles, _cells(stale), _amounts(stale), _order_words(stale)]
-	var expected: Array = [6, true, _trio_cells() + [8], _trio_amounts() + [EIGHTH], 0]
+	var got: Array = [
+		stale.live, size > LiqSettleOrders.WORDS * stale.live, written == size, stale.settle_orders.size() == size,
+		stale.particles == clean.particles, _cells(stale), _amounts(stale), _order_words(stale),
+	]
+	var expected: Array = [29, true, true, true, true, _trio_cells() + [8], _trio_amounts() + [EIGHTH], 0]
 	var ok := got == expected
-	var msg := "expected [the stale order words written, whether the phase leaves the particles of the clean state, the cells, the amounts, the order words left] %s; got %s" % [
-		str(expected), str(got)]
+	var msg := "expected [the live particles, whether the array holds slots past them, whether every word of it was written, whether its size stands, whether the phase leaves the particles of the clean state, the cells, the amounts, the order words left in the whole array] %s; got %s (the array's words %d)" % [
+		str(expected), str(got), size]
 	return H.result("phase_stale_orders_change_nothing", ok, msg)
 
 
@@ -348,40 +383,224 @@ static func _test_threads_in_any_order() -> Dictionary:
 	return H.result("phase_threads_in_any_order", ok, msg)
 
 
+static func _sweep_pair(pair_seed: int, held: Dictionary, counts: Dictionary, findings: PackedStringArray) -> void:
+	## One generated pair of the sweep (phase_no_particle_holds_two_orders):
+	## its plan run, its order words read before any apply and held to
+	## the deliveries the plan wrote; what is not as the test's comment
+	## has it is appended to findings with the seed, the pair and the
+	## words, and the pair is counted in counts.
+	var made: Dictionary = S.pair(pair_seed, held)
+	var s: LiquidState = made["s"]
+	var a: int = made["a"]
+	var b: int = made["b"]
+	var horizontal: bool = made["horizontal"]
+	if not LiqSettle.pair_runs(s, a, b):
+		counts["pairs without a particle"] += 1
+		return
+	var tally := LiqSettleTally.new()
+	var plan := RecordingSettlePlan.new(s, a, b, horizontal, tally)
+	plan.run()
+	# The pair's classes: those a particle that takes part holds (a gas
+	# beside a liquid takes none, S4).
+	var part := PackedInt32Array()
+	for side in range(2):
+		for i in plan.members[side]:
+			if plan.pair.takes_part(i) and not part.has(plan.pair.class_at(i)):
+				part.append(plan.pair.class_at(i))
+	var where := "seed %d (%s pair %d, %d; %d classes)" % [pair_seed, "horizontal" if horizontal else "vertical", a, b, part.size()]
+	# Who each delivery names, and with what order.
+	var ordered := {}
+	var net := PackedInt64Array()
+	net.resize(plan.pair.rho.size())
+	var exchange_rows: Array = []
+	var singles := 0
+	var changes := 0
+	for row: Array in plan.written:
+		var named: Array = []
+		for i: int in row[R.CROSSERS]:
+			named.append([i, O.CROSS, 0])
+		var giver: int = row[R.GIVER]
+		var share: int = row[R.SHARE]
+		if giver >= 0 and row[R.CHANGE]:
+			var passes := s.particle(giver, W_AMOUNT) - share
+			named.append([giver, O.CROSS | O.GIVE, passes])
+			named.append([row[R.RECEIVER], O.RECV, passes])
+			changes += 1
+		elif giver >= 0:
+			named.append([giver, O.GIVE, share])
+			named.append([row[R.RECEIVER], O.RECV | O.SEAT, share])
+		for entry: Array in named:
+			var i: int = entry[0]
+			if ordered.has(i):
+				findings.append("%s: particle %d is in two deliveries (order bits %d and then %d; its op word %d)" % [where, i, ordered[i][0], entry[1], O.op(s, i)])
+			else:
+				ordered[i] = [entry[1], entry[2]]
+		if named.is_empty():
+			findings.append("%s: a delivery written that names no particle (share %d)" % [where, share])
+			continue
+		# The cell a delivery gives from is its first crosser's, or its giver's.
+		var from_a := s.cell_of_particle(named[0][0]) == a
+		var moved: int = row[R.WHOLE] + share
+		var of: int = row[R.CLASS]
+		net[of] += moved if from_a else -moved
+		if row[R.IN_EXCHANGE]:
+			exchange_rows.append([of, from_a, moved])
+		else:
+			singles += 1
+	# Every particle of the pair against its one delivery and the marks' table.
+	var even_row := (a / s.width) % 2 == 0
+	var holders := 0
+	var pays := 0
+	for side in range(2):
+		for i in plan.members[side]:
+			var op := O.op(s, i)
+			var order := op & ORDER_BITS
+			var want: Array = ordered.get(i, [0, 0])
+			if order != want[0] or O.word(s, i, O.AMOUNT) != want[1]:
+				findings.append("%s: particle %d holds order bits %d and amount %d, its delivery says %d and %d" % [
+					where, i, order, O.word(s, i, O.AMOUNT), want[0], want[1]])
+			var upper := side == 0 and plan.pair.sink != null
+			var marks_ok := ((op & O.UPPER) != 0) == upper and ((op & O.EVEN) != 0) == (upper and even_row)
+			if (op & O.HOLDER) != 0:
+				holders += 1
+				marks_ok = marks_ok and upper
+			elif O.word(s, i, O.GAIN) != 0:
+				marks_ok = false
+			if (op & O.PAY) != 0:
+				pays += 1
+				marks_ok = marks_ok and (op & O.HOLDER) != 0 and (order == O.CROSS or order == O.GIVE or order == (O.CROSS | O.GIVE))
+			if not marks_ok or (op & ~ALL_BITS) != 0:
+				findings.append("%s: particle %d of cell %s holds an op word no plan writes: %d (gain %d)" % [where, i, "a" if side == 0 else "b", op, O.word(s, i, O.GAIN)])
+	# The exchanges: two deliveries each, a to b and then b to a, of two
+	# classes, equal amounts, and a class in one exchange at the most.
+	var taken := {}
+	if exchange_rows.size() % 2 != 0 or exchange_rows.size() / 2 != tally.exchanges_made or singles != tally.transfers:
+		findings.append("%s: %d deliveries written in exchanges and %d single transfers for a tally of %d exchanges made and %d transfers" % [
+			where, exchange_rows.size(), singles, tally.exchanges_made, tally.transfers])
+	else:
+		for at in range(0, exchange_rows.size(), 2):
+			var down: Array = exchange_rows[at]
+			var up: Array = exchange_rows[at + 1]
+			if not down[1] or up[1] or down[0] == up[0] or down[2] != up[2] or down[2] <= 0:
+				findings.append("%s: an exchange of class %d (from a: %s, %d q) against class %d (from a: %s, %d q)" % [where, down[0], str(down[1]), down[2], up[0], str(up[1]), up[2]])
+			for of: int in [down[0], up[0]]:
+				if taken.has(of):
+					findings.append("%s: class %d is in two exchanges of the pair" % [where, of])
+				taken[of] = true
+	# The plan's running figures are the pair's as found, moved by the deliveries.
+	var net_all := 0
+	for k in range(net.size()):
+		net_all += net[k]
+		if plan.sums_a[k] != plan.pair.sums_a[k] - net[k] or plan.sums_b[k] != plan.pair.sums_b[k] + net[k]:
+			findings.append("%s: class %d's running sums [%d, %d] are not the sums as found [%d, %d] moved by the deliveries' %d" % [
+				where, k, plan.sums_a[k], plan.sums_b[k], plan.pair.sums_a[k], plan.pair.sums_b[k], net[k]])
+	if plan.fill_a != plan.pair.fill_a - net_all or plan.fill_b != plan.pair.fill_b + net_all:
+		findings.append("%s: the running fills [%d, %d] are not the fills as found [%d, %d] moved by the deliveries' %d" % [
+			where, plan.fill_a, plan.fill_b, plan.pair.fill_a, plan.pair.fill_b, net_all])
+	counts["pairs planned"] += 1
+	counts["pairs of %d classes" % part.size()] += 1
+	counts["horizontal pairs" if horizontal else "vertical pairs"] += 1
+	counts["loud pairs"] += 1 if plan.pair.loud else 0
+	counts["paced pairs"] += 1 if plan.pair.sink != null else 0
+	counts["plans with a single transfer"] += 1 if tally.transfers > 0 else 0
+	counts["plans with an exchange made"] += 1 if tally.exchanges_made > 0 else 0
+	counts["plans with two exchanges made"] += 1 if tally.exchanges_made >= 2 else 0
+	counts["paced plans with two exchanges made"] += 1 if tally.exchanges_made >= 2 and plan.pair.sink != null else 0
+	counts["plans with a crossing with change"] += 1 if changes > 0 else 0
+	counts["plans with a single transfer and an exchange"] += 1 if tally.transfers > 0 and tally.exchanges_made > 0 else 0
+	counts["plans with an exchange wanted and not made"] += 1 if tally.exchanges_wanted > tally.exchanges_made else 0
+	counts["deliveries written"] += plan.written.size()
+	counts["particles with an order"] += ordered.size()
+	counts["holders"] += holders
+	counts["particles that pay"] += pays
+	counts["particles passed over for their motion"] += tally.way_skips
+
+
+static func _sweep() -> Array:
+	## The sweep whole: [the counts, the findings] over SWEEP_SEEDS
+	## generated pairs (LiquidSettleSweep.pair, seeds 0 up).
+	var counts := {}
+	for key: String in SWEEP_COUNTS:
+		counts[key] = 0
+	var findings := PackedStringArray()
+	var held: Dictionary = S.table()
+	for pair_seed in range(SWEEP_SEEDS):
+		_sweep_pair(pair_seed, held, counts, findings)
+	return [counts, findings]
+
+
 static func _test_no_particle_holds_two_orders() -> Dictionary:
-	## S26: within a phase a particle holds at most one of CROSS, GIVE
-	## and RECV, but for the giver of a crossing with change, which
-	## holds CROSS and GIVE: an exchange's walks pass over a particle
-	## the pair's transfers ordered (S29). The every-kind scene, twelve
-	## stage calls with each phase done by hand: after the plans and
-	## before the apply every particle's op word is read: its three
-	## order bits are 0, 1 (CROSS), 2 (GIVE), 4 (RECV) or 3 (CROSS and
-	## GIVE); 5, 6 and 7 are counted as two orders. None is; and each
-	## of the four kinds was seen. The phases by hand leave the
-	## particles LiqSettlePhase.run leaves.
-	## (exchange_passes_over_an_ordered_particle derives one such pair
-	## by hand.)
-	## Break: an exchange that crosses a particle the single transfer
-	## gave from (CROSS | GIVE on a share's giver reads as a crossing
-	## with change: the write's assert stops that), or a receiver named
-	## twice (RECV with CROSS: 5).
-	var s := L.every_kind_scene()
-	var seen := {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0}
-	for _run in range(RUNS):
-		L.settle_fields(s)
-		for phase in range(LiqSettle.PHASES):
-			LiqCellLists.run(s)
-			_plan_phase(s, phase)
-			for i in range(s.live):
-				var bits := LiqSettleOrders.op(s, i) & (LiqSettleOrders.CROSS | LiqSettleOrders.GIVE | LiqSettleOrders.RECV)
-				seen[bits] += 1
-			LiqSettleApply.run(s, phase)
-	var two: int = seen[5] + seen[6] + seen[7]
-	var got: Array = [two, seen[1] > 0, seen[2] > 0, seen[4] > 0, seen[3] > 0, s.particles == _scene_run(0).particles]
-	var expected: Array = [0, true, true, true, true, true]
+	## S26: within a phase a particle holds at most one of the three
+	## orders cross, give and receive, but for the giver of a crossing
+	## with change (S28), which crosses and gives: an exchange's walks
+	## pass over a particle the pair's transfers or an earlier exchange
+	## ordered (S29). A seeded sweep of generated pairs drawn from two
+	## to four classes (LiquidSettleSweep: SWEEP_SEEDS pairs, horizontal
+	## and vertical, of the game's liquids with sediment and gas, at
+	## rest and moving, with stored credits; a pair's classes are
+	## counted over its particles that take part), each through its plan
+	## (LiqSettlePlan.run by RecordingSettlePlan, which keeps the
+	## deliveries the plan writes and changes nothing), the order words
+	## read after the plan and before any apply.
+	##
+	## What one order writes, of the four order bits CROSS 1, GIVE 2,
+	## RECV 4 and SEAT 128 (S26 with S28 and S32; LiqSettleDeliver.write):
+	##   a crosser of a delivery's prefix             CROSS            1
+	##   the giver of a share across the face         GIVE             2
+	##   its receiver, in the other cell              RECV and SEAT  132
+	##   the giver of a crossing with change          CROSS and GIVE   3
+	##   the change's taker, in the giver's cell      RECV             4
+	##   a particle no delivery names                 none             0
+	## and the amount word is the share for a share's two particles, the
+	## giver's amount less what it carries across for a change's two,
+	## and 0 for every other. No single order writes RECV with CROSS or
+	## with GIVE (5, 6, 7), SEAT without RECV, or SEAT on a crosser. But
+	## the bits alone do not show two orders: a share's giver that a
+	## later walk crossed reads 3 like the giver of a crossing with
+	## change, and a crosser crossed twice reads 1 (the write's assert
+	## covers a share's giver and receiver only; it marks a crosser, and
+	## the giver of a crossing with change, without a check). So the
+	## test takes the plan's own deliveries: **no particle is named by
+	## two deliveries**, and every particle's order bits and amount word
+	## are what its one delivery says, 0 where none names it.
+	## The marks (S30; LiqSettlePlan's steps 4 and 6):
+	##   UPPER 16   on every particle of cell a of a paced pair
+	##              (vertical, more than one class) and on no other;
+	##   EVEN 32    with UPPER exactly when a's row is even;
+	##   HOLDER 8   only with UPPER; a gain word that is not 0 only
+	##              with HOLDER;
+	##   PAY 64     only with HOLDER and with an order 1, 2 or 3 (a
+	##              holder that crosses, gives the share, or crosses
+	##              with change); never with RECV.
+	## And of the exchanges (S29): the deliveries written in the
+	## exchange step come two an exchange, a to b and then b to a, of
+	## two classes and of equal amounts above 0; their count is the
+	## tally's exchanges_made and the single transfers' the tally's
+	## transfers; **no class is in two exchanges of a pair**; and the
+	## plan's running class sums and fills are the pair's as found,
+	## moved by what the deliveries pass.
+	## Not vacuous, each count above 0 (SWEEP_SEEN): pairs of three
+	## classes and of four; plans in which two exchanges were made in
+	## one pair (four classes: the loop going on after a made exchange,
+	## on the sums and over the orders the first left), in a paced pair
+	## too; plans with a crossing with change; plans with a single
+	## transfer and an exchange both; particles that pay; particles a
+	## walk passed over for their motion (S31).
+	## Break: an exchange's walk that takes a particle holding an order
+	## (either walk: a crosser crossed twice, a share's giver crossed, a
+	## receiver that gives), or a class left free after its exchange is
+	## made (it trades again with a third class).
+	var swept := _sweep()
+	var counts: Dictionary = swept[0]
+	var findings: PackedStringArray = swept[1]
+	var seen: Array = []
+	for key: String in SWEEP_SEEN:
+		seen.append(counts[key] > 0)
+	var got: Array = [findings.size(), seen]
+	var expected: Array = [0, [true, true, true, true, true, true, true, true]]
 	var ok := got == expected
-	var msg := "expected [the particles read with two orders in a phase, whether a crosser, a giver, a receiver and the giver of a crossing with change were seen, whether the phases by hand leave the stage calls' particles] %s; got %s (seen by order bits %s)" % [
-		str(expected), str(got), str(seen)]
+	var msg := "expected [the findings, whether each of %s is above 0] %s; got %s; counts %s; the first findings %s" % [
+		str(SWEEP_SEEN), str(expected), str(got), str(counts), str(findings.slice(0, 4))]
 	return H.result("phase_no_particle_holds_two_orders", ok, msg)
 
 
