@@ -254,6 +254,8 @@ Found while amendment 3's plan was written: the settling probe has nineteen sets
 
 **End hashes:** `eruption` (2), `trap` and the twelve `sliver` scenes end on the tree's own hash under LZ. The others differ, as the law does.
 
+(Corrected 2026-12-27, Task F10's review, fix round 1; ruling R425: the twelve `sliver` scenes did not run LZ. The set runs the settle stage alone, and that walk called the tree's first law directly, past the spike's switch, so their equal hashes say nothing of LZ. Run under the flat law, 8 of the 12 reach no fixed point within the set's 600 substeps: `tests/perf/liquids/settling/logs/amendment3/sliver_check/README.md`. The sentence above stands as the record of what was read.)
+
 **Times** (`ctl15/tables/verdict_WR0_WLZ.md`, by `tools/verdict.py`; 24 scenes with a course in both arms): later by more than 10 ticks: none, on any of sorted, drawn sorted, still, at rest, motion 0. Sooner by more than 10: the picture still in 9 scenes, at rest in 4.
 
 | box | at rest, the tree | at rest, LZ | picture still, the tree | picture still, LZ |
