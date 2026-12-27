@@ -1,0 +1,32 @@
+# python3 -B first_law_fullest/fullest_by_tick.py.txt first_law_fullest h9
+# one cell = 1048576 q; C33's bound = 1310976 q
+
+== deep:Mercury
+first_law_fullest | fill_most_tick [2927554, 2] | stop 0 | rest -1
+first_law_fullest | ticks with a cell over a cell: 18, the most cells 48 at tick 2, the last such tick 25
+first_law_fullest | cells over, by tick: 1:21 2:48 3:37 4:25 5:11 6:10 7:7 8:18 9:14 10:11 11:7 12:5 13:6 15:1 17:1 18:1 24:1 25:1
+h9 | fill_most_tick [3315788, 2] | stop 0 | rest -1
+h9 | ticks with a cell over a cell: 8, the most cells 54 at tick 3, the last such tick 11
+h9 | cells over, by tick: 1:16 2:40 3:54 4:34 5:5 6:6 7:2 11:1
+
+== deep:Water
+first_law_fullest | fill_most_tick [1533288, 1] | stop 0 | rest -1
+first_law_fullest | ticks with a cell over a cell: 25, the most cells 33 at tick 2, the last such tick 57
+first_law_fullest | cells over, by tick: 1:16 2:33 3:19 4:8 5:12 6:2 10:1 11:5 12:2 17:1 18:1 19:1 20:1 22:1 25:2 33:2 38:1 39:4 41:1 46:1 48:1 49:1 52:1 53:1 57:1
+h9 | fill_most_tick [1526531, 2] | stop 0 | rest -1
+h9 | ticks with a cell over a cell: 6, the most cells 29 at tick 2, the last such tick 6
+h9 | cells over, by tick: 1:12 2:29 3:14 4:2 5:3 6:1
+
+== pour2:wm
+first_law_fullest | fill_most_tick [1209894, 134] | stop 147 | rest 257
+first_law_fullest | ticks with a cell over a cell: 3, the most cells 1 at tick 134, the last such tick 154
+first_law_fullest | cells over, by tick: 134:1 148:1 154:1
+first_law_fullest | per-tick lines 357 | ticks whose fullest cell is above one cell 31, more than 10 % over 6, above C33's bound 0
+first_law_fullest | above C33's bound: none
+first_law_fullest | more than 10 % over, by tick: 124:10.4 % 127:13.5 % 130:10.1 % 134:15.4 % 148:14.0 % 156:10.5 %
+h9 | fill_most_tick [1580945, 128] | stop 151 | rest 207
+h9 | ticks with a cell over a cell: 9, the most cells 2 at tick 151, the last such tick 159
+h9 | cells over, by tick: 111:1 118:1 128:1 138:1 139:1 151:2 153:1 156:1 159:1
+h9 | per-tick lines 307 | ticks whose fullest cell is above one cell 241, more than 10 % over 27, above C33's bound 3
+h9 | above C33's bound: 111:1335858(27.4 %) 128:1580945(50.8 %) 151:1409944(34.5 %)
+h9 | more than 10 % over, by tick: 101:14.0 % 102:11.0 % 104:11.3 % 111:27.4 % 112:10.9 % 113:14.9 % 116:10.0 % 118:23.1 % 120:20.7 % 121:12.8 % 122:10.1 % 128:50.8 % 129:10.5 % 133:11.2 % 137:15.6 % 138:22.8 % 139:13.7 % 143:13.3 % 144:11.4 % 148:12.1 % 149:12.2 % 151:34.5 % 152:13.8 % 153:22.4 % 156:17.2 % 158:12.8 % 159:24.4 %
