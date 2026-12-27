@@ -1,0 +1,61 @@
+extends SceneTree
+## Re-review of Task 13 fix round 1 (reviewer's scratch): replays a sliver
+## scene as SettlingMeasure.settle_walk runs it (walk in force, a tally),
+## and prints the cells the sand grain visits and the mercury by cell at
+## the start and the end. Read-only on the tree. Run without -d.
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+
+
+func _mercury(s: LiquidState) -> Array:
+	var out := []
+	for x in range(s.width):
+		out.append(0)
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SUBSTANCE) == H.MERCURY:
+			out[s.cell_of_particle(i) % s.width] += s.particle(i, LiquidConstants.W_AMOUNT)
+	return out
+
+
+func _grain(s: LiquidState) -> Array:
+	var cells := []
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SUBSTANCE) == H.SAND and s.particle(i, LiquidConstants.W_AMOUNT) != 0:
+			cells.append(s.cell_of_particle(i) % s.width)
+	return cells
+
+
+func _init() -> void:
+	for scene in ["sliver:8:1", "sliver:8:50", "sliver:33:1"]:
+		var s := SettlingScenes.build_sliver(scene)
+		var start := _mercury(s)
+		var visits := {}
+		var tally := LiqSettleTally.new()
+		var ran := 0
+		var trail := PackedStringArray()
+		var last := -99
+		while ran <= 600:
+			var before := s.particles.duplicate()
+			L.settle_fields(s)
+			LiqSettle.run(s, 0, tally)
+			var g := _grain(s)
+			for c in g:
+				visits[c] = int(visits.get(c, 0)) + 1
+			if g.size() == 1 and int(g[0]) != last:
+				last = int(g[0])
+				if trail.size() < 60:
+					trail.append("%d@%d" % [last, ran + 1])
+			if s.particles == before:
+				break
+			ran += 1
+		var end := _mercury(s)
+		var lo := 1 << 40
+		var hi := -1
+		for x in range(1, s.width - 1):
+			lo = mini(lo, int(end[x]))
+			hi = maxi(hi, int(end[x]))
+		print("%s ran %d | grain cells visited (grid x: substeps) %s | grain trail %s" % [scene, ran, str(visits), ", ".join(trail)])
+		print("%s mercury by grid x at start %s" % [scene, str(start)])
+		print("%s mercury by grid x at end   %s | end spread %d q" % [scene, str(end), hi - lo])
+	quit(0)

@@ -173,29 +173,40 @@ static func _every_kind(flags: int) -> Array:
 
 
 static func _test_reversed_walk_every_kind() -> Dictionary:
-	## S2's law of order on every kind of candidate (design 6.2; exact
-	## S1; the gate H6 at unit scale; plan Task 9): the pairs of a phase
-	## share no cell and a pair reads and writes only its own two cells'
-	## particles and fields no phase writes, so a phase's result does not
-	## depend on the order its pairs are taken in. The every-kind scene,
-	## twelve substeps of the stage alone: under REVERSED, which walks
-	## every phase's pairs in the opposite order, the particle buffer
-	## hashes alike and is word for word the same, the sink credits among
-	## its words (a holder's gain, its payment and the reset are its
-	## pair's own), and so is every count of the tally (_tally_row: the
-	## flat law's steps, transfers, exchanges and seats among them;
-	## ruling R412: the order changes no state and no count). The flag is
-	## not idle: the two walks of each of the four phases differ on the
-	## scene. Nor are the counts: the forward walk's steps, transfers,
-	## exchanges made and seats are each above 0.
+	## S2's law of order (design 6.2; exact S1; the gate H6 at unit
+	## scale; plan Task 9; under the flat law of amendment 3, 5.2 S26):
+	## the pairs of a phase share no cell, a pair's plan reads its own
+	## two cells as the phase found them and writes order words of their
+	## particles alone, and the apply is a particle's own, so a phase's
+	## result does not depend on the order its pairs are taken in. The
+	## every-kind scene (L.every_kind_scene: under the stage's first law
+	## a scene that took every kind of candidate; under the flat law it
+	## takes single transfers, exchanges and seated shares, counted
+	## below), twelve substeps of the stage alone: under REVERSED, which
+	## walks every phase's pairs in the opposite order, the particle
+	## buffer hashes alike and is word for word the same, the sink
+	## credits among its words (a holder's gain, its payment and the
+	## reset are its pair's own), and so is every count of the tally
+	## (_tally_row: the flat law's steps, transfers, exchanges and seats
+	## among them; ruling R412: the order changes no state and no
+	## count). The flag is not idle in pairs_of: the two walks of each of
+	## the four phases differ on the scene. Nor are the counts: the
+	## forward walk's steps, transfers, exchanges made and seats are each
+	## above 0.
 	## An equality with no pinned figure. Since amendment 3's Task F6 the
 	## stage under it is the flat law, whose order test over threads is
 	## phase_threads_in_any_order (test_liquid_settle_phase.gd); that the
 	## scene moves under the flat law is held by
-	## phase_run_is_the_four_phases there. Break: keep the pace's
-	## working state across pairs (a holder's credit would then follow
-	## the walk), read a credit another pair of the phase stored, pair
-	## every x in a horizontal phase, or walk forward whatever the flag.
+	## phase_run_is_the_four_phases there. What it gates (Task 9's review,
+	## Minor 5; the settling plan's Task 22): a read or a write shared
+	## between two pairs of one phase, by which the walk's order would
+	## reach the state, as a pair whose plan reads or writes a particle of
+	## a cell another pair of the phase holds, or working state of the
+	## pace kept from one pair to the next. No such mutant was run against
+	## it under either law. It does not gate a stage that walks forward
+	## whatever the flag (both walks are then one and the test passes):
+	## that is phase_pair_walk_by_flags's (test_liquid_settle_phase.gd).
+	## Break: a phase's result that depends on the order of its pairs.
 	var forward := _every_kind(0)
 	var backward := _every_kind(LiqSettle.REVERSED)
 	var scene := L.every_kind_scene()

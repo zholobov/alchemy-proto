@@ -1,0 +1,8 @@
+n 8 step 2000 grain 50: model order (0,1): 5 substeps with a take, 133 takes; last [12, 1]; twin order (1,0): 6 substeps, 133 takes; first [0, 32] last [1, 0]
+n 8 step 2000 grain 313: model order (0,1): 5 substeps with a take, 32 takes; last [4, 1]; twin order (1,0): 6 substeps, 32 takes; first [0, 6] last [1, 0]
+n 8 step 2000 grain 7: model order (0,1): 14 substeps with a take, 543 takes; last [14, 0]; twin order (1,0): 14 substeps, 543 takes; first [0, 32] last [1, 14]
+n 8 step 2000 grain 1: model order (0,1): 326 substeps with a take, 19000 takes; last [11, 0]; twin order (1,0): 326 substeps, 19000 takes; first [0, 32] last [16, 11]
+n 16 step 2000 grain 1: model order (0,1): 219 substeps with a take, 13999 takes; last [23, 0]; twin order (1,0): 219 substeps, 13999 takes; first [0, 32] last [32, 23]
+n 33 step 2040 grain 1: model order (0,1): 97 substeps with a take, 3719 takes; last [0, 14]; twin order (1,0): 98 substeps, 3719 takes; first [0, 32] last [14, 0]
+n 16 step 2000 grain 50: model order (0,1): 9 substeps with a take, 165 takes; last [2, 1]; twin order (1,0): 10 substeps, 165 takes; first [0, 32] last [1, 0]
+n 33 step 2040 grain 50: model order (0,1): 18 substeps with a take, 208 takes; last [1, 0]; twin order (1,0): 18 substeps, 208 takes; first [0, 32] last [2, 1]

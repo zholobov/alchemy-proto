@@ -1,0 +1,24 @@
+row n 8 step 2000 grain 50: substeps with a take 5, takes 133 {'CHANGE': 116, 'XSHARE': 17}, the sliver's crossings 116, pair-phases capped 1, most valuations a pair a phase 672, bad 0
+   mercury by column before [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000]
+   mercury by column after  [502250, 502276, 504166, 506009, 507316, 509318, 511331, 513334]; the sliver ends in column 0; largest step between neighbours 2000 -> 2013
+row n 8 step 2000 grain 7: substeps with a take 14, takes 543 {'CHANGE': 519, 'XSHARE': 24}, the sliver's crossings 519, pair-phases capped 16, most valuations a pair a phase 673, bad 0
+   mercury by column before [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000]
+   mercury by column after  [501355, 503059, 504242, 506079, 507969, 509813, 511742, 511741]; the sliver ends in column 7; largest step between neighbours 2000 -> 1929
+row n 8 step 2000 grain 1: substeps with a take 326, takes 19000 {'CHANGE': 18961, 'XSHARE': 39}, the sliver's crossings 18961, pair-phases capped 537, most valuations a pair a phase 673, bad 0
+   mercury by column before [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000]
+   mercury by column after  [501845, 503609, 505329, 506953, 508417, 509945, 509951, 509951]; the sliver ends in column 7; largest step between neighbours 2000 -> 1764
+row n 16 step 2000 grain 1: substeps with a take 219, takes 13999 {'CHANGE': 13852, 'XSHARE': 147}, the sliver's crossings 13852, pair-phases capped 433, most valuations a pair a phase 673, bad 0
+   mercury by column before [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000, 516000, 518000, 520000, 522000, 524000, 526000, 528000, 530000]
+   mercury by column after  [503617, 503618, 505106, 507111, 508770, 510499, 512294, 514146, 515400, 517302, 519211, 521093, 522911, 524637, 526263, 528022]; the sliver ends in column 0; largest step between neighbours 2000 -> 2005
+row n 16 step 2040 grain 1: substeps with a take 89, takes 3107 {'CHANGE': 3039, 'XSHARE': 68}, the sliver's crossings 3039, pair-phases capped 95, most valuations a pair a phase 673, bad 0
+   mercury by column before [500000, 502040, 504080, 506120, 508160, 510200, 512240, 514280, 516320, 518360, 520400, 522440, 524480, 526520, 528560, 530600]
+   mercury by column after  [501269, 503098, 504968, 506248, 508210, 510217, 512245, 514281, 516319, 518355, 520386, 522397, 524360, 526209, 528119, 528119]; the sliver ends in column 15; largest step between neighbours 2040 -> 2038
+row n 33 step 2040 grain 1: substeps with a take 97, takes 3719 {'CHANGE': 3566, 'XSHARE': 153}, the sliver's crossings 3566, pair-phases capped 112, most valuations a pair a phase 673, bad 0
+   mercury by column before [500000, 502040, 504080, 506120, 508160, 510200, 512240, 514280, 516320, 518360, 520400, 522440, 524480, 526520, 528560, 530600, 532640, 534680, 536720, 538760, 540800, 542840, 544880, 546920, 548960, 551000, 553040, 555080, 557120, 559160, 561200, 563240, 565280]
+   mercury by column after  [501269, 503098, 504968, 506248, 508210, 510217, 512245, 514281, 516320, 518360, 520400, 522440, 524480, 526520, 528560, 530600, 532640, 534680, 536720, 538760, 540800, 542840, 544880, 546920, 548960, 550999, 553035, 555066, 557077, 559040, 560889, 562799, 562799]; the sliver ends in column 32; largest step between neighbours 2040 -> 2040
+row n 8 step 2000 grain 0: substeps with a take 0, takes 0 {}, the sliver's crossings 0, pair-phases capped 0, most valuations a pair a phase 12, bad 0
+   mercury by column before [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000]
+   mercury by column after  [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000]; the sliver ends in column 0; largest step between neighbours 2000 -> 2000
+row n 8 step 2000 grain 313: substeps with a take 5, takes 32 {'CHANGE': 14, 'XSHARE': 18}, the sliver's crossings 14, pair-phases capped 0, most valuations a pair a phase 147, bad 0
+   mercury by column before [500000, 502000, 504000, 506000, 508000, 510000, 512000, 514000]
+   mercury by column after  [502191, 502225, 504179, 506052, 507352, 509334, 511333, 513334]; the sliver ends in column 0; largest step between neighbours 2000 -> 2001

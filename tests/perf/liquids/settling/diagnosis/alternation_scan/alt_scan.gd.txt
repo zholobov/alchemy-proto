@@ -1,0 +1,71 @@
+extends SceneTree
+## Scratch (Task 22, item 1, ruling R429): runs FORM_TICK scenes of the
+## settling probe's sets to their held rest as the probe does, then runs
+## stage 8 alone for one sweep and for two from the rest pressure and
+## counts the cells one sweep changes. Prints one ALT line a scene.
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const SUB := LiquidConstants.SUBSTEPS_PER_TICK
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh.")
+		quit(2)
+		return
+	var sets := OS.get_environment("T22_SETS").split(",")
+	for set_name in sets:
+		for scene in SettlingScenes.names(set_name):
+			if SettlingScenes.form(scene) != SettlingScenes.FORM_TICK:
+				print("ALT %s skipped (form %d)" % [scene, SettlingScenes.form(scene)])
+				continue
+			_scan(scene)
+	print("ALT done")
+	quit(0)
+
+
+func _scan(scene: String) -> void:
+	var t := SettlingScenes.build(scene)
+	var twin := t.solver as LiquidTwinSolver
+	var stop := SettlingScenes.stop_tick(scene)
+	var asleep: Array[bool] = [false]
+	var run := {}
+	var books := PackedStringArray()
+	var point := L.scene_point(t)
+	var cap := SettlingScenes.ticks(scene)
+	var rest := -1
+	for tick in range(cap):
+		if tick > 0:
+			var skip0 := twin.substeps_skipped()
+			for k in range(SUB):
+				t.run_substeps(k, 1)
+			var sk := twin.substeps_skipped() - skip0
+			asleep.append(stop >= 0 and tick > stop and sk == SUB)
+		SettlingScenes.step(t, scene, tick, run)
+		point = L.tick_booked(t, point, books)
+		rest = SettlingMeasure.rest_tick(asleep)
+		if rest >= 0:
+			break
+	if rest < 0:
+		print("ALT %s not at rest in %d ticks" % [scene, cap])
+		return
+	var s := twin.state
+	var rest_p := s.p.duplicate()
+	var scratch := s.p_next.duplicate()
+	s.changed[s.flag] = 0
+	LiqJacobi.run(s, 1)
+	var one := s.p.duplicate()
+	var flag_one := s.changed[s.flag]
+	var cells := 0
+	var swing := 0
+	for c in range(s.cell_count):
+		if one[c] != rest_p[c]:
+			cells += 1
+			swing = maxi(swing, absi(one[c] - rest_p[c]))
+	s.p = rest_p.duplicate()
+	s.p_next = scratch.duplicate()
+	s.changed[s.flag] = 0
+	LiqJacobi.run(s, 2)
+	var two_back := s.p == rest_p
+	print("ALT %s rest %d | one sweep: cells changed %d, largest %d, flag %d | two sweeps give the rest pressure back %s" % [
+		scene, rest, cells, swing, flag_one, str(two_back)])

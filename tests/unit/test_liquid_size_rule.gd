@@ -67,6 +67,7 @@ const W_ENERGY := LiquidConstants.W_ENERGY
 const W_SOLUTE_A := LiquidConstants.W_SOLUTE_A
 const W_SOLUTE_AMT_A := LiquidConstants.W_SOLUTE_AMT_A
 const W_SOLUTE_B := LiquidConstants.W_SOLUTE_B
+const W_SOLUTE_AMT_B := LiquidConstants.W_SOLUTE_AMT_B
 const W_CARRY_X := LiquidConstants.W_CARRY_X
 const W_CARRY_Y := LiquidConstants.W_CARRY_Y
 const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
@@ -80,6 +81,7 @@ const SEVEN := 114_681
 static func run_tests() -> Array:
 	return [
 		_test_mend_partner_and_ceiling(),
+		_test_join_sums_solutes(),
 		_test_division_edge(),
 		_test_cap_of_three(),
 		_test_whole_cell_in_two_boundaries(),
@@ -330,6 +332,80 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 		+ "%s, as derived %s (the amounts %s), %s") % [
 			str(_amounts_of(expected)), str(mended), str(s.particles == expected), str(_amounts(s)), str(facts)]
 	return H.result("size_mend_partner_and_ceiling", ok, msg)
+
+
+static func _test_join_sums_solutes() -> Dictionary:
+	## A join sums the solute amounts, in a mend and in a merge (settling
+	## design 6.11: the mend joins "by the merge's law of joining"; design
+	## 5's merge: "the amounts, energies and solute amounts summed"; the
+	## settling plan's Task 22, its handed item 8: no test held the solute
+	## half of the sum, the keys of the other joins' tests carrying no
+	## solute or only on a particle that does not join). A 6x4 state, one
+	## walk at tick 0 with run seed 1; every particle water of one key,
+	## the solute IRON (id 6) in slot a and ASH (id 3) in slot b, at rest
+	## at its cell's centre, so a join's means are that place and 0.
+	##   A = (1, 1) = 7, the mend: index 0 of 100_000 at energy 10 with
+	##     IRON 30 and ASH 7; index 1, a sliver of 10_000 at energy 2 with
+	##     IRON 4 and ASH 1. 110_000 is within SIZE_MAX_Q = 262_144, so
+	##     the sliver joins index 0, the lower: 110_000 at energy 12, IRON
+	##     30 + 4 = 34, ASH 7 + 1 = 8; index 1 dead at amount 0 and energy
+	##     0, its solute amounts 0. One live: the cell is under SPLIT_BELOW
+	##     and 110_000 is not above SPAWN_AMOUNT_Q = 131_072, so the clause
+	##     in force leaves it; S33 refuses it for its flight test alone
+	##     (the fields are not built, so the cell below reads AIR and
+	##     empty: size_mend_partner_and_ceiling's reading).
+	##   B = (2, 1) = 8, the merge in force: seventeen of 65_536 (indices 2
+	##     to 18), no sliver, above MERGE_ABOVE = 16: the lowest-index pair
+	##     within the spawn amount is 2 and 3, 131_072 exactly. Index 2 at
+	##     energy 5 with IRON 100 and ASH 20, index 3 at energy 6 with IRON
+	##     50 and ASH 3, the fifteen others at energy 1 with IRON 1 and ASH
+	##     1. Index 2 holds 131_072 at energy 11, IRON 150 and ASH 23; index
+	##     3 is dead, its solute amounts 0. Sixteen are left: no more
+	##     merges, and none splits (131_072 is not above the spawn amount,
+	##     and none is alone of its key).
+	## The live particles' solute totals stand: A's IRON 34 and ASH 8, B's
+	## IRON 150 + 15 = 165 and ASH 23 + 15 = 38. run returns true; live
+	## stays 19 (compaction is the apply's next stage, and drops the dead
+	## with whatever words they hold). Break: sum only the amount and the
+	## energy at a join (index 0 keeps IRON 30 and ASH 7 and index 2 IRON
+	## 100 and ASH 20, the dead 1 and 3 holding the rest, which compaction
+	## drops: the live totals read 30 and 7, 115 and 35), or leave the
+	## dead particle's solute amounts beside the sum (1 and 3 read 4 and
+	## 1, 50 and 3).
+	var s := L.state(6, 4)
+	var laid: Array = [[1, 100_000, 10, 30, 7], [1, 10_000, 2, 4, 1], [2, 65_536, 5, 100, 20], [2, 65_536, 6, 50, 3]]
+	for _k in range(15):
+		laid.append([2, 65_536, 1, 1, 1])
+	for row: Array in laid:
+		var cell_x: int = row[0]
+		var amount: int = row[1]
+		var energy: int = row[2]
+		var iron: int = row[3]
+		var ash: int = row[4]
+		var i := _at(s, cell_x, 1, H.WATER, amount, energy)
+		s.set_particle(i, W_SOLUTE_A, H.IRON)
+		s.set_particle(i, W_SOLUTE_AMT_A, iron)
+		s.set_particle(i, W_SOLUTE_B, H.ASH)
+		s.set_particle(i, W_SOLUTE_AMT_B, ash)
+	LiqCellLists.run(s)
+	var joined := LiqMergeSplit.run(s, 0, 1)
+	var got: Array[int] = []
+	for i: int in [0, 1, 2, 3]:
+		got.append_array([s.particle(i, W_AMOUNT), s.particle(i, W_ENERGY), s.particle(i, W_SOLUTE_AMT_A), s.particle(i, W_SOLUTE_AMT_B)])
+	var totals: Array[int] = [0, 0, 0, 0]
+	for i in range(s.live):
+		if s.particle(i, W_AMOUNT) == 0:
+			continue
+		var at := 0 if s.cell_of_particle(i) == 7 else 2
+		totals[at] += s.particle(i, W_SOLUTE_AMT_A)
+		totals[at + 1] += s.particle(i, W_SOLUTE_AMT_B)
+	got.append_array(totals)
+	got.append(s.live)
+	var expected: Array[int] = [110_000, 12, 34, 8, 0, 0, 0, 0, 131_072, 11, 150, 23, 0, 0, 0, 0, 34, 8, 165, 38, 19]
+	var ok := joined and got == expected
+	var msg := ("expected run to return true and [amount, energy, IRON, ASH] of 0, 1, 2 and 3, then the live particles' IRON and "
+		+ "ASH in A and in B, and live = %s; got returned %s, %s") % [str(expected), str(joined), str(got)]
+	return H.result("size_join_sums_solutes", ok, msg)
 
 
 static func _amounts_of(buffer: PackedInt32Array) -> Array[int]:

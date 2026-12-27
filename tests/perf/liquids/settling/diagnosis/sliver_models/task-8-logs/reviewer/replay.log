@@ -1,0 +1,38 @@
+  pair 1654 take  1 CHANGE   named (0, -47997900750815232) whole (0, -47997900750815232) fills 1048576 1048576 i=6 dir=0 klass=0 m=0 giver=7 receiver=5 need=369618
+  pair 1654 take  2 XSHARE   named (0, -212334010859520) whole (0, -212334010859520) fills 1048576 1048576 
+  pair 1654 take  3 CHANGE   named (0, -403906658304) whole (0, -403906658304) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take  4 CHANGE   named (0, -2926669430784) whole (0, -2926669430784) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take  5 CHANGE   named (0, -394275913728) whole (0, -394275913728) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take  6 CHANGE   named (0, -2856043970560) whole (0, -2856043970560) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take  7 CHANGE   named (0, -384645169152) whole (0, -384645169152) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take  8 CHANGE   named (0, -2785418510336) whole (0, -2785418510336) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take  9 CHANGE   named (0, -375014424576) whole (0, -375014424576) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 10 CHANGE   named (0, -2714793050112) whole (0, -2714793050112) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 11 CHANGE   named (0, -365383680000) whole (0, -365383680000) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 12 CHANGE   named (0, -2644167589888) whole (0, -2644167589888) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 13 CHANGE   named (0, -355752935424) whole (0, -355752935424) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 14 CHANGE   named (0, -2573542129664) whole (0, -2573542129664) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 15 CHANGE   named (0, -346122190848) whole (0, -346122190848) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 16 CHANGE   named (0, -2502916669440) whole (0, -2502916669440) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 17 CHANGE   named (0, -336491446272) whole (0, -336491446272) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 18 CHANGE   named (0, -2432291209216) whole (0, -2432291209216) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 19 CHANGE   named (0, -326860701696) whole (0, -326860701696) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 20 CHANGE   named (0, -2361665748992) whole (0, -2361665748992) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 21 CHANGE   named (0, -317229957120) whole (0, -317229957120) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 22 CHANGE   named (0, -2291040288768) whole (0, -2291040288768) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 23 CHANGE   named (0, -307599212544) whole (0, -307599212544) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 24 CHANGE   named (0, -2220414828544) whole (0, -2220414828544) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 25 CHANGE   named (0, -297968467968) whole (0, -297968467968) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 26 CHANGE   named (0, -2149789368320) whole (0, -2149789368320) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 27 CHANGE   named (0, -288337723392) whole (0, -288337723392) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 28 CHANGE   named (0, -2079163908096) whole (0, -2079163908096) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 29 CHANGE   named (0, -278706978816) whole (0, -278706978816) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 30 CHANGE   named (0, -2008538447872) whole (0, -2008538447872) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+  pair 1654 take 31 CHANGE   named (0, -269076234240) whole (0, -269076234240) fills 1048576 1048576 i=4 dir=0 klass=2 m=0 giver=6 receiver=1 need=313
+  pair 1654 take 32 CHANGE   named (0, -1937912987648) whole (0, -1937912987648) fills 1048576 1048576 i=4 dir=1 klass=0 m=0 giver=2 receiver=7 need=313
+REPLAY pairs 4000 passes 13249 by kind {'CHANGE': 5766, 'NONE': 3999, 'MOVE_AB': 181, 'SHARE': 588, 'XSHARE': 2067, 'SWAP': 434, 'MOVE_BA': 71, 'EXCHANGE': 143}
+  exchanges with change taken 5766, each the first of the least of all the pass's (plain walk) 5766
+  other kinds taken at dcomp 0: 3137, none with an exchange with change strictly under; exact ties with one 60
+  searches that found no receiver (the literal count) 25181
+  pairs that took a candidate in all 32 passes [1654]
+  bad 0
