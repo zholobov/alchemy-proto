@@ -17,7 +17,12 @@
 # w:bowl:96:72 or b:column), its log run96__<scene>.log with every : and /
 # of the scene read _, whole when it holds the runner's CRSR line and the
 # runner ended with status 0 (as spike 7's compare_arm.sh named and kept
-# them); with no job named the whole list below is run: a
+# them). A runner job may end in @<ticks> (w:bowl:32:72@146, the deep bowl
+# as the reference ran it: Task F5's review, I1): the runner is handed
+# --ticks=<ticks> and the log keeps the scene's own name, without the
+# @<ticks>. The scenes b:sink, b:rise, b:fall, b:sinkrow and b:riserow
+# take their own @<row> first (b:rise:Oil@17), so for them a tick count is
+# a second @ (b:rise:Oil@17@300); with no job named the whole list below is run: a
 # set a process, and pours2, sink and width a scene a process (on the
 # laws before the settle stage a pours2 scene took half an hour); the
 # list holds the width boxes at half a cell and the set rows (amendment 1
@@ -137,8 +142,24 @@ run_job() {
 }
 run96_job() {
 	# A scene of the 96 by 72 runner (the header): one log, whole when it
-	# holds the CRSR line and the runner ended with status 0.
+	# holds the CRSR line and the runner ended with status 0; a trailing
+	# @<ticks> beyond the scene's own @ is the runner's --ticks.
 	local scene="$1"
+	local ticks=""
+	local own=0
+	case "$scene" in
+		b:sink:*|b:rise:*|b:fall:*|b:sinkrow:*|b:riserow:*) own=1 ;;
+	esac
+	local ats
+	ats=$(printf '%s' "$scene" | tr -cd '@' | wc -c | tr -d ' ')
+	if [ "$ats" -gt "$own" ]; then
+		ticks="${scene##*@}"
+		scene="${scene%@*}"
+	fi
+	local tick_switch=""
+	if [ -n "$ticks" ]; then
+		tick_switch="--ticks=$ticks"
+	fi
 	local name="run96__$(printf '%s' "$scene" | tr ':/' '__')"
 	local log="$SETTLING_OUT/$name.log"
 	if [ -f "$log" ] && grep -q '^CRSR ' "$log"; then
@@ -155,7 +176,7 @@ run96_job() {
 	local began=$SECONDS
 	# shellcheck disable=SC2086
 	timeout "${SETTLING_TIMEOUT:-7200}" "${GODOT:-godot}" --path "$SETTLING_ROOT" --headless \
-		--script tests/perf/liquids/settling/settling_run96.gd -- "--scene=$scene" $SETTLING_RUN96_SWITCHES < /dev/null > "$log.part" 2>&1
+		--script tests/perf/liquids/settling/settling_run96.gd -- "--scene=$scene" $tick_switch $SETTLING_RUN96_SWITCHES < /dev/null > "$log.part" 2>&1
 	local status=$?
 	local took=$((SECONDS - began))
 	if [ "$status" -eq 0 ] && grep -q '^CRSR ' "$log.part"; then
@@ -166,7 +187,7 @@ run96_job() {
 		mv "$log.part" "$SETTLING_OUT/$name.cut.txt"
 		echo "CUT      $name status $status after $took s (its output is $name.cut.txt, no log)"
 	fi
-	echo "$(date '+%Y-%m-%d %H:%M:%S') $name status $status seconds $took switches [$SETTLING_RUN96_SWITCHES ]" >> "$SETTLING_OUT/queue.txt"
+	echo "$(date '+%Y-%m-%d %H:%M:%S') $name status $status seconds $took switches [$tick_switch$SETTLING_RUN96_SWITCHES ]" >> "$SETTLING_OUT/queue.txt"
 }
 export -f run_job
 export -f run96_job

@@ -1351,3 +1351,32 @@ static func rows_box(scene: String, width: int) -> LiquidTwinSolver:
 		for r in range(caps):
 			_lay_eighths(solver, props, x, mid - 1 - r, upper, LIQUID, 8)
 	return solver
+
+
+## The public face the 96 by 72 runner (settling_run96.gd) builds its
+## scenes through (amendment 3, Task F5's review, M12): each the private
+## function of the same name, unchanged.
+static func registry_props() -> CellProps:
+	## The registry's substances, as the sandbox loads them (_registry).
+	return _registry()
+
+
+static func pour_scene(liquid_name: String, on_ticks: int = POUR_ON) -> CellTick:
+	## The sandbox's world with the spigot on from tick 0 to on_ticks
+	## (_pour).
+	return _pour(liquid_name, on_ticks)
+
+
+static func pour_aim(nozzle: Vector2i) -> Vector2i:
+	## The pours' aim, straight down (_aim).
+	return _aim(nozzle)
+
+
+static func bare_twin(width: int, height: int, props: CellProps) -> LiquidTwinSolver:
+	## A bare twin over the grid inside a ring of wall (_twin over _ring).
+	return _twin(width, height, props, _ring(width, height))
+
+
+static func lay_eighths(solver: LiquidTwinSolver, props: CellProps, x: int, y: int, sub: int, kind: int, count: int) -> void:
+	## `count` eighths of the substance at rest in the cell (_lay_eighths).
+	_lay_eighths(solver, props, x, y, sub, kind, count)

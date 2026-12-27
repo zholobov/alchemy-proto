@@ -1,5 +1,3 @@
-Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
-
 === settling probe: the gates over 12 rows of res://tests/perf/liquids/settling/logs/amendment3/probe_check/build ===
 GATE H1 deep: PASS (scenes with a failed identity or books moved: none)
 GATE H2 deep: PASS (passes closed by N5 in: none; script errors in the set's log: 0)
@@ -26,4 +24,3 @@ GATE H5 pours: PASS (2 at rest, a hole or a short cell in: none)
 GATE K1 pours: PASS (still within 50 ticks of the stop 2 of 2 (C31): pour:Mercury: still +14, no velocity +20, asleep +25; pour:Water: still +13, no velocity +19, asleep +35; not within: none; at rest by the run's end 2 of 2 (a record); still and not asleep: none; not still at the end: none)
 GATE K2 pours: PASS (2 scenes, the largest spread 57334 q; over the bound or awake: none)
 GATE K5 pours: PASS (the pit under 1049600 q (C32): pour:Mercury 1048576 q, pour:Water 1048262 q; not met in: none)
-Loaded 19 substances

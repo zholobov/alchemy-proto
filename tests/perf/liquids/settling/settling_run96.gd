@@ -64,8 +64,11 @@ const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 const POS := FixedMath.POS_ONE
-## The ticks a bowl runs after its pour (the spike's P4_AFTER, 140 in
-## every run of record).
+## The ticks a bowl runs after its pour (the spike's P4_AFTER, 140 by
+## default): the vessel's run of record, w:bowl:96:72, took the default
+## (184 + 140 = 324 ticks); the deep bowl's, w:bowl:32:72, ran with
+## P4_AFTER=90 (56 + 90 = 146 ticks), which --ticks=146 gives (run_arm.sh's
+## job w:bowl:32:72@146; Task F5's review, I1).
 const BOWL_AFTER := 140
 ## --past's default (decision 7).
 const PAST := 100
@@ -162,8 +165,8 @@ static func _known(scene_name: String) -> bool:
 
 static func _liquid(liquid_name: String) -> bool:
 	## Whether the registry holds a substance of the name (CellProps.id_of
-	## reads 0 for none).
-	return SettlingScenes._registry().id_of(liquid_name) > 0
+	## reads 0 for none; SettlingScenes.registry_props, its public accessor).
+	return SettlingScenes.registry_props().id_of(liquid_name) > 0
 
 
 func _world(scene_name: String, forced: int, past: int, shift: int) -> void:
@@ -172,6 +175,7 @@ func _world(scene_name: String, forced: int, past: int, shift: int) -> void:
 	var ticks := 0
 	var stop := 0
 	var laid := false
+	var bowl_widest := [-1, 0]
 	if p[0] == "g":
 		for r: Array in T.SCENES:
 			if r[0] == p[1]:
@@ -180,41 +184,45 @@ func _world(scene_name: String, forced: int, past: int, shift: int) -> void:
 		t = T.scene(p[1])
 		stop = {"poured": T.POURED_OFF_TICK, "fill": T.FILL_OFF_TICK, "wash": T.WASH_OFF_TICK, "laid": C.LAID_TICK}.get(p[1], 0)
 	elif p[1] == "second":
-		t = SettlingScenes._pour("Water")
+		t = SettlingScenes.pour_scene("Water")
 		var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
-		var aim := SettlingScenes._aim(nozzle)
+		var aim := SettlingScenes.pour_aim(nozzle)
 		var sub := t.props.id_of(p[2])
 		t.apply_inputs([SandboxSpigot.event(130, nozzle, aim, sub, true), SandboxSpigot.event(160, nozzle, aim, sub, false)])
 		ticks = 410
 		stop = 160
 	elif p[1] == "pour2":
-		t = SettlingScenes._pour(p[2])
+		t = SettlingScenes.pour_scene(p[2])
 		var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
-		var aim := SettlingScenes._aim(nozzle)
+		var aim := SettlingScenes.pour_aim(nozzle)
 		var sub := t.props.id_of(p[3])
 		t.apply_inputs([SandboxSpigot.event(130, nozzle, aim, sub, true), SandboxSpigot.event(160, nozzle, aim, sub, false)])
 		ticks = 410
 		stop = 160
 	elif p[1] == "three":
-		t = SettlingScenes._pour("Mercury", 30)
+		t = SettlingScenes.pour_scene("Mercury", 30)
 		var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
-		var aim := SettlingScenes._aim(nozzle)
+		var aim := SettlingScenes.pour_aim(nozzle)
 		t.apply_inputs([SandboxSpigot.event(30, nozzle, aim, t.props.id_of("Water"), true), SandboxSpigot.event(60, nozzle, aim, t.props.id_of("Water"), false),
 			SandboxSpigot.event(60, nozzle, aim, t.props.id_of("Oil"), true), SandboxSpigot.event(90, nozzle, aim, t.props.id_of("Oil"), false)])
 		ticks = 440
 		stop = 90
 	elif p[1] == "idle":
-		t = SettlingScenes._pour("Water")
+		t = SettlingScenes.pour_scene("Water")
 		ticks = 660
 		stop = 60
 	elif p[1] == "bowl":
 		var made := _bowl(int(p[2]), int(p[3]))
 		t = made[0]
 		stop = made[1]
+		bowl_widest = made[2]
 		ticks = stop + BOWL_AFTER
 		laid = true
 	if forced > 0:
 		ticks = forced
+	if p[1] == "bowl":
+		print("RUN96 bowl %s by %s: rim row %d, widest row %d of %d cells, pour until tick %d, %d ticks" % [p[2], p[3], t.vessel.rim_y, int(bowl_widest[0]),
+			int(bowl_widest[1]), stop, ticks])
 	if shift > 0:
 		SettlingCourse.shift_inputs(t, shift)
 		stop += shift
@@ -241,7 +249,8 @@ func _world(scene_name: String, forced: int, past: int, shift: int) -> void:
 
 
 func _bowl(bw: int, bh: int) -> Array:
-	## w:bowl:<w>:<h> (the header): [the scene, its stop].
+	## w:bowl:<w>:<h> (the header): [the scene, its stop, [the widest row,
+	## its open cells]].
 	var t := L.cauldron(bw, bh)
 	var widest := [-1, 0]
 	for y in range(t.vessel.rim_y, bh):
@@ -260,14 +269,12 @@ func _bowl(bw: int, bh: int) -> Array:
 	for on: bool in [true, false]:
 		t.apply_inputs([{"tick": 0 if on else stop, "type": "spigot", "x_q": (bw / 2) * POS + POS / 2, "y_q": t.vessel.rim_y * POS + POS / 2,
 			"vel_x_q": 0, "vel_y_q": L.POUR_AIM_Y_Q, "substance": water, "rate_q": L.POUR_RATE_Q, "on": on}])
-	print("RUN96 bowl %d by %d: rim row %d, widest row %d of %d cells, pour until tick %d, %d ticks" % [bw, bh, t.vessel.rim_y, widest[0], widest[1], stop,
-		stop + BOWL_AFTER])
-	return [t, stop]
+	return [t, stop, widest]
 
 
 func _bare(scene_name: String, forced: int) -> void:
 	var p := scene_name.split(":")
-	var props := SettlingScenes._registry()
+	var props := SettlingScenes.registry_props()
 	var water := props.id_of("Water")
 	var w := 0
 	var h := 0
@@ -318,12 +325,12 @@ func _bare(scene_name: String, forced: int) -> void:
 					cells.append([x, h - 2 - depth, water, eighths])
 	if forced > 0:
 		ticks = forced
-	var solver := SettlingScenes._twin(w, h, props, SettlingScenes._ring(w, h))
+	var solver := SettlingScenes.bare_twin(w, h, props)
 	var s := solver.state
 	var top := {}
 	for c: Array in cells:
 		var x: int = w - 1 - int(c[0]) if mirror else int(c[0])
-		SettlingScenes._lay_eighths(solver, props, x, c[1], c[2], LiquidConstants.KIND_LIQUID, int(c[3]) if c.size() > 3 else 8)
+		SettlingScenes.lay_eighths(solver, props, x, c[1], c[2], LiquidConstants.KIND_LIQUID, int(c[3]) if c.size() > 3 else 8)
 		if c.size() <= 3:
 			top[x] = mini(int(top.get(x, h)), int(c[1]))
 	# The pressure laid hydrostatic, as the sink's well is (each column's

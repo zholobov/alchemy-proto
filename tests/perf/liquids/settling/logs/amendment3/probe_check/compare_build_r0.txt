@@ -13,4 +13,3 @@ H9 odd:three: EQUAL
 H9 pour:Mercury: EQUAL
 H9 pour:Water: EQUAL
 GATE H9: PASS (14 scenes, 0 differ, 0 missing)
-Loaded 19 substances

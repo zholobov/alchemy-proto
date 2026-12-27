@@ -24,13 +24,13 @@ extends SceneTree
 ## R199): a --scene run's gate lines read FAIL, "incomplete".
 ##   ... -- --compare=<dir> --against=<dir>   H9 (amendment 3, 8.4): the
 ##     rows of the build's logs in the first held to the reference's in
-##     the second (SettlingGates.compare_dirs): a line a reference scene,
+##     the second (SettlingCompare.compare_dirs): a line a reference scene,
 ##     "H9 <scene>: EQUAL" or "... DIFFERS <field>: <build> for
 ##     <reference>", a line for each reference scene the build lacks and
 ##     for each scene met twice with unequal rows, and "GATE H9: PASS|FAIL
 ##     (<n> scenes, <m> differ, <k> missing)"; exit status 0 on PASS, 1 on
 ##     FAIL.
-## --gates and --compare read no log above SettlingGates.LOG_MOST_BYTES
+## --gates and --compare read no log above SettlingCompare.LOG_MOST_BYTES
 ## (200 MB; ruling R352): such a log is refused by its length, before it
 ## is opened, with one line and exit status 2, and nothing is judged.
 ## A set or a scene that is not SettlingScenes' is refused with one line
@@ -191,7 +191,10 @@ extends SceneTree
 ##                and a CRSR line for every scene of every form after its
 ##                run: spike 7's form, which its tools read;
 ##   C33          a FORM_TICK row's "fill_most_tick": [the fullest open
-##                cell's fill at any tick's end, from the start, its tick].
+##                cell's fill at any tick's end, from the start, its tick];
+##   past         every row's "past", the run's --past (the gates read no
+##                C31 clause on a run that went on fewer than 100 ticks past
+##                its rest; --gates takes it from each log's header).
 ## The 96 by 72 scenes are settling_run96.gd's, beside this file.
 ##
 ## The set pockets (SettlingScenes: ruling R152's fixtures; the design's
@@ -268,7 +271,7 @@ func _init() -> void:
 			print("settling_probe: --compare=<the build's logs> and --against=<the reference's> go together")
 			quit(2)
 			return
-		var compared := SettlingGates.compare_dirs(str(opts["compare"]), str(opts["against"]))
+		var compared := SettlingCompare.compare_dirs(str(opts["compare"]), str(opts["against"]))
 		for text in compared["lines"]:
 			print(text)
 		quit(int(compared["status"]))
@@ -332,26 +335,16 @@ func _init() -> void:
 
 func _gates_of_logs(dir_path: String) -> int:
 	## The gates over every ROW line of the .log files in dir_path, read by
-	## SettlingGates.read_logs (none above LOG_MOST_BYTES: refused, status
-	## 2).
-	var read := SettlingGates.read_logs(dir_path)
+	## SettlingCompare.read_logs (none above LOG_MOST_BYTES: refused, status
+	## 2) and SettlingCompare.rows_of (each row given its log's script
+	## errors and the header's "past N ticks": a C31 clause on a log whose
+	## run did not go on 100 ticks past the rest reads "not read").
+	var read := SettlingCompare.read_logs(dir_path)
 	var path: String = read["path"]
 	if not str(read["refused"]).is_empty():
 		print(read["refused"])
 		return 2
-	var rows := []
-	for entry: Array in read["logs"]:
-		var text: String = entry[1]
-		var errors := 0
-		for text_line in text.split("\n"):
-			if text_line.begins_with("SCRIPT ERROR"):
-				errors += 1
-		for text_line in text.split("\n"):
-			if text_line.begins_with("ROW "):
-				var row: Variant = str_to_var(text_line.substr(4))
-				if row is Dictionary:
-					row["script_errors"] = errors
-					rows.append(row)
+	var rows := SettlingCompare.rows_of(read["logs"])
 	print("=== settling probe: the gates over %d rows of %s ===" % [rows.size(), path])
 	for text in SettlingGates.gates_of_run(rows):
 		print(text)
@@ -376,6 +369,7 @@ func _run(set_name: String, scene: String, cut: int) -> Dictionary:
 			row = _run_row(scene)
 	row["set"] = set_name
 	row["scene"] = scene
+	row["past"] = _past
 	SettlingCourse.result(row)
 	return row
 

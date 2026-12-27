@@ -56,9 +56,9 @@ static func run_tests() -> Array:
 		_test_gates_h4_trap_reads_a_cell(),
 		_test_gates_h4_pours_read_a_quarter(),
 		_test_gates_c31_still_by(),
-		_test_gates_h9_compares_by_scene(),
-		_test_gates_h9_scene_twice(),
-		_test_gates_reader_refuses_a_large_log(),
+		_test_gates_c31_ends_quiet(),
+		_test_gates_k6_prints_never(),
+		_test_gates_c31_reads_past(),
 		_test_gates_incomplete(),
 		_test_gates_absent_and_unknown(),
 		_test_rest_clauses_scenario_1(),
@@ -84,12 +84,14 @@ static func _measure(fields: Dictionary) -> Dictionary:
 static func _row(set_name: String, scene: String, fields: Dictionary = {}) -> Dictionary:
 	## A row of a scene's run with every figure met: stopped at tick 10,
 	## sorted from 20, the picture still and no velocity from 25
-	## (still_from, motion0_from: amendment 3, C31), at rest from 30 with
+	## (still_from, motion0_from: amendment 3, C31) in a run of 1001 ticks
+	## (ticks_run: its last picture tick 1000) which went on 100 ticks past
+	## its rest (past: Task F5's review, M8), at rest from 30 with
 	## its fixed point held, the books whole, no pass closed, the end
 	## measure of _measure. A key "m" in `fields` is merged into the
 	## measure; any other replaces the row's.
 	var row := {"set": set_name, "scene": scene, "stop": 10, "sorted_from": 20, "rest": 30, "fixed": 1, "books": 0, "books_bad": 0,
-		"passes_closed": 0, "still_from": 25, "motion0_from": 25, "m": _measure({})}
+		"passes_closed": 0, "still_from": 25, "motion0_from": 25, "ticks_run": 1001, "past": 100, "m": _measure({})}
 	for key: String in fields:
 		if key == "m":
 			row["m"] = _measure(fields["m"])
@@ -804,7 +806,7 @@ static func _test_gates_c31_still_by() -> Dictionary:
 	## And ends_still(row): no velocity at the run's end (motion0_from 0 or
 	## more) with both readings carried. Break: < for <=, -1 read as early,
 	## a missing reading read as 0.
-	var base := {"stop": 60, "still_from": 110, "motion0_from": 110}
+	var base := {"stop": 60, "still_from": 110, "motion0_from": 110, "ticks_run": 301, "past": 100}
 	var got := []
 	for change: Dictionary in [{}, {"still_from": 111}, {"motion0_from": 111}, {"motion0_from": 40}, {"motion0_from": -1}, {"still_from": 115}]:
 		got.append(G.still_by(base.merged(change, true), 50))
@@ -818,163 +820,79 @@ static func _test_gates_c31_still_by() -> Dictionary:
 	return H.result("gates_c31_still_by", got == want, "expected %s; got %s" % [str(want), str(got)])
 
 
-## H9's made-up folders (amendment 3, 8.4), written under the user
-## directory and emptied by each test that writes them.
-const H9_DIR := "user://test_settling_h9/"
-
-
-static func _logs_at(folder: String, files: Dictionary) -> String:
-	## The folder H9_DIR + folder emptied and holding `files`, name to
-	## text; its path.
-	var path := H9_DIR + folder
-	DirAccess.make_dir_recursive_absolute(path)
-	for old in DirAccess.get_files_at(path):
-		DirAccess.remove_absolute(path.path_join(old))
-	for file_name: String in files:
-		var f := FileAccess.open(path.path_join(file_name), FileAccess.WRITE)
-		f.store_string(files[file_name])
-		f.close()
-	return path
-
-
-static func _row_line(scene: String, fields: Dictionary, drop: String = "") -> String:
-	## A probe's ROW line: the scene's row with H9's fields (stop 60, rest
-	## 95, first_sleep 95, ticks_run 196, hash 5, twin_hash 7) and a field
-	## H9 does not read, `fields` over them, the key `drop` taken out.
-	var row := {"set": "pours", "scene": scene, "stop": 60, "rest": 95, "first_sleep": 95, "ticks_run": 196, "hash": 5, "twin_hash": 7, "still_from": 73}
-	row.merge(fields, true)
-	row.erase(drop)
-	return "ROW " + var_to_str(row).replace("\n", " ") + "\n"
-
-
-static func _crsr_line(scene: String, figures: Array) -> String:
-	## A CRSR line, spike 7's form, with `figures` [stop, rest, first_sleep,
-	## ticks_run, hash].
-	return "CRSR %s | stop %d | rest %d | sorted_from -9 | books 0 | first_sleep %d | ticks_run %d | hash %d | over 0 | holes 0 | short 0 | spread 0 | unsorted 0 | live 9\n" % [
-		scene, figures[0], figures[1], figures[2], figures[3], figures[4]]
-
-
-static func _test_gates_h9_compares_by_scene() -> Dictionary:
-	## H9 (amendment 3, 8.4), SettlingGates.compare_dirs(build, reference):
-	## each reference scene (its ROW and CRSR lines, by the scene's name)
-	## held to the build's in stop, rest, first_sleep, ticks_run, hash and
-	## twin_hash, each where the reference has it; a line a reference
-	## scene, "H9 <scene>: EQUAL" or "H9 <scene>: DIFFERS <field>: <build>
-	## for <reference>", "H9 <scene>: MISSING ..." for one the build lacks,
-	## and "GATE H9: PASS|FAIL (<n> scenes, <m> differ, <k> missing)";
-	## status 0 on PASS, 1 on FAIL. Folders: the reference holds
-	## pour:Water's ROW (with its CRSR, as the probe prints both) and the
-	## runner's g:fill CRSR. (a) The build the same, with other lines and
-	## a field H9 does not read differing (PASS, both EQUAL, "2 scenes, 0
-	## differ, 0 missing"). (b) The build's twin_hash 8 (FAIL, "DIFFERS
-	## twin_hash: 8 for 7"). (c) The build without g:fill (FAIL, "H9
-	## g:fill: MISSING", "2 scenes, 0 differ, 1 missing"). (d) The build's
-	## row without twin_hash (FAIL, "DIFFERS twin_hash: none for 7"). (e)
-	## A build scene the reference lacks is not judged (PASS). (f) An empty
-	## reference (FAIL, "0 scenes": nothing compared is no pass). Break: a
-	## field not read, a reference scene the build lacks passed, the CRSR
-	## lines not read, a missing field read as equal, an empty comparison
-	## passed.
-	var fill := _crsr_line("g:fill", [30, -9, 40, 200, 9])
-	var ref := _logs_at("a_ref", {"pours__pour_Water.log": "noise\n" + _row_line("pour:Water", {}) + _crsr_line("pour:Water", [60, 95, 95, 196, 5]),
-		"run96__g_fill.log": "CRS g:fill | t 0\n" + fill})
+static func _test_gates_c31_ends_quiet() -> Dictionary:
+	## C31's "ends its run still" (ruling R417, Task F5's review, M6): no
+	## velocity at the run's end and no drawn change in the run's last
+	## C31_QUIET (10) ticks, still_from <= last_tick - 10 (the run's last
+	## picture: ticks_run - 1 on a FORM_TICK row, ticks_run on a FORM_TWIN
+	## row, whose series counts the start as tick 0). FORM_TICK rows,
+	## ticks_run 201 (last tick 200), no velocity from 150: the last drawn
+	## change at 189, eleven ticks before the last (true); at 190, ten
+	## before (true, the bound); at 191, nine before (false); without
+	## ticks_run (false); a FORM_TWIN row of ticks_run 200 (last tick 200)
+	## at 190 (true) and 191 (false). And K1 over
+	## the pours, pour:Water's picture changing at tick 191 with every
+	## velocity 0: FAIL, "not still at the end: pour:Water"; and a pour
+	## still and not asleep at the end prints still_from, motion0_from and
+	## ticks_run in the record. Break: the bound read as <, the picture
+	## half dropped (the old reading), a twin row's last tick read as
+	## ticks_run - 1.
+	var base := {"stop": 60, "still_from": 189, "motion0_from": 150, "ticks_run": 201, "past": 100}
 	var got := []
-	for case: Array in [
-			[{"p.log": _row_line("pour:Water", {"still_from": 80, "ms": 12}), "r.log": "RUN96 g:fill\n" + fill}, ref],
-			[{"p.log": _row_line("pour:Water", {"twin_hash": 8}), "r.log": fill}, ref],
-			[{"p.log": _row_line("pour:Water", {})}, ref],
-			[{"p.log": _row_line("pour:Water", {}, "twin_hash"), "r.log": fill}, ref],
-			[{"p.log": _row_line("pour:Water", {}) + _row_line("pour:Mercury", {"hash": 1}), "r.log": fill}, ref],
-			[{"p.log": _row_line("pour:Water", {})}, _logs_at("a_empty", {})]]:
-		var build := _logs_at("a_build", case[0])
-		got.append(SettlingGates.compare_dirs(build, case[1]))
+	var twin := {"form": SettlingScenes.FORM_TWIN, "ticks_run": 200}
+	for change: Dictionary in [{}, {"still_from": 190}, {"still_from": 191}, twin.merged({"still_from": 190}), twin.merged({"still_from": 191})]:
+		got.append(G.ends_still(base.merged(change, true)))
+	var no_last := base.duplicate()
+	no_last.erase("ticks_run")
+	got.append(G.ends_still(no_last))
+	var want := [true, true, false, true, false, false]
+	var pours := _set_rows("pours", {"stop": 60, "rest": 95, "still_from": 73, "motion0_from": 79, "ticks_run": 201})
+	var creeping: Array = []
+	var awake: Array = []
+	for row: Dictionary in pours:
+		creeping.append(row.merged({"still_from": 191} if row["scene"] == "pour:Water" else {}, true))
+		awake.append(row.merged({"rest": -1} if row["scene"] == "pour:Water" else {}, true))
+	var lines := [G.k1("pours", pours), G.k1("pours", creeping), G.k1("pours", awake)]
+	var ok: bool = got == want and lines[0].contains(": PASS") and lines[1].contains(": FAIL") and lines[1].contains("not still at the end: pour:Water")
+	ok = ok and lines[2].contains("still and not asleep: pour:Water (still_from 73, motion0_from 79, ticks_run 201)")
+	return H.result("gates_c31_ends_quiet", ok, "expected %s and K1 PASS, FAIL naming pour:Water not still at the end, the record naming pour:Water's three figures; got %s, %s" % [
+		str(want), str(got), str(lines)])
+
+
+static func _test_gates_k6_prints_never() -> Dictionary:
+	## K6's order clause with a scene that never sleeps (ruling R418): later
+	## than any tick, printed "never". The heap with oil still by +20 and
+	## never asleep: PASS (still by 50, the order mercury to oil kept),
+	## "ticks to asleep [5, 13, 17, never]", the oil named still and not
+	## asleep; with mercury never asleep and water asleep at 13: FAIL (the
+	## order broken). Break: -1 printed, -1 read as early in the order.
+	var oil := G.k6(_heap([5, 13, 17, -1], [2, 4, 5, 10], [3, 8, 11, 20]))
+	var mercury := G.k6(_heap([-1, 13, 17, 32], [2, 4, 5, 10], [3, 8, 11, 20]))
+	var ok := oil.contains(": PASS") and oil.contains("ticks to asleep [5, 13, 17, never]") and oil.contains("still and not asleep: heap:Oil")
+	ok = ok and mercury.contains(": FAIL") and mercury.contains("ticks to asleep [never, 13, 17, 32]")
+	return H.result("gates_k6_prints_never", ok, "expected PASS with [5, 13, 17, never] and FAIL with [never, 13, 17, 32]; got %s; %s" % [oil, mercury])
+
+
+static func _test_gates_c31_reads_past() -> Dictionary:
+	## A C31 clause is read to the run's end past the rest (8.1; Task F5's
+	## review, M8): a row whose run went on fewer than C31_PAST (100) ticks
+	## past its rest (past, from the log's header; -1 when the header has
+	## none) reads "not read: the run did not go on 100 ticks past the
+	## rest (past N)" and is no PASS. K1 over the pours: past 100 (PASS);
+	## past 0 on pour:Water (FAIL, "(past 0)"); past -1 (FAIL, "(past
+	## none)"); past 99 (FAIL); still_by and ends_still false on a short
+	## row. Break: the past not read, -1 read as enough, < for <=.
 	var lines := []
-	var status := []
-	for r: Dictionary in got:
-		lines.append(r.get("lines", PackedStringArray()))
-		status.append(int(r.get("status", -1)))
-	var want_status := [0, 1, 1, 1, 0, 1]
-	var ok: bool = status == want_status
-	ok = ok and str(lines[0]).contains("H9 g:fill: EQUAL") and str(lines[0]).contains("H9 pour:Water: EQUAL") and str(lines[0]).contains("GATE H9: PASS (2 scenes, 0 differ, 0 missing)")
-	ok = ok and str(lines[1]).contains("H9 pour:Water: DIFFERS twin_hash: 8 for 7") and str(lines[1]).contains("GATE H9: FAIL (2 scenes, 1 differ, 0 missing)")
-	ok = ok and str(lines[2]).contains("H9 g:fill: MISSING") and str(lines[2]).contains("GATE H9: FAIL (2 scenes, 0 differ, 1 missing)")
-	ok = ok and str(lines[3]).contains("DIFFERS twin_hash: none for 7") and str(lines[4]).contains("GATE H9: PASS (2 scenes") and not str(lines[4]).contains("pour:Mercury")
-	ok = ok and str(lines[5]).contains("GATE H9: FAIL (0 scenes")
-	return H.result("gates_h9_compares_by_scene", ok, "expected the statuses %s and the lines named in the comment; got %s, %s" % [str(want_status), str(status), str(lines)])
-
-
-static func _test_gates_h9_scene_twice() -> Dictionary:
-	## H9 on a scene met twice (four scenes are in both family and flips):
-	## two rows equal in H9's fields read as one scene, one line; unequal
-	## rows are reported by name, whether in the build ("TWICE IN THE
-	## BUILD") or in the reference ("TWICE IN THE REFERENCE"), and counted
-	## as differing; never a silent pass. Folders: the reference holds
-	## fill:7/16 in family.log and flips.log, equal. (a) The build the same
-	## (PASS, one line "H9 fill:7/16: EQUAL", "1 scenes, 0 differ"). (b)
-	## The build's flips row with hash 6 (FAIL, "H9 fill:7/16: TWICE IN THE
-	## BUILD" naming hash, "1 differ"). (c) The reference's own two rows
-	## unequal (rest 96 in flips; FAIL, "TWICE IN THE REFERENCE"). Break:
-	## the second row of a scene dropped or let override the first, a scene
-	## met twice counted twice.
-	var twice := {"family.log": _row_line("fill:7/16", {"set": "family"}), "flips.log": _row_line("fill:7/16", {"set": "flips"})}
-	var ref := _logs_at("b_ref", twice)
-	var lines := []
-	var status := []
-	var unequal := twice.duplicate()
-	unequal["flips.log"] = _row_line("fill:7/16", {"set": "flips", "hash": 6})
-	for pair: Array in [[twice, ref], [unequal, ref]]:
-		var r := SettlingGates.compare_dirs(_logs_at("b_build", pair[0]), pair[1])
-		lines.append(r.get("lines", PackedStringArray()))
-		status.append(int(r.get("status", -1)))
-	var ref_unequal := twice.duplicate()
-	ref_unequal["flips.log"] = _row_line("fill:7/16", {"set": "flips", "rest": 96})
-	var r3 := SettlingGates.compare_dirs(_logs_at("b_build", twice), _logs_at("b_ref2", ref_unequal))
-	lines.append(r3.get("lines", PackedStringArray()))
-	status.append(int(r3.get("status", -1)))
-	var ok: bool = status == [0, 1, 1] and (lines[0] as PackedStringArray).size() == 2 and str(lines[0]).contains("H9 fill:7/16: EQUAL")
-	ok = ok and str(lines[0]).contains("GATE H9: PASS (1 scenes, 0 differ, 0 missing)")
-	ok = ok and str(lines[1]).contains("H9 fill:7/16: TWICE IN THE BUILD") and str(lines[1]).contains("hash") and str(lines[1]).contains("1 differ")
-	ok = ok and str(lines[2]).contains("H9 fill:7/16: TWICE IN THE REFERENCE") and str(lines[2]).contains("rest")
-	return H.result("gates_h9_scene_twice", ok, "expected the statuses [0, 1, 1] and the lines named in the comment; got %s, %s" % [str(status), str(lines)])
-
-
-static func _test_gates_reader_refuses_a_large_log() -> Dictionary:
-	## The gate reader (amendment 3, C38; ruling R352),
-	## SettlingGates.read_logs(dir, most): the .log files of the folder by
-	## name, each [name, text]; a log longer than `most` bytes (by default
-	## LOG_MOST_BYTES, 200 MB) refuses the whole folder by its length, read
-	## before any file is opened: one line naming it, no log read; the
-	## comparer then gives that line alone and status 2, and so does the
-	## probe's --gates. Folders: (a) two logs of 200 and 201 bytes, most
-	## 201 (both read, in name order); (b) most 200 (refused, the line
-	## naming b.log and "201 bytes", no log); (c) compare_dirs over (b)'s
-	## limit (one line, status 2); (d) a sparse log one byte past 200 MB
-	## with the default bound (refused; made by a seek, so it takes no room,
-	## and removed). Break: the bound read as >=, the length read after the
-	## text, a refused folder's other logs still read, the default bound
-	## not 200 MB.
-	var path := _logs_at("c_logs", {"a.log": "x".repeat(200), "b.log": "y".repeat(201), "c.txt": "z".repeat(900)})
-	var whole := SettlingGates.read_logs(path, 201)
-	var cut := SettlingGates.read_logs(path, 200)
-	var compared := SettlingGates.compare_dirs(path, path, 200)
-	var logs: Array = whole.get("logs", [])
-	var names := []
-	for entry: Array in logs:
-		names.append(entry[0])
-	var ok: bool = str(whole.get("refused", "?")).is_empty() and names == ["a.log", "b.log"] and str(logs[1][1] if logs.size() > 1 else "").length() == 201
-	ok = ok and str(cut.get("refused", "")).contains("b.log") and str(cut.get("refused", "")).contains("201 bytes") and (cut.get("logs", [0]) as Array).is_empty()
-	ok = ok and int(compared.get("status", -1)) == 2 and (compared.get("lines", PackedStringArray()) as PackedStringArray).size() == 1
-	var big := _logs_at("c_big", {})
-	var f := FileAccess.open(big.path_join("huge.log"), FileAccess.WRITE)
-	f.seek(SettlingGates.LOG_MOST_BYTES)
-	f.store_8(10)
-	f.close()
-	var size := FileAccess.get_size(big.path_join("huge.log"))
-	var refused := SettlingGates.read_logs(big)
-	DirAccess.remove_absolute(big.path_join("huge.log"))
-	ok = ok and SettlingGates.LOG_MOST_BYTES == 200 * 1048576 and size == SettlingGates.LOG_MOST_BYTES + 1 and str(refused.get("refused", "")).contains("huge.log")
-	return H.result("gates_reader_refuses_a_large_log", ok, "expected a and b read under 201, b refused under 200 (\"201 bytes\"), the comparer's one line and status 2, the 200 MB + 1 log refused; got %s, %s, %s, %d bytes, %s" % [
-		str(names), str(cut.get("refused", "")), str(compared), size, str(refused.get("refused", ""))])
+	for past: int in [100, 0, -1, 99]:
+		var rows: Array = []
+		for row: Dictionary in _set_rows("pours"):
+			rows.append(row.merged({"past": past} if row["scene"] == "pour:Water" else {}, true))
+		lines.append(G.k1("pours", rows))
+	var short := _row("pours", "pour:Water", {"past": 0})
+	var ok: bool = lines[0].contains(": PASS") and lines[1].contains(": FAIL") and lines[1].contains("not read: the run did not go on 100 ticks past the rest (past 0)")
+	ok = ok and lines[2].contains(": FAIL") and lines[2].contains("(past none)") and lines[3].contains(": FAIL") and lines[3].contains("(past 99)")
+	ok = ok and not G.still_by(short, 50) and not G.ends_still(short)
+	return H.result("gates_c31_reads_past", ok, "expected PASS at past 100, FAIL not read at 0, none and 99; got %s" % str(lines))
 
 
 static func _floors() -> Array:
