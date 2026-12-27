@@ -42,3 +42,14 @@ The run above was made on the working tree after Part 2a, before the replay pins
 | `final_metal.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | 0 (`godot_safe: no script error`) | 11 run, 4 passed, 7 failed |
 
 The same four lines pass and the same seven are unequal on both drivers, each with the same first difference as in the first run and the same on the two drivers. This is the window's base for Tasks F8 and F9.
+
+## The same run after Task F6's fix round (2026-12-26, 23:39 to 23:59, on `3ef76bf`)
+
+The fix round laid two more states in the apply fixture (`sized_lone_over_a_lighter_majority`, `sized_lone_over_a_denser_majority`), so the windowed apply parity runs 508 cases for 506. The same two commands again, one window at a time (`fix1_vulkan.log`, `fix1_metal.log`):
+
+| | driver line (the log's line 2) | script errors | totals |
+|---|---|---|---|
+| `fix1_vulkan.log` | `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max` | 0 (`godot_safe: no script error`) | 11 run, 4 passed, 7 failed |
+| `fix1_metal.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | 0 (`godot_safe: no script error`) | 11 run, 4 passed, 7 failed |
+
+The same four lines pass and the same seven are unequal. With the times taken out, six of the seven lines read word for word as on `2e12d47`, and all seven read the same on the two drivers. The seventh, `liquid_parity_apply`, reads "508 compared" and 511 differences for 508: the one case added to its list is `sized_lone_over_a_denser_majority` (`liq_merge_split = 3`: the twin divides the lone water, the tree's shader has no lone clause yet); `sized_lone_over_a_lighter_majority` is equal, as nothing divides it on either side. Both are expected equal once Task F8 puts S33 into `liq_merge_split.glsl`, and the lighter one is then the state that holds the shader's density test. This is the window's base for Tasks F8 and F9.
