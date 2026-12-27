@@ -56,6 +56,7 @@ static func run_tests() -> Array:
 		_test_gates_h4_trap_reads_a_cell(),
 		_test_gates_h4_pours_read_a_quarter(),
 		_test_gates_h4_pours2_read_the_accepted_figure(),
+		_test_gates_h4_tick_end_rows_read_by_set(),
 		_test_gates_c31_still_by(),
 		_test_gates_c31_ends_quiet(),
 		_test_gates_k6_prints_never(),
@@ -843,6 +844,59 @@ static func _test_gates_h4_pours2_read_the_accepted_figure() -> Dictionary:
 		and not lines[5].contains("1580945") and not lines[5].contains("pour2"))
 	return H.result("gates_h4_pours2_read_the_accepted_figure", ok, "expected the constant 1580945 (got %d), %s, the first recording both figures, the fourth and fifth naming the key, the pours' line without the exception; got %s" % [
 		named, str(want), str(lines)])
+
+
+static func _test_gates_h4_tick_end_rows_read_by_set() -> Dictionary:
+	## H4's tick-end reading is the set's, not the scene's (Task F10's
+	## review, M-7, fix round 1; amendment 3's C33): in a set of
+	## H4_TICK_END_SETS every row carries fill_most_tick, read as an array
+	## of two integers [the fullest open cell at any tick's end, its tick]
+	## whose fill is above 0. Rows: the two-liquid pours at their figures
+	## with a third scene laid beside them, pour2:third, which H4_READINGS
+	## does not name: (0) at C33's bound, 1_310_976 q at tick 40 (PASS, the
+	## line recording "pour2:third 1310976 q at tick 40"); (1) one quantum
+	## above (FAIL); (2) without fill_most_tick (FAIL, the line naming
+	## "pour2:third without fill_most_tick"); (3) a fill of 0 (FAIL, the
+	## line saying "a fill of 0 q"); in the pours, (4) a third scene without
+	## the key (FAIL, named) and (5) pour:Water at a fill of 0 (FAIL). And,
+	## once the gate has its reader h4_tick_end_fault (on a gate without it
+	## the rows would stop the run with a script error, so they are not
+	## run and the test fails): (6) a reading of one integer, [1_310_976]
+	## (FAIL, the line saying "not an array of two integers"), (7) a
+	## reading that is no array, 1_310_976 (FAIL, so), (8) [1_310_976,
+	## "40"] (FAIL, so). Break: the key required by the scene's name (2
+	## and 4 pass), a fill of 0 passed (3 and 5 pass), a malformed reading
+	## read (a script error, or 6 to 8 pass).
+	var wm := 1_580_945
+	var bound := ONE + LiquidConstants.SIZE_MAX_Q + 256
+	var pours2 := _put(_put(_set_rows("pours2", {"fill_most_tick": [ONE, 40]}), "pour2:wm", {"fill_most_tick": [wm, 128]}), "pour2:mw",
+		{"fill_most_tick": [bound, 71]})
+	var pours := _set_rows("pours", {"fill_most_tick": [bound, 56]})
+	var lines := [
+		G.h4("pours2", pours2 + [_row("pours2", "pour2:third", {"fill_most_tick": [bound, 40]})]),
+		G.h4("pours2", pours2 + [_row("pours2", "pour2:third", {"fill_most_tick": [bound + 1, 40]})]),
+		G.h4("pours2", pours2 + [_row("pours2", "pour2:third")]),
+		G.h4("pours2", pours2 + [_row("pours2", "pour2:third", {"fill_most_tick": [0, 40]})]),
+		G.h4("pours", pours + [_row("pours", "pour:third")]),
+		G.h4("pours", _put(pours, "pour:Water", {"fill_most_tick": [0, 56]})),
+	]
+	var want := ["PASS", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL"]
+	var script: Script = G
+	var reader := false
+	for method: Dictionary in script.get_script_method_list():
+		reader = reader or str(method["name"]) == "h4_tick_end_fault"
+	if reader:
+		for bad: Variant in [[bound], bound, [bound, "40"]]:
+			lines.append(G.h4("pours2", pours2 + [_row("pours2", "pour2:third", {"fill_most_tick": bad})]))
+			want.append("FAIL")
+	var ok: bool = (reader and lines.size() == 9 and _verdicts(lines) == want and lines[0].contains("pour2:third 1310976 q at tick 40")
+		and lines[2].contains("pour2:third without fill_most_tick") and lines[3].contains("pour2:third") and lines[3].contains("a fill of 0 q")
+		and lines[4].contains("pour:third without fill_most_tick") and lines[5].contains("pour:Water") and lines[5].contains("a fill of 0 q"))
+	if ok:
+		for k: int in range(6, 9):
+			ok = ok and lines[k].contains("pour2:third fill_most_tick not an array of two integers")
+	return H.result("gates_h4_tick_end_rows_read_by_set", ok, "expected the gate's reader h4_tick_end_fault (got %s), %s, the first recording the third scene, the third and fifth naming the key, the fourth and sixth a fill of 0 q, the last three \"not an array of two integers\"; got %s" % [
+		str(reader), str(want), str(lines)])
 
 
 static func _test_gates_c31_still_by() -> Dictionary:

@@ -541,6 +541,31 @@ static func h4_tick_end_most(scene: String) -> int:
 	return H4_POUR2_WM_MOST_Q if scene == "pour2:wm" else H4_POUR_MOST_Q
 
 
+static func h4_tick_end_fault(set_name: String, row: Dictionary) -> String:
+	## What is wrong with a row's tick-end reading, "" when nothing is or
+	## the set is not one of H4_TICK_END_SETS (Task F10's review, M-7, fix
+	## round 1). In such a set every row carries fill_most_tick, required
+	## by the set and not by the scene's name, so that a scene added to the
+	## set is never passed over; the reading is an array of two integers,
+	## [the fullest open cell at any tick's end, its tick], and its fill is
+	## above 0 (a pour's open cells hold liquid). The fault names the scene
+	## and the key.
+	if not H4_TICK_END_SETS.has(set_name):
+		return ""
+	var scene := str(row.get("scene", ""))
+	if not row.has("fill_most_tick"):
+		return "%s without fill_most_tick" % scene
+	var most: Variant = row["fill_most_tick"]
+	var pair: Array = []
+	if typeof(most) == TYPE_ARRAY:
+		pair = most
+	if pair.size() != 2 or typeof(pair[0]) != TYPE_INT or typeof(pair[1]) != TYPE_INT:
+		return "%s fill_most_tick not an array of two integers (%s)" % [scene, str(most)]
+	if int(pair[0]) <= 0:
+		return "%s fill_most_tick a fill of %d q, none above 0" % [scene, int(pair[0])]
+	return ""
+
+
 static func _h4(set_name: String, rows: Array) -> Array:
 	## H4's reading, [ok, detail]. The verdict is the scene's, chosen by its
 	## name (fix round 1 of Task A2), never by the keys a row carries: the
@@ -549,6 +574,7 @@ static func _h4(set_name: String, rows: Array) -> Array:
 	var bad := []
 	var checked := 0
 	var unread := PackedStringArray()
+	var malformed := PackedStringArray()
 	var fullest := PackedStringArray()
 	for row: Dictionary in rows:
 		var scene := str(row.get("scene", ""))
@@ -564,11 +590,19 @@ static func _h4(set_name: String, rows: Array) -> Array:
 			wrong = not at_rest(row) or int(row["corridor_most_q"]) > ONE or int(row["escaped"]) != 0 or int(row["gas_end"]) != int(row["gas_start"])
 		elif at_rest(row):
 			wrong = measure(row, "over") != 0
-		if H4_TICK_END_SETS.has(set_name) and gone.is_empty() and row.has("fill_most_tick"):
-			var most: Array = row["fill_most_tick"]
-			fullest.append("%s %d q at tick %d" % [scene, int(most[0]), int(most[1])])
-			if int(most[0]) > h4_tick_end_most(scene):
+		if H4_TICK_END_SETS.has(set_name) and gone.is_empty():
+			var fault := h4_tick_end_fault(set_name, row)
+			if fault.is_empty():
+				var most: Array = row["fill_most_tick"]
+				fullest.append("%s %d q at tick %d" % [scene, int(most[0]), int(most[1])])
+				if int(most[0]) > h4_tick_end_most(scene):
+					wrong = true
+			else:
 				wrong = true
+				if row.has("fill_most_tick"):
+					malformed.append(fault)
+				else:
+					unread.append(fault)
 		if wrong:
 			bad.append(row)
 	var what := "over in"
@@ -585,6 +619,8 @@ static func _h4(set_name: String, rows: Array) -> Array:
 			H4_POUR_MOST_Q, H4_POUR2_WM_MOST_Q, ", ".join(fullest) if not fullest.is_empty() else "none read"]
 	if not unread.is_empty():
 		detail += "; a reading missing: %s" % "; ".join(unread)
+	if not malformed.is_empty():
+		detail += "; a reading malformed: %s" % "; ".join(malformed)
 	return [bad.is_empty(), detail]
 
 
@@ -594,7 +630,10 @@ static func h4(set_name: String, rows: Array) -> String:
 	## fill above H4_POUR_MOST_Q (fill_most_tick, a row of the pours without
 	## it failing, the key named), the fullest cell recorded with its tick;
 	## and so in the two-liquid pours since 2026-12-27 (ruling R444), but
-	## pour2:wm against H4_POUR2_WM_MOST_Q (h4_tick_end_most);
+	## pour2:wm against H4_POUR2_WM_MOST_Q (h4_tick_end_most); in either
+	## set every row's reading is required by the set, and a row without
+	## it, with one not two integers or with a fill of 0 or less fails, the
+	## scene and the key named (h4_tick_end_fault: Task F10's review, M-7);
 	## in the trap at rest the fullest corridor
 	## cell at most a cell (corridor_most_q, amendment 1's C15; the
 	## measure's over not read), and at its end no gas escaped and the gas
