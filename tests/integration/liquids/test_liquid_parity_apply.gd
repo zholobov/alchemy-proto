@@ -19,14 +19,27 @@ extends RefCounted
 ## LiquidApplyStates.MUST_SEE and SIZED_MUST_SEE name, which is what they
 ## were laid for and not every branch the stages have (a branch no case
 ## meets is found by a mutant that survives), and that the forms the
-## stages are written in equal the twin). Clause 1 runs 491 cases
-## (CASES): the thirty-four of cases(); the size rule's forty-five
+## stages are written in equal the twin). Clause 1 runs 506 cases
+## (CASES): the thirty-four of cases(); the size rule's sixty-three
 ## (sized_cases), the stage alone; the 400 drawn states of the sized walk
 ## (drawn_sized: slivers, particles above SIZE_MAX_Q, credits across
 ## their range), the stage alone, a failing one named "sized drawn n" as
-## the headless test names it; and the width box's twelve boundaries at
+## the headless test names it; and the width box's nine boundaries at
 ## which the live count rises (box_cases, ruling R288), whole applies
 ## (the settling plan's Task 17, when the stage took the size rule).
+##
+## EXPECTED UNEQUAL since settling amendment 3's Task F6 (2026-12-26;
+## rulings R401 and R421), on the states where the lone clause acts
+## (S33: a liquid particle alone of its key in its cell, of two slivers
+## or more, not in flight, is divided): the twin's division walk and its
+## device form in GDScript (LiquidApplyPack) hold the clause, and the
+## tree's liq_merge_split.glsl holds the size rule's two clauses alone
+## until the amendment's Task F8 ports it. The states: split_axes and
+## split_axes_wide (cell 35's spawned particle), the eighteen
+## size_rule_lone_* cases of sized_cases, the drawn states that lay a
+## lone particle the clause divides, and the box's boundaries at the
+## ticks 4, 5 and 6. The box's count, 9, is the flat law's replay
+## (apply_box_boundaries_replayed; 12 under the stage's first law).
 ##
 ## The quiet part: the engine logs nothing through clauses 1 to 3.
 ## 1. Stage by stage (LiquidGpuSolver.run_boundary_stage) and whole apply
@@ -304,10 +317,11 @@ const LIQUID := LiquidConstants.KIND_LIQUID
 const STALE_SEED := 3023
 ## The most differences a message lists.
 const LISTED := 8
-## The cases of clause 1: the fixture's 34 (cases), the size rule's 45
-## (sized_cases), the 400 drawn states (drawn_sized) and the width box's
-## 12 dividing boundaries (box_cases): 491.
-const CASES := 34 + 45 + LiquidApplyStates.SIZED_DRAWN + 12
+## The cases of clause 1: the fixture's 34 (cases), the size rule's 63
+## (sized_cases, the lone clause's eighteen among them), the 400 drawn
+## states (drawn_sized) and the width box's 9 dividing boundaries
+## (box_cases): 506.
+const CASES := 34 + 63 + LiquidApplyStates.SIZED_DRAWN + 9
 ## The applies and the stage runs a cost is taken over, after one that
 ## is not timed.
 const TIMED := 4

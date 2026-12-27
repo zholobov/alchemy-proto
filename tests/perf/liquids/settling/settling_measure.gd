@@ -369,24 +369,31 @@ static func settle_alone(s: LiquidState, substeps: int, each: Callable = Callabl
 	## law suites' form): a substep is LiquidTestHelpers.settle_fields and
 	## then LiqSettle.run with a tally, repeated to the first substep that
 	## takes nothing and leaves every particle word as it was (a fixed
-	## point) or to `substeps`. Run once with the deduplicating walk on the
-	## state and once PLAIN on a copy made first. Returns "walk" and
-	## "plain" (settle_walk's figures) and "equal": whether the two left
-	## the same particle words. `each`, when given, is called on the walk
+	## point) or to `substeps`. Run once with the walk in force on the
+	## state and once, on a copy made first, with the order of the
+	## stage's threads reversed and shuffled (LiqSettle.REVERSED |
+	## LiqSettle.SHUFFLED: ruling R412; under the stage's first law the
+	## second walk was its PLAIN walk, which left with that law in
+	## amendment 3's Task F6). Returns "walk" and "plain" (settle_walk's
+	## figures; "plain" keeps its name, the rows' and the gates' key, and
+	## is the second walk's) and "equal": whether the two left the same
+	## particle words. `each`, when given, is called on the walk
 	## in force after every substep (settle_walk's); it reads, and changes
 	## no figure.
 	var copy := _copy(s)
 	var walk := settle_walk(s, substeps, 0, each)
-	var plain := settle_walk(copy, substeps, LiqSettle.PLAIN)
+	var plain := settle_walk(copy, substeps, LiqSettle.REVERSED | LiqSettle.SHUFFLED)
 	return {"walk": walk, "plain": plain, "equal": s.particles == copy.particles and s.live == copy.live}
 
 
 static func settle_walk(s: LiquidState, substeps: int, flags: int, each: Callable = Callable()) -> Dictionary:
 	## One walk of settle_alone, integers: "ran" (the substeps run),
-	## "taking" (those that took a candidate), "last_take" (the last of
-	## them, counted from 1; 0 for none), "taken" (by kind, the tally's,
-	## over the run), "pairs_capped", "valuations_most", "passes_closed",
-	## "waits", "no_receiver", "books_bad" (the tally's), and "fixed": 1
+	## "taking" (those in which the stage passed anything: a single
+	## transfer that passed an amount or an exchange made, the tally's
+	## transfers and exchanges_made), "last_take" (the last of them,
+	## counted from 1; 0 for none), "transfers", "exchanges_made",
+	## "passes_closed", "waits", "books_bad" (the tally's, over the run),
+	## and "fixed": 1
 	## when the run ended at a fixed point (a substep that took nothing and
 	## moved no word; when the cap came first, one more substep is run to
 	## ask, and its takes are in the counts), else 0. `each`, when given,
@@ -401,12 +408,12 @@ static func settle_walk(s: LiquidState, substeps: int, flags: int, each: Callabl
 	var fixed := 0
 	while ran <= substeps:
 		var before := s.particles.duplicate()
-		var taken_before := _sum(tally.taken)
+		var taken_before := tally.transfers + tally.exchanges_made
 		L.settle_fields(s)
 		LiqSettle.run(s, flags, tally)
 		if each.is_valid():
 			each.call(s, ran + 1)
-		var took := _sum(tally.taken) > taken_before
+		var took := tally.transfers + tally.exchanges_made > taken_before
 		if not took and s.particles == before:
 			fixed = 1
 			break
@@ -416,16 +423,8 @@ static func settle_walk(s: LiquidState, substeps: int, flags: int, each: Callabl
 		if took:
 			taking += 1
 			last_take = ran
-	return {"ran": ran, "taking": taking, "last_take": last_take, "taken": Array(tally.taken), "pairs_capped": tally.pairs_capped,
-		"valuations_most": tally.valuations_most, "passes_closed": tally.passes_closed, "waits": tally.waits,
-		"no_receiver": tally.no_receiver, "books_bad": tally.books_bad, "fixed": fixed}
-
-
-static func _sum(a: PackedInt64Array) -> int:
-	var n := 0
-	for v in a:
-		n += v
-	return n
+	return {"ran": ran, "taking": taking, "last_take": last_take, "transfers": tally.transfers, "exchanges_made": tally.exchanges_made,
+		"passes_closed": tally.passes_closed, "waits": tally.waits, "books_bad": tally.books_bad, "fixed": fixed}
 
 
 static func _copy(s: LiquidState) -> LiquidState:

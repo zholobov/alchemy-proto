@@ -3,16 +3,24 @@ extends RefCounted
 ## The states the settle stage is judged on, each a whole LiquidState the
 ## device can be handed (liquid settling design 2026-11-23, sections 6.1
 ## to 6.9, 7.3 and 9.1; the settling plan's decision 7 and Task 18). Not
-## a test: no test_ prefix. tests/unit/test_liquid_settle_pack.gd proves
-## the fixture headless: every state is one the solver takes and the twin
-## runs without stopping, the states together meet what they were laid
-## for (MUST_MEET over tally), and the stage's form in GDScript
-## (LiquidSettlePack) equals the twin on each; the windowed parity of
-## Tasks 19 and 20 runs the device's stage on the same states. The laws
-## themselves are derived by hand in the law tests of Tasks 3 to 9
-## (tests/unit/test_liquid_settle.gd, _pair, _potential, _share, _change
-## and _sink); the states here are those tests' pair states under their
-## names, the arithmetic's edges, and six pairs no law test lays
+## a test: no test_ prefix. The windowed parity of Tasks 19 and 20 runs
+## the device's stage on these states.
+##
+## Since amendment 3's Task F6 (2026-12-26) the twin's settle stage is
+## the flat law, and the stage's first law left with its tests, its form
+## in GDScript (LiquidSettlePack) and this fixture's tally, which
+## replayed a phase by the first law's public parts and counted what
+## each pair and each pass met. The states stand as states the solver
+## takes: they were laid for the first law (the names of MUST_MEET each
+## carries under "meets", the outcomes under "leaves", both derived for
+## that law and read by nothing now), and nothing tallies them under the
+## flat law. The device's stage is the first law's until the amendment's
+## device tasks, so the windowed parity on these states compares the
+## device's old stage with the twin's new one and is expected unequal
+## until then (ruling R401).
+##
+## The states were the first law's tests' pair states under their
+## names, the arithmetic's edges, and six pairs no law test laid
 ## (guard_closed_by_an_out_particle, sink_medium_at_equal_amounts,
 ## sink_medium_of_two_substances, exchange_tries_tie and the two
 ## memo_ten_classes pairs of the settling plan's Task 20b: each says where
@@ -24,9 +32,9 @@ extends RefCounted
 ## pressures laid by hand, "props": the substance table its solver is set
 ## up on, "meets": the names of MUST_MEET the state was laid for, each of
 ## which the tally must find in it, and, for the states whose outcome the
-## pack's test derives by hand, "leaves": {"cells": the cell of every
-## particle after the stage, "amounts": its amount, "credits": its sink
-## credit}}.
+## pack's test derived by hand, "leaves": {"cells": the cell of every
+## particle after the first law's stage, "amounts": its amount,
+## "credits": its sink credit}}.
 ##
 ## The fixtures: "h" is LiquidTestHelpers.settle_pair(true), cells 5 and 6
 ## of a 4 by 3 ring of obstacles, which phase 1 pairs; "v" is
@@ -40,13 +48,6 @@ extends RefCounted
 ## pair's upper cell a sink credit of POS_ONE (test_liquid_settle.gd and
 ## test_liquid_settle_change.gd: a paced candidate is then due at once),
 ## the state is laid with `credit` true.
-##
-## tally(s, phase, seen) runs the twin's phase on a copy by the twin's own
-## public parts (LiqSettlePair, LiqSettle.choose, LiqSettleSink.holder_of,
-## LiqSettle.apply), counting into `seen` what each pair and each pass
-## meets, and returns the copy, which the test holds equal to
-## LiqSettle.run_phase's own result, so the tally is of the twin's run and
-## of nothing else.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -87,8 +88,8 @@ const DRAWN_SEED := 1812
 ## water's density: each a class of its own (density_q >> 6).
 const MEMO_DENSITIES: Array[int] = [13_000_000, 9_000_000, 7_000_000, 5_000_000, 3_000_000, 2_000_000, 1_500_000, 1_200_000, 1_100_000, 800_000]
 
-## What no state can meet; the tally counts each where it would be taken
-## and the test holds both at none.
+## What no state could meet under the first law; its tally counted each
+## where it would be taken and the test held both at none.
 ## An exchange of one particle for a group of one: its transfer is the
 ## swap's of the same two particles (the group's one is the first of its
 ## class in the other cell's order, which the swaps reach), its value and
@@ -107,8 +108,8 @@ const MEMO_DENSITIES: Array[int] = [13_000_000, 9_000_000, 7_000_000, 5_000_000,
 ## name stands in MUST_MEET.
 const NEVER_MET: PackedStringArray = ["exchange: one for one", "share: the giver left dead"]
 
-## What the states must meet together. The test fails while a name stands
-## that no state's tally finds.
+## What the states met together under the first law (a record: nothing
+## tallies them since Task F6, the header).
 const MUST_MEET: PackedStringArray = [
 	"cell: no pair in the phase",
 	"pair: skipped for an obstacle",
@@ -210,354 +211,6 @@ static func partner(s: LiquidState, a: int, phase: int) -> int:
 		return a + 1 if x % 2 == parity and x + 1 < s.width else -1
 	var y := a / s.width
 	return a + s.width if y % 2 == parity and y + 1 < s.height else -1
-
-
-static func tally(s: LiquidState, phase: int, seen: Dictionary) -> LiquidState:
-	## The twin's phase run on a copy of s by its public parts, with what
-	## it meets counted into `seen`; the copy as the phase left it.
-	var t := LiquidParity.copy_of(s)
-	for a in range(t.cell_count):
-		var b := partner(t, a, phase)
-		if b < 0:
-			LiquidParity.count(seen, "cell: no pair in the phase")
-		elif t.obstacle[a] == 1 or t.obstacle[b] == 1:
-			LiquidParity.count(seen, "pair: skipped for an obstacle")
-		elif not LiqSettle.pair_runs(t, a, b):
-			LiquidParity.count(seen, "pair: skipped for no live particle")
-		else:
-			_tally_pair(t, a, b, phase < LiqSettle.VERTICAL_FROM, seen)
-	return t
-
-
-static func _run_of(s: LiquidState, cell: int) -> PackedInt32Array:
-	return s.cell_particles.slice(s.cell_start[cell], s.cell_start[cell + 1])
-
-
-static func _key_of(s: LiquidState, i: int) -> Array:
-	return [s.particle(i, W_SUBSTANCE), s.particle(i, W_KIND), s.particle(i, W_SOLUTE_A), s.particle(i, W_SOLUTE_B)]
-
-
-static func _tally_start(t: LiquidState, pair: LiqSettlePair, seen: Dictionary) -> void:
-	## What a pair meets as it stands before its first pass.
-	LiquidParity.count(seen, "pair: horizontal" if pair.horizontal else "pair: vertical")
-	var fast := false
-	var keys := {}
-	for cell: int in [pair.a, pair.b]:
-		for i in _run_of(t, cell):
-			var amount := t.particle(i, W_AMOUNT)
-			if amount == 0:
-				LiquidParity.count(seen, "pair: a dead particle in a run")
-				continue
-			if absi(t.particle(i, W_VEL_X)) >= QUIET or absi(t.particle(i, W_VEL_Y)) >= QUIET:
-				fast = true
-			if not pair.takes_part(i):
-				var beside := t.particle(i, W_KIND) == GAS and not pair.gas_alone
-				LiquidParity.count(seen, "pair: a gas out beside a liquid" if beside else "pair: an out particle in flight")
-			var density := LiqSettlePotential.class_of(t.substance_density[t.particle(i, W_SUBSTANCE)])
-			if amount == FRAC_ONE and density == MERCURY_CLASS:
-				LiquidParity.count(seen, "edge: a whole-cell particle of mercury")
-			if amount == 1:
-				LiquidParity.count(seen, "edge: an amount of one quantum")
-			var key := _key_of(t, i)
-			if keys.has(density) and keys[density] != key:
-				LiquidParity.count(seen, "pair: two keys of one class")
-			keys[density] = key
-	if pair.gas_alone:
-		LiquidParity.count(seen, "pair: gas alone")
-	elif fast:
-		LiquidParity.count(seen, "pair: loud by a speed")
-	else:
-		LiquidParity.count(seen, "pair: quiet")
-	var classes := pair.rho.size()
-	LiquidParity.count(seen, "pair: one class" if classes == 1 else ("pair: two classes" if classes == 2 else "pair: three classes or more"))
-	if pair.rho.has(LiqSettlePotential.RHO_MIN):
-		LiquidParity.count(seen, "edge: class 2")
-	if pair.rho.has(LiqSettlePotential.RHO_END - 1):
-		LiquidParity.count(seen, "edge: class 1_048_575")
-	if pair.w_a > 0 or pair.w_b > 0:
-		LiquidParity.count(seen, "pair: a pressure weighs")
-	if t.p[pair.a] == WORD_MAX or t.p[pair.b] == WORD_MAX:
-		LiquidParity.count(seen, "edge: a pressure of 2^31 - 1")
-	if t.p[pair.a] < 0 or t.p[pair.b] < 0:
-		LiquidParity.count(seen, "edge: a negative pressure")
-	if pair.fill_a == WORD_MAX or pair.fill_b == WORD_MAX:
-		LiquidParity.count(seen, "edge: a fill at the word's end")
-	if pair.sink != null:
-		var even := (pair.a / t.width) % 2 == 0
-		LiquidParity.count(seen, "pair: the pace acts, upper row even" if even else "pair: the pace acts, upper row odd")
-		if _medium_ties(t, pair):
-			LiquidParity.count(seen, "pair: two classes of equal amounts under the pace, the denser the one that paces")
-		if _medium_by_out(t, pair):
-			LiquidParity.count(seen, "pair: under the pace, the medium named by the amount of a particle that takes no part")
-		if _medium_mixed(t, pair):
-			LiquidParity.count(seen, "pair: under the pace, the medium's most viscous substance neither its first particle's nor its last's")
-
-
-static func _medium_by_out(t: LiquidState, pair: LiqSettlePair) -> bool:
-	## Whether, between two classes of the pair that each hold a particle
-	## that takes part, the one with the larger live amount over the two
-	## cells (S18's medium) is another than the one with the larger
-	## amount among the particles that take part: the medium's amounts
-	## are of the live particles, the out ones among them.
-	var live := {}
-	var part := {}
-	for cell: int in [pair.a, pair.b]:
-		for i in _run_of(t, cell):
-			var amount := t.particle(i, W_AMOUNT)
-			if amount == 0:
-				continue
-			var density := LiqSettlePotential.class_of(t.substance_density[t.particle(i, W_SUBSTANCE)])
-			live[density] = int(live.get(density, 0)) + amount
-			if pair.takes_part(i):
-				part[density] = int(part.get(density, 0)) + amount
-	for k_1: int in part:
-		for k_2: int in part:
-			if k_1 != k_2 and live[k_1] > live[k_2] and part[k_1] < part[k_2]:
-				return true
-	return false
-
-
-static func _medium_mixed(t: LiquidState, pair: LiqSettlePair) -> bool:
-	## Whether a class of the pair that is the medium against another
-	## (its live amount over the two cells is at least the other's, S18)
-	## has its largest viscosity in neither the first nor the last of its
-	## live particles, by index over the two cells: the medium's
-	## viscosity is the largest among its live particles' substances,
-	## which a read of one particle would miss.
-	var amounts := {}
-	var thick := {}
-	var indexes := PackedInt32Array()
-	for cell: int in [pair.a, pair.b]:
-		indexes.append_array(_run_of(t, cell))
-	indexes.sort()
-	for i in indexes:
-		var amount := t.particle(i, W_AMOUNT)
-		if amount == 0:
-			continue
-		var sub := t.particle(i, W_SUBSTANCE)
-		var density := LiqSettlePotential.class_of(t.substance_density[sub])
-		amounts[density] = int(amounts.get(density, 0)) + amount
-		if not thick.has(density):
-			thick[density] = PackedInt32Array()
-		thick[density].append(t.substance_viscosity[sub])
-	for k_1: int in amounts:
-		var of_class: PackedInt32Array = thick[k_1]
-		var most := 0
-		for v in of_class:
-			most = maxi(most, v)
-		if of_class[0] == most or of_class[of_class.size() - 1] == most:
-			continue
-		for k_2: int in amounts:
-			if k_1 != k_2 and amounts[k_1] >= amounts[k_2]:
-				return true
-	return false
-
-
-static func _medium_ties(t: LiquidState, pair: LiqSettlePair) -> bool:
-	## Whether two classes of the pair hold equal live amounts over its two
-	## cells and the denser is the more viscous and paces (a class's
-	## viscosity is its live particles' largest, and one over
-	## SHARE_PACE_Q paces): S18's medium between them is then the more
-	## viscous of the two, the denser, and the gain is paced where the
-	## lighter class's viscosity would leave it whole.
-	var amounts := {}
-	var thick := {}
-	for cell: int in [pair.a, pair.b]:
-		for i in _run_of(t, cell):
-			var amount := t.particle(i, W_AMOUNT)
-			if amount == 0:
-				continue
-			var sub := t.particle(i, W_SUBSTANCE)
-			var density := LiqSettlePotential.class_of(t.substance_density[sub])
-			amounts[density] = int(amounts.get(density, 0)) + amount
-			thick[density] = maxi(int(thick.get(density, 0)), t.substance_viscosity[sub])
-	for k_1: int in amounts:
-		for k_2: int in amounts:
-			if k_1 > k_2 and amounts[k_1] == amounts[k_2] and thick[k_1] > thick[k_2] and LiqSettleShare.paces(thick[k_1]):
-				return true
-	return false
-
-
-static func _tally_guard(pair: LiqSettlePair, open: bool, seen: Dictionary) -> void:
-	## The guard's two sides at a whole-cell particle of mercury (N5).
-	var x_hi := 0
-	var x_part := 0
-	for side in range(2):
-		for i in pair.members(side):
-			x_hi = maxi(x_hi, pair.amount_of(i))
-			if pair.takes_part(i):
-				x_part = maxi(x_part, pair.amount_of(i))
-	var f_hi := maxi(pair.fill_a, pair.fill_b)
-	## The guard reads the largest live amount, the out particles among
-	## them (they stand in the fills): closed here, and open were it read
-	## from the particles that take part.
-	if not open and LiqSettlePotential.guard_open(x_part, pair.rho[0], f_hi):
-		LiquidParity.count(seen, "pass: the guard closed by the amount of a particle that takes no part")
-	if x_hi != FRAC_ONE or pair.rho[0] != MERCURY_CLASS:
-		return
-	if f_hi == GUARD_OPEN_FILL and open:
-		LiquidParity.count(seen, "edge: the guard open at 2_873_852")
-	if f_hi == GUARD_CLOSED_FILL and not open:
-		LiquidParity.count(seen, "edge: the guard closed at 2_873_853")
-
-
-static func _tally_taken(t: LiquidState, pair: LiqSettlePair, best: LiqSettleChoice, holder: int, open: bool, fast: bool, seen: Dictionary) -> void:
-	## What the candidate a pass takes meets, read before it is applied.
-	var kind := best.kind
-	LiquidParity.count(seen, "pass: relief taken" if best.dcomp < 0 else "pass: gravity taken")
-	var paced := "paced" if holder >= 0 else "unpaced"
-	if kind == LiqSettleChoice.MOVE_AB or kind == LiqSettleChoice.MOVE_BA:
-		LiquidParity.count(seen, "taken: move a to b" if kind == LiqSettleChoice.MOVE_AB else "taken: move b to a")
-		if pair.gas_alone:
-			LiquidParity.count(seen, "move: of a gas alone")
-		if not open:
-			LiquidParity.count(seen, "move: in a closed pass")
-		if fast:
-			LiquidParity.count(seen, "move: in a pair loud by a speed")
-	elif kind == LiqSettleChoice.SWAP:
-		LiquidParity.count(seen, "taken: swap")
-		LiquidParity.count(seen, "swap: " + paced)
-		if fast:
-			LiquidParity.count(seen, "swap: in a pair loud by a speed")
-	elif kind == LiqSettleChoice.EXCHANGE:
-		LiquidParity.count(seen, "taken: exchange")
-		LiquidParity.count(seen, "exchange: " + paced)
-		LiquidParity.count(seen, "exchange: from a" if best.dir == 0 else "exchange: from b")
-		LiquidParity.count(seen, "exchange: one for one" if best.m == 1 else "exchange: one for many")
-		var sum := 0
-		for j in LiqSettleWhole.group(pair, 1 - best.dir, best.klass, best.m):
-			sum += pair.amount_of(j)
-		var across := 0
-		for j in pair.members(1 - best.dir):
-			if pair.takes_part(j) and pair.class_at(j) == best.klass:
-				across += 1
-		var amount := pair.amount_of(best.i)
-		if sum == amount:
-			LiquidParity.count(seen, "exchange: the group equals the amount")
-		elif sum > amount:
-			LiquidParity.count(seen, "exchange: the group passes the amount")
-		elif across > best.m:
-			LiquidParity.count(seen, "exchange: one short of the reaching count")
-			if _tries_tie(pair, best, sum):
-				LiquidParity.count(seen, "exchange: the two tries at one value, the count one short taken")
-		else:
-			LiquidParity.count(seen, "exchange: the whole class crosses and falls short")
-	elif kind == LiqSettleChoice.CHANGE:
-		LiquidParity.count(seen, "taken: exchange with change")
-		LiquidParity.count(seen, "change: " + paced)
-		LiquidParity.count(seen, "change: from a" if best.dir == 0 else "change: from b")
-		LiquidParity.count(seen, "change: nothing crosses back" if best.m == 0 else "change: with a group crossing")
-		var home := pair.side_of(best.receiver) == best.dir
-		LiquidParity.count(seen, "change: the receiver in the particle's cell" if home else "change: the receiver in the crossing group")
-	elif kind == LiqSettleChoice.SHARE:
-		LiquidParity.count(seen, "taken: share")
-		LiquidParity.count(seen, "share: a to b" if pair.side_of(best.giver) == 0 else "share: b to a")
-		var viscosity := t.substance_viscosity[t.particle(best.giver, W_SUBSTANCE)]
-		LiquidParity.count(seen, "share: paced, the key marked" if LiqSettleShare.paces(viscosity) else "share: unpaced")
-		if pair.amount_of(best.giver) == best.amount:
-			LiquidParity.count(seen, "share: the giver left dead")
-		if pair.loud:
-			LiquidParity.count(seen, "share: in a loud pair")
-		if not open:
-			LiquidParity.count(seen, "share: in a closed pass")
-		if (t.particle(best.giver, W_ENERGY) > 0 or t.particle(best.giver, W_SOLUTE_AMT_A) > 0
-				or t.particle(best.giver, W_SOLUTE_AMT_B) > 0):
-			LiquidParity.count(seen, "share: carries energy or a solute")
-	else:
-		LiquidParity.count(seen, "taken: exchange share")
-		if pair.horizontal:
-			LiquidParity.count(seen, "exchange share: horizontal")
-		if pair.sink != null:
-			LiquidParity.count(seen, "exchange share: under the pace")
-		if pair.amount_of(best.giver) == best.amount or pair.amount_of(best.giver_back) == best.amount:
-			LiquidParity.count(seen, "exchange share: a giver left dead")
-
-
-static func _tries_tie(pair: LiqSettlePair, best: LiqSettleChoice, sum: int) -> bool:
-	## Whether the exchange the pass takes, the try of the count one short
-	## of the reaching count (its group sums to `sum`, under the single
-	## particle's amount, and the class holds a further taking-part
-	## particle across), stands at the very value of the try of the
-	## reaching count, the group with its next particle: S8 gives the
-	## count one short first and S7 gives a tie to the first, so that
-	## the order of the two tries is what the pass decides by. The
-	## reaching try is valued here as the twin values a try (the
-	## compression of the net transfer and LiqSettlePotential's
-	## transfer_pair, on the pair as it stands before the pass is
-	## applied) and held beside the value the twin's choice carries.
-	var crossing := LiqSettleWhole.group(pair, 1 - best.dir, best.klass, best.m + 1)
-	var reaching := sum + pair.amount_of(crossing[best.m])
-	var way := 1 if best.dir == 0 else -1
-	var amount := pair.amount_of(best.i)
-	var net := way * (amount - reaching)
-	var dcomp := (LiqSettlePotential.comp_change(pair.fill_a, pair.fill_a - net, pair.w_a)
-		+ LiqSettlePotential.comp_change(pair.fill_b, pair.fill_b + net, pair.w_b))
-	var dgrav := LiqSettlePotential.transfer_pair(pair.rho, pair.sums_a, pair.sums_b, pair.class_at(best.i), way * amount, best.klass,
-		-way * reaching, pair.hh_a)
-	return dcomp == best.dcomp and dgrav == best.dgrav
-
-
-static func _tally_pair(t: LiquidState, a: int, b: int, horizontal: bool, seen: Dictionary) -> void:
-	## LiqSettle.run_pair by its parts, with the tally taken around them.
-	var pair := LiqSettlePair.new(t, a, b, horizontal)
-	_tally_start(t, pair, seen)
-	var fast := pair.loud and not pair.gas_alone
-	var upper := pair.members(0)
-	var stored := {}
-	for i in upper:
-		stored[i] = t.particle(i, W_SINK_CREDIT)
-	var counts := LiqSettleTally.new()
-	var paid := {}
-	var taken := 0
-	while taken < LiquidConstants.SETTLE_PASS_CAP:
-		var open := LiqSettle.gravity_open(pair)
-		_tally_guard(pair, open, seen)
-		var best := LiqSettle.choose(pair, t, false, counts)
-		if best.kind == LiqSettleChoice.NONE:
-			break
-		var holder := LiqSettleSink.holder_of(pair, best)
-		_tally_taken(t, pair, best, holder, open, fast, seen)
-		if holder >= 0:
-			pair.sink.pay(holder)
-			paid[holder] = true
-			var even := (a / t.width) % 2 == 0
-			LiquidParity.count(seen, "pace: paid in an even row" if even else "pace: paid in an odd row")
-		LiqSettle.apply(pair, t, best)
-		taken += 1
-	if taken == 0:
-		LiquidParity.count(seen, "pair: nothing taken")
-	if taken == LiquidConstants.SETTLE_PASS_CAP:
-		LiquidParity.count(seen, "pair: the pass cap reached")
-	if counts.passes_closed > 0:
-		LiquidParity.count(seen, "pass: the guard closed")
-	if counts.no_receiver > 0:
-		LiquidParity.count(seen, "change: refused for want of a receiver")
-	if pair.sink == null:
-		for i: int in stored:
-			var kept: int = stored[i]
-			if kept != 0 and not horizontal and t.particle(i, W_SINK_CREDIT) == kept:
-				LiquidParity.count(seen, "credit: untouched where the pace does not act")
-		return
-	pair.sink.finish()
-	if pair.sink.waited:
-		LiquidParity.count(seen, "pace: a holder waited")
-	for i: int in stored:
-		var before: int = stored[i]
-		var after := t.particle(i, W_SINK_CREDIT)
-		## A particle of the upper cell that held no paced candidate is
-		## stored 0 (S18), so one that is left a credit other than 0 held
-		## one.
-		if before == -POS_ONE and after != 0:
-			LiquidParity.count(seen, "credit: accrued from -POS_ONE")
-		## A holder left POS_ONE that did not pay was due and its candidate
-		## was not taken: its credit as accrued, the stored credit and its
-		## gain, is at or past POS_ONE and is held to it.
-		if after == POS_ONE and not paid.has(i):
-			LiquidParity.count(seen, "credit: held to POS_ONE at the store")
-		if before != 0 and after == 0 and not paid.has(i) and t.particle(i, W_AMOUNT) > 0:
-			LiquidParity.count(seen, "credit: reset on a particle that held no candidate")
-		if t.particle(i, W_AMOUNT) == 0:
-			LiquidParity.count(seen, "credit: stored on a particle that died in the pair")
 
 
 static func eighths(n: int, last: int = EIGHTH) -> Array[int]:
@@ -1114,8 +767,9 @@ static func _whole_cases(rows: Array[Dictionary]) -> void:
 	## would be mercury's to give and no mercury stands in b to take it.
 	## That is what the solute words are for: without them particle 0's
 	## change is taken and the tries' order shows nowhere. The outcome of
-	## the stage is derived in the pack's test
-	## (settle_pack_equals_twin_on_states).
+	## the first law's stage was derived in the pack's test
+	## (settle_pack_equals_twin_on_states, which left with the pack and
+	## that law: Task F6).
 	## Why a pair side by side: a tie needs the two tries at one distance
 	## either side of the particle's amount and both leaving the
 	## compression as it is, which equal fills under a cell give. In a

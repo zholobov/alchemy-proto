@@ -89,59 +89,23 @@ extends RefCounted
 ##     the twin stops there and does not read a class the device would
 ##     not.
 ##
-## The paced keys (S12 and S15; design 7.2: the mark lives for one pair
-## in one phase). paced holds the key of every share the stage took in
-## this pair whose substance is thicker than SHARE_PACE_Q (LiqSettleShare.
-## take marks it), and both keys of every exchange share it took that
-## the thicker of its two substances paced (take_exchange): such a key
-## is in no share and no exchange share of this pair again in this
-## phase, else the pass loop would take its fraction again and again, to
-## the whole optimum. A pair lives for one run of its passes, so the
-## mark dies with it.
-##
 ## The pace (S18; plan Task 9). sink is the pair's LiqSettleSink, made
 ## at the pair's start, once the lists, the classes and the sums are
 ## formed, for a vertical pair that holds more than one class, and null
 ## for every other pair: sink != null is the stage's one predicate of
 ## "a vertical pair of more than one class", where the pace acts. The
 ## classes stand for the pair's life (ruling R183, above), so the
-## predicate does. The pace's working state (each holder's credit as
-## accrued and its gain) lives in it, for one pair in one phase, as the
-## paced keys do here; the stage pays through it when it takes a paced
-## candidate and ends it at the pair's end (LiqSettle.run_pair), which
-## is where the credits are stored. No way of applying reads or writes
-## a sink credit.
+## predicate does. The sink holds the rates of the pair's classes
+## (gain_of, share_cap); the credits are read and stored by the flat
+## law's plan and apply (LiqSettlePlan, LiqSettleApply).
 ##
-## The three ways of applying, each asserting that its particles take
-## part and are live, each leaving the sums and the fills as the state
-## then is:
-##   - cross(i), S9's whole move: the particle lands at its mirror
-##     across the shared face, pos = 2 * face - 1 - pos on the axis
-##     across the face, face = b's column (or row) times POS_ONE, formed
-##     as face + (face - 1 - pos), the same number with every value
-##     within a cell of the face and so a word on any grid. The other
-##     position word stays. The mirror of a place in one cell of the
-##     pair is a place in the other; the landing cell is asserted. The
-##     velocity and the carry of the crossed axis are zeroed (the seat
-##     takes the momentum, as a wall takes it in stage 14's clamp;
-##     without it advection carries the particle back across the face
-##     every substep, spike 1, 4.3), those of the other axis kept.
-##   - swap(i, j), two particles on the two sides of the face: both
-##     position words are exchanged and both particles seated as a
-##     crossing seats one.
-##   - pass_amount(giver, receiver, d), S14's share between two
-##     particles of one key: d of the amount, and E * d / A of the
-##     giver's energy and of each of its two solute amounts, A its
-##     amount before, floored (LiquidMath.mul_div_u: a word by at most
-##     2^20 over at most 2^20, N6; the words asserted 0 or more), the
-##     remainder staying with the giver and all of it passing when d is
-##     the whole amount. No other word of either particle changes: a
-##     share moves no particle and leaves both sink credits. A giver
-##     left at 0 is dead and absent from then on. The receiver's sums
-##     are stored through LiquidState.set_particle, which asserts the
-##     word (B1) and the amount's range (R75).
-## Every store goes through set_particle, so a changed motion word sets
-## the changed flag (design 6.1: exact P5 is unchanged).
+## The pair applies nothing. Its three ways of applying under the
+## stage's first law (cross, swap and pass_amount, with side_of and the
+## paced keys of S12) left with that law (settling amendment 3 of
+## 2026-12-26, Task F6): the flat law plans a pair on this view
+## (LiqSettlePlan, LiqSettleDeliver) and applies by order words, a
+## thread a particle (LiqSettleApply), so the sums and the fills here
+## are the pair's as it stood at its start.
 ##
 ## in_flight(s, i) is S4's test, read on this substep's stage 3 fields
 ## and the particle's cell as stage 14 left it: the cell is typed AIR,
@@ -153,7 +117,6 @@ extends RefCounted
 ## not dropped into it at gravity (spike 1, 4.4).
 
 const FRAC_ONE := FixedMath.FRAC_ONE
-const POS_ONE := FixedMath.POS_ONE
 ## The words a share carries in proportion to the amount (S14).
 const SHARE_WORDS: Array[int] = [LiquidConstants.W_ENERGY, LiquidConstants.W_SOLUTE_AMT_A, LiquidConstants.W_SOLUTE_AMT_B]
 
@@ -177,9 +140,6 @@ var w_b: int
 ## S5's gate and C11's reading, read once at the pair's start.
 var loud := false
 var gas_alone := true
-## S12's paced keys: the keys (key_of) marked in this pair in this phase,
-## each mapped to true. A marked key shares no more in the pair.
-var paced := {}
 ## S18's pace (the header): made at the pair's start for a vertical pair
 ## of more than one class, null for every other pair.
 var sink: LiqSettleSink = null
@@ -295,83 +255,6 @@ func amount_of(i: int) -> int:
 	return _s.particle(i, LiquidConstants.W_AMOUNT)
 
 
-func side_of(i: int) -> int:
-	## The side particle i stands on now, by its position words: 0 in
-	## cell a, 1 in cell b. A particle of the pair is in one of the two
-	## (asserted).
-	assert(_holds(i), "LiqSettlePair.side_of: not a particle of the pair")
-	var cell := _s.cell_of_particle(i)
-	assert(cell == a or cell == b, "LiqSettlePair.side_of: the particle is in neither cell of the pair")
-	return 0 if cell == a else 1
-
-
-func cross(i: int) -> void:
-	## S9's whole move: particle i lands at its mirror across the shared
-	## face, in the other cell (asserted), seated; its amount passes from
-	## its cell's sums and fill to the other's.
-	assert(takes_part(i), "LiqSettlePair.cross: an out particle crosses (S4)")
-	var amount := _s.particle(i, LiquidConstants.W_AMOUNT)
-	assert(amount > 0, "LiqSettlePair.cross: a dead particle crosses")
-	var from := side_of(i)
-	var word := LiquidConstants.W_POS_X if horizontal else LiquidConstants.W_POS_Y
-	var face := (b % _s.width if horizontal else b / _s.width) * POS_ONE
-	var depth := face - 1 - _s.particle(i, word)
-	_s.set_particle(i, word, face + depth)
-	assert(_s.cell_of_particle(i) == (b if from == 0 else a), "LiqSettlePair.cross: the mirror is not in the pair's other cell (S9)")
-	_seat(i)
-	_carry(_class[_at(i)], from, amount)
-	_hold()
-
-
-func swap(i: int, j: int) -> void:
-	## S9's swap of two particles on the two sides of the face: both
-	## position words exchanged, both particles seated, each amount
-	## passing from its cell's sums and fill to the other's.
-	assert(takes_part(i) and takes_part(j), "LiqSettlePair.swap: an out particle is swapped (S4)")
-	var amount_i := _s.particle(i, LiquidConstants.W_AMOUNT)
-	var amount_j := _s.particle(j, LiquidConstants.W_AMOUNT)
-	assert(amount_i > 0 and amount_j > 0, "LiqSettlePair.swap: a dead particle is swapped")
-	var from_i := side_of(i)
-	var from_j := side_of(j)
-	assert(from_i != from_j, "LiqSettlePair.swap: the two particles are on one side of the face")
-	for word: int in [LiquidConstants.W_POS_X, LiquidConstants.W_POS_Y]:
-		var place := _s.particle(i, word)
-		_s.set_particle(i, word, _s.particle(j, word))
-		_s.set_particle(j, word, place)
-	_seat(i)
-	_seat(j)
-	_carry(_class[_at(i)], from_i, amount_i)
-	_carry(_class[_at(j)], from_j, amount_j)
-	_hold()
-
-
-func pass_amount(giver: int, receiver: int, d: int) -> void:
-	## S14's share: d of the giver's amount passes to the receiver, a
-	## live particle of its key, with E * d / A of its energy and of each
-	## solute amount, floored; no other word of either changes. The sums
-	## and the fills follow when the two stand in different cells.
-	assert(giver != receiver, "LiqSettlePair.pass_amount: a particle passes to itself")
-	assert(takes_part(giver) and takes_part(receiver), "LiqSettlePair.pass_amount: an out particle gives or receives (S4)")
-	assert(_key[_at(giver)] == _key[_at(receiver)], "LiqSettlePair.pass_amount: giver and receiver are not of one key")
-	var held := _s.particle(giver, LiquidConstants.W_AMOUNT)
-	var had := _s.particle(receiver, LiquidConstants.W_AMOUNT)
-	assert(had > 0, "LiqSettlePair.pass_amount: a dead particle receives")
-	assert(d > 0 and d <= held, "LiqSettlePair.pass_amount: the amount passed is not 1 to the giver's amount")
-	for word in SHARE_WORDS:
-		var whole := _s.particle(giver, word)
-		assert(whole >= 0, "LiqSettlePair.pass_amount: a shared word of the giver is negative (N6)")
-		var part := LiquidMath.mul_div_u(whole, d, held)
-		_s.set_particle(giver, word, whole - part)
-		_s.set_particle(receiver, word, _s.particle(receiver, word) + part)
-	var from := side_of(giver)
-	var to := side_of(receiver)
-	_s.set_particle(giver, LiquidConstants.W_AMOUNT, held - d)
-	_s.set_particle(receiver, LiquidConstants.W_AMOUNT, had + d)
-	if from != to:
-		_carry(_class[_at(giver)], from, d)
-	_hold()
-
-
 static func in_flight(s: LiquidState, i: int) -> bool:
 	## S4's flight test for live particle i: its cell is typed AIR by this
 	## substep's stage 3c, the cell below does not carry it (the support
@@ -464,28 +347,6 @@ func _at(i: int) -> int:
 	## pair (asserted).
 	assert(_holds(i), "LiqSettlePair: not a particle of the pair")
 	return _all.bsearch(i)
-
-
-func _seat(i: int) -> void:
-	## Zeroes particle i's velocity and carry on the axis across the face
-	## (S9): x in a horizontal pair, y in a vertical one.
-	_s.set_particle(i, LiquidConstants.W_VEL_X if horizontal else LiquidConstants.W_VEL_Y, 0)
-	_s.set_particle(i, LiquidConstants.W_CARRY_X if horizontal else LiquidConstants.W_CARRY_Y, 0)
-
-
-func _carry(k: int, from: int, amount: int) -> void:
-	## Passes amount of class k from the sums and the fill of the side
-	## `from` to the other side's.
-	if from == 0:
-		sums_a[k] -= amount
-		fill_a -= amount
-		sums_b[k] += amount
-		fill_b += amount
-	else:
-		sums_b[k] -= amount
-		fill_b -= amount
-		sums_a[k] += amount
-		fill_a += amount
 
 
 func _hold() -> void:

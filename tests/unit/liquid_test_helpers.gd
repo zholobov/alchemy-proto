@@ -285,11 +285,14 @@ static func settle_fields(s: LiquidState) -> void:
 
 
 static func every_kind_scene() -> LiquidState:
-	## A scene on which twelve runs of the settle stage alone
-	## (settle_fields, then LiqSettle.run) take every kind of candidate
-	## (settling design 6.5's S7 and 6.9's S18; the settling plan's Task
-	## 9: TestLiquidSettle's settle_every_kind_scene_vacuity holds that,
-	## and its two tests of the walk run on the scene). A 26x5 walled
+	## A scene laid so that twelve runs of the settle stage alone
+	## (settle_fields, then LiqSettle.run) took every kind of candidate
+	## of the stage's first law (settling design 6.5's S7 and 6.9's S18;
+	## the settling plan's Task 9; that law and the test that held the
+	## claim left in amendment 3's Task F6). Under the flat law the scene
+	## serves the walk's order test (TestLiquidSettle) and the stage's
+	## test by value, which holds that every phase acts on it
+	## (phase_run_is_the_four_phases). A 26x5 walled
 	## state: open cells x 1 to 24, y 1 to 3, on a floor, cut into nine
 	## rooms by walls in the columns 5, 8, 11, 14, 17, 19, 21 and 23;
 	## pressures 37 * (cell mod 7), differing from cell to cell. No field

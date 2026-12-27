@@ -9,9 +9,10 @@ extends RefCounted
 ## third test once, marks the upper cell of a paced pair and plans one
 ## single transfer a class, the densest first, each on the class sums
 ## and fills the transfers before it left. It writes order words
-## (LiqSettleOrders) and nothing else; nothing of the substep calls it
-## yet: these tests do. Every expected value is an integer derived in
-## its test's comment and compared by equality (exact T1). The plan's
+## (LiqSettleOrders) and nothing else; the substep runs it through the
+## stage (LiqSettle.run, since the plan's Task F6) and these tests pair
+## by pair. Every expected value is an integer derived in its test's
+## comment and compared by equality (exact T1). The plan's
 ## second step, the exchanges of a pair of two classes or more (S29,
 ## S30, S31's other clauses; the plan's Task F4), has its own suites
 ## (TestLiquidSettleExchange, TestLiquidSettlePace,

@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""The controller's whole-row comparison beside gate H9 (ruling R416).
+
+H9 compares six fields a scene (stop, rest, first_sleep, ticks_run, hash,
+twin_hash, each where the reference has it), so a scene whose rows carry no
+hash (the twelve sliver scenes, the two eruption scenes) is held by stop and
+rest alone. This tool compares every key a build's ROW and the reference's ROW
+of the same scene both carry, but the keys named in IGNORE, and prints the
+differences by key, so that each can be read: a key fed by the settle stage's
+tally may differ by the law's bookkeeping; a key read from the state may not.
+
+usage: rows_whole.py <build dir> <reference dir> [--ignore=key,key]
+"""
+import ast
+import glob
+import re
+import sys
+
+IGNORE = {"ms"}
+TYPED = re.compile(r"(?:Array\[\w+\]|Packed\w+Array)\(")
+
+
+def parse(text):
+    t = TYPED.sub("(", text)
+    t = re.sub(r"\btrue\b", "True", t)
+    t = re.sub(r"\bfalse\b", "False", t)
+    t = re.sub(r"\bnull\b", "None", t)
+    return ast.literal_eval(t)
+
+
+def rows(d):
+    out = {}
+    bad = []
+    twice = []
+    for p in sorted(glob.glob(d + "/*.log")):
+        with open(p, encoding="utf-8", errors="replace") as f:
+            for n, line in enumerate(f, 1):
+                if not line.startswith("ROW "):
+                    continue
+                try:
+                    r = parse(line[4:].strip())
+                except Exception as e:
+                    bad.append("%s:%d %s" % (p.split("/")[-1], n, str(e)[:60]))
+                    continue
+                key = "%s@%s" % (r.get("set", "?"), r.get("scene", "?"))
+                if key in out:
+                    twice.append(key)
+                out[key] = r
+    return out, bad, twice
+
+
+def main(argv):
+    ignore = set(IGNORE)
+    dirs = []
+    for a in argv:
+        if a.startswith("--ignore="):
+            ignore |= set(a[9:].split(","))
+        else:
+            dirs.append(a)
+    build, bad_b, twice_b = rows(dirs[0])
+    ref, bad_r, twice_r = rows(dirs[1])
+    print("rows: build %d, reference %d; unreadable: build %d, reference %d; a set's scene met twice: build %d, reference %d" % (
+        len(build), len(ref), len(bad_b), len(bad_r), len(twice_b), len(twice_r)))
+    for b in bad_b + bad_r:
+        print("  UNREADABLE %s" % b)
+    missing = sorted(k for k in ref if k not in build)
+    print("reference rows the build lacks: %d%s" % (len(missing), (": " + ", ".join(missing[:12])) if missing else ""))
+    by_key = {}
+    only_ref = {}
+    only_build = {}
+    compared = 0
+    for k in sorted(ref):
+        if k not in build:
+            continue
+        compared += 1
+        r, b = ref[k], build[k]
+        for f in r:
+            if f in ignore:
+                continue
+            if f not in b:
+                only_ref[f] = only_ref.get(f, 0) + 1
+            elif r[f] != b[f]:
+                if isinstance(r[f], dict) and isinstance(b[f], dict):
+                    for g in sorted(set(r[f]) | set(b[f])):
+                        if r[f].get(g) != b[f].get(g):
+                            by_key.setdefault("%s.%s" % (f, g), []).append((k, b[f].get(g), r[f].get(g)))
+                else:
+                    by_key.setdefault(f, []).append((k, b[f], r[f]))
+        for f in b:
+            if f not in r and f not in ignore:
+                only_build[f] = only_build.get(f, 0) + 1
+    print("rows compared: %d; keys that differ: %d" % (compared, len(by_key)))
+    for f in sorted(by_key):
+        d = by_key[f]
+        print("  DIFFERS %s in %d rows; first: %s: build %s, reference %s" % (f, len(d), d[0][0], str(d[0][1])[:70], str(d[0][2])[:70]))
+    print("keys the reference's rows carry and the build's do not (rows): %s" % (", ".join("%s (%d)" % (f, n) for f, n in sorted(only_ref.items())) or "none"))
+    print("keys the build's rows carry and the reference's do not (rows): %s" % (", ".join("%s (%d)" % (f, n) for f, n in sorted(only_build.items())) or "none"))
+
+
+main(sys.argv[1:])

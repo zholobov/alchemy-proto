@@ -7,8 +7,8 @@ extends RefCounted
 ## out of one cell of a pair into the other, planned (plan) and written
 ## as order words (write). Static and without state: what the spike kept
 ## in statics (the crossers, the walk's switches, the pair's axis) is a
-## field of the delivery or a parameter. It stands alone for now: a
-## pair's plan (LiqSettlePlan) calls it and no substep does.
+## field of the delivery or a parameter. A pair's plan (LiqSettlePlan)
+## calls it.
 ##
 ## The law is the measured code: LiqSettleFlat._deliver, _write, _passed
 ## and _moving_against of spike 7 (tests/perf/liquids/settling_spikes/
@@ -74,8 +74,8 @@ extends RefCounted
 ## crossers are marked without an assert, as the spike marks them.
 ##
 ## Bounds. A share's parts are a word by an amount at most 2^20 over an
-## amount at most 2^20 (N6), the giver's words asserted 0 or more as
-## LiqSettlePair.pass_amount asserts them; a change's amount is asserted
+## amount at most 2^20 (N6), the giver's words asserted 0 or more; a
+## change's amount is asserted
 ## above 0 and within the taker's room; every order word is stored
 ## through LiquidState.store (LiqSettleOrders.set_share).
 

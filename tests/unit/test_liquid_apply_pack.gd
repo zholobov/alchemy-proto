@@ -213,11 +213,15 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 	##     splits once; cell 10's twenty-four of 30_000 merge down to
 	##     sixteen: the 57 slots and the half, 58, woken; merge_means: 21,
 	##     woken;
-	##   - split_axes: 40 particles and 32 + 2 + 3 + 1 = 38 halves (a cell
-	##     of one splits once, of two twice, of three thrice, each of its
-	##     400_001 being above the size, of one large and one small once,
-	##     the small one of 1000, a sliver, finding no partner within the
-	##     size, and one at the spawn amount not at all), 78, and the same
+	##   - split_axes: 40 particles and 32 + 2 + 3 + 1 + 1 = 39 halves (a
+	##     cell of one splits once, of two twice, of three thrice, each
+	##     of its 400_001 being above the size, of one large and one
+	##     small once, the small one of 1000, a sliver, finding no
+	##     partner within the size, and cell 35's one at the spawn amount
+	##     once: no clause of the size rule divides it, and the lone
+	##     clause of amendment 3, S33, halves it, liquid, alone of its
+	##     key, of two slivers or more and carried, cell 35 being in the
+	##     grid's last row with nothing under it), 79, and the same
 	##     at the tick and the seed past a word (the draws choose the
 	##     axes, not the count); split_pool_short: 253 and the 3
 	##     halves the pool has room for; split_order: 4 and 4;
@@ -333,7 +337,7 @@ static func _test_states_run_on_the_twin() -> Dictionary:
 		[9, 0, 0], [6, 0, 0], [3, 0, 0], [11, 0, 0], [5, 0, 0], [4096, 0, 0], [198, 0, 0],
 		[147, 0, 0], [147, 0, 0], [130, 0, 0], [77, 0, 0], [0, 0, 0], [128, 0, 0], [0, 0, 0],
 		[6, 6, 0], [256, 1, 0], [256, 0, 0], [15, 6, 0], [9, 0, 0], [256, 256, 0],
-		[69, 0, 0], [58, 0, 1], [21, 0, 1], [78, 0, 1], [78, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
+		[69, 0, 0], [58, 0, 1], [21, 0, 1], [79, 0, 1], [79, 0, 1], [256, 0, 1], [8, 0, 1], [256, 0, 1], [704, 0, 1],
 		[209, 6, 1], [18, 0, 1], [20, 4, 1], [216, 0, 1], [256, 256, 1],
 	]
 	var ok := got == expected and names.size() == rows.size() and rows.size() == 34 and faults.is_empty() and unmet.is_empty() and logged.is_empty()
@@ -815,7 +819,7 @@ static func _test_tail_in_the_bridges_order() -> Dictionary:
 static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## The size rule's fixture proves itself (LiquidApplyStates.
 	## sized_cases; the vacuity guard of the two tests below and of the
-	## windowed parity that runs the stage on them): forty-five cases
+	## windowed parity that runs the stage on them): sixty-three cases
 	## with distinct names, every one of the stage MERGE_SPLIT; each state is
 	## one the solver takes (LiquidGpuFrame.upload_refusal reads "" on a
 	## frame of its shape) with every word a stage indexes by in range
@@ -823,7 +827,8 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## with no line logged (an assert of the twin would log one); and
 	## between them the cases show everything SIZED_MUST_SEE names
 	## (LiquidApplyStates.tally_sized, whose comment says by what sign
-	## each is known). The count, by the tests the states are from: the
+	## each is known, and tally_lone for the lone clause's two, by the
+	## twin's own counts). The count, by the tests the states are from: the
 	## mend's eight cells 1; the division's edge and its next boundary 2;
 	## the cap's three boundaries 3; the particle of a cell's three 3; the
 	## cell of three acts 1; the count after the mend 1; the border 1;
@@ -831,7 +836,15 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## twice, 18; the mended cells 1, the dead slot's two boundaries 2,
 	## the cells of one, two and three above the size 3 and their grid 1;
 	## the four of the wake 4; the three credit scenes 3; the ceiling on
-	## either side 1: 45. Thirty-four
+	## either side 1: 45; and the lone clause's (amendment 3, S33; ruling
+	## R421), from its ten tests' builders: the lone particle divided and
+	## its next boundary 2, the one under two slivers and its next
+	## boundary 2, the second of a key 1, gas and sediment 1, the flight
+	## test's cells 1, the same at the next boundary with the cell below
+	## typed FLUID 1 and the drops 1, the cell
+	## at MERGE_ABOVE 1, the cap's three boundaries 3, the full pool 1
+	## and the pool with one slot 1, the halves and their next boundary
+	## 2, the counts' cells 1: 18, 63 in all. Forty-seven
 	## of them wake the solver, by their tests' own returns: 1; 1 of 2
 	## (the edge's next boundary is at rest); 2 of 3 and 2 of 3 (each
 	## third walk is at rest); 1; 1; 1; of the eighteen the twelve its
@@ -839,7 +852,11 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## false, [true, false], true, [true, true], true, false, true, true,
 	## true); 1, 2, 3 and 1; 2 of 4 (the mend alone and the division
 	## alone); the three credit scenes; and the ceiling: 1 + 1 + 2 + 2 +
-	## 1 + 1 + 1 + 12 + 7 + 2 + 3 + 1 = 34. What each leaves is its own
+	## 1 + 1 + 1 + 12 + 7 + 2 + 3 + 1 = 34; of the lone clause's
+	## eighteen: 1 of 2 and 1 of 2 (each next boundary is at rest), 1, 1,
+	## 1, 1 and 1 (the flight scene's later state divides the particle
+	## the first walk left), 1, 2 of 3 (the cap's third walk is at rest), 0
+	## (the full pool) and 1, 1 of 2, 1: 13, 47 in all. What each leaves is its own
 	## test's, by hand there (TestLiquidSizeRule, TestLiquidBoundary): no
 	## figure of a law is pinned again here, but the last case's, which
 	## is laid for the device's form (LiquidApplyStates.laid_ceiling: a
@@ -886,6 +903,7 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 		var after := _copy(s)
 		var result := LiquidApplyStates.run_twin(row, after)
 		LiquidApplyStates.tally_sized(s, after, seen)
+		LiquidApplyStates.tally_lone(row, seen)
 		if result["woken"]:
 			woken += 1
 		if case_name == "sized_ceiling_on_either_side":
@@ -901,9 +919,9 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	for what in LiquidApplyStates.SIZED_MUST_SEE:
 		if int(seen.get(what, 0)) == 0:
 			unmet.append(what)
-	var ok := (rows.size() == 45 and names.size() == 45 and faults.is_empty() and unmet.is_empty() and woken == 34 and ceiling == CEILING
+	var ok := (rows.size() == 63 and names.size() == 63 and faults.is_empty() and unmet.is_empty() and woken == 47 and ceiling == CEILING
 		and logged.is_empty())
-	var msg := "expected 45 cases of the sized walk with distinct names, none refused, 34 of them waking the solver, everything SIZED_MUST_SEE names (%d) shown, the ceiling's [amounts, energies, live, woken] = %s and nothing logged; got %d cases (%d names), refused %s, %d waking, not met %s, the ceiling's %s, logged %s" % [
+	var msg := "expected 63 cases of the sized walk with distinct names, none refused, 47 of them waking the solver, everything SIZED_MUST_SEE names (%d) shown, the ceiling's [amounts, energies, live, woken] = %s and nothing logged; got %d cases (%d names), refused %s, %d waking, not met %s, the ceiling's %s, logged %s" % [
 		LiquidApplyStates.SIZED_MUST_SEE.size(), str(CEILING), rows.size(), names.size(), str(faults), woken, str(unmet), str(ceiling),
 		str(logged.slice(0, 3))]
 	return H.result("apply_sized_states_run_on_the_twin", ok, msg)
@@ -973,7 +991,10 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 	## has the argument that these are the twin's joins, which searches
 	## again from the list's first particle after every join), merges by
 	## the scan in force, counts its live particles again behind both and
-	## counts the splits it is due by the two clauses, three at the most;
+	## counts the splits it is due by the pass's clauses (the size rule's
+	## two and, in the form of spike 8's measured stage text, the lone
+	## clause of amendment 3, S33: LiquidApplyPack.split_clause,
+	## lone_divides and in_flight; ruling R421), three at the most;
 	## part 1 sums them over the cells before; part 2, a cell an
 	## invocation, makes each cell's splits into the slots its sum names;
 	## and a join takes the sink credit among its means, two products of
@@ -982,14 +1003,17 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 	## held to leave the words LiqMergeSplit.run leaves, array for
 	## array and scalar for scalar (LiquidParity.compare), and to wake
 	## when the twin wakes, the cells taken ascending and descending:
-	##   - on every state of the fixture (_sized_rows): the forty-five
-	##     of the size rule, each but the last from the builder of the
+	##   - on every state of the fixture (_sized_rows): the sixty-three
+	##     of the size rule, each but one from the builder of the
 	##     unit test that derives its figures by hand (the cell of four
 	##     that the mend takes to three and the clause in force then
-	##     halves, ruling R190's, among them; the last is the ceiling on
+	##     halves, ruling R190's, among them; the ceiling on
 	##     either side of a sliver, an edge of each of the form's two
-	##     scans), and the states of the thirty-four cases of cases(),
-	##     lists built: 79 states, 158 comparisons;
+	##     scans; and the eighteen states of the lone clause's ten tests,
+	##     which hold each condition of S33 on both its sides, the
+	##     flight test's with their fields laid by hand), and the states
+	##     of the thirty-four cases of cases(), lists built: 97 states,
+	##     194 comparisons;
 	##   - on SIZED_DRAWN = 400 states drawn by a seeded integer
 	##     generator (LiquidApplyStates.drawn_sized: slivers, particles
 	##     above SIZE_MAX_Q,
@@ -1004,8 +1028,10 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 	## The draws must reach what the form is for: each thing
 	## SIZED_MUST_SEE names is shown by at least fifty of the draws'
 	## cells or particles (the counts are in the message, the least of
-	## them 123 as the draws stand; the floor is no law's figure, only a
-	## guard that the draws stay what they were laid to be), and nothing
+	## them 110 as the draws stand; the floor is no law's figure, only a
+	## guard that the draws stay what they were laid to be; a draw's
+	## fields are not built, so its lone particles are carried in the
+	## grid's last row and in flight above it), and nothing
 	## is logged (the draws lay nothing the twin stops on: a credit
 	## outside its range would be an assert's line).
 	## Break: take the cell's count for the clause in force before the
@@ -1016,8 +1042,11 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 	## behind the merge; count a merged cell no split; let the size
 	## clause wait for a cell under SPLIT_BELOW; leave the cap of three
 	## out of the count or out of the splitting; halve the credit with
-	## the sums or leave it out of the means; or form the credit's mean
-	## in one word.
+	## the sums or leave it out of the means; form the credit's mean
+	## in one word; or, of the lone clause: leave it out of the count or
+	## out of the splitting, drop one of its conditions (the two
+	## slivers, MERGE_ABOVE, the kind, the key, the flight), or read the
+	## flight test without one of its three parts.
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var rows := _sized_walks()
@@ -1031,6 +1060,7 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 		var expected: bool = row["woken"]
 		if k >= laid:
 			LiquidApplyStates.tally_sized(s, twin, seen)
+			LiquidApplyStates.tally_lone(row, seen)
 		for ascending: bool in [true, false]:
 			var packed := _copy(s)
 			var woken := LiquidApplyPack.merge_split(packed, row["tick"], row["seed"], ascending)
@@ -1047,8 +1077,8 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 		shown.append(times)
 		if times < 50:
 			thin.append(what)
-	var ok := wrong.is_empty() and laid == 79 and rows.size() == 79 + SIZED_DRAWN and thin.is_empty() and logged.is_empty()
-	var msg := "expected the device's form of the sized walk to leave the twin's state and wake on the fixture's 79 states and on %d drawn ones, cells ascending and descending, each thing SIZED_MUST_SEE names shown at least 50 times by the draws, nothing logged; got %d laid states, %d wrong%s%s, shown %s (thin: %s), logged %s" % [
+	var ok := wrong.is_empty() and laid == 97 and rows.size() == 97 + SIZED_DRAWN and thin.is_empty() and logged.is_empty()
+	var msg := "expected the device's form of the sized walk to leave the twin's state and wake on the fixture's 97 states and on %d drawn ones, cells ascending and descending, each thing SIZED_MUST_SEE names shown at least 50 times by the draws, nothing logged; got %d laid states, %d wrong%s%s, shown %s (thin: %s), logged %s" % [
 		SIZED_DRAWN, laid, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(shown), str(thin),
 		str(logged.slice(0, 3))]
 	return H.result("apply_pack_sized_equals_twin", ok, msg)
@@ -1134,6 +1164,11 @@ static func _test_pack_sized_cover() -> Dictionary:
 	##            (the form before the rule counted such a cell none);
 	##   cell 5   the crowd, waters of 70_000, no two within the spawn
 	##            amount and none above it: 0.
+	## The lone clause of amendment 3 (S33) counts nothing here: the one
+	## particle alone of its key that the size rule leaves, cell 6's
+	## mercury, stands over a cell that reads empty (no field is built
+	## on this state), so it is in flight; cell 12, in the last row,
+	## holds seventeen.
 	## The counts by cell [0, 3, 1, 0, 0, 0, 1, 0, 0, 2, 0, 0, 1, 0, 0,
 	## 0], eight in all, whichever way the cells are taken; the sums
 	## before each cell [0, 0, 3, 4, 4, 4, 4, 5, 5, 5, 7, 7, 7, 8, 8, 8].
@@ -1269,13 +1304,19 @@ static func _test_box_boundaries_replayed() -> Dictionary:
 	## tick: twelve substeps, then the twin's apply with nothing handed
 	## and the spigot as the state holds it) and lays a WHOLE case of the
 	## state copied before each apply that raises the live count. Pinned
-	## by replay (exact T4), not derived: the record's row for the box
-	## with the boundary (tests/perf/liquids/settling/logs/record_width/
-	## rows.md, width:16:Oil: first sleep 67, end hash
-	## 1433972325552695852, live 199 from 176 laid, live_rises 12,
-	## live_falls 0), which TestLiquidSettleScenes.FRONT_BOUNDARY holds
-	## as [tick, hash, ..., live] = [67, 1433972325552695852, ..., 199].
-	## So: twelve cases, named by twelve distinct ticks under 67 + 1;
+	## by replay (exact T4), not derived, and taken again under the flat
+	## settle law in amendment 3's Task F6 (2026-12-26), the replay run
+	## twice: asleep at tick 69 with the hash 5251031294200673716 and 190
+	## live from 176 laid, which TestLiquidSettleScenes.FRONT_BOUNDARY
+	## holds as [tick, hash, ..., live], and nine boundaries that raise
+	## the live count, at the ticks 1 to 6, 20, 24 and 25 (it falls
+	## between: 190 after tick 6, 186 before tick 20; no particle above
+	## SIZE_MAX_Q at any of the nine, a sliver at one, and at the ticks
+	## 4, 5 and 6 two of the divisions are the lone clause's, S33).
+	## Under the stage's first law the record's row was first sleep 67,
+	## end hash 1433972325552695852, live 199, live_rises 12, live_falls
+	## 0 (tests/perf/liquids/settling/logs/record_width/rows.md).
+	## So: nine cases, named by nine distinct ticks under 69 + 1;
 	## the replay stops at FRONT_BOUNDARY's tick with its hash and live
 	## count; the event each apply was handed is CellTick.spigot_off()
 	## (the box lays no spigot), the one a WHOLE case hands; every
@@ -1287,7 +1328,7 @@ static func _test_box_boundaries_replayed() -> Dictionary:
 	## and a live count above the case's; and the device's form of the
 	## apply (LiquidApplyPack.run, the walk with the size rule in it)
 	## equals it word for word, with the twin's count taken and wake,
-	## the cells and items taken ascending and descending: 24
+	## the cells and items taken ascending and descending: 18
 	## comparisons. Nothing is logged. Break: lay a case of a boundary
 	## that does not divide, copy the state behind its apply, hand the
 	## case another event than the replay's, or replay the box another
@@ -1336,9 +1377,9 @@ static func _test_box_boundaries_replayed() -> Dictionary:
 	var latest := 0
 	for tick: int in ticks:
 		latest = maxi(latest, tick)
-	var ok := (rows.size() == 12 and ticks.size() == 12 and latest <= ends[0] and figures == ends and faults.is_empty() and wrong.is_empty()
-		and compared == 24 and logged.is_empty())
-	var msg := "expected the width box's replay to lay 12 dividing boundaries at distinct ticks up to %d, to end on [tick, hash, live] = %s, every case a WHOLE case at seed 1 with the spigot off that the solver takes and on which the twin's apply leaves the replay's state with more live, and the device's form of the apply equal to the twin's on each, 24 comparisons, nothing logged; got %d cases at %d ticks (the latest %d), ended on %s, faults %s, %d compared, %d wrong%s%s, logged %s" % [
+	var ok := (rows.size() == 9 and ticks.size() == 9 and latest <= ends[0] and figures == ends and faults.is_empty() and wrong.is_empty()
+		and compared == 18 and logged.is_empty())
+	var msg := "expected the width box's replay to lay 9 dividing boundaries at distinct ticks up to %d, to end on [tick, hash, live] = %s, every case a WHOLE case at seed 1 with the spigot off that the solver takes and on which the twin's apply leaves the replay's state with more live, and the device's form of the apply equal to the twin's on each, 18 comparisons, nothing logged; got %d cases at %d ticks (the latest %d), ended on %s, faults %s, %d compared, %d wrong%s%s, logged %s" % [
 		ends[0], str(ends), rows.size(), ticks.size(), latest, str(figures), str(faults.slice(0, 4)), compared, wrong.size(),
 		"" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(logged.slice(0, 3))]
 	return H.result("apply_box_boundaries_replayed", ok, msg)

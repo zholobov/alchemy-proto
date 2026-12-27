@@ -187,11 +187,18 @@ extends RefCounted
 ##    LiquidParity.stale_words): the stage reads the particles through
 ##    the cell lists alone, so the device must equal the twin there too,
 ##    and the slots past `live` must hold what they held after the run.
-##    The tally of what the phases met (LiquidSettleStates.tally, on the
-##    settle states, phase by phase) holds every name of
-##    LiquidSettleStates.MUST_MEET met and none of NEVER_MET, and the
-##    state exchange_tries_tie, which holds the order of an exchange's
-##    two tries (ruling R307), is among those compared. A solver serves
+##    The state exchange_tries_tie, which held the order of an
+##    exchange's two tries under the stage's first law (ruling R307), is
+##    among those compared.
+##    EXPECTED UNEQUAL since amendment 3's Task F6 (2026-12-26; ruling
+##    R401): the twin's stage is the flat law (LiqSettle.run and
+##    run_phase), and the device's stage, liq_settle.glsl, is the first
+##    law's until the amendment's device tasks. The clause compiles and
+##    runs, comparing the device's old stage with the twin's new one,
+##    and fails by that difference until the device's stage is the flat
+##    law's. The tally of what the phases met (LiquidSettleStates.tally
+##    over MUST_MEET and NEVER_MET) replayed a phase by the first law's
+##    parts and left with that law: no name is reported unmet. A solver serves
 ##    every case of one shape and one substance table (setup compiles
 ##    every stage); the clause prints its count of cases and its wall
 ##    time, the compile time of liq_settle on this device
@@ -220,6 +227,14 @@ extends RefCounted
 ## spawned particle's slot as it was, adds a velocity and its term in
 ## one word, forms the spigot's total signed, or holds the dominant
 ## substance to another range than the table's.
+##
+## EXPECTED UNEQUAL since settling amendment 3's Task F6 (2026-12-26;
+## ruling R401), wherever the settle stage acts in a substep: the twin's
+## settle stage is the flat law, and the device's, liq_settle.glsl, is
+## the stage's first law until the amendment's device tasks give the
+## device the flat law. Until then the clauses that run the settle stage (1 and 12) compile and run, compare
+## the device's old stage with the twin's new one, and fail by that
+## difference.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -1260,14 +1275,14 @@ static func settle_cases(scenes: Array[Dictionary]) -> Array[Dictionary]:
 	## lists rebuilt (LiqCellLists).
 	var rows: Array[Dictionary] = []
 	for row in LiquidSettleStates.cases():
-		rows.append({"name": row["name"], "state": row["state"], "props": row["props"], "tally": true})
+		rows.append({"name": row["name"], "state": row["state"], "props": row["props"]})
 	var through_advection := LiquidParityScenes.twin_stages().size() - 1
 	for scene in scenes:
 		var inputs: Array[LiquidState] = scene["inputs"]
 		var e := LiquidParity.copy_of(inputs[0])
 		LiquidParityScenes.run_twin_stages(e, through_advection)
 		LiqCellLists.run(e)
-		rows.append({"name": "scene %s after stage 14" % scene["name"], "state": e, "props": scene["props"], "tally": false})
+		rows.append({"name": "scene %s after stage 14" % scene["name"], "state": e, "props": scene["props"]})
 	return rows
 
 
@@ -1323,7 +1338,7 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 	## 14, each again over stale slots; the tally of the settle states'
 	## phases. Returns the runs compared ("compared", plain and stale
 	## alike counted once a pair: the stale run is "stale"), the count
-	## expected, the names of MUST_MEET unmet with those of NEVER_MET met,
+	## expected, "unmet" (empty: nothing tallies the phases since Task F6),
 	## whether exchange_tries_tie was compared, whether every solver was
 	## released and the line the message carries (the counts, the wall
 	## time, the compile time and the slowest states' times).
@@ -1338,7 +1353,6 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 	var released := true
 	var compared := 0
 	var stale_checks := 0
-	var met := {}
 	var tie := false
 	var times := {}
 	var runs := {}
@@ -1366,10 +1380,6 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 			else:
 				var phase := int(stage.substr(stage.length() - 1))
 				LiqSettle.run_phase(twin, phase)
-				if row["tally"]:
-					var replay := LiquidSettleStates.tally(s, phase, met)
-					if LiquidParity.compare(twin, replay) != "equal":
-						failures.append("case %s, the tally of phase %d: not the twin's run (%s)" % [case_name, phase, LiquidParity.compare(twin, replay)])
 			for stale: bool in [false, true]:
 				var got := settle_run(gpu, s, stage, stale)
 				var difference := LiquidParity.compare(twin, got["state"])
@@ -1397,13 +1407,9 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 		var gpu: LiquidGpuSolver = solvers[key]
 		gpu.cleanup()
 		released = released and not gpu.available()
+	# Nothing tallies what the phases meet since amendment 3's Task F6
+	# (clause 12's note in the header): no name is unmet.
 	var unmet := PackedStringArray()
-	for what in LiquidSettleStates.MUST_MEET:
-		if int(met.get(what, 0)) == 0:
-			unmet.append(what)
-	for what in LiquidSettleStates.NEVER_MET:
-		if int(met.get(what, 0)) != 0:
-			unmet.append("met against its reason: " + what)
 	var named := PackedStringArray()
 	for case_name: String in TIMED_STATES:
 		var listed: PackedStringArray = runs.get(case_name, PackedStringArray())
@@ -1553,7 +1559,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
 		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
 		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, "
-		+ "the settle stage's four phases and its whole form to equal the twin's on every settle state and every scene after stage 14, each again over slots that hold words past `live`, every name of MUST_MEET met and none of NEVER_MET, exchange_tries_tie among the states, nothing logged and every "
+		+ "the settle stage's four phases and its whole form to equal the twin's on every settle state and every scene after stage 14, each again over slots that hold words past `live`, no name reported unmet (nothing tallies the phases since Task F6; the comparison itself expected unequal until the device's stage is the flat law's, R401), exchange_tries_tie among the states, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s) (by step: %s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d solves on the two typed states (premises not held %s), %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "

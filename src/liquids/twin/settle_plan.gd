@@ -9,9 +9,8 @@ extends RefCounted
 ## own two cells' particles (LiqSettleOrders) and nothing else: no
 ## particle word changes until the apply (LiqSettleApply). It plans the
 ## pair's single transfers and then its exchanges, each on the class
-## sums and fills as the transfers planned before it leave them. It
-## stands alone for now: its law tests and the phase (LiqSettlePhase)
-## run it and no substep does.
+## sums and fills as the transfers planned before it leave them. The
+## stage runs it, one plan a pair of a phase (LiqSettle.run_phase).
 ##
 ## The law is the measured code: LiqSettleFlat._plan and _exchanges of
 ## spike 7 (tests/perf/liquids/settling_spikes/spike-7/spike-4.diff)
@@ -216,7 +215,7 @@ func run() -> void:
 	## pair of two classes or more whose guard is open, the exchanges;
 	## the counts of steps go to the tally at the end. The per-cell lists
 	## must be current (LiqCellLists.run before the phase) and the pair's
-	## order words clear (LiqSettlePhase.run_phase clears them).
+	## order words clear (LiqSettle.run_phase clears them).
 	if not LiqSettle.pair_runs(_s, _a, _b):
 		return
 	_gather()

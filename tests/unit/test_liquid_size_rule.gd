@@ -20,7 +20,14 @@ extends RefCounted
 ##     particle splits by the split's law in force when its amount is
 ##     above SIZE_MAX_Q, whatever the cell's count, or above
 ##     SPAWN_AMOUNT_Q in a cell under SPLIT_BELOW = 4 (the clause in
-##     force); at most SPLIT_BELOW - 1 = 3 splits a cell a boundary.
+##     force); at most SPLIT_BELOW - 1 = 3 splits a cell a boundary;
+##     and, by S33 (settling amendment 3 of 2026-12-26, 5.9; its plan's
+##     Task F6), a particle neither of those clauses divides splits
+##     when it is liquid, alone of its key in its cell, of two slivers
+##     or more (2 * SIZE_MIN_Q = 32_768), in a cell that with the
+##     divisions made holds fewer than MERGE_ABOVE, and not in flight
+##     (S4's test on stage 3's fields as they stand), inside the same
+##     cap and free-slot test (the size_rule_lone_ tests, below).
 ## The rule moves nothing between cells, and a mend or a division wakes
 ## the solver as a merge or a split does (R29: run returns it).
 ## Every expected quantum is derived by hand in its test's comment
@@ -44,6 +51,10 @@ const SIZE_MIN := LiquidConstants.SIZE_MIN_Q
 const OFFSET := LiquidConstants.SPLIT_OFFSET_Q
 const SALT := LiqMergeSplit.SPLIT_AXIS_SALT
 const LIQUID := LiquidConstants.KIND_LIQUID
+const GAS := LiquidConstants.KIND_GAS
+const SEDIMENT := LiquidConstants.KIND_SEDIMENT
+const AIR := LiquidConstants.TYPE_AIR
+const FLUID := LiquidConstants.TYPE_FLUID
 const WORDS := LiquidConstants.PARTICLE_WORDS
 const W_POS_X := LiquidConstants.W_POS_X
 const W_POS_Y := LiquidConstants.W_POS_Y
@@ -58,6 +69,7 @@ const W_SOLUTE_AMT_A := LiquidConstants.W_SOLUTE_AMT_A
 const W_SOLUTE_B := LiquidConstants.W_SOLUTE_B
 const W_CARRY_X := LiquidConstants.W_CARRY_X
 const W_CARRY_Y := LiquidConstants.W_CARRY_Y
+const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
 ## The largest sliver, a quantum under SIZE_MIN_Q, and seven of it: the
 ## two sum to 131_064 = 8 * 16_383, so their weighted mean is (7 * p + q)
 ## / 8 exactly.
@@ -77,6 +89,16 @@ static func run_tests() -> Array:
 		_test_walk_in_force_within(),
 		_test_walk_in_force_departs(),
 		_test_returns_reshaped(),
+		_test_lone_divides(),
+		_test_lone_refused_under_two_slivers(),
+		_test_lone_refused_with_a_second_of_its_key(),
+		_test_lone_refused_for_gas_and_sediment(),
+		_test_lone_refused_in_flight(),
+		_test_lone_refused_at_merge_above(),
+		_test_lone_inside_the_cap_of_three(),
+		_test_lone_refused_without_a_free_slot(),
+		_test_lone_halves_not_joined_at_the_same_boundary(),
+		_test_lone_counts(),
 	]
 
 
@@ -158,8 +180,8 @@ static func _next_boundary(s: LiquidState) -> void:
 
 static func laid_mend() -> LiquidState:
 	## The scene of size_mend_partner_and_ceiling, the lists built: a 6x4
-	## state with 47 particles in eight cells, as that test's comment
-	## places them.
+	## state with 48 particles in eight cells, as that test's comment
+	## places them (the last laid, index 47, is F's second water).
 	var s := L.state(6, 4)
 	L.add(s, POS_ONE + 1000, POS_ONE + 2000, 8, -8, H.WATER, LIQUID, SEVEN, 40)
 	L.add(s, POS_ONE + 9003, POS_ONE + 50_000, -70, 90, H.WATER, LIQUID, SLIVER, 3)
@@ -186,8 +208,8 @@ static func laid_mend() -> LiquidState:
 	for _k in range(3):
 		_at(s, 2, 2, H.MERCURY, 30_000, 1)
 	_at(s, 3, 2, H.WATER, SLIVER, 1)
-	_at(s, 3, 2, H.MERCURY, 100_000, 1)
-	var other := _at(s, 3, 2, H.WATER, 100_000, 1)
+	_at(s, 3, 2, H.MERCURY, 30_000, 1)
+	var other := _at(s, 3, 2, H.WATER, 30_000, 1)
 	s.set_particle(other, W_SOLUTE_A, H.IRON)
 	s.set_particle(other, W_SOLUTE_AMT_A, 5)
 	_at(s, 4, 2, H.WATER, 240_000, 5)
@@ -196,6 +218,7 @@ static func laid_mend() -> LiquidState:
 	_at(s, 4, 2, H.WATER, 5000, 4)
 	for _k in range(2):
 		_at(s, 4, 2, H.MERCURY, 30_000, 1)
+	_at(s, 2, 2, H.WATER, 20_000, 1)
 	LiqCellLists.run(s)
 	return s
 
@@ -244,10 +267,12 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	##     nothing). 245_762 + 16_383 = 262_145, a quantum past
 	##     SIZE_MAX_Q: no partner, nothing.
 	##   F = (2, 2) = 14: water 245_761 at energy 7 (index 33), water
-	##     16_383 at energy 2 (34) and three mercuries. The sum is exactly
-	##     262_144: 33 holds 262_144 at energy 9, 34 is dead; four are
-	##     left and 262_144 is not above SIZE_MAX_Q, so nothing splits.
-	##   G = (3, 2) = 15: water 16_383, mercury 100_000 and water 100_000
+	##     16_383 at energy 2 (34), three mercuries and, laid last of
+	##     all, a water of 20_000 (index 47). The sliver's lowest-index
+	##     partner is 33 and the sum is exactly 262_144: 33 holds 262_144
+	##     at energy 9, 34 is dead; five are left and 262_144 is not
+	##     above SIZE_MAX_Q, so nothing splits.
+	##   G = (3, 2) = 15: water 16_383, mercury 30_000 and water 30_000
 	##     carrying IRON: the sliver is alone of its key and stays.
 	##   H = (4, 2) = 16, three slivers of one key: index 41, water
 	##     240_000 at energy 5; 42, water 10_000 at energy 1; 43, water
@@ -258,19 +283,31 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 	##     live particle of its key, so it stays: the one sliver a key
 	##     may keep in a cell, every other particle of the key being
 	##     within its amount of the size. Four are left: nothing splits.
+	## The lone clause (amendment 3, S33: a liquid particle of two
+	## slivers or more, alone of its key in its cell and not in flight,
+	## is halved) divides nothing here, and the scene is laid so (until
+	## amendment 3 F held no second water and G's two were 100_000: S33
+	## would halve F's 262_144 and both of G's): on the floor row every
+	## particle of 32_768 or more has a second of its key in its cell (E
+	## and H as laid; F's water of 20_000, which is why it is there; G's
+	## two are under 32_768), and the cells of row 1 stand over cells
+	## that read empty (the fields are not built: fill 0 below), so A's
+	## 131_064 and B's mercury and water with IRON, each alone of its
+	## key, are in flight and S33 refuses them (S4;
+	## size_rule_lone_refused_in_flight).
 	## Every particle but 0 and 1 stands at its cell's centre at rest, so
 	## its means are that place and 0. run returns true and sets the
-	## changed flag; live stays 47 (compaction is the apply's next stage).
+	## changed flag; live stays 48 (compaction is the apply's next stage).
 	## The whole buffer is as derived, word for word. Break: gate the mend
 	## by the cell's count (A, B, F and H stay; C joins 8 and 9), hold a
 	## partner's sum to the spawn amount (C, F and H stay), test the sum
 	## strictly (F stays) or let it pass the size (E joins: 262_145), call
 	## 16_384 a sliver (D joins), join across keys (B's sliver takes the
 	## mercury; G joins), take the last or the smallest partner (B's
-	## sliver takes 6), join into the sliver's index (A's index 1 holds
-	## the sum), mend one sliver a cell (H's 43 stays), take the slivers
-	## from the last (H's 41 holds 257_000 and 42 stays), or floor the
-	## velocity's mean (-2).
+	## sliver takes 6; F's takes 47), join into the sliver's index (A's
+	## index 1 holds the sum), mend one sliver a cell (H's 43 stays),
+	## take the slivers from the last (H's 41 holds 257_000 and 42
+	## stays), or floor the velocity's mean (-2).
 	var s := laid_mend()
 	var before := s.particles.duplicate()
 	s.changed[s.flag] = 0
@@ -287,9 +324,9 @@ static func _test_mend_partner_and_ceiling() -> Dictionary:
 		rows.append_array(_dead(i, i))
 	var expected := _patched(before, rows)
 	var facts: Array[int] = [s.live, s.changed[s.flag], SIZE_MIN - SLIVER, SEVEN - 7 * SLIVER, SEVEN + SLIVER]
-	var ok := mended and s.particles == expected and facts == [47, 1, 1, 0, 131_064]
+	var ok := mended and s.particles == expected and facts == [48, 1, 1, 0, 131_064]
 	var msg := ("expected run to return true and leave the buffer as derived (the amounts %s), with [live, the flag, "
-		+ "SIZE_MIN_Q less the sliver, 114_681 less seven slivers, the two together] = [47, 1, 1, 0, 131064]; got returned "
+		+ "SIZE_MIN_Q less the sliver, 114_681 less seven slivers, the two together] = [48, 1, 1, 0, 131064]; got returned "
 		+ "%s, as derived %s (the amounts %s), %s") % [
 			str(_amounts_of(expected)), str(mended), str(s.particles == expected), str(_amounts(s)), str(facts)]
 	return H.result("size_mend_partner_and_ceiling", ok, msg)
@@ -817,7 +854,9 @@ static func _test_walk_in_force_within() -> Dictionary:
 	## state that holds no sliver with a partner and no particle above
 	## SIZE_MAX_Q that the clause in force would leave, the mend finds
 	## nothing, the merge is the merge in force and the split pass makes
-	## the splits of the clause in force. Until the fold (the settling
+	## the splits of the clause in force and, since amendment 3, the
+	## lone clause's (S33; one particle of these fifteen states is its:
+	## the cell of 131_072 in split_below_halves' state). Until the fold (the settling
 	## plan's Task 14, Step 6) this test held the walk with the rule equal
 	## to the walk before it, word for word, on the states of seven tests
 	## of the merge and the split; since the fold those tests run this one
@@ -853,11 +892,14 @@ static func _test_walk_in_force_within() -> Dictionary:
 	##   - split_below_halves: 300_001 and 262_146, each alone in its cell
 	##     and above the size, split once each, as the clause in force
 	##     splits them; the first of B's three of 131_073 splits by the
-	##     clause in force and the cell then holds four; C's four and the
-	##     cell of 131_072 are left: [true, 1, 13]. The second walk: A's
+	##     clause in force and the cell then holds four; C's four are
+	##     left; the cell of 131_072, which no clause in force divides
+	##     (it is not above the spawn amount), is alone of its key on
+	##     the floor and the lone clause (amendment 3, S33) halves it:
+	##     four divisions, ten laid: [true, 1, 14]. The second walk: A's
 	##     two (150_001 and 150_000) and the ring cell's two (131_073
-	##     each), none above the size, split by the clause in force:
-	##     [true, 1, 17].
+	##     each), none above the size, split by the clause in force,
+	##     and the two of 65_536 are two of one key: [true, 1, 18].
 	##   - split_half_stays_in_its_cell (R91): five of 262_144, each
 	##     alone, each halved by the clause in force: [true, 1, 10].
 	##   - pool_split_waits_for_a_free_slot (R108): the crowd of 70_000
@@ -889,7 +931,7 @@ static func _test_walk_in_force_within() -> Dictionary:
 		got.append(of_state)
 	var expected: Array = [
 		[[true, 1, 51], [false, 0, 48]], [[false, 0, 17]], [[true, 1, 17]], [[false, 0, 17]], [[true, 1, 32]], [[true, 1, 17]],
-		[[false, 0, 17]], [[true, 1, 19], [false, 0, 18]], [[true, 1, 18]], [[true, 1, 13], [true, 1, 17]], [[true, 1, 10]],
+		[[false, 0, 17]], [[true, 1, 19], [false, 0, 18]], [[true, 1, 18]], [[true, 1, 14], [true, 1, 18]], [[true, 1, 10]],
 		[[false, 0, 256]], [[true, 1, 256]], [[true, 1, 256]], [[true, 1, 256]],
 	]
 	var msg := "expected [returned, the flag, live] after every walk of the fifteen states %s; got %s" % [str(expected), str(got)]
@@ -1169,3 +1211,835 @@ static func reshaped_state(build: int) -> LiquidState:
 		_at(s, 1, 1, H.MERCURY, 70_000, 1)
 	LiqCellLists.run(s)
 	return s
+
+
+## --- S33, the lone particle (amendment 3 of 2026-12-26, 5.9) ---------
+## The states below are laid by hand and no stage 3 has run on them, so
+## their stage 3 fields are 0: every cell typed AIR (TYPE_AIR is 0) and
+## every fill 0. By S4's test (LiqSettlePair.in_flight) a particle of
+## such a state is in flight exactly when the cell under it is open: a
+## particle of the bottom open row stands over the ring's floor, which
+## carries it (LiqBuoyancy.carried_below: an obstacle below), and one of
+## a row above stands over an open cell with room for it that is not
+## typed FLUID. So S33's states lay their cells in the bottom open row,
+## and the cells of the flight test where that test says.
+
+
+static func _of(s: LiquidState, cell_x: int, cell_y: int, sub: int, kind: int, amount: int, energy: int) -> int:
+	## A particle of the given kind at rest at the centre of cell (cell_x,
+	## cell_y).
+	return L.add(s, cell_x * POS_ONE + HALF, cell_y * POS_ONE + HALF, 0, 0, sub, kind, amount, energy)
+
+
+static func _crowd(s: LiquidState, cell_x: int, cell_y: int, count: int) -> void:
+	## `count` waters of 70_000 at energy 1 at rest at the centre of cell
+	## (cell_x, cell_y): one key, no two of them within the spawn amount
+	## (140_000 against 131_072), none above it and none a sliver, so no
+	## clause of the walk joins or divides one, whatever the cell's count.
+	for _k in range(count):
+		_at(s, cell_x, cell_y, H.WATER, 70_000, 1)
+
+
+static func _picked(values: Array[int], at: Array[int]) -> Array[int]:
+	## The values at the given indices, in that order; empty when an
+	## index is past the values' end (a walk that left fewer particles
+	## than its test derives).
+	var out: Array[int] = []
+	for i in at:
+		if i >= values.size():
+			return []
+		out.append(values[i])
+	return out
+
+
+static func _flights(s: LiquidState, count: int) -> Array[bool]:
+	## S4's flight test of the particles 0 to count - 1.
+	var out: Array[bool] = []
+	for i in range(count):
+		out.append(LiqSettlePair.in_flight(s, i))
+	return out
+
+
+static func laid_lone() -> LiquidState:
+	## The scene of size_rule_lone_divides, the lists built: a 6x4 state
+	## with four particles in three cells of the floor row, as that test's
+	## comment places them.
+	var s := L.state(6, 4)
+	var a := L.add(s, POS_ONE + 1000, 2 * POS_ONE + 2000, 3, -4, H.WATER, LIQUID, 40_000, 1001)
+	s.set_particle(a, W_SOLUTE_A, H.IRON)
+	s.set_particle(a, W_SOLUTE_AMT_A, 11)
+	s.set_particle(a, W_CARRY_X, 5)
+	s.set_particle(a, W_CARRY_Y, -6)
+	s.set_particle(a, W_SINK_CREDIT, 700)
+	L.add(s, 2 * POS_ONE + 60_000, 2 * POS_ONE + 60_000, 0, 0, H.WATER, LIQUID, 40_001, 7)
+	_at(s, 3, 2, H.MERCURY, 40_000, 10)
+	_at(s, 3, 2, H.WATER, 50_000, 20)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_divides() -> Dictionary:
+	## S33 (amendment 3, 5.9): in the split pass a particle that neither
+	## clause in force divides is divided, by the split's own law, when it
+	## is liquid, alone of its key in its cell, of two slivers or more, in
+	## a cell that with the divisions made holds fewer than MERGE_ABOVE,
+	## and not in flight. A 6x4 state, run seed 1 at tick 2, three cells
+	## of the floor row (y = 2: the floor carries them, none is in
+	## flight), the flag cleared before the walk:
+	##   A = (1, 2) = 13: index 0, a water of 40_000 at (POS_ONE + 1000, 2
+	##     * POS_ONE + 2000) with velocity (3, -4), energy 1001, the solute
+	##     IRON at 11, the carries (5, -6) and a sink credit of 700. 40_000
+	##     is under the spawn amount, so neither clause in force divides
+	##     it; it is alone of its key and at least 32_768: S33 divides it.
+	##     It keeps 40_000 - 20_000 = 20_000, energy 1001 - 500 = 501 and
+	##     solute 11 - 5 = 6; the half holds 20_000, energy 500, solute 5,
+	##     the same velocity, substance, kind, solute id, carries and
+	##     credit, at 8192 forward on the axis FixedMath.hash32(1, 2, 13,
+	##     0x5157) & 1 (1000 + 8192 and 2000 + 8192 are inside the cell).
+	##   B = (2, 2) = 14: index 1, a water of 40_001 at energy 7 at 60_000
+	##     past the cell's corner on both axes. It keeps 20_001 (the odd
+	##     quantum stays) and energy 7 - 3 = 4; the half holds 20_000 and
+	##     energy 3, and 60_000 + 8192 = 68_192 is past the cell's 65_536
+	##     on either axis, so the half is laid backward (R91): 60_000 -
+	##     8192 = 51_808 on the drawn axis.
+	##   C = (3, 2) = 15: index 2, a mercury of 40_000 at energy 10, and
+	##     index 3, a water of 50_000 at energy 20, both at the centre.
+	##     Each is alone of its key (the other is another substance), so
+	##     both divide, two divisions in one cell: 20_000 and 20_000 at
+	##     the energies 5 and 5, 25_000 and 25_000 at 10 and 10, each
+	##     half 8192 forward of the centre on the cell's axis.
+	## The halves are appended in the walk's order: index 4 is A's, 5 B's,
+	## 6 and 7 C's. run returns true, the flag is set, live is 8, and the
+	## whole buffer is as derived, word for word. The next boundary's walk
+	## returns false and changes nothing: every particle now has a second
+	## of its key in its cell (and none holds two slivers' worth). Break:
+	## leave S33 out (nothing divides: run returns false), divide by
+	## another law than the split's (the half without the credit or the
+	## carries, the odd quantum with the half, no offset or an offset out
+	## of the cell), or divide a half again at the next boundary.
+	var s := laid_lone()
+	var before := s.particles.duplicate()
+	s.changed[s.flag] = 0
+	var divided := LiqMergeSplit.run(s, 2, 1)
+	var flag := s.changed[s.flag]
+	var axis_a := FixedMath.hash32(1, 2, 13, SALT) & 1
+	var axis_b := FixedMath.hash32(1, 2, 14, SALT) & 1
+	var axis_c := FixedMath.hash32(1, 2, 15, SALT) & 1
+	var expected := _patched(before, [
+		[0, W_AMOUNT, 20_000], [0, W_ENERGY, 501], [0, W_SOLUTE_AMT_A, 6],
+		[1, W_AMOUNT, 20_001], [1, W_ENERGY, 4],
+		[2, W_AMOUNT, 20_000], [2, W_ENERGY, 5],
+		[3, W_AMOUNT, 25_000], [3, W_ENERGY, 10],
+	])
+	var c_x := 3 * POS_ONE + HALF + (OFFSET if axis_c == 0 else 0)
+	var c_y := 2 * POS_ONE + HALF + (OFFSET if axis_c == 1 else 0)
+	expected.append_array(PackedInt32Array([
+		POS_ONE + 1000 + (OFFSET if axis_a == 0 else 0), 2 * POS_ONE + 2000 + (OFFSET if axis_a == 1 else 0),
+		3, -4, H.WATER, LIQUID, 20_000, 500, H.IRON, 5, 0, 0, 5, -6, 700, 0,
+		2 * POS_ONE + 60_000 - (OFFSET if axis_b == 0 else 0), 2 * POS_ONE + 60_000 - (OFFSET if axis_b == 1 else 0),
+		0, 0, H.WATER, LIQUID, 20_000, 3, 0, 0, 0, 0, 0, 0, 0, 0,
+		c_x, c_y, 0, 0, H.MERCURY, LIQUID, 20_000, 5, 0, 0, 0, 0, 0, 0, 0, 0,
+		c_x, c_y, 0, 0, H.WATER, LIQUID, 25_000, 10, 0, 0, 0, 0, 0, 0, 0, 0,
+	]))
+	var first_ok := divided and flag == 1 and s.live == 8 and s.particles == expected
+	var got := _amounts(s)
+	var flying := _flights(s, 4)
+	_next_boundary(s)
+	var again := LiqMergeSplit.run(s, 3, 1)
+	var ok := first_ok and not again and s.particles == expected and flying == [false, false, false, false]
+	var msg := ("expected run to return true with the flag 1, 8 live and the buffer as derived (the amounts [20000, 20001, "
+		+ "20000, 25000, 20000, 20000, 20000, 25000], the halves' words %s), none of the four in flight, and the next walk "
+		+ "to return false and change nothing; got returned %s, the flag %d, live %d, the amounts %s, as derived %s, in "
+		+ "flight %s, the next walk returned %s and unchanged %s") % [
+			str(expected.slice(4 * WORDS)), str(divided), flag, s.live, str(got), str(first_ok), str(flying), str(again),
+			str(s.particles == expected)]
+	return H.result("size_rule_lone_divides", ok, msg)
+
+
+static func laid_lone_two_slivers() -> LiquidState:
+	## The scene of size_rule_lone_refused_under_two_slivers, the lists
+	## built: a 6x4 state with one water at energy 9 at the centre of each
+	## of the cells (1, 2), (2, 2) and (3, 2): 32_767, 32_768 and 32_769.
+	var s := L.state(6, 4)
+	_at(s, 1, 2, H.WATER, 2 * SIZE_MIN - 1, 9)
+	_at(s, 2, 2, H.WATER, 2 * SIZE_MIN, 9)
+	_at(s, 3, 2, H.WATER, 2 * SIZE_MIN + 1, 9)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_refused_under_two_slivers() -> Dictionary:
+	## S33's amount: a lone particle is divided when it holds at least two
+	## slivers, 2 * SIZE_MIN_Q = 2 * 16_384 = 32_768, so that neither half
+	## is a sliver (a sliver is under 16_384). A 6x4 state, run seed 1 at
+	## tick 2, one lone water at energy 9 in each of three cells of the
+	## floor row:
+	##   (1, 2): 32_767, a quantum under: it stays (its halves would be
+	##     16_384 and 16_383, the second a sliver).
+	##   (2, 2): 32_768: it divides into 16_384 and 16_384, energy 9 - 4 =
+	##     5 kept and 4 to the half (index 3).
+	##   (3, 2): 32_769: it divides into 16_385 and 16_384, the odd
+	##     quantum with the original, energy 5 and 4 (index 4).
+	## run returns true, live 5. The next boundary's walk returns false
+	## and changes nothing: 16_384 is no sliver, so the mend joins no
+	## half, and no particle holds two slivers. Break: take the bound a
+	## quantum lower or at one sliver (32_767 divides, into a half the
+	## next boundary's mend joins again: a division and a join at every
+	## boundary), or test it strictly (32_768 stays).
+	var s := laid_lone_two_slivers()
+	var divided := LiqMergeSplit.run(s, 2, 1)
+	var amounts := _amounts(s)
+	var energies := _energies(s)
+	var cells := _cells(s)
+	_next_boundary(s)
+	var kept := s.particles.duplicate()
+	var again := LiqMergeSplit.run(s, 3, 1)
+	var expected_amounts: Array[int] = [32_767, 16_384, 16_385, 16_384, 16_384]
+	var expected_energies: Array[int] = [9, 5, 5, 4, 4]
+	var expected_cells: Array[int] = [13, 14, 15, 14, 15]
+	var ok := (divided and amounts == expected_amounts and energies == expected_energies and cells == expected_cells
+		and not again and s.particles == kept and 2 * SIZE_MIN == 32_768)
+	var msg := ("expected run to return true with the amounts %s, the energies %s and the cells %s, two slivers 32768, and "
+		+ "the next walk to return false and change nothing; got %s, %s, %s, %s, two slivers %d, the next walk returned %s "
+		+ "and unchanged %s") % [
+			str(expected_amounts), str(expected_energies), str(expected_cells), str(divided), str(amounts), str(energies),
+			str(cells), 2 * SIZE_MIN, str(again), str(s.particles == kept)]
+	return H.result("size_rule_lone_refused_under_two_slivers", ok, msg)
+
+
+static func laid_lone_second_of_key() -> LiquidState:
+	## The scene of size_rule_lone_refused_with_a_second_of_its_key, the
+	## lists built: an 8x4 state with eleven particles at rest at the
+	## centres of five cells of the floor row, as that test's comment
+	## places them.
+	var s := L.state(8, 4)
+	_at(s, 1, 2, H.WATER, 40_000, 1)
+	_at(s, 1, 2, H.WATER, 40_000, 1)
+	_at(s, 2, 2, H.WATER, 40_000, 2)
+	_at(s, 2, 2, H.WATER, 0, 0)
+	_at(s, 3, 2, H.WATER, 40_000, 4)
+	var brine := _at(s, 3, 2, H.WATER, 40_000, 4)
+	s.set_particle(brine, W_SOLUTE_A, H.IRON)
+	_at(s, 4, 2, H.WATER, 40_000, 30)
+	_at(s, 4, 2, H.WATER, 10_000, 6)
+	_at(s, 5, 2, H.WATER, 40_000, 1)
+	_at(s, 5, 2, H.MERCURY, 40_000, 8)
+	_at(s, 5, 2, H.WATER, 40_000, 1)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_refused_with_a_second_of_its_key() -> Dictionary:
+	## S33's "alone": no other live particle of the cell's list has the
+	## particle's key (substance, kind and both solute ids, the merge's
+	## key), one walk of the list, the particles before it and after it
+	## alike. An 8x4 state, run seed 1 at tick 2, five cells of the floor
+	## row, every particle at rest at its cell's centre:
+	##   A = (1, 2) = 17: indices 0 and 1, two waters of 40_000. Each has
+	##     the other: neither divides.
+	##   B = (2, 2) = 18: index 2, a water of 40_000 at energy 2, and
+	##     index 3, a dead water (amount 0). A dead particle is absent:
+	##     index 2 is alone and divides, 20_000 and 20_000 at the energies
+	##     1 and 1.
+	##   C = (3, 2) = 19: index 4, a water of 40_000 at energy 4, and
+	##     index 5, a water of 40_000 at energy 4 that carries the solute
+	##     id IRON. The solute id is of the key: each is alone of its key
+	##     and both divide, the energies 2 and 2 each.
+	##   D = (4, 2) = 20: index 6, a water of 40_000 at energy 30, and
+	##     index 7, a water of 10_000 at energy 6, a sliver. The mend
+	##     comes first in the cell's walk: the sliver joins index 6,
+	##     50_000 at energy 36, and index 7 is dead; the split pass then
+	##     finds index 6 alone and divides it: 25_000 and 25_000 at the
+	##     energies 18 and 18.
+	##   E = (5, 2) = 21: index 8, a water of 40_000, index 9, a mercury
+	##     of 40_000 at energy 8, and index 10, a water of 40_000. The
+	##     waters have each other, across the mercury; the mercury is
+	##     alone and divides, the energies 4 and 4.
+	## The halves are the indices 11 (B's), 12 and 13 (C's), 14 (D's) and
+	## 15 (E's); live 16. Break: call a particle alone when it is the
+	## list's only entry (B, C and E's mercury stay), read the key as the
+	## substance (C stays), count a dead particle as a second (B and D
+	## stay), or look only before or only behind the particle in the list
+	## (one of A's and one of E's waters divide).
+	var s := laid_lone_second_of_key()
+	var divided := LiqMergeSplit.run(s, 2, 1)
+	var amounts := _amounts(s)
+	var energies := _energies(s)
+	var halves_at: Array[int] = [11, 12, 13, 14, 15]
+	var cells := _picked(_cells(s), halves_at)
+	var expected_amounts: Array[int] = [40_000, 40_000, 20_000, 0, 20_000, 20_000, 25_000, 0, 40_000, 20_000, 40_000,
+		20_000, 20_000, 20_000, 25_000, 20_000]
+	var expected_energies: Array[int] = [1, 1, 1, 0, 2, 2, 18, 0, 1, 4, 1, 1, 2, 2, 18, 4]
+	var expected_cells: Array[int] = [18, 19, 19, 20, 21]
+	var ok := divided and amounts == expected_amounts and energies == expected_energies and cells == expected_cells
+	var msg := "expected run to return true with the amounts %s, the energies %s and the halves' cells %s; got %s, %s, %s, %s" % [
+		str(expected_amounts), str(expected_energies), str(expected_cells), str(divided), str(amounts), str(energies), str(cells)]
+	return H.result("size_rule_lone_refused_with_a_second_of_its_key", ok, msg)
+
+
+static func laid_lone_kinds() -> LiquidState:
+	## The scene of size_rule_lone_refused_for_gas_and_sediment, the lists
+	## built: an 8x4 state with seven particles at rest at the centres of
+	## six cells of the floor row, as that test's comment places them.
+	var s := L.state(8, 4)
+	_of(s, 1, 2, H.STEAM, GAS, 40_000, 1)
+	_of(s, 2, 2, H.SAND, SEDIMENT, 40_000, 1)
+	_at(s, 3, 2, H.WATER, 40_000, 2)
+	_of(s, 4, 2, H.STEAM, GAS, SPAWN, 1)
+	_of(s, 4, 2, H.SAND, SEDIMENT, SPAWN, 1)
+	_of(s, 5, 2, H.STEAM, GAS, SPAWN + 1, 3)
+	_of(s, 6, 2, H.SAND, SEDIMENT, 300_000, 4)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_refused_for_gas_and_sediment() -> Dictionary:
+	## S33's kind: only a particle of KIND_LIQUID is divided for being
+	## alone; the two clauses in force read no kind and divide gas and
+	## sediment as before. An 8x4 state, run seed 1 at tick 2, six cells
+	## of the floor row (the floor carries every particle, gas too: none
+	## is in flight, so the refusals below are the kind's), every particle
+	## at rest at its cell's centre:
+	##   (1, 2): index 0, steam, gas, 40_000, alone: it stays.
+	##   (2, 2): index 1, sand, sediment, 40_000, alone: it stays.
+	##   (3, 2): index 2, water, liquid, 40_000 at energy 2, alone: it
+	##     divides, 20_000 and 20_000 at the energies 1 and 1.
+	##   (4, 2): index 3, steam of 131_072, and index 4, sand of 131_072,
+	##     each alone of its key at exactly the spawn amount, which no
+	##     clause in force divides: both stay.
+	##   (5, 2): index 5, steam of 131_073 at energy 3, alone in a cell
+	##     under SPLIT_BELOW: the clause in force divides it, 65_537 and
+	##     65_536 at the energies 2 and 1.
+	##   (6, 2): index 6, sand of 300_000 at energy 4, above SIZE_MAX_Q:
+	##     the size clause divides it, 150_000 and 150_000 at 2 and 2.
+	## The halves are the indices 7 (water, liquid), 8 (steam, gas) and 9
+	## (sand, sediment); live 10. Break: leave the kind out of S33 (the
+	## indices 0, 1, 3 and 4 divide), refuse gas alone (1 and 4 divide),
+	## or put the kind's test on the whole split pass (5 and 6 stay).
+	var s := laid_lone_kinds()
+	var divided := LiqMergeSplit.run(s, 2, 1)
+	var amounts := _amounts(s)
+	var kinds: Array[int] = []
+	for i in range(7, s.live):
+		kinds.append(s.particle(i, W_KIND))
+	var flying := _flights(s, 7)
+	var expected_amounts: Array[int] = [40_000, 40_000, 20_000, SPAWN, SPAWN, 65_537, 150_000, 20_000, 65_536, 150_000]
+	var expected_kinds: Array[int] = [LIQUID, GAS, SEDIMENT]
+	var ok := (divided and amounts == expected_amounts and kinds == expected_kinds
+		and flying == [false, false, false, false, false, false, false])
+	var msg := "expected run to return true with the amounts %s, the halves' kinds %s and none of the seven in flight; got %s, %s, %s, in flight %s" % [
+		str(expected_amounts), str(expected_kinds), str(divided), str(amounts), str(kinds), str(flying)]
+	return H.result("size_rule_lone_refused_for_gas_and_sediment", ok, msg)
+
+
+static func laid_lone_flight() -> LiquidState:
+	## The scene of size_rule_lone_refused_in_flight, the lists built and
+	## the stage 3 fields set by hand: a 9x5 state with six waters of
+	## 40_000 at energy 2, as that test's comment places them.
+	var s := L.state(9, 5)
+	for x in range(1, 6):
+		_at(s, x, 2, H.WATER, 40_000, 2)
+	_at(s, 7, 3, H.WATER, 40_000, 2)
+	s.type[2 * 9 + 2] = FLUID
+	s.type[3 * 9 + 3] = FLUID
+	s.fill_all[3 * 9 + 4] = FRAC_ONE - 40_000 + 1
+	s.dominant[3 * 9 + 4] = H.WATER
+	s.fill_all[3 * 9 + 5] = FRAC_ONE - 40_000
+	s.dominant[3 * 9 + 5] = H.WATER
+	LiqCellLists.run(s)
+	return s
+
+
+static func laid_lone_flight_later() -> LiquidState:
+	## The state of size_rule_lone_refused_in_flight's second walk, the
+	## lists built: laid_lone_flight after its walk at tick 2 (run seed
+	## 1), with cell (1, 2) = 19 then typed FLUID by hand, compacted. A
+	## builder, so that the apply's fixture walks the same state
+	## (LiquidApplyStates.sized_cases).
+	var s := laid_lone_flight()
+	LiqMergeSplit.run(s, 2, 1)
+	s.type[2 * 9 + 1] = FLUID
+	_next_boundary(s)
+	return s
+
+
+static func laid_lone_drops() -> LiquidState:
+	## The second scene of size_rule_lone_refused_in_flight, its fields
+	## formed by the substep's own stages 1 to 3c (L.settle_fields): a 3x6
+	## state, a water of 40_000 at energy 2 at the centre of cell (1, 1),
+	## three open cells over the floor, and another at the centre of cell
+	## (1, 4), on the floor.
+	var s := L.state(3, 6)
+	_at(s, 1, 1, H.WATER, 40_000, 2)
+	_at(s, 1, 4, H.WATER, 40_000, 2)
+	L.settle_fields(s)
+	return s
+
+
+static func _test_lone_refused_in_flight() -> Dictionary:
+	## S33's flight test: a lone particle in flight is not divided (a
+	## falling stream's particles stay as they were spawned). The test is
+	## S4's (LiqSettlePair.in_flight), read on stage 3's fields as they
+	## stand: the particle's cell is typed AIR, the cell below does not
+	## carry it (it has room for it, or its majority is lighter) and the
+	## cell below is not typed FLUID. A 9x5 state, run seed 1 at tick 2,
+	## the fields set by hand (all 0 but those named), six lone waters of
+	## 40_000 at energy 2, five in the row y = 2 over the open row y = 3
+	## and one in the row y = 3 over the floor:
+	##   index 0 at (1, 2): every field 0. Its cell is AIR, the cell
+	##     below holds nothing and is AIR: in flight, it stays.
+	##   index 1 at (2, 2): its cell typed FLUID: not in flight, divides.
+	##   index 2 at (3, 2): the cell below typed FLUID: divides.
+	##   index 3 at (4, 2): the cell below holds 1_008_577 = FRAC_ONE -
+	##     40_000 + 1 of water, a quantum more than leaves room for the
+	##     particle, and water is not lighter than water: carried, not in
+	##     flight, divides.
+	##   index 4 at (5, 2): the cell below holds 1_008_576 = FRAC_ONE -
+	##     40_000 of water: the particle fits, it is not carried, and the
+	##     cell below is AIR: in flight, it stays.
+	##   index 5 at (7, 3): over the floor, carried: divides.
+	## Four divide, 20_000 and 20_000 each, the halves the indices 6 to 9
+	## in the cells 20, 21, 22 and 34 (the walk's order); live 10. Then
+	## the fields change and the particles do not: cell (1, 2) is typed
+	## FLUID by hand, and the next boundary's walk divides index 0 (its
+	## half index 10, in cell 19), while index 4 stays: the test reads
+	## the fields as the last substep left them and nothing of the
+	## particle's own motion.
+	## The same on fields the stages formed (laid_lone_drops, run seed 1
+	## at tick 2): the water over three open cells stands in a cell typed
+	## AIR (40_000 is under FLUID_FILL_Q) over an empty cell and is in
+	## flight: it stays; the water on the floor is carried and divides
+	## (its half index 2); live 3.
+	## Break: divide a lone particle whatever its flight (the indices 0
+	## and 4 divide at the first walk and the falling drop divides), or
+	## refuse by one clause of the test alone: by the AIR cell (2, 3 and
+	## 5 stay and so does the drop on the floor), or by the cell below
+	## not being FLUID (3 and 5 stay).
+	var s := laid_lone_flight()
+	var flying := _flights(s, 6)
+	var divided := LiqMergeSplit.run(s, 2, 1)
+	var amounts := _amounts(s)
+	var halves_at: Array[int] = [6, 7, 8, 9]
+	var cells := _picked(_cells(s), halves_at)
+	s = laid_lone_flight_later()
+	var again := LiqMergeSplit.run(s, 3, 1)
+	var later: Array[int] = [s.live, s.particle(0, W_AMOUNT), s.particle(4, W_AMOUNT),
+		s.particle(10, W_AMOUNT) if s.live == 11 else -1, s.cell_of_particle(10) if s.live == 11 else -1]
+	var drops := laid_lone_drops()
+	var drop_facts: Array = [drops.type[4], LiqSettlePair.in_flight(drops, 0), LiqSettlePair.in_flight(drops, 1)]
+	var drops_divided := LiqMergeSplit.run(drops, 2, 1)
+	var drop_amounts := _amounts(drops)
+	var expected_amounts: Array[int] = [40_000, 20_000, 20_000, 20_000, 40_000, 20_000, 20_000, 20_000, 20_000, 20_000]
+	var expected_cells: Array[int] = [20, 21, 22, 34]
+	var expected_later: Array[int] = [11, 20_000, 40_000, 20_000, 19]
+	var expected_drops: Array[int] = [40_000, 20_000, 20_000]
+	var ok := (flying == [true, false, false, false, true, false] and divided and amounts == expected_amounts
+		and cells == expected_cells and again and later == expected_later
+		and drop_facts == [AIR, true, false] and drops_divided and drop_amounts == expected_drops)
+	var msg := ("expected in_flight of the six [true, false, false, false, true, false], run to return true with the amounts "
+		+ "%s and the halves' cells %s, the walk after cell (1, 2) is typed FLUID to return true with [live, the amounts of "
+		+ "0 and 4, the new half's amount and cell] %s, and on the formed fields [the type of the drop's cell, in_flight of "
+		+ "the drop and of the water on the floor] [0, true, false] with run true and the amounts %s; got %s, %s, %s, %s; "
+		+ "%s, %s; %s, %s, %s") % [
+			str(expected_amounts), str(expected_cells), str(expected_later), str(expected_drops), str(flying), str(divided),
+			str(amounts), str(cells), str(again), str(later), str(drop_facts), str(drops_divided), str(drop_amounts)]
+	return H.result("size_rule_lone_refused_in_flight", ok, msg)
+
+
+static func laid_lone_merge_above() -> LiquidState:
+	## The scene of size_rule_lone_refused_at_merge_above, the lists
+	## built: an 8x4 state with 77 particles at rest at the centres of
+	## five cells of the floor row, as that test's comment places them.
+	var s := L.state(8, 4)
+	_crowd(s, 1, 2, 15)
+	_at(s, 1, 2, H.MERCURY, 40_000, 2)
+	_crowd(s, 2, 2, 14)
+	_at(s, 2, 2, H.MERCURY, 40_000, 2)
+	_crowd(s, 3, 2, 13)
+	_at(s, 3, 2, H.MERCURY, 40_000, 2)
+	var brine := _at(s, 3, 2, H.WATER, 40_000, 2)
+	s.set_particle(brine, W_SOLUTE_A, H.IRON)
+	_at(s, 4, 2, H.WATER, 300_000, 2)
+	_crowd(s, 4, 2, 13)
+	_at(s, 4, 2, H.MERCURY, 40_000, 2)
+	_crowd(s, 5, 2, 14)
+	_at(s, 5, 2, H.WATER, 0, 0)
+	_at(s, 5, 2, H.MERCURY, 40_000, 2)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_refused_at_merge_above() -> Dictionary:
+	## S33's count: a lone particle is divided only while its cell, with
+	## the divisions made in it at this boundary, holds fewer than
+	## MERGE_ABOVE = 16 live particles, so that the cell holds at most 16
+	## afterwards and the merge, which acts above 16, does not join the
+	## halves again. An 8x4 state, run seed 1 at tick 2, five cells of
+	## the floor row, every particle at rest at its cell's centre; "the
+	## crowd" is waters of 70_000, one key, which nothing joins or
+	## divides (_crowd):
+	##   A = (1, 2) = 17: a crowd of 15 (indices 0 to 14) and a mercury
+	##     of 40_000 (15): 16 live. 16 is not under 16: the mercury
+	##     stays, and the cell changes nothing.
+	##   B = (2, 2) = 18: a crowd of 14 (16 to 29) and a mercury of
+	##     40_000 (30): 15 live. It divides, 20_000 and 20_000: 16 live.
+	##   C = (3, 2) = 19: a crowd of 13 (31 to 43), a mercury of 40_000
+	##     (44) and a water of 40_000 that carries the solute id IRON
+	##     (45), another key: 15 live, two lone particles. The mercury,
+	##     first in the list, divides at 15; the count with that division
+	##     is 16 and the other stays at 40_000.
+	##   D = (4, 2) = 20: a water of 300_000 (46), a crowd of 13 (47 to
+	##     59) and a mercury of 40_000 (60): 15 live. The water, above
+	##     SIZE_MAX_Q, divides by the size clause, 150_000 and 150_000: a
+	##     division of another clause counts as one made, the count is
+	##     16 and the mercury stays.
+	##   E = (5, 2) = 21: a crowd of 14 (61 to 74), a dead water (75) and
+	##     a mercury of 40_000 (76): 16 listed, 15 live. The dead one is
+	##     not counted: the mercury divides.
+	## 77 particles laid; the halves are the indices 77 (B's), 78 (C's),
+	## 79 (D's water) and 80 (E's); live 81; each of the five cells then
+	## holds exactly 16 live particles, and the 69 waters of the crowds
+	## are 70_000 each. Break: test the count without the divisions made
+	## here (C's second and D's mercury divide: 17 in the cell), let the
+	## count reach MERGE_ABOVE (A's mercury divides: 17, the next
+	## boundary's merge joins the halves and the walk divides them again,
+	## at every boundary), or count the dead (E's stays).
+	var s := laid_lone_merge_above()
+	var divided := LiqMergeSplit.run(s, 2, 1)
+	var amounts := _amounts(s)
+	var at: Array[int] = [15, 30, 44, 45, 46, 60, 76, 77, 78, 79, 80]
+	var picked := _picked(amounts, at)
+	var halves_at: Array[int] = [77, 78, 79, 80]
+	var cells := _picked(_cells(s), halves_at)
+	var held: Array[int] = []
+	for cell in range(17, 22):
+		held.append(_live_in(s, cell))
+	var crowd := amounts.count(70_000)
+	var expected_picked: Array[int] = [40_000, 20_000, 20_000, 40_000, 150_000, 40_000, 20_000, 20_000, 20_000, 150_000, 20_000]
+	var expected_cells: Array[int] = [18, 19, 20, 21]
+	var expected_held: Array[int] = [16, 16, 16, 16, 16]
+	var ok := (divided and s.live == 81 and picked == expected_picked and cells == expected_cells and held == expected_held
+		and crowd == 69 and LiquidConstants.MERGE_ABOVE == 16)
+	var msg := ("expected run to return true with 81 live, the amounts at %s = %s, the halves' cells %s, the live particles "
+		+ "of the cells 17 to 21 %s and 69 of the crowd at 70000; got %s, live %d, %s, %s, %s, %d of the crowd") % [
+			str(at), str(expected_picked), str(expected_cells), str(expected_held), str(divided), s.live, str(picked),
+			str(cells), str(held), crowd]
+	return H.result("size_rule_lone_refused_at_merge_above", ok, msg)
+
+
+static func laid_lone_cap() -> LiquidState:
+	## The scene of size_rule_lone_inside_the_cap_of_three, the lists
+	## built: a 6x4 state whose cell (1, 2) holds three waters of 300_000
+	## at the energies 10, 20 and 30 and then a mercury of 40_000 at
+	## energy 8, and whose cell (2, 2) holds the mercury first and then
+	## the three waters, all at rest at the centres.
+	var s := L.state(6, 4)
+	for k in range(3):
+		_at(s, 1, 2, H.WATER, 300_000, 10 * (k + 1))
+	_at(s, 1, 2, H.MERCURY, 40_000, 8)
+	_at(s, 2, 2, H.MERCURY, 40_000, 8)
+	for k in range(3):
+		_at(s, 2, 2, H.WATER, 300_000, 10 * (k + 1))
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_inside_the_cap_of_three() -> Dictionary:
+	## S33 counts in the split pass's cap: a cell divides at most
+	## SPLIT_BELOW - 1 = 3 particles a boundary by the three clauses
+	## together, so the pool's reserve and the device's cover stand. A
+	## 6x4 state, run seed 1, three walks at the ticks 2, 3 and 4 with
+	## the compaction and the lists between, two cells of the floor row:
+	##   A = (1, 2) = 13: indices 0 to 2, three waters of 300_000, each
+	##     above SIZE_MAX_Q, and index 3, a mercury of 40_000, alone of
+	##     its key.
+	##   B = (2, 2) = 14: index 4, the mercury, and indices 5 to 7, the
+	##     three waters.
+	## The first walk. A: the three waters divide, 150_000 and 150_000
+	## (the halves 8, 9 and 10); the cap is met and the lone mercury
+	## waits at 40_000. B: the mercury, first in the list, divides,
+	## 20_000 and 20_000 (the half 11), the waters 5 and 6 divide (12 and
+	## 13), and the cap is met: the water 7 waits at 300_000. Live 14.
+	## The second walk. A's list is 0 to 3 and 8 to 10, seven live: the
+	## waters of 150_000 are above the spawn amount in a cell of seven
+	## and not above the size, so they stay; the mercury is alone and
+	## divides (the half 14). B's list is 4 to 7 and 11 to 13: the water
+	## 7 divides by its size (the half 15); the two mercuries of 20_000
+	## have each other. Live 16.
+	## The third walk returns false. Break: let S33 divide past the cap
+	## (A's mercury divides at the first walk: four divisions in a cell,
+	## past the reserve of three), or leave S33's divisions out of the
+	## cap's count (B's water 7 divides at the first walk).
+	var s := laid_lone_cap()
+	var first := LiqMergeSplit.run(s, 2, 1)
+	var first_amounts := _amounts(s)
+	var first_cells := _cells(s)
+	_next_boundary(s)
+	var second := LiqMergeSplit.run(s, 3, 1)
+	var second_amounts := _amounts(s)
+	var second_cells := _cells(s)
+	_next_boundary(s)
+	var kept := s.particles.duplicate()
+	var third := LiqMergeSplit.run(s, 4, 1)
+	var h := 150_000
+	var expected_first: Array[int] = [h, h, h, 40_000, 20_000, h, h, 300_000, h, h, h, 20_000, h, h]
+	var expected_first_cells: Array[int] = [13, 13, 13, 13, 14, 14, 14, 14, 13, 13, 13, 14, 14, 14]
+	var expected_second: Array[int] = [h, h, h, 20_000, 20_000, h, h, h, h, h, h, 20_000, h, h, 20_000, h]
+	var expected_second_cells: Array[int] = [13, 13, 13, 13, 14, 14, 14, 14, 13, 13, 13, 14, 14, 14, 13, 14]
+	var ok := (first and first_amounts == expected_first and first_cells == expected_first_cells
+		and second and second_amounts == expected_second and second_cells == expected_second_cells
+		and not third and s.particles == kept and s.live == 16)
+	var msg := ("expected the first walk to return true with the amounts %s in the cells %s, the second true with %s in %s, "
+		+ "the third false with nothing changed and 16 live; got %s, %s, %s; %s, %s, %s; %s, unchanged %s, live %d") % [
+			str(expected_first), str(expected_first_cells), str(expected_second), str(expected_second_cells), str(first),
+			str(first_amounts), str(first_cells), str(second), str(second_amounts), str(second_cells), str(third),
+			str(s.particles == kept), s.live]
+	return H.result("size_rule_lone_inside_the_cap_of_three", ok, msg)
+
+
+static func laid_lone_pool(crowd: int) -> LiquidState:
+	## The fixture of size_rule_lone_refused_without_a_free_slot, the
+	## lists built: a 4x4 state, whose pool holds 256 slots, with `crowd`
+	## waters of 70_000 in cell (1, 1) = 5 (_crowd), then a mercury of
+	## 40_000 at energy 8 at the centre of cell (1, 2) = 9 and another at
+	## the centre of cell (2, 2) = 10, both on the floor.
+	var s := L.state(4, 4)
+	_crowd(s, 1, 1, crowd)
+	_at(s, 1, 2, H.MERCURY, 40_000, 8)
+	_at(s, 2, 2, H.MERCURY, 40_000, 8)
+	LiqCellLists.run(s)
+	return s
+
+
+static func free_last_of_lone_pool(s: LiquidState) -> void:
+	## Case (c) of size_rule_lone_refused_without_a_free_slot, on
+	## laid_lone_pool(254): the crowd's last particle, index 253, made
+	## dead and compacted away, and the lists built again: one slot free.
+	s.set_particle(253, W_AMOUNT, 0)
+	LiqCompact.run(s)
+	LiqCellLists.run(s)
+
+
+static func _test_lone_refused_without_a_free_slot() -> Dictionary:
+	## S33 needs a free slot, as every division does (R108): a division
+	## appends a particle, so it happens only while the pool has a slot
+	## left, in the walk's order; one that finds none changes nothing and
+	## is tried again at a later boundary. laid_lone_pool, run seed 42 at
+	## tick 3: the crowd in cell 5 holds every slot but those named and
+	## is never joined or divided, and each of the cells 9 and 10 holds a
+	## lone mercury of 40_000 that S33 would divide.
+	## (a) the pool full: 254 in the crowd and the two mercuries, 256:
+	##     run returns false and the buffer is word for word as it was.
+	## (b) one slot free: 253 in the crowd, 255 laid. Cell 9, the lower
+	##     index, takes the slot: its mercury (index 253) holds 20_000
+	##     and the appended half (255, in cell 9) 20_000; cell 10's
+	##     (254) keeps 40_000. run returns true, live 256.
+	## (c) tried again once a slot is free: in (a)'s state the crowd's
+	##     last particle is made dead and compacted away (live 255; the
+	##     mercuries are now the indices 253 and 254) and the lists are
+	##     rebuilt: run divides cell 9's mercury as in (b).
+	## Break: divide a lone particle without asking the pool (live 258
+	## in (a): the buffer grows past the device's), or give the one slot
+	## to the higher cell.
+	var full := laid_lone_pool(254)
+	var before := full.particles.duplicate()
+	var changed_full := LiqMergeSplit.run(full, 3, 42)
+	var same := full.particles == before
+	var full_live := full.live
+	var one := laid_lone_pool(253)
+	var changed_one := LiqMergeSplit.run(one, 3, 42)
+	free_last_of_lone_pool(full)
+	var changed_later := LiqMergeSplit.run(full, 3, 42)
+	var got: Array[int] = [1 if changed_full else 0, full_live, 1 if changed_one else 0, one.live]
+	if one.live == 256 and full.live == 256:
+		got.append_array([one.particle(253, W_AMOUNT), one.particle(254, W_AMOUNT), one.particle(255, W_AMOUNT),
+			one.cell_of_particle(255), 1 if changed_later else 0, full.particle(253, W_AMOUNT), full.particle(254, W_AMOUNT),
+			full.particle(255, W_AMOUNT), full.cell_of_particle(255)])
+	var expected: Array[int] = [0, 256, 1, 256, 20_000, 40_000, 20_000, 9, 1, 20_000, 40_000, 20_000, 9]
+	var ok := got == expected and same
+	var msg := ("expected [changed and live at the full pool; changed and live with one slot free, the amounts of cell 9's "
+		+ "mercury, of cell 10's and of the appended half and its cell; changed once a slot was freed, the same three "
+		+ "amounts and the half's cell] = %s with the full pool's buffer as it was; got %s, as it was %s") % [
+			str(expected), str(got), str(same)]
+	return H.result("size_rule_lone_refused_without_a_free_slot", ok, msg)
+
+
+static func laid_lone_halves() -> LiquidState:
+	## The scene of size_rule_lone_halves_not_joined_at_the_same_boundary,
+	## the lists built: a 6x4 state whose cell (1, 2) holds a crowd of 14
+	## and a mercury of 40_000 at energy 8, and whose cell (2, 2) holds a
+	## crowd of 15, two waters of 30_000 at energy 1 and a mercury of
+	## 40_000 at energy 8, all at rest at the centres.
+	var s := L.state(6, 4)
+	_crowd(s, 1, 2, 14)
+	_at(s, 1, 2, H.MERCURY, 40_000, 8)
+	_crowd(s, 2, 2, 15)
+	for _k in range(2):
+		_at(s, 2, 2, H.WATER, 30_000, 1)
+	_at(s, 2, 2, H.MERCURY, 40_000, 8)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_halves_not_joined_at_the_same_boundary() -> Dictionary:
+	## Why S33 reads MERGE_ABOVE: the halves it makes are a pair the
+	## merge would join (two of one key, 40_000 together, within the
+	## spawn amount), so a lone particle is divided only where the cell
+	## then holds at most 16 and the merge, which acts above 16, leaves
+	## them; and a cell the merge acted in at this boundary holds 16 or
+	## more when its split pass runs, so no lone particle of it divides
+	## at the boundary that merged. A 6x4 state, run seed 1, three walks
+	## at the ticks 2, 3 and 4, two cells of the floor row:
+	##   A = (1, 2) = 13: a crowd of 14 (indices 0 to 13) and index 14, a
+	##     mercury of 40_000 at energy 8: 15 live.
+	##   B = (2, 2) = 14: a crowd of 15 (15 to 29), two waters of 30_000
+	##     at energy 1 (30 and 31) and index 32, a mercury of 40_000: 18
+	##     live.
+	## The first walk. A: the mercury divides, 20_000 at energy 4 and the
+	## half (index 33) 20_000 at energy 4; the cell holds 16 and both
+	## halves stand when the walk ends. B: above 16, so the merge takes
+	## its lowest pair within the spawn amount: index 15 (70_000) with
+	## index 30 (100_000 together), then, 17 being left, index 15 with
+	## index 31 (130_000, within 131_072); 16 are left and the merge
+	## ends. The split pass reads 16: 130_000 is not above the spawn
+	## amount, and the lone mercury, at a count that is not under 16,
+	## stays at 40_000. run returns true; live 34.
+	## The second walk, after the compaction (the dead 30 and 31 go: the
+	## mercury of B is now index 30 and A's half index 31; live 32). A
+	## holds 16: neither half is a sliver, so the mend leaves them; the
+	## cell is not above 16, so the merge does; each has the other, so
+	## nothing divides. B holds 16 and its mercury stays. run returns
+	## false and the buffer is as it was.
+	## The third walk, with one water of 70_000 more laid in A (index 32;
+	## 17 live): the merge acts, and the only pair of one key within the
+	## spawn amount is the two halves: index 14 holds 40_000 again, at
+	## energy 8, half an offset (4096) from the centre on the axis the
+	## first walk drew for cell 13, and index 31 is dead. 16 are left:
+	## the mercury, alone again, is not divided. run returns true. That
+	## join is what the count's bound keeps a division from. Break: let
+	## the count reach MERGE_ABOVE (B's mercury divides at the first
+	## walk), or call the halves slivers (the second walk joins A's).
+	var s := laid_lone_halves()
+	var first := LiqMergeSplit.run(s, 2, 1)
+	var at: Array[int] = [14, 15, 30, 31, 32, 33]
+	var first_picked := _picked(_amounts(s), at)
+	var first_held: Array[int] = [s.live, _live_in(s, 13), _live_in(s, 14)]
+	_next_boundary(s)
+	var kept := s.particles.duplicate()
+	var second := LiqMergeSplit.run(s, 3, 1)
+	var second_same := s.particles == kept
+	var second_live := s.live
+	_at(s, 1, 2, H.WATER, 70_000, 1)
+	LiqCellLists.run(s)
+	var third := LiqMergeSplit.run(s, 4, 1)
+	var axis := FixedMath.hash32(1, 2, 13, SALT) & 1
+	var third_got: Array[int] = [s.particle(14, W_AMOUNT), s.particle(14, W_ENERGY), s.particle(31, W_AMOUNT),
+		s.particle(14, W_POS_X) - POS_ONE - HALF, s.particle(14, W_POS_Y) - 2 * POS_ONE - HALF, _live_in(s, 13), s.live]
+	var expected_first: Array[int] = [20_000, 130_000, 0, 0, 40_000, 20_000]
+	var expected_third: Array[int] = [40_000, 8, 0, 4096 if axis == 0 else 0, 4096 if axis == 1 else 0, 16, 33]
+	var ok := (first and first_picked == expected_first and first_held == [34, 16, 16]
+		and not second and second_same and second_live == 32 and third and third_got == expected_third)
+	var msg := ("expected the first walk to return true with the amounts at %s = %s and [live, the live particles of cell 13 "
+		+ "and of cell 14] [34, 16, 16]; the second to return false with 32 live and nothing changed; the third, with a "
+		+ "seventeenth particle in cell 13, to return true with [the amount and energy of 14, the amount of 31, 14's "
+		+ "offset from the centre on x and on y, the live particles of cell 13, live] %s; got %s, %s, %s; %s, live %d, "
+		+ "unchanged %s; %s, %s") % [
+			str(at), str(expected_first), str(expected_third), str(first), str(first_picked), str(first_held), str(second),
+			second_live, str(second_same), str(third), str(third_got)]
+	return H.result("size_rule_lone_halves_not_joined_at_the_same_boundary", ok, msg)
+
+
+static func laid_lone_counts() -> LiquidState:
+	## The scene of size_rule_lone_counts, the lists built: a 10x5 state
+	## with 36 particles at rest at the centres of fifteen cells, seven
+	## of the floor row y = 3 and eight of the row y = 1, over the empty
+	## row y = 2, as that test's comment places them.
+	var s := L.state(10, 5)
+	_at(s, 1, 3, H.WATER, 40_000, 2)
+	_at(s, 2, 3, H.MERCURY, 50_000, 2)
+	_at(s, 3, 3, H.WATER, 300_000, 2)
+	_of(s, 4, 3, H.STEAM, GAS, 40_000, 2)
+	for _k in range(2):
+		_at(s, 5, 3, H.WATER, 40_000, 2)
+	_at(s, 6, 3, H.WATER, 2 * SIZE_MIN - 1, 2)
+	_at(s, 7, 3, H.WATER, 140_000, 2)
+	_at(s, 1, 1, H.WATER, 40_000, 2)
+	_at(s, 2, 1, H.MERCURY, 40_000, 2)
+	_at(s, 2, 1, H.WATER, 40_000, 2)
+	_of(s, 3, 1, H.STEAM, GAS, 40_000, 2)
+	_at(s, 4, 1, H.WATER, 2 * SIZE_MIN - 1, 2)
+	for _k in range(2):
+		_at(s, 5, 1, H.WATER, 40_000, 2)
+	_at(s, 6, 1, H.WATER, 300_000, 2)
+	_crowd(s, 7, 1, 15)
+	_at(s, 7, 1, H.MERCURY, 40_000, 2)
+	for _k in range(3):
+		_at(s, 8, 1, H.WATER, 300_000, 2)
+	_at(s, 8, 1, H.MERCURY, 40_000, 2)
+	LiqCellLists.run(s)
+	return s
+
+
+static func _test_lone_counts() -> Dictionary:
+	## S33's two counts, for a probe (LiqSettleTally.lone_splits and
+	## lone_flight, fed through LiqMergeSplit.run's tally): the divisions
+	## S33 makes, and the particles the flight test alone refuses: every
+	## other condition of S33 met (two slivers, the count under
+	## MERGE_ABOVE, liquid, alone of its key), inside the cap and with a
+	## free slot, and in flight. A 10x5 state, the fields all 0, run seed
+	## 1 at tick 2; the row y = 3 stands on the floor (not in flight),
+	## the row y = 1 over the empty open row y = 2 (in flight).
+	## On the floor, the cells (1, 3) to (7, 3):
+	##   index 0, a water of 40_000, alone: S33 divides it. One.
+	##   index 1, a mercury of 50_000, alone: S33 divides it. Two.
+	##   index 2, a water of 300_000: the size clause divides it; that
+	##     division is not S33's.
+	##   index 3, steam of 40_000: refused by its kind.
+	##   indices 4 and 5, two waters of 40_000: refused, each has the
+	##     other.
+	##   index 6, a water of 32_767: refused, under two slivers.
+	##   index 7, a water of 140_000, alone in a cell under SPLIT_BELOW:
+	##     the clause in force divides it; not S33's.
+	## In flight, the cells (1, 1) to (8, 1):
+	##   index 8, a water of 40_000, alone: the flight test refuses. One.
+	##   indices 9 and 10, a mercury and a water of 40_000 in one cell,
+	##     each alone of its key: the flight test refuses both. Three.
+	##   index 11, steam of 40_000: refused by its kind before the
+	##     flight test is asked: not counted.
+	##   index 12, a water of 32_767: under two slivers: not counted.
+	##   indices 13 and 14, two waters of 40_000: not alone: not counted.
+	##   index 15, a water of 300_000: the size clause divides it, in
+	##     flight or not (the flight test is S33's alone).
+	##   indices 16 to 30, a crowd of 15, and index 31, a mercury of
+	##     40_000: 16 live, the count's bound refuses: not counted.
+	##   indices 32 to 34, three waters of 300_000, and index 35, a
+	##     mercury of 40_000: the three divide by their size, the cap is
+	##     met and the mercury is never asked: not counted.
+	## So lone_splits is 2 and lone_flight 3. Eight divisions in all, the
+	## halves appended in the walk's order (the cells of the row y = 1
+	## first): index 36 (of 15), 37 to 39 (of 32 to 34), 40 (of 0), 41
+	## (of 1), 42 (of 2) and 43 (of 7); live 44. A walk handed no tally
+	## leaves the same buffer: the counts feed no law. Break: count a
+	## flight refusal before the other conditions are met (4 to 7),
+	## count every division of the pass as S33's (8), count a division
+	## that found the flight test refusing, or leave either count out.
+	var s := laid_lone_counts()
+	var tally := LiqSettleTally.new()
+	var divided := LiqMergeSplit.run(s, 2, 1, tally)
+	var plain := laid_lone_counts()
+	var plain_divided := LiqMergeSplit.run(plain, 2, 1)
+	var amounts := _amounts(s)
+	var at: Array[int] = [0, 1, 2, 7, 8, 9, 10, 15, 31, 35, 36, 37, 38, 39, 40, 41, 42, 43]
+	var picked := _picked(amounts, at)
+	var counts: Array[int] = [tally.lone_splits, tally.lone_flight]
+	var flying := _flights(laid_lone_counts(), 36)
+	var expected_picked: Array[int] = [20_000, 25_000, 150_000, 70_000, 40_000, 40_000, 40_000, 150_000, 40_000, 40_000,
+		150_000, 150_000, 150_000, 150_000, 20_000, 25_000, 150_000, 70_000]
+	var ok := (divided and plain_divided and counts == [2, 3] and s.live == 44 and picked == expected_picked
+		and s.particles == plain.particles and flying.count(true) == 28 and flying.slice(0, 8).count(true) == 0)
+	var msg := ("expected run to return true with [lone_splits, lone_flight] = [2, 3], 44 live, the amounts at %s = %s, the "
+		+ "same buffer from a walk handed no tally, and the 8 particles of the floor row not in flight with the other 28 "
+		+ "in flight; got %s, %s, live %d, %s, the same buffer %s, in flight %d of 36 and %d of the first 8") % [
+			str(at), str(expected_picked), str(divided), str(counts), s.live, str(picked), str(s.particles == plain.particles),
+			flying.count(true), flying.slice(0, 8).count(true)]
+	return H.result("size_rule_lone_counts", ok, msg)

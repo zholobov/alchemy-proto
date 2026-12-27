@@ -2,11 +2,15 @@ class_name TestLiquidSettlePair
 extends RefCounted
 ## Unit tests for LiqSettlePair, one pair's view of its two cells in the
 ## settle stage, and for LiqBuoyancy.carried_below (settling design
-## 2026-11-23, 6.1's fit test, 6.2, 6.3's S3 to S5, 6.5's S9, 6.6's S14
-## and 7.3's N1; plan Task 3): the classes, the keys, a cell's order, who
-## takes part, the quiet gate, the pair of gas alone, the mirror, the
-## swap and the share's passing, each on a pair of a few particles laid
-## by hand with every figure derived in its comment (exact T1). The
+## 2026-11-23, 6.1's fit test, 6.2, 6.3's S3 to S5 and 7.3's N1; plan
+## Task 3): the classes, the keys, a cell's order, who takes part, the
+## quiet gate and the pair of gas alone, each on a pair of a few
+## particles laid by hand with every figure derived in its comment
+## (exact T1). The pair's own ways of applying (the mirror of a whole
+## move, the swap and the share's passing: cross, swap, pass_amount,
+## with side_of) left with the stage's first law (settling amendment 3
+## of 2026-12-26, Task F6: the flat law applies through LiqSettleApply,
+## held in test_liquid_settle_apply.gd) and their tests with them. The
 ## fixture is LiquidTestHelpers' (settle_pair, lay, settle_fields): a
 ## walled state whose only open cells are the pair's, a = width + 1 and b
 ## beside or below it, on a floor, with this substep's stage 3 fields
@@ -19,7 +23,6 @@ const L := preload("res://tests/unit/liquid_test_helpers.gd")
 
 const SOURCE := "res://src/liquids/twin/settle_pair.gd"
 const FRAC_ONE := FixedMath.FRAC_ONE
-const POS_ONE := FixedMath.POS_ONE
 ## An eighth of a cell, the spawned particle's amount, 131_072.
 const EIGHTH := LiquidConstants.SPAWN_AMOUNT_Q
 const LIQUID := LiquidConstants.KIND_LIQUID
@@ -37,12 +40,6 @@ const W_SOLUTE_A := LiquidConstants.W_SOLUTE_A
 const W_SOLUTE_AMT_A := LiquidConstants.W_SOLUTE_AMT_A
 const W_SOLUTE_B := LiquidConstants.W_SOLUTE_B
 const W_SOLUTE_AMT_B := LiquidConstants.W_SOLUTE_AMT_B
-const W_CARRY_X := LiquidConstants.W_CARRY_X
-const W_CARRY_Y := LiquidConstants.W_CARRY_Y
-const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
-## The six motion words a crossing may touch, in the order the tests
-## print them.
-const MOVED: Array[int] = [W_POS_X, W_POS_Y, W_VEL_X, W_VEL_Y, W_CARRY_X, W_CARRY_Y]
 ## The largest positive signed word, a fill's top (N1).
 const WORD_MAX := 2_147_483_647
 
@@ -52,16 +49,11 @@ static func run_tests() -> Array:
 		_test_fixture_shape(),
 		_test_classes_by_shift(),
 		_test_keys_by_four_words(),
-		_test_order_by_index_after_crossing(),
 		_test_dead_particle_absent(),
 		_test_out_particles_count(),
 		_test_flight_clauses(),
 		_test_gas_alone(),
 		_test_quiet_gate_edge(),
-		_test_mirror_both_axes(),
-		_test_mirror_at_the_face_quantum(),
-		_test_swap_positions(),
-		_test_pass_amount_proportion(),
 		_test_fill_is_a_word(),
 		_test_carried_fit_edge(),
 	]
@@ -249,18 +241,16 @@ static func _test_classes_by_shift() -> Dictionary:
 	var pair := _pair(s, true)
 	var classes: Array[int] = []
 	var amounts: Array[int] = []
-	var sides: Array[int] = []
 	for i in range(4):
 		classes.append(pair.class_at(i))
 		amounts.append(pair.amount_of(i))
-		sides.append(pair.side_of(i))
 	var got: Array = [
 		Array(pair.rho), classes, Array(pair.sums_a), Array(pair.sums_b), pair.fill_a, pair.fill_b,
-		pair.a, pair.b, pair.horizontal, pair.hh_a, pair.w_a, pair.w_b, amounts, sides,
+		pair.a, pair.b, pair.horizontal, pair.hh_a, pair.w_a, pair.w_b, amounts,
 	]
 	var expected: Array = [
 		[221_184, 40_960, 16_384, 9], [2, 3, 1, 0], [0, 0, 300_000, 1000], [131_072, 200_000, 0, 0], 301_000, 331_072,
-		5, 6, true, 0, 25_600, 0, [300_000, 1000, 200_000, 131_072], [0, 0, 1, 1],
+		5, 6, true, 0, 25_600, 0, [300_000, 1000, 200_000, 131_072],
 	]
 	var t := LiquidState.new(4, 3, 4)
 	t.obstacle = L.state(4, 3).obstacle
@@ -338,35 +328,6 @@ static func _test_keys_by_four_words() -> Dictionary:
 	return H.result("pair_keys_by_four_words", ok, msg)
 
 
-static func _test_order_by_index_after_crossing() -> Dictionary:
-	## S3's order (design 6.3; section 14, item 1): a cell's order is
-	## ascending particle index over the particles in the cell now,
-	## whatever crossed and when. A horizontal pair on its floor with
-	## water eighths at indices 0 and 2 in a and 1 and 3 in b: members(0)
-	## = [0, 2] and members(1) = [1, 3]. After cross(2) particle 2 is in b
-	## and b's order is [1, 2, 3], not the arrival order [1, 3, 2] of the
-	## spike's lists; a keeps [0]. After cross(1) a is [0, 1] and b [2,
-	## 3]: a crossed particle takes its index's place on either side. The
-	## sides follow: side_of(2) = 1 and side_of(1) = 0. Break: append a
-	## particle that crossed to the end of its new cell's list, or keep
-	## the lists read at the pair's start.
-	var s := L.settle_pair(true)
-	for k in range(4):
-		L.lay(s, 5 + (k % 2), H.WATER, LIQUID, [EIGHTH])
-	L.settle_fields(s)
-	var pair := _pair(s, true)
-	var got: Array = [Array(pair.members(0)), Array(pair.members(1))]
-	pair.cross(2)
-	got.append_array([Array(pair.members(0)), Array(pair.members(1)), pair.side_of(2)])
-	pair.cross(1)
-	got.append_array([Array(pair.members(0)), Array(pair.members(1)), pair.side_of(1)])
-	var expected: Array = [[0, 2], [1, 3], [0], [1, 2, 3], 1, [0, 1], [2, 3], 0]
-	var ok := got == expected
-	var msg := "expected the members of a and of b at the start, then after cross(2) with the side of 2, then after cross(1) with the side of 1: %s; got %s" % [
-		str(expected), str(got)]
-	return H.result("pair_order_by_index_after_crossing", ok, msg)
-
-
 static func _test_dead_particle_absent() -> Dictionary:
 	## Plan Review Focus: a dead particle (amount 0: one a remove emptied
 	## or stage 15 converted, waiting for the boundary's compaction) in a
@@ -408,9 +369,11 @@ static func _test_out_particles_count() -> Dictionary:
 	## the floor, so not in flight, and is out for being gas alone.
 	## Particle 3 takes part. Every one of them is in its cell's order
 	## and in its fill and sums: rho = [16_384, 9], sums_a = [131_072,
-	## 1000], sums_b = [131_072, 2000]. The three ways of applying each
-	## assert that their particles take part, which is how an out particle
-	## is never moved and never gives or receives. Break: leave an out
+	## 1000], sums_b = [131_072, 2000]. (That an out particle is never
+	## moved and never gives or receives is the flat law's deliveries',
+	## held by deliver_out_particles_take_no_part; the pair's own ways of
+	## applying, each of which asserted it, left with the first law: Task
+	## F6.) Break: leave an out
 	## particle's amount out of the fill, drop either clause of
 	## takes_part, or read a particle's flight after it crossed.
 	var s := L.settle_pair(false)
@@ -430,14 +393,9 @@ static func _test_out_particles_count() -> Dictionary:
 		AIR, AIR, [132_072, 133_072, [131_072, 1000], [131_072, 2000], [0, 1], [2, 3]], [16_384, 9],
 		[false, false, false, true], [true, true, false, false], false,
 	]
-	var asserting: Array[int] = [
-		_lines("func cross(", "\\bassert\\(.*\\btakes_part\\("), _lines("func swap(", "\\bassert\\(.*\\btakes_part\\("),
-		_lines("func pass_amount(", "\\bassert\\(.*\\btakes_part\\("),
-	]
-	var asserting_expected: Array[int] = [1, 1, 1]
-	var ok := got == expected and asserting == asserting_expected
-	var msg := "expected [type of a, of b, [fill_a, fill_b, sums_a, sums_b, members of a, of b], rho, takes_part of 0 to 3, in_flight of 0 to 3, gas_alone] = %s and one line of cross, of swap and of pass_amount asserting takes_part %s; got %s, %s" % [
-		str(expected), str(asserting_expected), str(got), str(asserting)]
+	var ok := got == expected
+	var msg := "expected [type of a, of b, [fill_a, fill_b, sums_a, sums_b, members of a, of b], rho, takes_part of 0 to 3, in_flight of 0 to 3, gas_alone] = %s; got %s" % [
+		str(expected), str(got)]
 	return H.result("pair_out_particles_count", ok, msg)
 
 
@@ -611,270 +569,6 @@ static func _test_quiet_gate_edge() -> Dictionary:
 	return H.result("pair_quiet_gate_edge", ok, msg)
 
 
-static func _test_mirror_both_axes() -> Dictionary:
-	## S9 (design 6.5): a particle that crosses lands at its mirror across
-	## the shared face, pos = 2 * face - 1 - pos on the axis across the
-	## face, face = b's column (or row) times POS_ONE; the other position
-	## word stays; its velocity and its carry on that axis are zeroed (the
-	## seat takes the momentum, as a wall takes it in stage 14's clamp)
-	## and those of the other axis kept. The horizontal fixture, b in
-	## column 2, face = 2 * 65_536 = 131_072: particle 0 at (100_000,
-	## 90_000) in a, velocity (500, -700), carries (5, -7), energy 11, sink
-	## credit 77, and a water eighth in b. cross(0): pos_x = 262_143 -
-	## 100_000 = 162_143, in column 2; pos_y 90_000; vel_x and carry_x 0;
-	## vel_y -700 and carry_y -7; the amount, the energy and the credit
-	## untouched. The pair's view follows: fill_a 0 and fill_b 262_144,
-	## the one class's sums the same, both particles in b. With vel_x and
-	## carry_x set again, cross(0) brings it back to 262_143 - 162_143 =
-	## 100_000 with both zeroed again, fills 131_072 each. The vertical
-	## fixture, b in row 2, the same face on y: particle 0 at (90_000,
-	## 100_000) in a over four water eighths (524_288 q: FLUID with room,
-	## so the particle is seated, not in flight). cross(0): pos_y 162_143,
-	## pos_x 90_000, vel_y and carry_y 0, vel_x 500 and carry_x 5 kept,
-	## fills 0 and 655_360; and back to 100_000, fills 131_072 and
-	## 524_288. hh_a is 0 for the horizontal pair and FRAC_ONE for the
-	## vertical one. Break: mirror by 2 * face - pos (162_144), zero the
-	## other axis or both, leave the carry, or leave the fills as read at
-	## the start.
-	var rest: Array[int] = [W_AMOUNT, W_ENERGY, W_SINK_CREDIT]
-	var got: Array = []
-	for horizontal: bool in [true, false]:
-		var s := L.settle_pair(horizontal)
-		var i := L.add(s, 100_000 if horizontal else 90_000, 90_000 if horizontal else 100_000, 500, -700, H.WATER, LIQUID, EIGHTH, 11)
-		s.set_particle(i, W_CARRY_X, 5)
-		s.set_particle(i, W_CARRY_Y, -7)
-		s.set_particle(i, W_SINK_CREDIT, 77)
-		L.lay(s, _b(s, horizontal), H.WATER, LIQUID, _eighths(1 if horizontal else 4))
-		L.settle_fields(s)
-		var pair := _pair(s, horizontal)
-		var there: Array = [pair.hh_a, pair.takes_part(i)]
-		pair.cross(i)
-		there.append_array([_words(s, i, MOVED), _words(s, i, rest), pair.side_of(i), pair.fill_a, pair.fill_b, Array(pair.sums_a), Array(pair.sums_b)])
-		s.set_particle(i, W_VEL_X, 500)
-		s.set_particle(i, W_VEL_Y, -700)
-		s.set_particle(i, W_CARRY_X, 5)
-		s.set_particle(i, W_CARRY_Y, -7)
-		pair.cross(i)
-		there.append_array([_words(s, i, MOVED), pair.side_of(i), pair.fill_a, pair.fill_b])
-		got.append(there)
-	var expected: Array = [
-		[0, true, [162_143, 90_000, 0, -700, 0, -7], [131_072, 11, 77], 1, 0, 262_144, [0], [262_144],
-			[100_000, 90_000, 0, -700, 0, -7], 0, 131_072, 131_072],
-		[FRAC_ONE, true, [90_000, 162_143, 500, 0, 5, 0], [131_072, 11, 77], 1, 0, 655_360, [0], [655_360],
-			[90_000, 100_000, 500, 0, 5, 0], 0, 131_072, 524_288],
-	]
-	var ok := got == expected
-	var msg := "expected, for the horizontal pair and then the vertical one, [hh_a, takes_part, the words pos_x, pos_y, vel_x, vel_y, carry_x, carry_y after a crossing, the amount, energy and credit, the side, fill_a, fill_b, sums_a, sums_b, the six words after crossing back, the side, fill_a, fill_b] = %s; got %s" % [
-		str(expected), str(got)]
-	return H.result("pair_mirror_both_axes", ok, msg)
-
-
-static func _crossed(s: LiquidState, pair: LiqSettlePair, word: int, twice: bool) -> Array:
-	## Every particle of the state crossed once in index order (and, with
-	## twice, once more): [the word after the first crossings, the sides
-	## then, the word after the second crossings].
-	var once: Array[int] = []
-	var sides: Array[int] = []
-	var again: Array[int] = []
-	for i in range(s.live):
-		pair.cross(i)
-		once.append(s.particle(i, word))
-		sides.append(pair.side_of(i))
-	if twice:
-		for i in range(s.live):
-			pair.cross(i)
-			again.append(s.particle(i, word))
-	return [once, sides, again]
-
-
-static func _test_mirror_at_the_face_quantum() -> Dictionary:
-	## Plan Review Focus (S9, design 6.5): the mirror of a place in one
-	## cell of the pair is a place in the other, to the quantum, and the
-	## pair asserts it; on a grid with no wall ring the far quantum is the
-	## grid's own end. In the walled horizontal fixture (face = 131_072,
-	## the pair spans x 65_536 to 196_607), four particles at 131_071
-	## (face - 1, in a), 131_072 (face, in b), 65_536 (a's first quantum)
-	## and 196_607 (b's last) cross to 262_143 less each: 131_072, 131_071,
-	## 196_607 and 65_536, each in the other cell. In the walled vertical
-	## fixture the same four on y, a quarter of a cell each so that a, at
-	## 524_288 q, is FLUID and its two particles are not in flight: the
-	## same figures. On a 2x1 grid with no wall (a = 0, b = 1, face =
-	## 65_536, below every cell the grid's end): x = 0, the grid's first
-	## quantum, crosses to 131_071, its last, and back; 65_535 to 65_536
-	## and back. On a 1x2 grid with no wall (a = 0 over b = 1, face =
-	## 65_536), two particles in b, which the grid's end carries: y =
-	## 131_071 crosses to 0 and back, and 65_536 to 65_535 and back. No
-	## crossing leaves the pair or the grid. Break: mirror by 2 * face -
-	## pos (face - 1 lands on face + 1, and the grid's first quantum a
-	## quantum past its end) or by 2 * face - 2 - pos (face - 1 stays
-	## where it is).
-	var wide := L.settle_pair(true)
-	for x: int in [131_071, 131_072, 65_536, 196_607]:
-		L.add(wide, x, 98_304, 0, 0, H.WATER, LIQUID, EIGHTH, 0)
-	L.settle_fields(wide)
-	var tall := L.settle_pair(false)
-	for y: int in [131_071, 131_072, 65_536, 196_607]:
-		L.add(tall, 98_304, y, 0, 0, H.WATER, LIQUID, 2 * EIGHTH, 0)
-	L.settle_fields(tall)
-	var row := _open(2, 1)
-	for x: int in [0, 131_071, 65_535, 65_536]:
-		L.add(row, x, 30_000, 0, 0, H.WATER, LIQUID, EIGHTH, 0)
-	L.settle_fields(row)
-	var column := _open(1, 2)
-	for y: int in [131_071, 65_536]:
-		L.add(column, 30_000, y, 0, 0, H.WATER, LIQUID, EIGHTH, 0)
-	L.settle_fields(column)
-	var got: Array = [
-		_crossed(wide, _pair(wide, true), W_POS_X, false), _crossed(tall, _pair(tall, false), W_POS_Y, false),
-		_crossed(row, LiqSettlePair.new(row, 0, 1, true), W_POS_X, true),
-		_crossed(column, LiqSettlePair.new(column, 0, 1, false), W_POS_Y, true),
-	]
-	var expected: Array = [
-		[[131_072, 131_071, 196_607, 65_536], [1, 0, 1, 0], []], [[131_072, 131_071, 196_607, 65_536], [1, 0, 1, 0], []],
-		[[131_071, 0, 65_536, 65_535], [1, 0, 1, 0], [0, 131_071, 65_535, 65_536]],
-		[[0, 65_535], [0, 0], [131_071, 65_536]],
-	]
-	var asserted := _lines("func cross(", "\\bassert\\(.*\\bcell_of_particle\\(")
-	var ok := got == expected and asserted == 1
-	var msg := "expected [the crossed word of each particle, its side, the word after crossing back] in the walled horizontal and vertical fixtures and on the open 2x1 and 1x2 grids %s, and one line of cross asserting the cell it lands in; got %s, %d line(s)" % [
-		str(expected), str(got), asserted]
-	return H.result("pair_mirror_at_the_face_quantum", ok, msg)
-
-
-static func _test_swap_positions() -> Dictionary:
-	## S9 (design 6.5): a swap exchanges the two particles' positions,
-	## both words, and each has its velocity and its carry zeroed on the
-	## axis across the face. The horizontal fixture: mercury 131_072 q
-	## (index 0) at (70_000, 80_000) in a, velocity (300, -400), carries
-	## (3, -4); water 100_000 q (1) at (150_000, 120_000) in b, velocity
-	## (-600, 800), carries (-6, 8). swap(0, 1): particle 0 is at
-	## (150_000, 120_000) and particle 1 at (70_000, 80_000), the y words
-	## exchanged with the x (a mirror would keep them and land on 192_143
-	## and 112_143); vel_x and carry_x are 0 on both, vel_y and carry_y
-	## kept. The pair's view follows: rho = [221_184, 16_384], sums_a from
-	## [131_072, 0] to [0, 100_000], sums_b from [0, 100_000] to [131_072,
-	## 0], the fills 100_000 and 131_072, members [1] and [0]. swap(1, 0),
-	## the particles named the other way round, exchanges them back, the
-	## x words zeroed still. The vertical fixture: the mercury at (70_000,
-	## 80_000) in a; the water at (120_000, 150_000) in b with four water
-	## eighths beside it (624_288 q: FLUID with room, so the mercury is
-	## seated). swap(0, 1): the places exchanged, vel_y and carry_y 0 on
-	## both, vel_x and carry_x kept; fill_a 100_000, fill_b 624_288 -
-	## 100_000 + 131_072 = 655_360, sums_b = [131_072, 524_288]. Break:
-	## mirror the two in place of the exchange, exchange one word, seat
-	## one particle of the two, or move one class's sum alone.
-	var got: Array = []
-	for horizontal: bool in [true, false]:
-		var s := L.settle_pair(horizontal)
-		var i := L.add(s, 70_000, 80_000, 300, -400, H.MERCURY, LIQUID, EIGHTH, 0)
-		var j := L.add(s, 150_000 if horizontal else 120_000, 120_000 if horizontal else 150_000, -600, 800, H.WATER, LIQUID, 100_000, 0)
-		s.set_particle(i, W_CARRY_X, 3)
-		s.set_particle(i, W_CARRY_Y, -4)
-		s.set_particle(j, W_CARRY_X, -6)
-		s.set_particle(j, W_CARRY_Y, 8)
-		if not horizontal:
-			L.lay(s, _b(s, false), H.WATER, LIQUID, _eighths(4))
-		L.settle_fields(s)
-		var pair := _pair(s, horizontal)
-		var there: Array = [Array(pair.rho), Array(pair.sums_a), Array(pair.sums_b)]
-		pair.swap(i, j)
-		there.append_array([_words(s, i, MOVED), _words(s, j, MOVED), pair.fill_a, pair.fill_b, Array(pair.sums_a), Array(pair.sums_b),
-			pair.side_of(i), pair.side_of(j), Array(pair.members(0))])
-		pair.swap(j, i)
-		there.append_array([_words(s, i, MOVED), _words(s, j, MOVED), pair.fill_a, pair.fill_b])
-		got.append(there)
-	var expected: Array = [
-		[[221_184, 16_384], [131_072, 0], [0, 100_000],
-			[150_000, 120_000, 0, -400, 0, -4], [70_000, 80_000, 0, 800, 0, 8], 100_000, 131_072, [0, 100_000], [131_072, 0], 1, 0, [1],
-			[70_000, 80_000, 0, -400, 0, -4], [150_000, 120_000, 0, 800, 0, 8], 131_072, 100_000],
-		[[221_184, 16_384], [131_072, 0], [0, 624_288],
-			[120_000, 150_000, 300, 0, 3, 0], [70_000, 80_000, -600, 0, -6, 0], 100_000, 655_360, [0, 100_000], [131_072, 524_288], 1, 0, [1],
-			[70_000, 80_000, 300, 0, 3, 0], [120_000, 150_000, -600, 0, -6, 0], 131_072, 624_288],
-	]
-	var ok := got == expected
-	var msg := "expected, for the horizontal pair and then the vertical one, [rho, sums_a, sums_b, then after swap(0, 1) the six motion words of 0 and of 1, fill_a, fill_b, sums_a, sums_b, the sides of 0 and 1, the members of a, then after swap(1, 0) the six words of each and the fills] = %s; got %s" % [
-		str(expected), str(got)]
-	return H.result("pair_swap_positions", ok, msg)
-
-
-static func _test_pass_amount_proportion() -> Dictionary:
-	## S14 (design 6.6; N6): d of the giver's amount passes to the
-	## receiver with E * d / A of its energy and of each of its two solute
-	## amounts, A its amount before, floored, the remainder staying with
-	## the giver; no other word of either particle changes: a share moves
-	## no particle. The horizontal fixture, both particles water carrying
-	## iron in solute slot a (one key): the giver (index 0) in a at
-	## (80_000, 80_000), velocity (100, -200), carries (1, -2), credit 300,
-	## amount 200_000 q, energy 1001, solute amounts 7 and 0; the receiver
-	## (1) in b at (150_000, 100_000), velocity (-300, 400), carries (-3,
-	## 4), credit -500, amount 300_000 q, energy 40, solute amount 2.
-	## pass_amount(0, 1, 50_000): 1001 * 50_000 / 200_000 = 250.25, so 250
-	## of the energy passes and 751 stays; 7 * 50_000 / 200_000 = 1.75, so
-	## 1 of the solute passes and 6 stays; the giver holds 150_000 q and
-	## the receiver 350_000 q, energy 290, solute 3. The fills and the one
-	## class's sums follow, 150_000 and 350_000. Then d the whole amount,
-	## pass_amount(0, 1, 150_000): everything passes, 751 and 6, the
-	## receiver holding 500_000 q, energy 1041 (1001 + 40: nothing lost)
-	## and solute 9; the giver is dead, amount, energy and solute 0, its
-	## other words as they were, and it is absent: a has no member and
-	## fill_a is 0. Inside one cell (an exchange with change's receiver
-	## may stand beside its giver when the remainder passes): the plain
-	## fixture's a with water of 200_000 q, energy 999, ash in slot b at 5,
-	## and water of 100_000 q of the same key, over 131_072 q in b;
-	## pass_amount(0, 1, 60_000): 999 * 60_000 / 200_000 = 299.7, so 299
-	## passes and 700 stays; 5 * 60_000 / 200_000 = 1.5, so 1 passes and 4
-	## stays; the amounts are 140_000 and 160_000 and the fills stand at
-	## 300_000 and 131_072. Break: round to the nearest (the solute passes
-	## 2), divide by the receiver's amount, leave a solute slot behind,
-	## move a position, a velocity or a credit with the share, or count
-	## the dead giver.
-	var s := L.settle_pair(true)
-	var giver := L.add(s, 80_000, 80_000, 100, -200, H.WATER, LIQUID, 200_000, 1001)
-	var receiver := L.add(s, 150_000, 100_000, -300, 400, H.WATER, LIQUID, 300_000, 40)
-	var extra: Array = [[giver, 7, 1, -2, 300], [receiver, 2, -3, 4, -500]]
-	for row: Array in extra:
-		var i: int = row[0]
-		s.set_particle(i, W_SOLUTE_A, H.IRON)
-		s.set_particle(i, W_SOLUTE_AMT_A, row[1])
-		s.set_particle(i, W_CARRY_X, row[2])
-		s.set_particle(i, W_CARRY_Y, row[3])
-		s.set_particle(i, W_SINK_CREDIT, row[4])
-	L.settle_fields(s)
-	var pair := _pair(s, true)
-	var same_key := pair.key_of(giver) == pair.key_of(receiver)
-	pair.pass_amount(giver, receiver, 50_000)
-	var part: Array = [_all_words(s, giver), _all_words(s, receiver), _view(pair)]
-	pair.pass_amount(giver, receiver, 150_000)
-	var whole: Array = [_all_words(s, giver), _all_words(s, receiver), _view(pair)]
-	var part_expected: Array = [
-		[80_000, 80_000, 100, -200, H.WATER, LIQUID, 150_000, 751, H.IRON, 6, 0, 0, 1, -2, 300, 0],
-		[150_000, 100_000, -300, 400, H.WATER, LIQUID, 350_000, 290, H.IRON, 3, 0, 0, -3, 4, -500, 0],
-		[150_000, 350_000, [150_000], [350_000], [0], [1]],
-	]
-	var whole_expected: Array = [
-		[80_000, 80_000, 100, -200, H.WATER, LIQUID, 0, 0, H.IRON, 0, 0, 0, 1, -2, 300, 0],
-		[150_000, 100_000, -300, 400, H.WATER, LIQUID, 500_000, 1041, H.IRON, 9, 0, 0, -3, 4, -500, 0],
-		[0, 500_000, [0], [500_000], [], [1]],
-	]
-	var t := L.settle_pair(true)
-	L.lay(t, 5, H.WATER, LIQUID, [200_000, 100_000])
-	L.lay(t, 6, H.WATER, LIQUID, [EIGHTH])
-	t.set_particle(0, W_ENERGY, 999)
-	for i in range(2):
-		t.set_particle(i, W_SOLUTE_B, H.ASH)
-	t.set_particle(0, W_SOLUTE_AMT_B, 5)
-	L.settle_fields(t)
-	var beside := _pair(t, true)
-	beside.pass_amount(0, 1, 60_000)
-	var shared: Array[int] = [W_AMOUNT, W_ENERGY, W_SOLUTE_AMT_A, W_SOLUTE_AMT_B]
-	var inside: Array = [_words(t, 0, shared), _words(t, 1, shared), _view(beside)]
-	var inside_expected: Array = [[140_000, 700, 0, 4], [160_000, 299, 0, 1], [300_000, 131_072, [300_000], [131_072], [0, 1], [2]]]
-	var ok := same_key and part == part_expected and whole == whole_expected and inside == inside_expected
-	var msg := "expected giver and receiver of one key, [the giver's sixteen words, the receiver's, [fill_a, fill_b, sums_a, sums_b, members of a, of b]] after 50000 of 200000 passed %s and after the remaining 150000 passed %s, and inside one cell [amount, energy and the two solute amounts of giver and of receiver, the pair's view] after 60000 of 200000 passed %s; got %s, %s, %s, %s" % [
-		str(part_expected), str(whole_expected), str(inside_expected), str(same_key), str(part), str(whole), str(inside)]
-	return H.result("pair_pass_amount_proportion", ok, msg)
-
-
 static func _test_fill_is_a_word() -> Dictionary:
 	## The range row of N1 (design 7.3; exact T3): a cell's fill, summed by
 	## the stage over its list, fits a positive signed word, and the stage
@@ -887,8 +581,9 @@ static func _test_fill_is_a_word() -> Dictionary:
 	## LiqSettlePotential.slope's bound N4 stands on); densest_first holds
 	## the class densities strictly decreasing, the order slope reads them
 	## in. _hold asserts sums_fit for each cell, and the pair calls it
-	## where it forms the sums and the fills, at its start and at the end
-	## of each way of applying; _init asserts densest_first where it forms
+	## where it forms the sums and the fills, at its start (its ways of
+	## applying, which called it again, left with the first law: Task
+	## F6); _init asserts densest_first where it forms
 	## rho. The edge is driven on a pair: 2047 particles of a whole cell
 	## (2^20 q) and one of 2^20 - 1 q in a give fill_a = 2047 * 1_048_576 +
 	## 1_048_575 = 2_147_483_647 exactly, the largest fill a word holds,
@@ -917,12 +612,11 @@ static func _test_fill_is_a_word() -> Dictionary:
 	var edge_expected: Array = [WORD_MAX, [WORD_MAX], 1, 2048, true]
 	var asserting: Array[int] = [
 		_lines("func _hold(", "\\bassert\\(.*\\bsums_fit\\("), _lines("static func sums_fit(", "\\bLiqSettlePotential\\.fill_fits\\("),
-		_lines("func _init(", "\\b_hold\\(\\)"), _lines("func cross(", "\\b_hold\\(\\)"), _lines("func swap(", "\\b_hold\\(\\)"),
-		_lines("func pass_amount(", "\\b_hold\\(\\)"), _lines("func _init(", "\\bassert\\(.*\\bdensest_first\\("),
+		_lines("func _init(", "\\b_hold\\(\\)"), _lines("func _init(", "\\bassert\\(.*\\bdensest_first\\("),
 	]
-	var asserting_expected: Array[int] = [2, 1, 1, 1, 1, 1, 1]
+	var asserting_expected: Array[int] = [2, 1, 1, 1]
 	var ok := fits == fits_expected and edge == edge_expected and asserting == asserting_expected
-	var msg := "expected fill_fits of [0, 2^31 - 1, 2^31, -1], sums_fit of [[1, 2] in 3, [1, 2] in 4, [-1, 4] in 3, [2^31 - 1] in it, [2^31 - 1, 1] in 2^31, none in 0] and densest_first of [[3, 2, 1], [3, 3, 1], [1, 2], [5], none] = %s, [fill_a, sums_a, fill_b, a's members, takes_part] at the edge %s, and the asserting lines [_hold's two of sums_fit, sums_fit's of fill_fits, _hold called by _init, cross, swap and pass_amount, _init's of densest_first] = %s; got %s, %s, %s" % [
+	var msg := "expected fill_fits of [0, 2^31 - 1, 2^31, -1], sums_fit of [[1, 2] in 3, [1, 2] in 4, [-1, 4] in 3, [2^31 - 1] in it, [2^31 - 1, 1] in 2^31, none in 0] and densest_first of [[3, 2, 1], [3, 3, 1], [1, 2], [5], none] = %s, [fill_a, sums_a, fill_b, a's members, takes_part] at the edge %s, and the asserting lines [_hold's two of sums_fit, sums_fit's of fill_fits, _hold called by _init, _init's of densest_first] = %s; got %s, %s, %s" % [
 		str(fits_expected), str(edge_expected), str(asserting_expected), str(fits), str(edge), str(asserting)]
 	return H.result("pair_fill_is_a_word", ok, msg)
 

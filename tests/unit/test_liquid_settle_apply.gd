@@ -6,10 +6,10 @@ extends RefCounted
 ## LiqSettleOrders, the layout of a particle slot's six order words in
 ## LiquidState.settle_orders with their writes and the walk order of a
 ## pass's threads, and LiqSettleApply, one thread a particle that carries
-## its own order out on its own words and clears it. Nothing of the
-## substep calls either yet: these tests do. Every expected value is an
-## integer derived in its test's comment and compared by equality (exact
-## T1).
+## its own order out on its own words and clears it. The substep reaches
+## both through the stage (LiqSettle.run, since the plan's Task F6);
+## these tests call them alone. Every expected value is an integer
+## derived in its test's comment and compared by equality (exact T1).
 ##
 ## The law of the apply, in this order, for a particle whose op word is
 ## not 0 (the measured code: LiqSettleFlat._apply of spike 7 under LZ,
@@ -151,7 +151,8 @@ static func _test_orders_layout_and_bits() -> Dictionary:
 	## 8, UPPER 16, EVEN 32, PAY 64, SEAT 128 (the spike's OP_* values).
 	## The constants of amendment 3's 6.1: SETTLE_ROUNDS 4, SETTLE_CLASSES
 	## 24, SETTLE_ORDER_WORDS 6; the flag LiqSettle.SHUFFLED 4, a bit of
-	## its own beside REVERSED 1 and PLAIN 2 (decision 4). The array: the
+	## its own beside REVERSED 1 (decision 4; bit 2 was the first law's
+	## PLAIN, which left with it in Task F6, and stays unused). The array: the
 	## fixture's capacity is 64 * 16 = 1024 slots, so settle_orders holds
 	## 6 * 1024 = 6144 words, all 0 in a fresh state, and LiquidState names
 	## it as stage work (STAGE_WORK, ruling R406).
@@ -185,10 +186,10 @@ static func _test_orders_layout_and_bits() -> Dictionary:
 		[LiqSettleOrders.OP, LiqSettleOrders.AMOUNT, LiqSettleOrders.ENERGY, LiqSettleOrders.SOLUTE_A, LiqSettleOrders.SOLUTE_B, LiqSettleOrders.GAIN],
 		[CROSS, GIVE, RECV, HOLDER, UPPER, EVEN, PAY, SEAT],
 		[LiquidConstants.SETTLE_ROUNDS, LiquidConstants.SETTLE_CLASSES, LiquidConstants.SETTLE_ORDER_WORDS],
-		[LiqSettle.REVERSED, LiqSettle.PLAIN, LiqSettle.SHUFFLED],
+		[LiqSettle.REVERSED, LiqSettle.SHUFFLED],
 		[s.capacity, s.settle_orders.size(), _nonzero(s)], Array(LiquidState.STAGE_WORK),
 	]
-	var layout_expected: Array = [[0, 1, 2, 3, 4, 5], [1, 2, 4, 8, 16, 32, 64, 128], [4, 24, 6], [1, 2, 4], [1024, 6144, 0], ["settle_orders"]]
+	var layout_expected: Array = [[0, 1, 2, 3, 4, 5], [1, 2, 4, 8, 16, 32, 64, 128], [4, 24, 6], [1, 4], [1024, 6144, 0], ["settle_orders"]]
 	var written: Array = []
 	LiqSettleOrders.set_share(s, 3, RECV | SEAT, 25_000, 700, 11, 13)
 	var read: Array = []
@@ -233,7 +234,7 @@ static func _test_orders_layout_and_bits() -> Dictionary:
 	]
 	var change_expected: Array = [[3, 30_000, 3000, 20, 10, 0], false, 1, 0]
 	var ok := layout == layout_expected and written == written_expected and frees == frees_expected and change == change_expected
-	var msg := "expected [the six offsets, the eight bits, SETTLE_ROUNDS, SETTLE_CLASSES and SETTLE_ORDER_WORDS, REVERSED, PLAIN and SHUFFLED, [the capacity, the order words, those not 0], the stage work list] %s; a share written to slot 3 [[the slot, the words not 0, op, the six words read], the slot with its gain, [the slot with two more bits, slots 2 and 4], the words not 0 once cleared, [the last slot's share, the words not 0]] %s; is_free [the five other bits, a clear slot, a slot of the five, then for CROSS, GIVE and RECV [[op, free] alone, [op, free] beside the five]] %s; a crosser that gives [the slot, free, set_share's asserting line, the asserts of add] %s; got %s, %s, %s, %s" % [
+	var msg := "expected [the six offsets, the eight bits, SETTLE_ROUNDS, SETTLE_CLASSES and SETTLE_ORDER_WORDS, REVERSED and SHUFFLED, [the capacity, the order words, those not 0], the stage work list] %s; a share written to slot 3 [[the slot, the words not 0, op, the six words read], the slot with its gain, [the slot with two more bits, slots 2 and 4], the words not 0 once cleared, [the last slot's share, the words not 0]] %s; is_free [the five other bits, a clear slot, a slot of the five, then for CROSS, GIVE and RECV [[op, free] alone, [op, free] beside the five]] %s; a crosser that gives [the slot, free, set_share's asserting line, the asserts of add] %s; got %s, %s, %s, %s" % [
 		str(layout_expected), str(written_expected), str(frees_expected), str(change_expected), str(layout), str(written), str(frees), str(change)]
 	return H.result("orders_layout_and_bits", ok, msg)
 

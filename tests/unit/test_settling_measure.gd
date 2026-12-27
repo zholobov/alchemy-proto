@@ -42,17 +42,25 @@ const WIDTH_HALF := {16: [8, 0], 33: [16, 4], 64: [32, 0], 90: [45, 0]}
 ## boxes of a width run so.
 const WIDTH_CAPS := {16: 400, 33: 400, 64: 800, 90: 1600}
 ## The sliver's row of eight with a 50 q sliver (rulings R185 and R197:
-## the short row; the 1 q row's 326 substeps are the probe's, Task 13),
-## run by the stage alone to SLIVER_SUBSTEPS, and its figures, pinned by
-## replay at the settling plan's Task 12 (the test's comment): each
-## walk's [ran, taking, last_take, taken by kind (NONE, MOVE_AB, MOVE_BA,
-## SWAP, EXCHANGE, SHARE, XSHARE, CHANGE), pairs_capped, valuations_most,
-## passes_closed, waits, no_receiver, books_bad, fixed].
+## the short row), run by the stage alone to SLIVER_SUBSTEPS, and its
+## figures under the flat settle law, pinned by replay in amendment 3's
+## Task F6 (2026-12-26; the test's comment, which derives them from the
+## sliver's route): each walk's ran, taking, last_take, transfers,
+## exchanges_made, passes_closed, waits, books_bad and fixed
+## (SettlingMeasure.settle_walk's keys). Under the stage's first law
+## (the settling plan's Task 12) the walk's dictionary had that law's
+## keys and read ran 6, taking 6, last_take 6, taken by kind [0, 0, 0,
+## 0, 0, 0, 17, 116], pairs_capped 1, valuations_most 672, passes_closed
+## 0, waits 0, no_receiver 0, books_bad 0, fixed 1.
 const SLIVER_SCENE := "sliver:8:50"
 const SLIVER_SUBSTEPS := 600
-const SLIVER_WALK := {"ran": 6, "taking": 6, "last_take": 6, "taken": [0, 0, 0, 0, 0, 0, 17, 116], "pairs_capped": 1,
-	"valuations_most": 672, "passes_closed": 0, "waits": 0, "no_receiver": 0, "books_bad": 0, "fixed": 1}
+const SLIVER_WALK := {"ran": 312, "taking": 312, "last_take": 312, "transfers": 0, "exchanges_made": 546, "passes_closed": 0, "waits": 0,
+	"books_bad": 0, "fixed": 1}
 const SLIVER_PIN := {"walk": SLIVER_WALK, "plain": SLIVER_WALK, "equal": true}
+## The row's mercury by cell when the stage stops, and the sliver's cell:
+## the test's comment derives them.
+const SLIVER_END_MERCURY: Array[int] = [501_950, 502_000, 504_000, 506_000, 508_000, 510_000, 512_000, 512_050]
+const SLIVER_END_CELL := 0
 ## The ticks the fixed point's rested pool is given to fall asleep.
 const POOL_REST_TICKS := 100
 
@@ -1191,25 +1199,65 @@ static func _test_settle_sliver_row_of_eight() -> Dictionary:
 	## 500_000 + 2000 * x and water ONE less that in cell x (x 0 to 7), and
 	## in cell 0 one sand sliver of 50 q as sediment, the water 50 q less.
 	## Run by the stage alone (settle_fields, then LiqSettle.run) a substep
-	## at a time to its fixed point or SLIVER_SUBSTEPS, with the
-	## deduplicating walk and PLAIN. Pinned by replay at Task 12 (exact
-	## T4): the substeps that took anything, the substep of the last take,
-	## the candidates taken by kind, the pairs capped, the most valuations
-	## of a pair in a phase, and the fixed point; the two walks equal in
-	## every figure and in the words they leave. Replayed: 6 substeps, each
-	## taking, the last take at 6, 116 changes (CHANGE) and 17 exchange
-	## shares (XSHARE), 1 pair-phase at the pass cap, 672 valuations at the
-	## most, no pass closed, no wait, no change refused, the books whole, a
-	## fixed point at the 7th. The review's model (row.log: 5 substeps; 116
-	## changes, 17 exchange shares; 1 capped; 672 valuations) agrees in
-	## every take; its 5 substeps against 6 are its phase alignment (the
-	## twin's phase 0 pairs grid x even, and the row's cell 0 is grid x 1:
-	## row_phases.py, the model in the twin's order, gives 6). Break: a
-	## change to any law the row exercises (S11, S12, S15, S17), to the walk
-	## or to its deduplication's equality with PLAIN.
-	var r := SettlingMeasure.settle_alone(SettlingScenes.build_sliver(SLIVER_SCENE), SLIVER_SUBSTEPS)
+	## at a time to its fixed point or SLIVER_SUBSTEPS, with the walk in
+	## force and with the order of the stage's threads reversed and
+	## shuffled (SettlingMeasure.settle_alone; the second walk was PLAIN
+	## under the stage's first law).
+	## What the flat law of amendment 3 does on the row, and a known limit
+	## of it (ruling R425, 2026-12-26; amendment 3's design, the
+	## correction under its 8.4). Every cell is full, so nothing moves
+	## but by exchange (S29), and the one thing out of place is the
+	## sliver. It goes round the row: two cells a call to the right end,
+	## then back (after each call it is in cell 1, 3, 5, 7, 6, 4, 2, 0,
+	## and again), each step an exchange of its 50 q of sand for 50 q of
+	## the next cell's mercury, so the cell it stands in holds 50 q of
+	## mercury less and the cell it left has its own again. A round of
+	## eight calls and fourteen exchanges leaves the row as it was but
+	## for 50 q of mercury carried from the last cell to the first. The
+	## staircase's inner steps are not touched; its two end steps fall
+	## by 50 q a round, from 2000, and the going round ends when they
+	## are down to the sliver's own 50 q: (2000 - 50) / 50 = 39 rounds,
+	## 39 * 8 = 312 calls, each taking, and 39 * 14 = 546 exchanges, no
+	## single transfer; the 313th call takes nothing and moves no word
+	## (the fixed point). At the end the sliver is back in cell 0, the
+	## mercury reads 501_950, 502_000 to 512_000 as laid, 512_050
+	## (SLIVER_END_MERCURY: 1950 carried), every cell is exactly full
+	## (no cell over, no hole), the books are whole, and the two walks
+	## are equal in every figure and in the words they leave. Under the
+	## stage's first law the row came to its fixed point in 6 substeps
+	## (the constants' note).
+	## The limit: the count is the step over the sliver, so a smaller
+	## sliver keeps the stage awake longer. By the same count the 1 q
+	## sliver of this row goes round 1999 times, 15_992 calls, and the
+	## 7 q one floor(1993 / 7) = 284 times, 2272 calls, which are the
+	## figures the controller's run of the spike's code found (R425:
+	## 15_992 and 2272 in the row of eight, 31_984 in the row of sixteen
+	## and 67_287 in the row of 33 for 1 q; the first law's 326, 14, 219
+	## and 98): 8 of the settling probe's 12 sliver scenes reach no
+	## fixed point within their 600 substeps, and all twelve reach one
+	## with the cap raised, books exact, no cell over, no hole. "Long
+	## awake", not "for ever"; the law, not a defect of the build (the
+	## tree's stage equals the spike's on these rows call by call).
+	## This row, at 50 q, is inside the 600. Break: a change to the
+	## exchange law the row exercises (S29), to the walk or to its
+	## equality with the reversed and shuffled order; an exchange that
+	## loses a quantum (a cell off FRAC_ONE at the end).
+	var s := SettlingScenes.build_sliver(SLIVER_SCENE)
+	var r := SettlingMeasure.settle_alone(s, SLIVER_SUBSTEPS)
 	var got := {"walk": r["walk"], "plain": r["plain"], "equal": r["equal"]}
-	return H.result("settle_sliver_row_of_eight", got == SLIVER_PIN, "pinned by replay %s; got %s" % [str(SLIVER_PIN), str(got)])
+	var mercury := SettlingMeasure.column_amounts(s, H.MERCURY)
+	var sand := SettlingMeasure.cells_of(s, H.SAND)
+	var fills := _cell_amounts(s, -1)
+	var off_full := 0
+	for x in range(8):
+		if fills[s.width + 1 + x] != ONE:
+			off_full += 1
+	var derived := (int(SLIVER_WALK["ran"]) == 39 * 8 and int(SLIVER_WALK["exchanges_made"]) == 39 * 14
+		and SLIVER_END_MERCURY[0] == 500_000 + 39 * 50 and SLIVER_END_MERCURY[7] == 514_000 - 39 * 50)
+	var ok: bool = (got == SLIVER_PIN and derived and mercury == PackedInt64Array(SLIVER_END_MERCURY)
+		and sand == PackedInt32Array([SLIVER_END_CELL]) and off_full == 0)
+	return H.result("settle_sliver_row_of_eight", ok, "pinned by replay %s, the mercury by cell at the end %s, the sliver in cell %d and every cell exactly full; got %s, mercury %s, the sliver in %s, %d cells off a cell" % [
+		str(SLIVER_PIN), str(SLIVER_END_MERCURY), SLIVER_END_CELL, str(got), str(mercury), str(sand), off_full])
 
 
 static func _test_sliver_row_readings() -> Dictionary:

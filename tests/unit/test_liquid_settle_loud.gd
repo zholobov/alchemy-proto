@@ -4,8 +4,9 @@ extends RefCounted
 ## law, stage 14b (settling amendment 3 of 2026-12-26, 5.7's S31; its
 ## plan's Task F4): a pair's plan (LiqSettlePlan) where a live particle
 ## of its two cells moves at QUIET_SPEED_Q = 16_384 or more on an axis,
-## or where it holds gas alone. Nothing of the substep calls the plan
-## yet: these tests do. Every expected value is an integer derived in
+## or where it holds gas alone. The substep calls the plan through the
+## stage (LiqSettle.run, since the plan's Task F6); these tests call it
+## pair by pair. Every expected value is an integer derived in
 ## its test's comment and compared by equality (exact T1).
 ##
 ## S31's three clauses (the measured code is LiqSettleFlat._plan,
@@ -506,7 +507,7 @@ static func _test_gas_alone_two_gases_sort() -> Dictionary:
 	##     b's eight (8): equal at 1_048_576: made. a's eight cross and
 	##     pay (16 + 8 + 1 + 64 = 89), b's cross (1). Steps: 16 + 2; 16
 	##     + 16 + 1; 8; 8 and 8.
-	##   - From credit 0, 13 stage calls (LiqSettlePhase.run, the stage
+	##   - From credit 0, 13 stage calls (LiqSettle.run, the stage
 	##     3 fields formed before each): 5748 a call; after eleven
 	##     63_228, under 65_536; in the twelfth 68_976: the gases change
 	##     cells and the air stores 3440; in the thirteenth the air lies
@@ -521,7 +522,7 @@ static func _test_gas_alone_two_gases_sort() -> Dictionary:
 	var run: Array = []
 	for nth in range(1, 14):
 		L.settle_fields(s)
-		LiqSettlePhase.run(s)
+		LiqSettle.run(s)
 		if nth >= 11:
 			run.append([nth, s.cell_of_particle(0), s.particle(0, W_CREDIT), s.cell_of_particle(7), s.cell_of_particle(8), s.cell_of_particle(15)])
 	var got: Array = [waiting.type[4], waiting.type[7], _planned(waiting, false), _planned(due, false), run]

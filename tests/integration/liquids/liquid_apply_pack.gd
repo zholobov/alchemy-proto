@@ -36,9 +36,10 @@ extends RefCounted
 ##     (liq_merge_split.glsl's header gives the proof that the merge's
 ##     joins are the twin's; the mend's is below), the merge passing over
 ##     a particle too large for any partner; the splits a cell is due are
-##     counted by the two clauses, three at the most, summed over the
-##     cells before, and made by each cell into the slots its sum names,
-##     the first `free` of them.
+##     counted by the pass's clauses (the size rule's two and the lone
+##     clause), three at the most, summed over the cells before, and made
+##     by each cell into the slots its sum names, the first `free` of
+##     them.
 ##
 ## The walk with the size rule (merge_split; settling design 2026-11-23,
 ## 6.11 and 6.9; the settling plan's Tasks 11 and 14; rulings R188 and
@@ -54,10 +55,12 @@ extends RefCounted
 ##           its live particles are counted again behind the merge. Then
 ##           the splits it is due are counted into its word of `splits`
 ##           (splits_due): the particles of its list, in list order, that
-##           one of the two clauses takes (divides: an amount above
-##           SIZE_MAX_Q, or above the spawn amount while the cell, with
-##           the splits counted so far, holds fewer than SPLIT_BELOW),
-##           until SPLITS_PER_CELL are counted. That count does not
+##           a clause of the split pass takes (split_clause: one of the
+##           two of the size rule, divides: an amount above SIZE_MAX_Q,
+##           or above the spawn amount while the cell, with the splits
+##           counted so far, holds fewer than SPLIT_BELOW; or the lone
+##           clause, lone_divides, below), until SPLITS_PER_CELL are
+##           counted. That count does not
 ##           depend on the pool: the twin's split pass considers each
 ##           particle of the list once, splits one a clause takes, counts
 ##           it into what the clause in force reads, and leaves at the
@@ -79,6 +82,40 @@ extends RefCounted
 ## An invocation of part 0 or part 2 reads and writes the particles of
 ## its own cell's run and its own word of `splits`, and the slots part 2
 ## writes are one a (cell, t): the cells may be taken in any order.
+##
+## The lone clause (settling amendment 3 of 2026-12-26, 5.9's S33; its
+## plan's Task F6, ruling R421): the third clause of the split pass, the
+## twin's LiqMergeSplit._lone with LiqSettlePair.in_flight. It stands
+## here in the form of the stage text that spike 8 measured equal to the
+## twin on both drivers (tests/perf/liquids/settling_spikes/spike-8/
+## spike.diff, its change to liq_merge_split.glsl), under that text's
+## names, its walk, its order of tests and its operands:
+##   split_clause   divides_at of the particle's amount, or lone_divides:
+##                  what splits_due counts and split_run makes, where
+##                  they asked divides_at alone;
+##   lone_divides   false when the amount is under two slivers, when the
+##                  cell with the divisions made holds MERGE_ABOVE or
+##                  more, or when the kind is not liquid (one test of
+##                  three, in that order); then one walk of the cell's
+##                  run for another live particle of the key (same_key),
+##                  false at the first; then not in_flight;
+##   in_flight      S4's flight test on stage 3's buffers as the last
+##                  substep left them: the particle's cell typed AIR, the
+##                  cell below not carrying it (carried_below, the grid
+##                  include's, LiqBuoyancy.carried_below) and not typed
+##                  FLUID.
+## It reads only, before any store to its particle: part 2 stores a
+## particle behind the clause's answer, and a particle halved earlier in
+## the run keeps its key, so the walk for another of the key reads the
+## same in part 0 and in part 2 (a half lands in a slot outside the
+## run). The stage text is MS_LONE's branch in the spike; Task F8 ports
+## it into the tree's liq_merge_split.glsl, which until then holds the
+## two clauses alone: the windowed apply parity is expected unequal on
+## a state in which S33 acts (split_axes's cell 35 among the fixture's)
+## until that task. The reads the clause adds (type, fill_all, dominant,
+## obstacle, the density table) are of the particle's own cell and the
+## cell below it and no stage of the apply writes them, so the cells
+## may still be taken in any order.
 ##
 ## The count the clause in force reads (ruling R190) is the cell's live
 ## particles behind the mend and behind the merge, with the splits of
@@ -164,7 +201,8 @@ extends RefCounted
 ##
 ## The pool's reserve and the splits' cover stand, three a cell. A cell
 ## is counted at most SPLITS_PER_CELL = SPLIT_BELOW - 1 = 3 splits by the
-## two clauses together, and makes no more, so a boundary's walk appends
+## pass's clauses together (S33's among them: the cap is the pass's), and
+## makes no more, so a boundary's walk appends
 ## at most three particles a cell: what the apply's last cover adds to
 ## the count before the walk (LiquidApplyLayout.covers) and what the
 ## bridge's pool_room keeps free (liquids 6.7, ruling R123). Before the
@@ -704,8 +742,56 @@ static func mend_run(s: LiquidState, members: PackedInt32Array) -> bool:
 	return mended
 
 
+static func carried_below(s: LiquidState, i: int) -> bool:
+	## carried_below of the grid include (liquid_grid.glslinc under
+	## LIQUID_GRID_SUPPORT; LiqBuoyancy.carried_below): the cell below
+	## particle i's is off the grid or an obstacle, or the particle does
+	## not fit it, fill_all[below] > FRAC_ONE - amount, and its majority
+	## is not lighter than the particle.
+	var below := s.cell_of_particle(i) + s.width
+	if below >= s.width * s.height or s.obstacle[below] == 1:
+		return true
+	if s.fill_all[below] <= FixedMath.FRAC_ONE - s.particle(i, W_AMOUNT):
+		return false
+	return s.substance_density[s.dominant[below]] >= s.substance_density[s.particle(i, W_SUBSTANCE)]
+
+
+static func in_flight(s: LiquidState, i: int) -> bool:
+	## in_flight of spike 8's stage text (S4's flight test,
+	## LiqSettlePair.in_flight, on stage 3's buffers as the last substep
+	## left them): the particle's cell is typed AIR, the cell below does
+	## not carry it, and the cell below is not typed FLUID.
+	var cell := s.cell_of_particle(i)
+	if s.type[cell] != LiquidConstants.TYPE_AIR or carried_below(s, i):
+		return false
+	return s.type[cell + s.width] != LiquidConstants.TYPE_FLUID
+
+
+static func lone_divides(s: LiquidState, i: int, members: PackedInt32Array, held: int) -> bool:
+	## lone_divides of spike 8's stage text (S33): live particle i of the
+	## cell's run is divided when it is liquid, no other live particle of
+	## the run has its key, it holds two slivers or more, the cell with
+	## the divisions made here holds fewer than MERGE_ABOVE (held), and
+	## it is not in flight; asked in the text's order: the amount, the
+	## count and the kind in one test, the walk of the run, the flight
+	## last. Reads only.
+	if s.particle(i, W_AMOUNT) < 2 * SIZE_MIN or held >= LiquidConstants.MERGE_ABOVE or s.particle(i, W_KIND) != LiquidConstants.KIND_LIQUID:
+		return false
+	for j in members:
+		if j != i and s.particle(j, W_AMOUNT) > 0 and same_key(s, i, j):
+			return false
+	return not in_flight(s, i)
+
+
+static func split_clause(s: LiquidState, i: int, members: PackedInt32Array, held: int) -> bool:
+	## split_clause of spike 8's stage text: the split pass's clauses for
+	## particle i of the run, the two of the size rule (divides) and then
+	## S33 (lone_divides).
+	return divides(s.particle(i, W_AMOUNT), held) or lone_divides(s, i, members, held)
+
+
 static func divides(amount: int, held: int) -> bool:
-	## The two clauses of the split pass on a particle of `amount` in a
+	## The size rule's two clauses of the split pass on a particle of `amount` in a
 	## cell that holds `held` live particles, the pass's splits so far
 	## among them: above SIZE_MAX_Q whatever the cell holds, or above the
 	## spawn amount in a cell under SPLIT_BELOW (the clause in force).
@@ -717,14 +803,15 @@ static func divides(amount: int, held: int) -> bool:
 
 static func splits_due(s: LiquidState, members: PackedInt32Array, count: int) -> int:
 	## The splits a cell of `count` live particles is due, the pool
-	## apart: the particles of its list a clause takes, in list order,
-	## each split counted into what the clause in force reads,
-	## SPLITS_PER_CELL at the most (the cover's three a cell).
+	## apart: the particles of its list a clause takes (split_clause), in
+	## list order, each split counted into what the clause in force and
+	## the lone clause read, SPLITS_PER_CELL at the most (the cover's
+	## three a cell).
 	var due := 0
 	for i in members:
 		if due >= LiquidApplyLayout.SPLITS_PER_CELL:
 			break
-		if divides(s.particle(i, W_AMOUNT), count + due):
+		if split_clause(s, i, members, count + due):
 			due += 1
 	return due
 
@@ -760,7 +847,7 @@ static func split_run(s: LiquidState, cell: int, members: PackedInt32Array, coun
 	for i in members:
 		if made >= LiquidApplyLayout.SPLITS_PER_CELL or before + made >= free_slots:
 			break
-		if not divides(s.particle(i, W_AMOUNT), count + made):
+		if not split_clause(s, i, members, count + made):
 			continue
 		split_to(s, i, (first + before + made) * WORDS, pos_word)
 		made += 1

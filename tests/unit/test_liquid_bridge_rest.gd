@@ -512,7 +512,7 @@ static func _test_water_laid_on_mercury_three_ways() -> Dictionary:
 	## holds, nothing was stirred and no chunk with liquid was awake; the
 	## water's paint at tick 10 is an input, behind the build); tick 11's
 	## build is made on a readback built anew (bit 1, behind the paint's
-	## spawns); and at tick UNEVEN_ALONE the build is denied by clause 5
+	## spawns); and up to tick UNEVEN_ALONE the build is denied by clause 5
 	## alone (16: the readback is the held one and the last apply stirred
 	## nothing, but a chunk that holds liquid was awake in the last tick or
 	## one beside it is marked). Pinned by replay: the whole row
@@ -550,12 +550,14 @@ static func _test_water_laid_on_mercury_three_ways() -> Dictionary:
 
 ## water_laid_on_mercury_three_ways: the ticks run, and, pinned by
 ## replay, the fast run's row, the first tick at which the mercury alone
-## rests and the tick denied by clause 5 alone, after which no build is
-## made to the run's end.
+## rests and the last tick denied by clause 5 alone, after which no build
+## is made to the run's end (under the flat law of amendment 3 two ticks
+## are denied by clause 5 alone, 27 and 28; under the stage's first law
+## one, 29, behind two more ticks of 25).
 const UNEVEN_RUN := 42
 const UNEVEN_MERCURY := 4
-const UNEVEN_ALONE := 29
-const UNEVEN_ROW: Array[int] = [1, 9, 25, 16, 0, 0, 0, 0, 0, 0, 0, 1, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 16, 0, 0,
+const UNEVEN_ALONE := 28
+const UNEVEN_ROW: Array[int] = [1, 9, 25, 16, 0, 0, 0, 0, 0, 0, 0, 1, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 25, 16, 16, 0, 0, 0,
 	0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 
 
@@ -987,53 +989,71 @@ static func _test_trapped_gas_under_a_pool() -> Dictionary:
 	## Gas in a cell the merge closes, with no way out, is trapped by the
 	## gas pass, and the bridge comes to rest behind it. The calm pool
 	## with the well's air left in the well (_trapped), under the closed
-	## floor row, 18 ticks.
+	## floor row, TRAPPED_RUN = 24 ticks. What the bubble does on its way
+	## out is the settle law's and is told here as the replay shows it
+	## under the flat law of settling amendment 3 (2026-12-26, Task F6);
+	## the stage's first law is told after it.
 	## tick 0. The first build finds the well closed with gas and no exit,
 	##   moves nothing and enters the water; the gas pass of that tick
 	##   traps the air as a bubble, a spawn request of air ONE (KIND_GAS)
 	##   in the well (8, 10). The apply spawns it, and the size rule
 	##   (settling design 6.11) halves it, a particle above SIZE_MAX_Q:
 	##   two of 524_288.
-	## tick 1's substeps. The well holds two cells of matter in one, its
-	##   water and the bubble. While the well holds water stage 13b pushes
-	##   the gas up, its medium being the cell's liquid (amendment S19),
-	##   and the water is driven out of the well into the row over it; once
-	##   the well holds no liquid the gas's medium is itself and 13b gives
-	##   it nothing. The projection then carries the halves up into (8, 9)
-	##   and, the well being empty and AIR, back down into it (G2P); stage
-	##   15 converts a gas particle whose cell's fill_liquid and its open
-	##   cell above's are under LIQ_MIN_Q on the substep's fields, which the
-	##   emptied well and (8, 9), holding the gas alone, are: both halves
-	##   escape in the well, and the solver holds no gas particle from then
-	##   on.
-	## tick TRAPPED_ESCAPED. The build is made on a readback that brings
-	##   the escaped entry (bit 2), and the escape is credited to the
-	##   well's cell, where it is gas of the cell world.
-	## The cell world's gas pass then moves out of the well, through the
-	## pool to the atmosphere, what is above the well's gas capacity
-	## (GasField.capacity_of), as the water falls back into the well, and
-	## leaves it the capacity, at which nothing moves it. At the end the
-	## well holds water 1_048_150 and energy 4_798_631 (pinned by replay):
-	##   room ONE - 1_048_150 = 426, under R_MIN_Q = FRAC_ONE / 20 =
-	##   52_428, so the floor's 52_428 is taken; the thermal mass is the
-	##   water's 1_048_150 (density and heat capacity FRAC_ONE) and the
-	##   air's (((52_427 * 1258) >> 20) = 62, * 251_658 >> 20) = 14:
-	##   1_048_164, at ambient (1_048_164 * 19_202_048) >> 22 = 4_798_625;
-	##   tau = floor(4_798_625 * 2^20 / 4_798_631) = 1_048_574 (the cell
-	##   a hair warmer than ambient); the capacity (52_428 * 1_048_574) >>
-	##   20 = 52_427, the well's gas.
+	## ticks 1 to 7 (the replay's, under the flat law). The well holds two
+	##   cells of matter in one, its water and the bubble; the boundary
+	##   of tick 1 halves the halves (four of 262_144). The gas rises
+	##   through the pool as particles, a row or so a tick (the well, cell
+	##   168, then 152, 136 and 120, the row over the pool), and escapes
+	##   at the surface: stage 15 converts a gas particle whose cell's
+	##   fill_liquid and its open cell above's are under LIQ_MIN_Q. The
+	##   solver holds no gas particle from tick 8 on. The pool is thrown
+	##   about on the way (the row over the floor row holds up to 0.7 of
+	##   a cell of water in the well's column) and falls back.
+	## ticks TRAPPED_BROUGHT = 5, 7 and 8. The build is made on a readback
+	##   that brings escaped entries (bit 2), and each escape is credited
+	##   to the cell it was made in, where it is gas of the cell world:
+	##   cells over the pool, not the well.
+	## At the end the well holds its water, 1_049_105 (529 over a cell,
+	## inside the share's dead band), energy 4_802_931 and no gas (pinned
+	## by replay): nothing was credited to it and the gas pass brings a
+	## closed cell none. Its room is 0, so R_MIN_Q = FRAC_ONE / 20 =
+	## 52_428 is taken; the thermal mass is the water's 1_049_105
+	## (density and heat capacity FRAC_ONE); at ambient (1_049_105 *
+	## 19_202_048) >> 22 = 4_802_933; tau = floor(4_802_933 * 2^20 /
+	## 4_802_931) = 1_048_576 (two quanta colder than ambient, less than
+	## tau resolves); the capacity (52_428 * 1_048_576) >> 20 = 52_428.
+	## Not read by this test and seen in the same replay: the splash
+	## leaves films of water on the two shelves of the row over the floor
+	## row, 25_112 to 48_108 a cell in (3, 8), (4, 8), (12, 8) and (13,
+	## 8), two particles a cell, 146_463 in all, which rest there to the
+	## run's end; the floor row's cells rest at 1_025_855 to 1_029_154,
+	## about a fiftieth under a cell, the water being whole, 8 * ONE
+	## (under the stage's first law, by the same replay on its tree:
+	## 64_887 to 75_757 in three of the shelf cells, 215_224 in all, the
+	## floor row's cells at 1_015_387 to 1_019_761).
+	## Under the stage's first law the bubble did not rise: stage 13b
+	## drove the water out of the well, the projection carried the halves
+	## up into (8, 9) and back down, both halves escaped in the well in
+	## tick 1's substeps, tick 1's readback brought the escape, the gas
+	## pass moved what was above the well's capacity out through the
+	## pool, the well ended with water 1_048_150 and gas 52_427, its
+	## capacity, and no build was made from tick 13.
 	## The three runs stand alike at every tick: the build that tries the
 	## displacement at every tick it is made and the bridge as it was
-	## leave the same world. While the bubble lives and its air spreads a
+	## leave the same world. While the bubble lives and the pool moves a
 	## build is made at every tick; the pool comes to rest behind it and
 	## from tick TRAPPED_FROM on no build is made. Pinned by replay: the
-	## two ticks, the counts, the well's water and energy. Break: let the
+	## ticks, the counts, the well's water and energy. Break: let the
 	## gas pass leave a closed cell's gas untrapped (GasPass._trap_closed
 	## skips the trap): the air stays in the well beside its water, no
 	## bubble is made, no build is made from tick 2 on and the well ends
 	## with water and gas ONE each (gas [1_048_576, 1_048_576]).
-	var result := run_alike(_trapped, [18])
+	var result := run_alike(_trapped, [TRAPPED_RUN])
 	var denied: Array[int] = result["denied"]
+	var brought: Array[int] = []
+	for tick in range(denied.size()):
+		if denied[tick] > 0 and (denied[tick] & BRINGS) != 0:
+			brought.append(tick)
 	var ticks: Array[CellTick] = result["ticks"]
 	var w := ticks[FAST].world
 	var p := ticks[FAST].props
@@ -1049,18 +1069,21 @@ static func _test_trapped_gas_under_a_pool() -> Dictionary:
 			if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_KIND) == KIND_GAS:
 				held += 1
 		bubbles.append(held)
-	var ok: bool = (_alike(result) and _ends_at_rest(result, TRAPPED_FROM) and result["counts"] == [TRAPPED_FROM, 18 - TRAPPED_FROM, 0]
-		and (denied[TRAPPED_ESCAPED] & BRINGS) != 0 and gas == [52_427, 52_427] and figures == [1_048_150, 4_798_631, 426, 1_048_164, 1_048_574, 52_427]
+	var ok: bool = (_alike(result) and _ends_at_rest(result, TRAPPED_FROM) and result["counts"] == [TRAPPED_FROM, TRAPPED_RUN - TRAPPED_FROM, 0]
+		and brought == TRAPPED_BROUGHT and gas == [0, 0] and figures == [1_049_105, 4_802_931, 0, 1_049_105, 1_048_576, 52_428]
 		and bubbles == [0, 0, 0])
-	var msg := "expected the three runs of the pool over trapped air alike over 18 ticks, a build at every tick before tick %d and none from it on, the build of tick %d on a readback that brings the bubble's escaped gas, the well's gas [fast, was] [52427, 52427], its [water, energy, room, thermal mass, tau, gas capacity] [1048150, 4798631, 426, 1048164, 1048574, 52427] and no gas particle in the three runs' solvers; got %s, the well's gas %s, figures %s, gas particles %s" % [
-		TRAPPED_FROM, TRAPPED_ESCAPED, _said(result), str(gas), str(figures), str(bubbles)]
+	var msg := "expected the three runs of the pool over trapped air alike over 24 ticks, a build at every tick before tick %d and none from it on, the builds on a readback that brings escaped gas at the ticks %s, the well's gas [fast, was] [0, 0], its [water, energy, room, thermal mass, tau, gas capacity] [1049105, 4802931, 0, 1049105, 1048576, 52428] and no gas particle in the three runs' solvers; got %s, escaped gas brought at %s, the well's gas %s, figures %s, gas particles %s" % [
+		TRAPPED_FROM, str(TRAPPED_BROUGHT), _said(result), str(brought), str(gas), str(figures), str(bubbles)]
 	return H.result("rest_trapped_gas_under_a_pool", ok, msg)
 
 
-## trapped_gas_under_a_pool's first tick with no build and the tick whose
-## readback brings the escaped gas, pinned by replay.
-const TRAPPED_FROM := 13
-const TRAPPED_ESCAPED := 1
+## trapped_gas_under_a_pool's ticks run, its first tick with no build
+## and the ticks whose readback brings escaped gas, pinned by replay
+## (under the flat law of amendment 3; 13 and tick 1 alone under the
+## stage's first law, in a run of 18).
+const TRAPPED_RUN := 24
+const TRAPPED_FROM := 17
+const TRAPPED_BROUGHT: Array[int] = [5, 7, 8]
 
 
 static func _full_cell(mode: int, with_steam: bool) -> CellTick:
@@ -2039,9 +2062,11 @@ static func _test_stream_washes_sand_three_ways() -> Dictionary:
 	## erosion walk over the settled cells, each found by a search of the
 	## world's arrays, against the walks over every cell. Scenario 5's
 	## scene (_washed: the stream erodes the edge of a sand pile, the
-	## sediment travels and returns to powder), its first 24 ticks, by
-	## which all of the sand is powder again (the scenario's
-	## WASH_BACK_TICK is 17): the three runs stand alike at every hash
+	## sediment travels and returns to powder), its first WASHED_RUN = 28
+	## ticks, by which all of the sand is powder again (the scenario's
+	## WASH_BACK_TICK is 24 under the flat settle law of amendment 3,
+	## pinned by replay in its Task F6; 21 under the stage's first law,
+	## when this test ran 24 ticks): the three runs stand alike at every hash
 	## point, the removes and the sediment requests among what is
 	## compared. Both walks act in the scene, in each run: the pile's edge
 	## has lost sand to the stream (the erosion walk), and all of the
@@ -2054,15 +2079,20 @@ static func _test_stream_washes_sand_three_ways() -> Dictionary:
 	## starts a cell late is not this scene's to find (its sediment
 	## stands in no two cells side by side): the crowd's and the
 	## erosion room's are.
-	var result := run_alike(_washed, [24])
+	var result := run_alike(_washed, [WASHED_RUN])
 	var ticks: Array[CellTick] = result["ticks"]
 	var figures: Array = []
 	for t in ticks:
 		figures.append([TestLiquidScenarios._owned(t.world, H.SAND, POWDER), 1 if t.world.powder_amount(TestLiquidScenarios.PILE_EDGE) < ONE else 0])
 	var ok: bool = _alike(result) and figures == [[2 * ONE, 1], [2 * ONE, 1], [2 * ONE, 1]]
-	var msg := "expected the three runs of the washed pile alike at each of 24 hash points, and in each [the sand that is powder, the pile's edge eroded] = [%d, 1]; got %s, %s" % [
-		2 * ONE, str(figures), _said(result)]
+	var msg := "expected the three runs of the washed pile alike at each of %d hash points, and in each [the sand that is powder, the pile's edge eroded] = [%d, 1]; got %s, %s" % [
+		WASHED_RUN, 2 * ONE, str(figures), _said(result)]
 	return H.result("rest_stream_washes_sand_three_ways", ok, msg)
+
+
+## stream_washes_sand_three_ways: the ticks run, past the scenario's
+## WASH_BACK_TICK (24).
+const WASHED_RUN := 28
 
 
 static func _far_pool(mode: int, sand_x: int) -> CellTick:

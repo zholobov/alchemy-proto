@@ -51,7 +51,8 @@ extends RefCounted
 ##                   checked by the stage's own books, books_bad, at
 ##                   every substep);
 ##   books_bad, passes_closed  the stage's tally (0 until the twin is
-##                   handed one: Task 14); plain, the sliver's PLAIN walk;
+##                   handed one: Task 14); plain, the sliver's second walk
+##                   (its threads reversed and shuffled: ruling R412);
 ##   script_errors   the SCRIPT ERROR lines of the set's log, set by
 ##                   --gates when it reads the rows back (H2's assert
 ##                   half);
@@ -429,7 +430,7 @@ static func _h1(rows: Array) -> Array:
 
 static func h1(set_name: String, rows: Array) -> String:
 	## H1 Books: no run of the stage whose books moved (books_bad, the
-	## PLAIN walk's too) and no failed conservation identity (books), in
+	## second walk's too) and no failed conservation identity (books), in
 	## any scene; a row that could not be checked is never counted as
 	## checked: the line says how many and why, and H1 fails (ruling R200:
 	## it does not pass on rows it did not check).

@@ -1,0 +1,17 @@
+rows: build 201, reference 200; unreadable: build 0, reference 0; a set's scene met twice: build 0, reference 0
+reference rows the build lacks: 0
+rows compared: 200; keys that differ: 12
+  DIFFERS plain.exchanges_made in 12 rows; first: sliver@sliver:16:1: build 1126, reference None
+  DIFFERS plain.no_receiver in 12 rows; first: sliver@sliver:16:1: build None, reference 0
+  DIFFERS plain.pairs_capped in 12 rows; first: sliver@sliver:16:1: build None, reference 0
+  DIFFERS plain.taken in 12 rows; first: sliver@sliver:16:1: build None, reference [0, 0, 0, 0, 0, 0, 0, 1126]
+  DIFFERS plain.transfers in 12 rows; first: sliver@sliver:16:1: build 0, reference None
+  DIFFERS plain.valuations_most in 12 rows; first: sliver@sliver:16:1: build None, reference 0
+  DIFFERS walk.exchanges_made in 12 rows; first: sliver@sliver:16:1: build 1126, reference None
+  DIFFERS walk.no_receiver in 12 rows; first: sliver@sliver:16:1: build None, reference 0
+  DIFFERS walk.pairs_capped in 12 rows; first: sliver@sliver:16:1: build None, reference 0
+  DIFFERS walk.taken in 12 rows; first: sliver@sliver:16:1: build None, reference [0, 0, 0, 0, 0, 0, 0, 1126]
+  DIFFERS walk.transfers in 12 rows; first: sliver@sliver:16:1: build 0, reference None
+  DIFFERS walk.valuations_most in 12 rows; first: sliver@sliver:16:1: build None, reference 0
+keys the reference's rows carry and the build's do not (rows): arm (186), fill_motion (186), flicker (186), flicker_after_stop (186), members_most (186), no_receiver (198), pairs_capped (198), stage_runs (186), steps_most (186), steps_sum_most (186), steps_total (186), still_at (186), still_past (186), taken (186), threads_total (186), valuations_most (198), watch (11)
+keys the build's rows carry and the reference's do not (rows): exchanges_made (198), fill_most_tick (94), motion0_from (186), past (200), still_from (186), transfers (198)

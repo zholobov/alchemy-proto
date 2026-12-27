@@ -2,14 +2,16 @@ class_name TestLiquidSettlePhase
 extends RefCounted
 ## Unit tests for a phase of the settle stage's flat law whole, stage
 ## 14b (settling amendment 3 of 2026-12-26, 5.2's S26, 6.2's N16; its
-## plan's Task F4, decisions 4 and 5, rulings R406 and R409):
-## LiqSettlePhase, which clears the order words, plans every pair of
-## the phase that runs (LiqSettlePlan) and then applies every particle
-## (LiqSettleApply), four phases a stage call. Nothing of the substep
-## calls it yet: these tests do. Every expected value is an integer
-## derived in its test's comment, or a predicate over a scene with the
-## count that shows it was not vacuous, and compared by equality (exact
-## T1).
+## plan's Tasks F4 and F6, decisions 4 and 5, rulings R406 and R409):
+## LiqSettle.run_phase, which clears the order words, plans every pair
+## of the phase that runs (LiqSettlePlan) and then applies every
+## particle (LiqSettleApply), and LiqSettle.run, four phases a stage
+## call. Task F4 built the two as a class of their own (LiqSettlePhase)
+## that no substep called; Task F6 moved its body into LiqSettle, which
+## the substep calls, and these tests with it. Every expected value is
+## an integer derived in its test's comment, or a predicate over a scene
+## with the count that shows it was not vacuous, and compared by
+## equality (exact T1).
 ##
 ## The scenes.
 ##   - The trio (_trio): a 5x5 walled state whose open cells are x 1 to
@@ -105,6 +107,7 @@ static func run_tests() -> Array:
 		_test_keeps_the_books(),
 		_test_steps_under_n16(),
 		_test_tally_counts(),
+		_test_run_is_the_four_phases(),
 	]
 
 
@@ -211,7 +214,7 @@ static func _test_plans_then_applies() -> Dictionary:
 	## another phase (the columns would exchange sideways), or leave a
 	## pair of the phase unplanned.
 	var s := _trio()
-	LiqSettlePhase.run_phase(s, 2)
+	LiqSettle.run_phase(s, 2)
 	var by_hand := _trio()
 	var plans := _plan_phase(by_hand, 2)
 	LiqSettleApply.run(by_hand, 2)
@@ -243,10 +246,10 @@ static func _test_leaves_no_order() -> Dictionary:
 	var got: Array = [before, planned, _order_words(s)]
 	for phase in range(LiqSettle.PHASES):
 		var each := _trio()
-		LiqSettlePhase.run_phase(each, phase)
+		LiqSettle.run_phase(each, phase)
 		got.append(_order_words(each))
 	var whole := _trio()
-	LiqSettlePhase.run(whole)
+	LiqSettle.run(whole)
 	got.append(_order_words(whole))
 	var expected: Array = [0, 18, 0, 0, 0, 0, 0, 0]
 	var ok := got == expected
@@ -281,13 +284,13 @@ static func _test_stale_orders_change_nothing() -> Dictionary:
 	## keep their words: nothing reads them in the phase, and the array
 	## is not zero after it).
 	var clean := _trio(true)
-	LiqSettlePhase.run_phase(clean, 2)
+	LiqSettle.run_phase(clean, 2)
 	var stale := _trio(true)
 	var size := stale.settle_orders.size()
 	for k in range(size):
 		stale.settle_orders[k] = 1 + (k * 7919 + 13) % 250
 	var written := _order_words(stale)
-	LiqSettlePhase.run_phase(stale, 2)
+	LiqSettle.run_phase(stale, 2)
 	var got: Array = [
 		stale.live, size > LiqSettleOrders.WORDS * stale.live, written == size, stale.settle_orders.size() == size,
 		stale.particles == clean.particles, _cells(stale), _amounts(stale), _order_words(stale),
@@ -330,12 +333,12 @@ static func _test_pair_walk_by_flags() -> Dictionary:
 		L.lay(s, cell, H.WATER, LIQUID, _eighths(1))
 	L.settle_fields(s)
 	var got: Array = [
-		Array(LiqSettlePhase.pair_walk(5, 3, 0)), Array(LiqSettlePhase.pair_walk(5, 3, REVERSED)),
-		Array(LiqSettlePhase.pair_walk(5, 3, SHUFFLED)), Array(LiqSettlePhase.pair_walk(5, 3, REVERSED | SHUFFLED)),
-		Array(LiqSettlePhase.pair_walk(5, 0, SHUFFLED)),
-		Array(LiqSettlePhase.pairs_walked(s, 3, 0)), Array(LiqSettlePhase.pairs_walked(s, 3, REVERSED)),
-		Array(LiqSettlePhase.pairs_walked(s, 3, SHUFFLED)), Array(LiqSettlePhase.pairs_walked(s, 3, REVERSED | SHUFFLED)),
-		Array(LiqSettlePhase.pairs_walked(s, 2, 0)),
+		Array(LiqSettle.pair_walk(5, 3, 0)), Array(LiqSettle.pair_walk(5, 3, REVERSED)),
+		Array(LiqSettle.pair_walk(5, 3, SHUFFLED)), Array(LiqSettle.pair_walk(5, 3, REVERSED | SHUFFLED)),
+		Array(LiqSettle.pair_walk(5, 0, SHUFFLED)),
+		Array(LiqSettle.pairs_walked(s, 3, 0)), Array(LiqSettle.pairs_walked(s, 3, REVERSED)),
+		Array(LiqSettle.pairs_walked(s, 3, SHUFFLED)), Array(LiqSettle.pairs_walked(s, 3, REVERSED | SHUFFLED)),
+		Array(LiqSettle.pairs_walked(s, 2, 0)),
 	]
 	var expected: Array = [
 		[0, 1, 2, 3, 4], [0, 1, 2, 3, 4], [1, 2, 3, 4, 0], [1, 2, 3, 4, 0], [2, 4, 0, 1, 3],
@@ -355,7 +358,7 @@ static func _scene_run(flags: int, tally: LiqSettleTally = null) -> LiquidState:
 	var s := L.every_kind_scene()
 	for _run in range(RUNS):
 		L.settle_fields(s)
-		LiqSettlePhase.run(s, flags, tally)
+		LiqSettle.run(s, flags, tally)
 	return s
 
 
@@ -627,14 +630,14 @@ static func _test_keeps_the_books() -> Dictionary:
 	## left with the giver, or a call's books not compared.
 	var s := _booked_trio()
 	var before := LiqSettle.books(s)
-	LiqSettlePhase.run_phase(s, 2)
+	LiqSettle.run_phase(s, 2)
 	var parts: Array = [
 		s.particle(17, W_ENERGY), s.particle(16, W_ENERGY), s.particle(25, W_ENERGY), s.particle(26, W_ENERGY),
 		s.particle(25, W_SOLUTE_AMT_A), s.particle(26, W_SOLUTE_AMT_A),
 	]
 	var whole := _booked_trio()
 	var tally := LiqSettleTally.new()
-	LiqSettlePhase.run(whole, 0, tally)
+	LiqSettle.run(whole, 0, tally)
 	var got: Array = [parts, LiqSettle.books(s) == before, LiqSettle.books(whole) == before, tally.books_bad, whole.particles != s.particles]
 	var expected: Array = [[992_188, 7812, 337_500, 562_500, 11_250, 18_750], true, true, 0, true]
 	var ok := got == expected
@@ -812,14 +815,14 @@ static func _test_tally_counts() -> Dictionary:
 		var scene: Array = with_tally[at]
 		var s: LiquidState = scene[0]
 		var phase: int = scene[1]
-		LiqSettlePhase.run_phase(s, phase, 0, tally)
+		LiqSettle.run_phase(s, phase, 0, tally)
 		counts.append([
 			tally.steps, tally.steps_most, tally.transfers, tally.exchanges_wanted, tally.exchanges_made, tally.round4, tally.seats,
 			tally.fall_pairs, tally.way_skips, tally.waits,
 		])
 		var bare: Array = without[at]
 		var plain: LiquidState = bare[0]
-		LiqSettlePhase.run_phase(plain, phase)
+		LiqSettle.run_phase(plain, phase)
 		if plain.particles == s.particles:
 			same += 1
 	var got: Array = [counts, same]
@@ -838,3 +841,52 @@ static func _test_tally_counts() -> Dictionary:
 	var msg := "expected [the tally's [steps, steps_most, transfers, exchanges_wanted, exchanges_made, round4, seats, fall_pairs, way_skips, waits] after each of six pairs' phases, the scenes whose particles with a tally are those without] %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("phase_tally_counts", ok, msg)
+
+
+static func _test_run_is_the_four_phases() -> Dictionary:
+	## S2 with S26: a stage call (LiqSettle.run) is the four phases in
+	## their order, 0 to 3, the per-cell lists rebuilt before each
+	## (LiqCellLists.run: the phase before may have moved particles
+	## between cells). Held by value on the every-kind scene, which
+	## holds horizontal and vertical pairs of both parities in its nine
+	## rooms: for each of RUNS = 12 stage calls the stage 3 fields are
+	## formed on two copies of the scene; one copy takes run, the other
+	## the four run_phase calls by hand, 0, 1, 2, 3, the lists rebuilt
+	## before each; after every call the two particle buffers and the
+	## two order arrays are compared, 12 comparisons, all equal. Not
+	## vacuous: each of the four phases changes particle words in at
+	## least one of the twelve calls (counted on the copy run by hand,
+	## the buffer read before and after each phase), so a run that left
+	## any one phase out, ran one twice or took them in another order
+	## would differ; and the copy run by run differs from the scene as
+	## laid. A tally handed to run counts no stage call whose books
+	## moved.
+	## Break: a run that skips a phase (each of the four shown: the
+	## plan's Task F6, its report), runs the vertical phases first, or
+	## does not rebuild the lists between phases.
+	var whole := L.every_kind_scene()
+	var by_hand := L.every_kind_scene()
+	var tally := LiqSettleTally.new()
+	var equal := 0
+	var acted: Array[int] = [0, 0, 0, 0]
+	for _run in range(RUNS):
+		L.settle_fields(whole)
+		LiqSettle.run(whole, 0, tally)
+		L.settle_fields(by_hand)
+		for phase in range(LiqSettle.PHASES):
+			var before := by_hand.particles.duplicate()
+			LiqCellLists.run(by_hand)
+			LiqSettle.run_phase(by_hand, phase)
+			if by_hand.particles != before:
+				acted[phase] += 1
+		if whole.particles == by_hand.particles and whole.settle_orders == by_hand.settle_orders and whole.live == by_hand.live:
+			equal += 1
+	var got: Array = [
+		equal, acted[0] > 0, acted[1] > 0, acted[2] > 0, acted[3] > 0, whole.particles != L.every_kind_scene().particles,
+		tally.books_bad, LiqSettle.PHASES,
+	]
+	var expected: Array = [RUNS, true, true, true, true, true, 0, 4]
+	var ok := got == expected
+	var msg := "expected [the stage calls of twelve after which run and the four phases by hand left the same particles and order words, whether phase 0, 1, 2 and 3 each changed particle words in some call, whether the scene moved at all, the stage calls that did not keep the books, the phases] %s; got %s (the calls in which each phase changed words %s)" % [
+		str(expected), str(got), str(acted)]
+	return H.result("phase_run_is_the_four_phases", ok, msg)

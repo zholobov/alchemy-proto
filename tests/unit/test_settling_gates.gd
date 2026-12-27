@@ -162,16 +162,16 @@ static func _verdicts(lines: Array) -> Array:
 static func _test_h1_books() -> Dictionary:
 	## H1: no failed conservation identity (books: the tick's ledger
 	## identity, or a bare twin's amounts by substance) and no run of the
-	## stage whose books moved (books_bad, a PLAIN walk's too) in any
+	## stage whose books moved (books_bad, the second walk's too) in any
 	## scene; a row that could not be checked (books_checked false) is not
 	## counted as checked and the line says how many and why. Rows: the
 	## family whole (PASS); fill:7/16 with books 1 (FAIL) and with
-	## books_bad 1 (FAIL); the sliver whole with one row's PLAIN walk at
+	## books_bad 1 (FAIL); the sliver whole with one row's second walk at
 	## books_bad 1 (FAIL); the eruption's two rows unchecked (FAIL: H1
 	## does not pass on rows it did not check, R200; the line saying "2 of
 	## 2 rows not checked" and why); both checked (PASS); one of them
 	## unchecked (FAIL, "1 of 2"). Break: one of the counts not read, the
-	## PLAIN walk not read, an unchecked row counted as checked, passed or
+	## second walk not read, an unchecked row counted as checked, passed or
 	## left out of the line.
 	var family := _set_rows("family")
 	var sliver := _set_rows("sliver", {"form": SettlingScenes.FORM_STATE, "plain": {"books_bad": 0}})

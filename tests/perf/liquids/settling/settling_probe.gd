@@ -93,21 +93,15 @@ extends SceneTree
 ## The order set runs each scene twice, with the walk in force and
 ## reversed, and compares the hashes (H6).
 ##
-## The stage's counts (the waiting count, the most valuations of a pair
-## in a phase, the pair-phases at the pass cap, the passes closed, the
-## exchanges with change refused, the candidates taken by kind, the
-## stage's books) are a LiqSettleTally's, handed to the scene's twin with
-## the walk's flags in _hand_in and read at the run's end in _counts
-## (ruling R192; the settling plan's Task 14). The tally's watch follows
-## one particle (rulings R187, R192): in the sink set the tracer (the
-## first particle made one; with --boundary=on the lowest-index live
-## particle of its substance and kind), counted from its making; in the
-## two-liquid pours the lowest-index live particle of the second pour's
-## liquid, named again after every boundary (the compaction renumbers
-## the particles, so the counts are of whichever particle held that
-## place then). The row's "watch" is [pair-phases, those loud, those in
-## which the particle changed cell by a paced candidate, by one not
-## paced].
+## The stage's counts (the waiting count, the passes closed, the
+## stage's books, the single transfers and the exchanges made) are a
+## LiqSettleTally's, handed to the scene's twin with the walk's flags in
+## _hand_in and read at the run's end in _counts (ruling R192; the
+## settling plan's Task 14). The counts of the stage's first law (the
+## most valuations of a pair, the pair-phases at the pass cap, the
+## exchanges with change refused, the candidates taken by kind) and the
+## tally's watch of one particle left with that law (settling amendment
+## 3 of 2026-12-26, Task F6): the rows carry them no longer.
 ##
 ## The size rule in motion (the settling plan's Task 14; FORM_TICK): at
 ## every boundary the live particles by cell before and after it
@@ -241,9 +235,6 @@ const PIT_Y := 70
 const WIDE := 96
 ## The sink's tracer crossings printed at most.
 const CROSSINGS := 400
-## The candidates' kinds by LiqSettleChoice's index, for the sliver's
-## table.
-const KIND_NAMES: PackedStringArray = ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EXCHANGE", "SHARE", "XSHARE", "CHANGE"]
 
 
 ## --boundary (the header): "" unset (each set's own form: the width
@@ -384,25 +375,10 @@ func _hand_in(twin: LiquidTwinSolver, tally: LiqSettleTally, flags: int) -> void
 
 func _counts(tally: LiqSettleTally, flags: int) -> Dictionary:
 	## The tally's counts at the run's end, the row's start: the walk's
-	## flags, the waiting count, the most valuations of a pair in a phase,
-	## the passes closed, the exchanges with change refused, the stage's
-	## books, the pair-phases at the pass cap, the candidates taken by
-	## kind and, when a particle was watched, the watch's four counts.
-	var row := {"flags": flags, "waits": tally.waits, "valuations_most": tally.valuations_most, "passes_closed": tally.passes_closed,
-		"no_receiver": tally.no_receiver, "books_bad": tally.books_bad, "pairs_capped": tally.pairs_capped, "taken": Array(tally.taken)}
-	if tally.watch_pairs > 0 or tally.watched >= 0:
-		row["watch"] = [tally.watch_pairs, tally.watch_loud, tally.watch_paced, tally.watch_unpaced]
-	return row
-
-
-func _lowest_of(s: LiquidState, sub: int, kind: int) -> int:
-	## The lowest-index live particle of the substance (and the kind, when
-	## kind is 0 or more); -1 for none.
-	for i in range(s.live):
-		if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == sub
-				and (kind < 0 or s.particle(i, LiquidConstants.W_KIND) == kind)):
-			return i
-	return -1
+	## flags, the waiting count, the passes closed, the stage's books,
+	## the single transfers that passed an amount and the exchanges made.
+	return {"flags": flags, "waits": tally.waits, "passes_closed": tally.passes_closed, "books_bad": tally.books_bad,
+		"transfers": tally.transfers, "exchanges_made": tally.exchanges_made}
 
 
 func _abs_momentum(s: LiquidState) -> int:
@@ -422,7 +398,6 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 	var twin := t.solver as LiquidTwinSolver
 	var tally := LiqSettleTally.new()
 	_hand_in(twin, tally, flags)
-	var second_sub := t.props.id_of(SettlingScenes.POURS2[scene][2]) if scene.begins_with("pour2:") else -1
 	var live_falls := 0
 	var live_fall_most: Array[int] = [0, -1]
 	var cell_fall_most: Array[int] = [0, -1, -1, 0, 0]
@@ -522,8 +497,6 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 			cell_fall_most = [fall[0], tick, fall[1], fall[2], fall[3]]
 		if first_sleep >= 0 and live_after != live_before:
 			live_moves_asleep += 1
-		if second_sub >= 0:
-			tally.watched = _lowest_of(twin.state, second_sub, -1) if run.has("second_start") else -1
 		ran_ticks = tick + 1
 		if game:
 			var s := twin.state
@@ -810,7 +783,6 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		placed = at_start["total"]
 		var made: Array = tracer["particles"]
 		start_row = s.cell_of_particle(int(made[0])) / s.width
-		tally.watched = int(made[0])
 		for i: int in made:
 			prev[i] = s.cell_of_particle(i) / s.width
 	var first_move := -1
@@ -894,7 +866,6 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 					if (s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.particle(i, LiquidConstants.W_SUBSTANCE) == sub
 							and s.particle(i, LiquidConstants.W_KIND) == kind):
 						prev[i] = s.cell_of_particle(i) / s.width
-				tally.watched = _lowest_of(s, sub, kind)
 		if sink:
 			var rows_now: Dictionary = _tracer_rows(s, sub, kind)["rows"]
 			if s.width >= WIDE or tick % 10 == 0:
@@ -1070,8 +1041,8 @@ func _run_sliver(scene: String, ticks: int) -> Dictionary:
 	var fixed: int = walk["fixed"]
 	var steps := SettlingMeasure.row_steps(start, SettlingMeasure.column_amounts(s, H.MERCURY))
 	return {"form": SettlingScenes.FORM_STATE, "stop": 0, "rest": 0 if fixed == 1 else -1, "fixed": fixed, "books": 0,
-		"books_bad": walk["books_bad"], "passes_closed": walk["passes_closed"], "waits": walk["waits"], "valuations_most": walk["valuations_most"],
-		"no_receiver": walk["no_receiver"], "pairs_capped": walk["pairs_capped"], "m": SettlingMeasure.measure_state(s), "walk": walk,
+		"books_bad": walk["books_bad"], "passes_closed": walk["passes_closed"], "waits": walk["waits"], "transfers": walk["transfers"],
+		"exchanges_made": walk["exchanges_made"], "m": SettlingMeasure.measure_state(s), "walk": walk,
 		"plain": r["plain"], "equal": r["equal"], "grain_end": _grain_place(s), "grain_trail": trail, "grain_places": trail.size(),
 		"mercury_spread_start": steps["spread_start"], "mercury_spread_end": steps["spread_end"], "mercury_step_least_end": steps["step_least_end"],
 		"mercury_step_most_end": steps["step_most_end"], "mercury_steps_changed": steps["steps_changed"], "mercury_steps_end": Array(steps["steps_end"])}
@@ -1105,15 +1076,15 @@ func _line(row: Dictionary) -> String:
 			m["over"], m["holes"], m["short"], m["spread_q"], m["pool_columns"], m["top_reached"], m["top_row"], m["top_largest_q"], m["beads_q"],
 			m["unsorted_q"], m["unsorted_columns"], m["live"], m["dead"], m["least_q"], m["largest_q"], m["under_min"], m["above_max"],
 			m["moving"], m["nonzero"], m["gas"]]
-	var tail := " | hash %d | fixed point %d | books %s | waiting %d, valuations most %d, passes closed %d, changes refused %d, stage books %d | wakes after the first sleep %d | %d ms" % [
+	var tail := " | hash %d | fixed point %d | books %s | waiting %d, passes closed %d, stage books %d | wakes after the first sleep %d | %d ms" % [
 		int(row.get("hash", 0)), int(row.get("fixed", -1)), str(int(row.get("books", 0))) if bool(row.get("books_checked", true)) else "not checked",
-		int(row.get("waits", 0)), int(row.get("valuations_most", 0)),
-		int(row.get("passes_closed", 0)), int(row.get("no_receiver", 0)), int(row.get("books_bad", 0)), int(row.get("wakes", 0)), int(row.get("ms", 0))]
+		int(row.get("waits", 0)),
+		int(row.get("passes_closed", 0)), int(row.get("books_bad", 0)), int(row.get("wakes", 0)), int(row.get("ms", 0))]
 	var extra := PackedStringArray()
 	for key in ["twin_hash", "ticks_run", "over_ticks", "pit", "flat_from", "second_start", "clauses", "credit_tick", "landing_speed", "escaped", "gas_start",
 			"gas_end", "conserved", "gas_particles", "rested", "first_move", "arrived", "whole", "risen", "tracer_end", "hash_reversed", "capped", "fastest", "walk", "equal", "books_first", "books_why",
 			"grain_end", "grain_places", "grain_trail", "mercury_spread_start", "mercury_spread_end", "mercury_step_least_end", "mercury_step_most_end",
-			"mercury_steps_changed", "mercury_steps_end", "pairs_capped", "taken", "watch", "first_sleep", "last_wake", "live_falls", "live_rises", "live_fall_most",
+			"mercury_steps_changed", "mercury_steps_end", "transfers", "exchanges_made", "first_sleep", "last_wake", "live_falls", "live_rises", "live_fall_most",
 			"cell_fall_most", "live_moves_asleep", "after_mend", "momentum_lost", "interface", "boundary", "last_nonzero", "corridor_most_q",
 			"sealed_spreads", "sealed_least_q", "asleep_from", "above_q", "interface_laid", "record", "pocket_made", "rest_p_most", "rest_errors",
 			"p_most", "face_most", "stopped", "error_lines", "stop_line", "flips", "flips_most", "push", "push_kept", "push_late", "still_from",
@@ -1125,23 +1096,19 @@ func _line(row: Dictionary) -> String:
 
 func _sliver_table(rows: Array) -> void:
 	## The sliver's own table (ruling R198d), the walk's figures and
-	## whether PLAIN left the same words: the substeps with a take, the
-	## takes by kind, the last take's substep (and as the whole ticks of 12
-	## before it and the substeps past them), the pair-phases at the pass
-	## cap, the most valuations of a pair in a phase, the fixed point.
+	## whether the second walk (its threads reversed and shuffled, ruling
+	## R412; the rows' key "plain" keeps its name) left the same words and
+	## the same figures: the substeps with a take, the single transfers
+	## and the exchanges made, the last take's substep (and as the whole
+	## ticks of 12 before it and the substeps past them), the fixed point.
 	print("SLIVER TABLE")
-	print("| scene | substeps with a take | takes by kind | last take: substep (whole ticks + substeps) | pairs capped | valuations most | fixed point | PLAIN equal |")
-	print("| --- | --- | --- | --- | --- | --- | --- | --- |")
+	print("| scene | substeps with a take | transfers, exchanges made | last take: substep (whole ticks + substeps) | fixed point | the second walk's equal |")
+	print("| --- | --- | --- | --- | --- | --- |")
 	for row: Dictionary in rows:
 		var walk: Dictionary = row["walk"]
-		var kinds := PackedStringArray()
-		var taken: Array = walk["taken"]
-		for k in range(taken.size()):
-			if int(taken[k]) > 0:
-				kinds.append("%s %d" % [KIND_NAMES[k], int(taken[k])])
 		var last := int(walk["last_take"])
-		print("| %s | %d | %s | %d (%d, %d) | %d | %d | %d | %s |" % [row["scene"], int(walk["taking"]), ", ".join(kinds), last, (last - 1) / SUBSTEPS,
-			(last - 1) % SUBSTEPS + 1, int(walk["pairs_capped"]), int(walk["valuations_most"]), int(walk["fixed"]),
+		print("| %s | %d | %d, %d | %d (%d, %d) | %d | %s |" % [row["scene"], int(walk["taking"]), int(walk["transfers"]), int(walk["exchanges_made"]),
+			last, (last - 1) / SUBSTEPS, (last - 1) % SUBSTEPS + 1, int(walk["fixed"]),
 			str(row["equal"] and row["plain"] == walk)])
 	_sliver_row_table(rows)
 
@@ -1167,25 +1134,18 @@ func _sliver_row_table(rows: Array) -> void:
 
 func _tally_table(set_name: String, rows: Array) -> void:
 	## The stage's counts and the size rule's readings, a row a scene, in
-	## Markdown (the header: the tally, the watch, the size rule in
-	## motion); a cell reads "-" where the scene's form has no such
-	## figure.
+	## Markdown (the header: the tally, the size rule in motion); a cell
+	## reads "-" where the scene's form has no such figure.
 	print("TALLY TABLE %s" % set_name)
-	print("| scene | waiting | valuations most | pairs capped | passes closed | changes refused | taken by kind | watch: pair-phases, loud, paced, unpaced "
+	print("| scene | waiting | passes closed | transfers | exchanges made "
 		+ "| first sleep | wakes | last wake | boundaries the live count fell | largest fall (tick) | a cell's largest fall: tick, cell, from, to "
 		+ "| after it: fill most, top speed, over | live moved asleep | interface |")
-	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+	print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
 	for row: Dictionary in rows:
-		var kinds := PackedStringArray()
-		var taken: Array = row.get("taken", [])
-		for k in range(taken.size()):
-			if int(taken[k]) > 0:
-				kinds.append("%s %d" % [KIND_NAMES[k], int(taken[k])])
 		var fall: Array = row.get("live_fall_most", [])
 		var cell_fall: Array = row.get("cell_fall_most", [])
-		print("| %s | %d | %d | %d | %d | %d | %s | %s | %d | %d | %d | %s | %s | %s | %s | %s | %s |" % [row["scene"], int(row.get("waits", 0)),
-			int(row.get("valuations_most", 0)), int(row.get("pairs_capped", 0)), int(row.get("passes_closed", 0)), int(row.get("no_receiver", 0)),
-			", ".join(kinds) if not kinds.is_empty() else "-", str(row["watch"]) if row.has("watch") else "-", int(row.get("first_sleep", -1)),
+		print("| %s | %d | %d | %d | %d | %d | %d | %d | %s | %s | %s | %s | %s | %s |" % [row["scene"], int(row.get("waits", 0)),
+			int(row.get("passes_closed", 0)), int(row.get("transfers", 0)), int(row.get("exchanges_made", 0)), int(row.get("first_sleep", -1)),
 			int(row.get("wakes", 0)), int(row.get("last_wake", -1)), str(row.get("live_falls", "-")),
 			("%d (%d)" % [int(fall[0]), int(fall[1])]) if fall.size() == 2 else "-",
 			("%d, %d, %d, %d" % [int(cell_fall[1]), int(cell_fall[2]), int(cell_fall[3]), int(cell_fall[4])]) if cell_fall.size() == 5 and int(cell_fall[0]) > 0 else "-",

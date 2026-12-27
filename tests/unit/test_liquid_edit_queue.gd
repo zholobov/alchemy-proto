@@ -74,8 +74,12 @@ static func _scene() -> CellTick:
 	## the row in the first ticks, by whole moves and by shares that divide
 	## a particle between two cells, so where each key rests, and the edits
 	## that follow, are the replay's (re-taken in the plan's amendment Task
-	## A7 from the replay's printed figures, the replay run twice and with
-	## the skip on and off).
+	## A7 from the replay's printed figures, and again under the flat law
+	## and the lone clause of amendment 3 in its Task F6, 2026-12-26, the
+	## replay run twice; this scene has no run with the skip off). Under
+	## the lone clause (S33) the film of cell 50, one water particle of
+	## 100_000 alone of its key on the floor, is halved at tick 0's
+	## boundary.
 	var p := L.props()
 	var t := L.tick_over(L.ring_world(8, 8, p, true), p)
 	_lay(t, SKY, H.WATER, KIND_LIQUID, 100_000, H.SAND)
@@ -171,14 +175,17 @@ static func _test_queue_removes_ask_what_the_particles_hold() -> Dictionary:
 	## particles of that key held in that cell, and after the apply none of
 	## it is left. Tick 0's removes follow from the scene's laying: three in
 	## the sky cell, two of them of one key (water, 500_000 and 150_000 of
-	## 650_000) and the mercury's 150_000. Tick 1's are the replay's (the
-	## scene's note): the rests of the sediment where the settle stage left
-	## it, cell 51's sand 150_000 moved whole into cell 50, cell 52's sand
-	## divided by a share into 60_721 there and 89_279 in cell 53 (150_000
-	## in all), and the ash 50_000 in cell 54; tick 2 none: seven removes,
-	## six keys, one key in two places (the vacuity guards; under the laws
-	## before the settle stage tick 1 rested the two sands of 150_000 in
-	## cells 51 and 52, five removes and four keys). Break: give a
+	## 650_000) and the mercury's 150_000. The later ones are the replay's
+	## (the scene's note): the rests of the sediment where the settle
+	## stage left it. Under the flat law of amendment 3: at tick 1 the two
+	## sands, 300_000 in all, rest as 83_967 in cell 51, 107_426 in cell
+	## 52 and 108_607 in cell 53, and at tick 2 the ash 50_000 in cell 52:
+	## seven removes, six keys, one key in two places (the vacuity
+	## guards). Under the stage's first law tick 1 rested the sand as
+	## 150_000 in cell 50, 60_721 in cell 52 and 89_279 in cell 53 and
+	## the ash in cell 54, and tick 2 nothing; under the laws before the
+	## settle stage tick 1 rested the two sands of 150_000 in cells 51
+	## and 52, five removes and four keys. Break: give a
 	## sky slot's remove the slot's amount as its total (the second finds
 	## less than it takes and the twin stops), or rest half a portion.
 	var wrong := PackedStringArray()
@@ -213,8 +220,8 @@ static func _test_queue_removes_ask_what_the_particles_hold() -> Dictionary:
 	var want := [
 		[0, SKY, H.WATER, KIND_LIQUID, 500_000, 650_000], [0, SKY, H.WATER, KIND_LIQUID, 150_000, 650_000],
 		[0, SKY, H.MERCURY, KIND_LIQUID, 150_000, 150_000],
-		[1, FILM, H.SAND, KIND_SEDIMENT, 150_000, 150_000], [1, GRAINS, H.SAND, KIND_SEDIMENT, 60_721, 60_721],
-		[1, GRAINS + 1, H.SAND, KIND_SEDIMENT, 89_279, 89_279], [1, GRAINS + 2, H.ASH, KIND_SEDIMENT, 50_000, 50_000],
+		[1, MIXED, H.SAND, KIND_SEDIMENT, 83_967, 83_967], [1, GRAINS, H.SAND, KIND_SEDIMENT, 107_426, 107_426],
+		[1, GRAINS + 1, H.SAND, KIND_SEDIMENT, 108_607, 108_607], [2, GRAINS, H.ASH, KIND_SEDIMENT, 50_000, 50_000],
 	]
 	var ok := wrong.is_empty() and removes == want and keys == 6 and shared == 1
 	var msg := "expected the removes [tick, cell, substance, kind, amount, total] = %s, six keys with one in two places, each key's removes summing to their total and to what its particles held, none of it left; got %s, %d keys, %d shared, %d wrong: %s" % [
@@ -239,11 +246,13 @@ static func _test_queue_holds_no_solute_edit() -> Dictionary:
 	## through call() would pass it; what holds the bridge's own writers is
 	## the scene's half. On the scene, with both of the queue's writers and
 	## the apply at work: every edit sent is a REMOVE or a SET_ENERGY, with
-	## both kinds seen (seven removes and, pinned by replay, ten SET_ENERGY
-	## edits: of the three films at tick 0, of cells 49, 51 and 52 at tick
-	## 1 and of cells 49 to 52 at tick 2, as the settle stage spreads the
-	## row; four under the laws before it, the films' and cell 51's at
-	## tick 1). Break: queue a solute edit from a pass.
+	## both kinds seen (seven removes and, pinned by replay, nine
+	## SET_ENERGY edits: of the three films at tick 0 and of cells 49, 50
+	## and 51 at tick 1 and at tick 2, as the flat law of amendment 3
+	## spreads the row; ten under the stage's first law, of cells 49, 51
+	## and 52 at tick 1 and 49 to 52 at tick 2; four under the laws
+	## before the settle stage, the films' and cell 51's at tick 1).
+	## Break: queue a solute edit from a pass.
 	var patterns: PackedStringArray = ["\\badd_add_solute\\(", "\\badd_scale_solute\\(", "\\._add\\("]
 	var fixture := ("\tbridge.edits.add_add_solute(cell, solvent, sub, amount)\n\tbridge.edits.add_scale_solute(cell, sub, 1, 2)\n"
 		+ "\tbridge.edits._add(cell, 3, 0, 0, 0, 0)\n\tvar n := edits.size()\n")
@@ -266,10 +275,9 @@ static func _test_queue_holds_no_solute_edit() -> Dictionary:
 			kinds[int(row[1])] = int(kinds.get(int(row[1]), 0)) + 1
 			if int(row[1]) == SET_ENERGY:
 				energies.append([tick, row[0]])
-	var want_energies := [[0, FILM], [0, MIXED], [0, GRAINS], [1, FILM - 1], [1, MIXED], [1, GRAINS], [2, FILM - 1], [2, FILM], [2, MIXED],
-		[2, GRAINS]]
-	var ok := proof == 3 and found.size() == 2 and elsewhere.is_empty() and scanned > 20 and kinds == {REMOVE: 7, SET_ENERGY: 10} and energies == want_energies
-	var msg := "expected the guard to find the three queueing lines of its fixture and, in the %d sources under res://src, the adders' two definitions alone; the scene's edits by kind {0: 7, 1: 10} with the SET_ENERGY edits [tick, cell] = %s; got %d in the fixture, %d finding(s), elsewhere %s, kinds %s, %s" % [
+	var want_energies := [[0, FILM], [0, MIXED], [0, GRAINS], [1, FILM - 1], [1, FILM], [1, MIXED], [2, FILM - 1], [2, FILM], [2, MIXED]]
+	var ok := proof == 3 and found.size() == 2 and elsewhere.is_empty() and scanned > 20 and kinds == {REMOVE: 7, SET_ENERGY: 9} and energies == want_energies
+	var msg := "expected the guard to find the three queueing lines of its fixture and, in the %d sources under res://src, the adders' two definitions alone; the scene's edits by kind {0: 7, 1: 9} with the SET_ENERGY edits [tick, cell] = %s; got %d in the fixture, %d finding(s), elsewhere %s, kinds %s, %s" % [
 		scanned, str(want_energies), proof, found.size(), str(elsewhere), str(kinds), str(energies)]
 	return H.result("queue_holds_no_solute_edit", ok, msg)
 
@@ -287,18 +295,24 @@ static func _test_queue_set_energy_finds_live_particles() -> Dictionary:
 	## on the scene: every SET_ENERGY the applies sent names a cell with at
 	## least one live particle at the hash point, and the cells a tick's
 	## removes emptied were sent none: the sky cell at tick 0, whose five
-	## particles all die, and at tick 1 the cells whose sediment rests
-	## whole and leaves them no live particle, 50, 53 and 54 (the vacuity
-	## guard, with the ten SET_ENERGY edits of queue_holds_no_solute_edit).
-	## The live counts are the hash point's, after the boundary's split: at
-	## tick 0 cell 50 holds its one film, cell 51 four (its water of
-	## 200_000, above the spawn amount in a cell of three, split in two)
-	## and cell 52 two (the sand's halves). From tick 1 the counts are the
-	## replay's (the scene's note: the settle stage spreads the row), each
-	## SET_ENERGY landing on one live particle or more: at tick 1 cells 49,
-	## 51 and 52 with 1, 2 and 1, at tick 2 cells 49 to 52 with one each;
-	## under the laws before the settle stage cell 52 was the cell emptied
-	## at tick 1 and cell 51's edit landed on three. Break: send the
+	## particles all die, and the cells whose sediment rests whole and
+	## leaves them no live particle, 52 and 53 at tick 1 and 52 at tick 2
+	## (the vacuity guard, with the nine SET_ENERGY edits of
+	## queue_holds_no_solute_edit). The live counts are the hash point's,
+	## after the boundary's split: at tick 0 cell 50 holds two (its film
+	## of 100_000, liquid, alone of its key and carried by the floor,
+	## halved by the lone clause of amendment 3, S33), cell 51 four (its
+	## water of 200_000, above the spawn amount in a cell of three, split
+	## in two; its sand and its ash are sediment, which the lone clause
+	## leaves) and cell 52 two (the sand's halves). From tick 1 the counts
+	## are the replay's (the scene's note: the settle stage spreads the
+	## row), each SET_ENERGY landing on one live particle or more: under
+	## the flat law cells 49, 50 and 51 with two each at tick 1 and at
+	## tick 2 (under the stage's first law cells 49, 51 and 52 with 1, 2
+	## and 1 at tick 1 and cells 49 to 52 with one each at tick 2, the
+	## cells emptied at tick 1 being 50, 53 and 54); under the laws
+	## before the settle stage cell 52 was the cell emptied at tick 1 and
+	## cell 51's edit landed on three. Break: send the
 	## SET_ENERGY of every cell an amount edit touched (a rested cell's
 	## lands on no particle and the twin stops).
 	var wrong := PackedStringArray()
@@ -320,9 +334,9 @@ static func _test_queue_set_energy_finds_live_particles() -> Dictionary:
 				emptied.append([tick, cell])
 				if energy_cells.has(cell):
 					wrong.append("tick %d: cell %d was emptied and sent a SET_ENERGY" % [tick, cell])
-	var want_landed := [[0, FILM, 1], [0, MIXED, 4], [0, GRAINS, 2], [1, FILM - 1, 1], [1, MIXED, 2], [1, GRAINS, 1], [2, FILM - 1, 1],
-		[2, FILM, 1], [2, MIXED, 1], [2, GRAINS, 1]]
-	var want_emptied := [[0, SKY], [1, FILM], [1, GRAINS + 1], [1, GRAINS + 2]]
+	var want_landed := [[0, FILM, 2], [0, MIXED, 4], [0, GRAINS, 2], [1, FILM - 1, 2], [1, FILM, 2], [1, MIXED, 2], [2, FILM - 1, 2],
+		[2, FILM, 2], [2, MIXED, 2]]
+	var want_emptied := [[0, SKY], [1, GRAINS], [1, GRAINS + 1], [2, GRAINS]]
 	var ok := wrong.is_empty() and landed == want_landed and emptied == want_emptied
 	var msg := "expected the SET_ENERGY edits [tick, cell, live particles there] = %s and the cells the removes emptied [tick, cell] = %s, none of them sent one; got %s, %s, %d wrong: %s" % [
 		str(want_landed), str(want_emptied), str(landed), str(emptied), wrong.size(), "; ".join(wrong)]

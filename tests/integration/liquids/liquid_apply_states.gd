@@ -116,7 +116,10 @@ extends RefCounted
 ##                           amount, near the cell's low and high ends on
 ##                           both axes, of odd amount, energy and solute
 ##                           amounts; a cell of two and one of three; one
-##                           at the spawn amount exactly, which stays;
+##                           at the spawn amount exactly, which no clause
+##                           of the size rule divides and the lone clause
+##                           (amendment 3, S33) halves, on the grid's
+##                           last row;
 ##   split_axes_wide         the same state at a tick and a run seed past
 ##                           a word: the axis draws read both words of
 ##                           each (in most of its cells the draw of the
@@ -217,8 +220,27 @@ extends RefCounted
 ##                                        particle of its key is the
 ##                                        size, and a quantum past it,
 ##                                        the particle behind it and
-##                                        before it: four cells.
-## What they must show between them is SIZED_MUST_SEE (tally_sized).
+##                                        before it: four cells;
+##   size_rule_lone_* (amendment 3, S33; ruling R421)
+##                                        the cells of the lone clause's
+##                                        ten tests, eighteen states: a
+##                                        lone particle divided and its
+##                                        next boundary; one under two
+##                                        slivers; one beside a second
+##                                        of its key; gas and sediment;
+##                                        the flight test's six cells
+##                                        with their fields laid, the
+##                                        same at the next boundary with
+##                                        the cell below typed FLUID,
+##                                        and the drops;
+##                                        a cell at MERGE_ABOVE; the cap
+##                                        of three over three
+##                                        boundaries; the full pool and
+##                                        the pool with one slot; the
+##                                        halves at the next boundary;
+##                                        and the counts' cells.
+## What they must show between them is SIZED_MUST_SEE (tally_sized and
+## tally_lone).
 ##
 ## Two more sets of the walk, run by the windowed parity's clause 1 beside
 ## cases() and sized_cases() (the settling plan's Task 17):
@@ -232,16 +254,17 @@ extends RefCounted
 ##     them. tests/unit/test_liquid_apply_pack.gd holds the device's form
 ##     of the walk to the twin on them, so that a failing line "sized
 ##     drawn n" is the same state headless and windowed;
-##   - box_cases(): the width box's twelve boundaries at which the live
+##   - box_cases(): the width box's nine boundaries at which the live
 ##     count rises (ruling R288), replayed headless by the twin
 ##     (box_replay), each a WHOLE case of the state just before its
 ##     apply. tests/unit/test_liquid_apply_pack.gd holds that they are
-##     twelve, that the replay ends where TestLiquidSettleScenes.
+##     nine, that the replay ends where TestLiquidSettleScenes.
 ##     FRONT_BOUNDARY says and that the device's form of the apply
-##     equals the twin's on each. They do not tell the size rule from
-##     the walk before it: the replay found no sliver and no particle
-##     above SIZE_MAX_Q at any of the twelve, whose rises are divisions
-##     by the clause in force, which the old walk made too.
+##     equals the twin's on each. Nine under the flat settle law
+##     (amendment 3, Task F6; twelve under the stage's first law): the
+##     replay finds no particle above SIZE_MAX_Q at any of them and a
+##     sliver at one; their rises are divisions by the clause in force
+##     and, at three of them, two by the lone clause (S33).
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -316,6 +339,7 @@ const SIZED_MUST_SEE: PackedStringArray = [
 	"a cell that stops at three splits", "a particle the clause in force leaves once the pass's splits fill the cell",
 	"a particle above the size left for want of a slot", "a join whose credit product passes a word",
 	"a join of a negative credit", "a half that copies a credit",
+	"a lone particle the lone clause divides", "a lone particle in flight, which the lone clause leaves",
 ]
 
 
@@ -462,9 +486,9 @@ static func _keys_apart(count: int) -> LiquidState:
 
 
 static func sized_cases() -> Array[Dictionary]:
-	## The size rule's cases in the header's order, forty-five: each
-	## state but the last from its test's own builder, at that test's
-	## ticks and seed.
+	## The size rule's cases in the header's order, sixty-three: each
+	## state but the ceiling's from its test's own builder, at that
+	## test's ticks and seed; the lone clause's eighteen last.
 	var rows: Array[Dictionary] = []
 	_walks(rows, "size_mend_partner_and_ceiling", TestLiquidSizeRule.laid_mend(), [0], 1)
 	_walks(rows, "size_division_edge", TestLiquidSizeRule.laid_edge(), [2, 3], 1)
@@ -486,6 +510,19 @@ static func sized_cases() -> Array[Dictionary]:
 	_walks(rows, "credit_split_copies", TestLiquidBoundary.laid_credit_split(), [2], 1)
 	_walks(rows, "credit_range_merge_products", TestLiquidBoundary.laid_credit_edges(), [0], 1)
 	_walks(rows, "sized_ceiling_on_either_side", laid_ceiling(), [2], 1)
+	_walks(rows, "size_rule_lone_divides", TestLiquidSizeRule.laid_lone(), [2, 3], 1)
+	_walks(rows, "size_rule_lone_refused_under_two_slivers", TestLiquidSizeRule.laid_lone_two_slivers(), [2, 3], 1)
+	_walks(rows, "size_rule_lone_refused_with_a_second_of_its_key", TestLiquidSizeRule.laid_lone_second_of_key(), [2], 1)
+	_walks(rows, "size_rule_lone_refused_for_gas_and_sediment", TestLiquidSizeRule.laid_lone_kinds(), [2], 1)
+	_walks(rows, "size_rule_lone_refused_in_flight", TestLiquidSizeRule.laid_lone_flight(), [2], 1)
+	_walks(rows, "size_rule_lone_refused_in_flight: the cell below typed FLUID", TestLiquidSizeRule.laid_lone_flight_later(), [3], 1)
+	_walks(rows, "size_rule_lone_refused_in_flight: the drops", TestLiquidSizeRule.laid_lone_drops(), [2], 1)
+	_walks(rows, "size_rule_lone_refused_at_merge_above", TestLiquidSizeRule.laid_lone_merge_above(), [2], 1)
+	_walks(rows, "size_rule_lone_inside_the_cap_of_three", TestLiquidSizeRule.laid_lone_cap(), [2, 3, 4], 1)
+	_walks(rows, "size_rule_lone_refused_without_a_free_slot: the pool full", TestLiquidSizeRule.laid_lone_pool(254), [3], 42)
+	_walks(rows, "size_rule_lone_refused_without_a_free_slot: one slot", TestLiquidSizeRule.laid_lone_pool(253), [3], 42)
+	_walks(rows, "size_rule_lone_halves_not_joined_at_the_same_boundary", TestLiquidSizeRule.laid_lone_halves(), [2, 3], 1)
+	_walks(rows, "size_rule_lone_counts", TestLiquidSizeRule.laid_lone_counts(), [2], 1)
 	return rows
 
 
@@ -746,11 +783,21 @@ static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionar
 	##     sliver takes at most one particle that is no sliver, being
 	##     none itself from then on, so a key with more dead particles
 	##     that were no slivers than slivers lost one to the merge;
-	##   - the clause in force is silent in a cell that holds SPLIT_BELOW
-	##     or more: a half there is the size clause's; and in a cell that
-	##     held no particle above the size a half is the clause in
-	##     force's, which the mend opened where the cell held SPLIT_BELOW
-	##     or more before;
+	##   - no join makes a particle above the size (a mend's sum is
+	##     within it and a merge's within the spawn amount), and the lone
+	##     clause (amendment 3, S33) is asked only of a particle the size
+	##     rule's two clauses leave: a particle that stood above the size
+	##     and holds less was halved by the size clause, whatever the
+	##     cell holds; where the cell is left SPLIT_BELOW or more the
+	##     clause in force had no say in it;
+	##   - a half of more than half the spawn amount comes of a particle
+	##     above the spawn amount, which the lone clause halves only in a
+	##     cell that holds SPLIT_BELOW or more with the pass's splits so
+	##     far; where what the run leaves and the cell's halves together
+	##     are SPLIT_BELOW or fewer no division of the pass stood at
+	##     that, so in a cell that held no particle above the size such
+	##     a half is the clause in force's, which the mend opened where
+	##     the cell held SPLIT_BELOW or more before;
 	##   - while the pool has a slot left at the walk's end no split
 	##     waited for one: a particle that stands as it was above the
 	##     size beside three halves waits for the cap, and one that
@@ -765,8 +812,13 @@ static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionar
 	var halves_in := PackedInt32Array()
 	halves_in.resize(before.cell_count)
 	halves_in.fill(0)
+	var large_halves_in := PackedInt32Array()
+	large_halves_in.resize(before.cell_count)
+	large_halves_in.fill(0)
 	for half in range(before.live, after.live):
 		halves_in[after.cell_of_particle(half)] += 1
+		if after.particle(half, LiquidConstants.W_AMOUNT) > SPAWN / 2:
+			large_halves_in[after.cell_of_particle(half)] += 1
 		if after.particle(half, LiquidConstants.W_SINK_CREDIT) != 0:
 			LiquidParity.count(seen, "a half that copies a credit")
 	for cell in range(before.cell_count):
@@ -778,6 +830,7 @@ static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionar
 		var left := 0
 		var above_before := 0
 		var above_waiting := 0
+		var above_halved := 0
 		var mended := false
 		for k in range(run.size()):
 			var i := run[k]
@@ -803,6 +856,8 @@ static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionar
 				above_before += 1
 				if a == b:
 					above_waiting += 1
+				elif a > 0:
+					above_halved += 1
 			if a > b and a > SPAWN:
 				mended = true
 		var merged := false
@@ -837,14 +892,33 @@ static func tally_sized(before: LiquidState, after: LiquidState, seen: Dictionar
 			LiquidParity.count(seen, "a crowded cell the mend takes under MERGE_ABOVE")
 		if mended and merged and halves > 0:
 			LiquidParity.count(seen, "a cell that mends, merges and splits")
-		if halves > 0 and left >= LiquidConstants.SPLIT_BELOW:
+		if above_halved > 0 and left >= LiquidConstants.SPLIT_BELOW:
 			LiquidParity.count(seen, "a split by the size in a cell not under SPLIT_BELOW")
-		if halves > 0 and above_before == 0 and live >= LiquidConstants.SPLIT_BELOW and live <= LiquidConstants.MERGE_ABOVE:
+		if (large_halves_in[cell] > 0 and left + halves <= LiquidConstants.SPLIT_BELOW and above_before == 0
+				and live >= LiquidConstants.SPLIT_BELOW and live <= LiquidConstants.MERGE_ABOVE):
 			LiquidParity.count(seen, "a cell the mend takes under SPLIT_BELOW, which then splits")
 		if roomy and halves == LiquidApplyLayout.SPLITS_PER_CELL and above_waiting > 0:
 			LiquidParity.count(seen, "a cell that stops at three splits")
 		if not roomy and halves < LiquidApplyLayout.SPLITS_PER_CELL and above_waiting > 0:
 			LiquidParity.count(seen, "a particle above the size left for want of a slot")
+
+
+static func tally_lone(row: Dictionary, seen: Dictionary) -> void:
+	## Counts in `seen` what a case's sized walk shows of the lone clause
+	## (amendment 3, S33), the two last things of SIZED_MUST_SEE, by the
+	## twin's own counts (LiqSettleTally.lone_splits and lone_flight,
+	## which LiqMergeSplit.run feeds when it is handed a tally) on a
+	## copy of the case's state at its tick and seed: the particles the
+	## clause divided, and those every condition of it held for but the
+	## flight test. The two states alone do not tell a half of the lone
+	## clause from one of the clause in force by a sign that only it
+	## leaves.
+	var counts := LiqSettleTally.new()
+	LiqMergeSplit.run(LiquidParity.copy_of(row["state"]), row["tick"], row["seed"], counts)
+	var divided := "a lone particle the lone clause divides"
+	var flying := "a lone particle in flight, which the lone clause leaves"
+	seen[divided] = int(seen.get(divided, 0)) + counts.lone_splits
+	seen[flying] = int(seen.get(flying, 0)) + counts.lone_flight
 
 
 static func _key_of(s: LiquidState, i: int) -> Array:
@@ -1528,7 +1602,8 @@ static func _axes_state() -> LiquidState:
 	## spawn amount each, at the low end of the cell in the even ones and
 	## at the high end in the odd ones; cell 32 two of them, cell 33 three,
 	## cell 34 one with a small one, and cell 35 one of the spawn amount
-	## exactly.
+	## exactly (the lone clause's: alone of its key on the last row,
+	## which nothing lies under).
 	var s := blank(6, 6)
 	for cell in range(32):
 		_big(s, cell, cell % 2 == 0)

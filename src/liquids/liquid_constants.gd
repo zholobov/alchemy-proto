@@ -218,13 +218,12 @@ const EROSION_K_Q := 52_428
 const EROSION_RATE_TICK_Q := 52_428
 
 ## The settle stage, stage 14b (settling design 2026-11-23, sections 6 and
-## 7.1): ten constants, each with whose it is. Nothing reads them until the
-## stage is built (the settling plan's Tasks 2 to 11).
+## 7.1): nine constants, each with whose it is. The tenth, the passes a
+## pair made in a phase under the stage's first law (SETTLE_PASS_CAP, 32),
+## left with that law (amendment 3 of 2026-12-26: the flat law has no
+## pass loop); the device's stage keeps its own constant of that name
+## until its shader is the flat law's.
 ##
-## The passes a pair makes in a phase (S7; as built, spike 1): 32. No pair
-## of spike 3's winner logs reached it; the device's paced keys are a fixed
-## array of 64 that this bounds exactly (two keys marked a pass at most).
-const SETTLE_PASS_CAP := 32
 ## A particle's class is its substance's density_q >> SETTLE_RHO_SHIFT (S3;
 ## as built, spike 1): mercury 14_155_776 >> 6 = 221_184, water 1_048_576
 ## >> 6 = 16_384, steam 629 >> 6 = 9, and the table's floor 131 gives 2,

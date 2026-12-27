@@ -663,32 +663,63 @@ static func _test_driver_runs_settle_after_advect() -> Dictionary:
 	##     over an empty cell: in free flight, so stage 14 adds the
 	##     gravity quantum, 10_000 + 3276 = 13_276, and steps 13_276 / 12
 	##     = 1106 (carry 4) to y = 196_108 + 1106 = 197_214, in cell (1,
-	##     3). There the stage meets it, in the pair of (1, 3) and (1, 4):
-	##     the cell below is FLUID, so it is not in flight; 13_276 is
-	##     under QUIET_SPEED_Q, a quiet pair; it fits the seven eighths
-	##     exactly (917_504 + 131_072 = FRAC_ONE), so it moves down (S16)
-	##     to its mirror across the face y = 4 * 65_536, 2 * 262_144 - 1 -
-	##     197_214 = 327_073, in cell 37, its vel_y and carry_y zeroed
-	##     (S9). Run before stage 14 the stage finds it in (1, 2) over an
-	##     empty cell, in flight and out, and it ends the substep in (1,
-	##     3) at vel_y 13_276.
+	##     3). There the stage meets it, in the pair of (1, 3) and (1, 4)
+	##     (the flat law of amendment 3; phase 3): the cell below is
+	##     FLUID, so it is not in flight; 13_276 is under QUIET_SPEED_Q, a
+	##     quiet pair, and the guard is open, so its single transfer reads
+	##     gravity (S27): the compression interval is [131_072 - FRAC_ONE,
+	##     FRAC_ONE - 917_504] = [-917_504, 131_072] and t_g = (2 *
+	##     FRAC_ONE + 2 * 131_072 - 2 * 917_504) / 4 = 131_072, the whole
+	##     eighth, which fits the seven eighths exactly (917_504 + 131_072
+	##     = FRAC_ONE); the particle is within the target and crosses
+	##     whole (S28) to its mirror across the face y = 4 * 65_536, 2 *
+	##     262_144 - 1 - 197_214 = 327_073, in cell 37, its vel_y and
+	##     carry_y zeroed (S9). Run before stage 14 the stage finds it in
+	##     (1, 2) over an empty cell, in flight and out, and it ends the
+	##     substep in (1, 3) at vel_y 13_276.
 	##   - The pool part is the same wherever the stage runs: the cell an
-	##     eighth over gives an eighth to its neighbour (compression), and
-	##     one more to level (8 and 6 eighths: 2 * rho * m * (6 + 1 - 8)
-	##     eighths is under 0): seven particles each. With the stage
-	##     nowhere they stay nine and five.
-	##   - Before stage 15. The pair of (6, 1) and (7, 1) holds gas alone
-	##     (C11): one steam particle moves into (7, 1), which relieves the
-	##     cell half over. Stage 15 then reads this substep's stage 3
-	##     fills: (7, 1) lies under the ring with fill_all 0, under
+	##     eighth over (phase 1) passes two eighths to its neighbour in
+	##     one transfer, S13's optimum: the level, (9 - 5) / 2 eighths =
+	##     262_144, inside the compression interval of one to three
+	##     eighths; two particles are within it and cross whole: seven
+	##     particles each. With the stage nowhere they stay nine and
+	##     five.
+	##   - Before stage 15. The pair of (6, 1) and (7, 1) (phase 0) holds
+	##     gas alone (C11: its gas takes part and the pair runs as a loud
+	##     one, so the transfer reads the compression point alone). The
+	##     fills are 1_572_864 and 0: A = 524_288 over a cell and B =
+	##     -FRAC_ONE, so every t from 524_288 to FRAC_ONE leaves no cell
+	##     over, and with no gravity read t is the end of that interval
+	##     nearest 0, 524_288: what relieves the cell half over and no
+	##     more (the tree's law moved a whole particle, 786_432, past
+	##     it). The delivery (S28): the first steam particle, 786_432,
+	##     would pass 524_288, so it is the stopper and none crosses
+	##     whole; (7, 1) holds no receiver for a share; so it is a
+	##     crossing with change: the stopper crosses and gives its amount
+	##     less the target, 786_432 - 524_288 = 262_144, to the other
+	##     steam particle of its cell, which then holds 786_432 + 262_144
+	##     = FRAC_ONE, exactly SHARE_CEIL_Q (allowed: the test is "more
+	##     than"). Steam's viscosity in the fixture's table is 0 (none is
+	##     authored), v = max(1, 0) = 1, not above SHARE_PACE_Q =
+	##     157_286, so S12 does not pace the share, and 524_288 is above
+	##     the dead band and SIZE_MIN_Q. The particle arrives in
+	##     (7, 1) holding 524_288. The vertical pairs of the two cells
+	##     with the empty cells under them (phase 3) plan nothing: no
+	##     cell is over (A = 0 and A = -524_288) and 0 is in the
+	##     interval. Stage 15 then reads this substep's stage 3 fills:
+	##     (7, 1) lies under the ring with fill_all 0, under
 	##     FLUID_FILL_Q, thin gas under an overhang (R21), so the particle
 	##     that arrived converts: escaped_amount of cell 16's steam is
-	##     786_432 and one steam particle is left alive; the one that
-	##     stayed is in a packed pocket (fill_all 1_572_864) and stays.
-	##     Run after stage 15 the stage moves the particle when the
-	##     conversion has passed, and both are alive at the substep's end.
+	##     524_288 and one steam particle is left alive, holding
+	##     FRAC_ONE; it is in a packed pocket (fill_all 1_572_864) and
+	##     stays. Run after stage 15 the stage moves the particle when
+	##     the conversion has passed, and both are alive at the
+	##     substep's end.
 	## Break: leave the stage out of the substep, or run it before
-	## advection or after the conversion.
+	## advection or after the conversion; or move the gas by a whole
+	## particle past the compression point (786_432 escapes and the one
+	## alive holds 786_432), or pace the steam's share (the change is
+	## then refused and nothing escapes).
 	var solver := LiquidTwinSolver.new()
 	solver.setup(9, 6, L.props(), 1)
 	var mask := L.state(9, 6)
@@ -709,6 +740,7 @@ static func _test_driver_runs_settle_after_advect() -> Dictionary:
 		equal.append(driven == by_hand[settle_at])
 	var counts: Array[int] = [0, 0]
 	var gas_alive := 0
+	var gas_held := 0
 	for i in range(d.live):
 		if d.particle(i, W_AMOUNT) == 0:
 			continue
@@ -719,12 +751,13 @@ static func _test_driver_runs_settle_after_advect() -> Dictionary:
 			counts[1] += 1
 		if d.particle(i, W_KIND) == GAS:
 			gas_alive += 1
+			gas_held += d.particle(i, W_AMOUNT)
 	var got: Array[int] = [solver.substeps_run(), d.cell_of_particle(0), d.particle(0, LiquidConstants.W_POS_Y), d.particle(0, W_VEL_Y),
-		d.particle(0, LiquidConstants.W_CARRY_Y), counts[0], counts[1], gas_alive, d.escaped_amount[16 * d.sub_cap + H.STEAM]]
-	var expected: Array[int] = [1, 37, 327_073, 0, 0, 7, 7, 1, 786_432]
+		d.particle(0, LiquidConstants.W_CARRY_Y), counts[0], counts[1], gas_alive, d.escaped_amount[16 * d.sub_cap + H.STEAM], gas_held]
+	var expected: Array[int] = [1, 37, 327_073, 0, 0, 7, 7, 1, 524_288, FixedMath.FRAC_ONE]
 	var expected_equal: Array[bool] = [false, false, true, false]
 	var ok := got == expected and equal == expected_equal
-	var msg := "expected the driver's substep equal to the stages by hand with the settle stage [nowhere, before stage 14, between 14 and 15, after 15] %s, and [substeps run, the falling eighth's cell, pos_y, vel_y and carry_y, the live particles of cells 39 and 40, the steam alive, the steam escaped from cell 16] = %s; got %s and %s" % [
+	var msg := "expected the driver's substep equal to the stages by hand with the settle stage [nowhere, before stage 14, between 14 and 15, after 15] %s, and [substeps run, the falling eighth's cell, pos_y, vel_y and carry_y, the live particles of cells 39 and 40, the steam alive, the steam escaped from cell 16, the amount the steam alive holds] = %s; got %s and %s" % [
 		str(expected_equal), str(expected), str(equal), str(got)]
 	return H.result("driver_runs_settle_after_advect", ok, msg)
 

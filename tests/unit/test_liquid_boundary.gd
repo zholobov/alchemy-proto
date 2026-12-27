@@ -53,6 +53,13 @@ const W_CARRY_X := LiquidConstants.W_CARRY_X
 const W_CARRY_Y := LiquidConstants.W_CARRY_Y
 const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
+## A particle no clause of the boundary's walk touches when it is alone
+## in its cell: no sliver (16_384 or more) and under two slivers
+## (32_768), so that the lone clause of amendment 3 (S33) leaves it. The
+## tests of a pool asleep through an apply lay it: a lone particle of
+## the spawn amount is divided at its first boundary, which wakes the
+## solver (bridge_lone_film_divided_at_first_apply).
+const SMALL := 30_000
 ## The source of the merge and the split, for the test that reads the
 ## lines asserting N9 (a failed assert cannot be caught).
 const MERGE_SPLIT_SOURCE := "res://src/liquids/twin/stage_merge_split.gd"
@@ -1734,22 +1741,33 @@ static func _test_split_below_halves() -> Dictionary:
 	## of cell B = (2, 1) = 7 at the energies 20, 21, 22: index 1 splits
 	## into 65_537 (energy 10) and 65_536 (energy 10), then the count is 4
 	## and 2 and 3 stay. Indices 4 to 7, four of 131_073 in cell (3, 1) = 8:
-	## the count is 4, nothing. Index 8, a water of exactly 131_072 in cell
-	## (1, 2) = 11: not above, nothing. Index 9, a water of 262_146 at (4 *
+	## the count is 4, nothing. Index 8, a water of exactly 131_072 at the
+	## centre of cell (1, 2) = 11: not above, so the split of design 5
+	## leaves it; the lone clause of amendment 3 (S33) halves it, by the
+	## same law: it is liquid, alone of its key in its cell, of two
+	## slivers or more (32_768), in a cell of one, and the floor carries
+	## it (the cell below is the ring, an obstacle: not in flight): 65_536
+	## and a new particle of 65_536, 8192 forward of the centre on the
+	## cell's axis. Index 9, a water of 262_146 at (4 *
 	## POS_ONE + 65_000, POS_ONE + 65_000) in the ring cell (4, 1) = 9: two
 	## of 131_073; the particle stands 536 quanta from its cell's far edge
 	## on either axis, so 8192 forward leaves the cell and the new one is
 	## placed 8192 back on the axis drawn, at x 318_952 when it is x and at
 	## y 122_344 when it is y. The cells are walked in order, so the new particles are
-	## indices 10 (from A), 11 (from B) and 12 (from the ring cell), live
-	## 13, and the flag is set (amounts are motion words). A second run:
-	## A holds two, both above 131_072, so index 0 splits into 75_001 and
-	## 75_000 (index 13) and index 10 into 75_000 and 75_000 (index 14), the
-	## count 4; B holds four; the ring cell's two split likewise (15, 16):
-	## live 17. Break: keep splitting the same particle in one run (A would
-	## hold four after the first run), give the new particle the odd
-	## quantum (150_000 and 150_001), skip the energy's split, offset both
-	## axes, or let the offset leave the particle's cell.
+	## indices 10 (from A), 11 (from B), 12 (from the ring cell, 9) and
+	## 13 (from cell 11, S33's), live 14, and the flag is set (amounts are
+	## motion words). A second run: A holds two, both above 131_072, so
+	## index 0 splits into 75_001 and 75_000 (index 14) and index 10 into
+	## 75_000 and 75_000 (index 15), the count 4; B holds four; the ring
+	## cell's two split likewise (16, 17); cell 11's two of 65_536 are
+	## not above the spawn amount and are two of one key, so no clause
+	## divides them: live 18. Break: keep splitting the same particle in
+	## one run (A would hold four after the first run), give the new
+	## particle the odd quantum (150_000 and 150_001), skip the energy's
+	## split, offset both axes, let the offset leave the particle's cell,
+	## leave the lone clause out (index 8 keeps 131_072: live 13, then
+	## 17), or let it divide a half again (cell 11 holds three or four
+	## after the second run).
 	var s := laid_split_below()
 	LiqCellLists.run(s)
 	s.changed[s.flag] = 0
@@ -1758,6 +1776,7 @@ static func _test_split_below_halves() -> Dictionary:
 	var axis_a := FixedMath.hash32(1, 2, 6, 0x5157) & 1
 	var axis_b := FixedMath.hash32(1, 2, 7, 0x5157) & 1
 	var axis_ring := FixedMath.hash32(1, 2, 9, 0x5157) & 1
+	var axis_floor := FixedMath.hash32(1, 2, 11, 0x5157) & 1
 	var expected_words: Array[int] = [
 		POS_ONE + 1000 + (8192 if axis_a == 0 else 0), POS_ONE + 2000 + (8192 if axis_a == 1 else 0),
 		3, 4, H.WATER, LIQUID, 150_000, 500, H.IRON, 5, 0, 0, 0, 0, 0, 0,
@@ -1771,7 +1790,7 @@ static func _test_split_below_halves() -> Dictionary:
 		s.particle(11, W_POS_X), s.particle(11, W_POS_Y),
 		s.particle(2, W_AMOUNT), s.particle(3, W_AMOUNT),
 		s.particle(4, W_AMOUNT) + s.particle(5, W_AMOUNT) + s.particle(6, W_AMOUNT) + s.particle(7, W_AMOUNT),
-		s.particle(8, W_AMOUNT),
+		s.particle(8, W_AMOUNT), _word_if_live(s, 13, W_AMOUNT), _word_if_live(s, 13, W_POS_X), _word_if_live(s, 13, W_POS_Y),
 		s.particle(9, W_AMOUNT), s.particle(12, W_AMOUNT), s.particle(12, W_POS_X), s.particle(12, W_POS_Y),
 		s.live, flag,
 	]
@@ -1781,16 +1800,16 @@ static func _test_split_below_halves() -> Dictionary:
 		2 * POS_ONE + HALF + (8192 if axis_b == 0 else 0), POS_ONE + HALF + (8192 if axis_b == 1 else 0),
 		SPAWN + 1, SPAWN + 1,
 		4 * (SPAWN + 1),
-		SPAWN,
+		SPAWN / 2, SPAWN / 2, POS_ONE + HALF + (8192 if axis_floor == 0 else 0), 2 * POS_ONE + HALF + (8192 if axis_floor == 1 else 0),
 		SPAWN + 1, SPAWN + 1, 4 * POS_ONE + 65_000 - (8192 if axis_ring == 0 else 0), POS_ONE + 65_000 - (8192 if axis_ring == 1 else 0),
-		13, 1,
+		14, 1,
 	]
 	LiqCellLists.run(s)
 	LiqMergeSplit.run(s, 2, 1)
-	var second: Array[int] = [s.particle(0, W_AMOUNT), s.particle(10, W_AMOUNT), s.particle(13, W_AMOUNT), s.particle(14, W_AMOUNT),
-		_live_in(s, 6), _live_in(s, 7), s.live]
-	var ok := got == expected and new_words == expected_words and second == [75_001, 75_000, 75_000, 75_000, 4, 4, 17]
-	var msg := "expected [index 0's amount, energy, solute amount, position; 1's amount and energy, 11's amount, energy and position; 2's and 3's amounts; the sum over 4 to 7; 8's; 9's and 12's amounts and 12's position; live; the flag] = %s with index 10's words %s, then after a second run [0, 10, 13, 14's amounts, A's and B's counts, live] = [75001, 75000, 75000, 75000, 4, 4, 17]; got %s, %s, %s" % [
+	var second: Array[int] = [s.particle(0, W_AMOUNT), s.particle(10, W_AMOUNT), _word_if_live(s, 14, W_AMOUNT), _word_if_live(s, 15, W_AMOUNT),
+		_live_in(s, 6), _live_in(s, 7), s.live, s.particle(8, W_AMOUNT), _word_if_live(s, 13, W_AMOUNT), _live_in(s, 11)]
+	var ok := got == expected and new_words == expected_words and second == [75_001, 75_000, 75_000, 75_000, 4, 4, 18, 65_536, 65_536, 2]
+	var msg := "expected [index 0's amount, energy, solute amount, position; 1's amount and energy, 11's amount, energy and position; 2's and 3's amounts; the sum over 4 to 7; 8's and 13's amounts and 13's position; 9's and 12's amounts and 12's position; live; the flag] = %s with index 10's words %s, then after a second run [0, 10, 14, 15's amounts, A's and B's counts, live, 8's and 13's amounts, cell 11's count] = [75001, 75000, 75000, 75000, 4, 4, 18, 65536, 65536, 2]; got %s, %s, %s" % [
 		str(expected), str(expected_words), str(got), str(new_words), str(second)]
 	return H.result("split_below_halves", ok, msg)
 
@@ -1943,21 +1962,25 @@ static func _test_apply_energy_edit_keeps_flag_clear() -> Dictionary:
 	## wakes nothing, so a heated pool at rest stays asleep, yet the readback
 	## after it is built since the merge changed; a REMOVE sets the flag and
 	## wakes the solver. A 4x4 twin solver with one water particle of
-	## SPAWN_AMOUNT_Q at energy 0 resting on the floor of cell (1, 2) = 9
-	## (driver_skip_exact's fixture: the floor carries it, a fixed point).
+	## 30_000 (SMALL) at energy 0 resting on the floor of cell (1, 2) = 9
+	## (driver_skip_exact's fixture at another amount: the floor carries
+	## it, a fixed point whatever it holds; until amendment 3 the particle
+	## was of SPAWN_AMOUNT_Q, which the lone clause, S33, halves at the
+	## first apply, waking the solver: 30_000 is under two slivers, 32_768,
+	## and no sliver, so the apply's walk leaves it at every boundary).
 	## run_substeps(0, 12): 1 run, 11 skipped, asleep; the first readback is
 	## built (readbacks_run 1) with cell 9's energy 0. apply with
 	## set_energy(9, 5000) at tick 1: the particle's energy is 5000 (M =
-	## fine(131_072) = 131_072 * 1024 above 0, one particle takes all), both
+	## fine(30_000) = 30_000 * 1024 above 0, one particle takes all), both
 	## changed words read 0, and run_substeps(0, 12) skips all twelve (1 run,
 	## 23 skipped); the readback is built again (2) with cell 9's energy
 	## 5000, and the readback after that, nothing having changed, is the
 	## held one (still 2, the same object). apply with remove(9, WATER,
-	## LIQUID, 1000, 131_072) at tick 2: the amount is 131_072 - 1000 =
-	## 130_072 (floor(131_072 * 1000 / 131_072) = 1000, no remainder),
+	## LIQUID, 1000, 30_000) at tick 2: the amount is 30_000 - 1000 =
+	## 29_000 (floor(30_000 * 1000 / 30_000) = 1000, no remainder),
 	## changed[flag] reads 1, and run_substeps(0, 12) runs one substep (the
 	## wake) whose verdict is clear again (2 run, 34 skipped); the readback
-	## is built (3) and the water slot of cell 9 holds 130_072. Break: set
+	## is built (3) and the water slot of cell 9 holds 29_000. Break: set
 	## the flag on the energy word (the second run_substeps would run a
 	## substep: [2, 22]), wake on an energy edit (the same), skip the
 	## readback after an edit (the second would hold energy 0), or build a
@@ -1965,7 +1988,7 @@ static func _test_apply_energy_edit_keeps_flag_clear() -> Dictionary:
 	var solver := _solver(4, 4, 1)
 	var s := solver.state
 	var no_spawns: Array[Dictionary] = []
-	L.add(s, POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	L.add(s, POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SMALL, 0)
 	solver.run_substeps(0, SUBSTEPS)
 	var first := solver.readback()
 	var got: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(), first.cell_energy(9)]
@@ -1979,14 +2002,14 @@ static func _test_apply_energy_edit_keeps_flag_clear() -> Dictionary:
 	var third := solver.readback()
 	got.append_array([solver.readbacks_run(), 1 if third == second else 0])
 	var remove := LiquidEdits.new()
-	remove.add_remove(9, H.WATER, LIQUID, 1000, SPAWN)
+	remove.add_remove(9, H.WATER, LIQUID, 1000, SMALL)
 	solver.apply(remove, no_spawns, _off(), 2)
 	got.append_array([s.particle(0, W_AMOUNT), s.changed[s.flag]])
 	solver.run_substeps(0, SUBSTEPS)
 	var fourth := solver.readback()
 	got.append_array([solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run(),
 		fourth.slot_amount[fourth.slot_index(9, H.WATER, LIQUID)]])
-	var expected: Array[int] = [1, 11, 1, 0, 5000, 0, 0, 1, 23, 2, 5000, 2, 1, SPAWN - 1000, 1, 2, 34, 3, SPAWN - 1000]
+	var expected: Array[int] = [1, 11, 1, 0, 5000, 0, 0, 1, 23, 2, 5000, 2, 1, SMALL - 1000, 1, 2, 34, 3, SMALL - 1000]
 	var ok := got == expected
 	var msg := "expected [run, skipped, readbacks, cell 9's energy after the first tick; the energy and the two changed words after set_energy; run, skipped, readbacks, the energy after the second tick; readbacks and sameness of the held readback; the amount and the flag after the remove; run, skipped, readbacks, the slot amount after the third tick] = %s; got %s" % [
 		str(expected), str(got)]
@@ -2111,7 +2134,10 @@ static func _test_readback_held_flows_once() -> Dictionary:
 	## return hands back the merge with the flows empty, so a bridge that
 	## credits the escaped gas and books the spigot sums from a held
 	## readback books nothing twice. A 4x4 twin solver with a water
-	## particle of SPAWN_AMOUNT_Q resting on the floor of cell (2, 2) = 10
+	## particle of 30_000 (SMALL: under two slivers, so the lone clause of
+	## amendment 3, S33, leaves it at the apply; a particle of
+	## SPAWN_AMOUNT_Q, as this test laid until then, is halved there and
+	## wakes the solver) resting on the floor of cell (2, 2) = 10
 	## and a steam bubble of SPAWN_AMOUNT_Q at energy 333 at the centre of
 	## cell (1, 2) = 9, whose cell above, (1, 1) = 5, is open and empty:
 	## run_substeps(0, 12): at substep 0 the bubble, carried by the floor
@@ -2122,9 +2148,9 @@ static func _test_readback_held_flows_once() -> Dictionary:
 	## 777 and 888 (the spigot is off: a tick of its own would keep the
 	## solver awake). The first readback is built (readbacks_run 1): the
 	## escaped list [cell 9, STEAM, 131_072, 333], the spigot sums 777 and
-	## 888, cell 10's water slot at 131_072 and no slot for cell 9. An
+	## 888, cell 10's water slot at 30_000 and no slot for cell 9. An
 	## empty apply at tick 1 (compaction drops the dead bubble: live 1; no
-	## merge or split, so nothing wakes) and run_substeps(0, 12), all
+	## mend, merge or split, so nothing wakes) and run_substeps(0, 12), all
 	## twelve skipped (2 run, 22 skipped): the second readback is the held
 	## one (readbacks_run 1), its escaped arrays empty, its spigot sums 0,
 	## its live 1 and its slot columns equal to the first's. Break: hand
@@ -2133,7 +2159,7 @@ static func _test_readback_held_flows_once() -> Dictionary:
 	var solver := _solver(4, 4, 1)
 	var s := solver.state
 	var no_spawns: Array[Dictionary] = []
-	L.add(s, 2 * POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SPAWN, 0)
+	L.add(s, 2 * POS_ONE + HALF, 3 * POS_ONE - 1, 0, 0, H.WATER, LIQUID, SMALL, 0)
 	_add_at(s, 1, 2, H.STEAM, GAS, SPAWN, 333)
 	solver.run_substeps(0, SUBSTEPS)
 	s.spigot_amount = 777
@@ -2157,7 +2183,7 @@ static func _test_readback_held_flows_once() -> Dictionary:
 		second.escaped_cell.size(), second.escaped_substance.size(), second.escaped_amount.size(), second.escaped_energy.size(),
 		second.spigot_amount, second.spigot_energy, second.live, s.live])
 	var expected: Array[int] = [2, 10, 1, 1, 777, 888, 2, -1, 2, 22, 1, 0, 0, 0, 0, 0, 0, 1, 1]
-	var ok := got == expected and first_escaped == [9, H.STEAM, SPAWN, 333] and second_slots == first_slots and first_slots[3] == SPAWN
+	var ok := got == expected and first_escaped == [9, H.STEAM, SPAWN, 333] and second_slots == first_slots and first_slots[3] == SMALL
 	var msg := "expected [run, skipped, readbacks, the escaped entries, the spigot sums, live, cell 9's steam slot after the first tick; run, skipped, readbacks, the four escaped sizes, the spigot sums, the readback's live, the state's live after the held return] = %s with the escaped entry [9, 5, 131072, 333] and the slot columns of cells 10 and 9 equal between the two readbacks; got %s, entry %s, slots %s and %s" % [
 		str(expected), str(got), str(first_escaped), str(first_slots), str(second_slots)]
 	return H.result("readback_held_flows_once", ok, msg)
@@ -2256,16 +2282,27 @@ static func _test_apply_walks_sized() -> Dictionary:
 	##     particles, neither above the spawn amount, so the clause in
 	##     force leaves the cell; the sliver has a partner (100_000 +
 	##     10_000 = 110_000 is within SIZE_MAX_Q), so the mend joins it
-	##     into the lower index, 6, at 110_000, and index 7 is dead.
+	##     into the lower index, 6, at 110_000, and index 7 is dead. The
+	##     split pass then finds index 6 alone of its key in its cell
+	##     (the dead sliver is no particle), liquid, of two slivers or
+	##     more and on the floor row (the cell below is the ring, an
+	##     obstacle: the floor carries it, it is not in flight), so the
+	##     lone clause of amendment 3 (S33) halves it: the new particle
+	##     takes 110_000 / 2 = 55_000 and is appended at index 9, after
+	##     cell 11's (the cells are walked in order), and index 6 keeps
+	##     55_000.
 	## One apply at tick 1 with no edit, no spawn and the spigot off,
 	## then the compaction the apply ends with (the dead slot dropped,
-	## the order kept): eight live particles of amounts [196_608, 131_072
-	## x 5, 110_000, 196_608], their cells [11 x 6, 13, 11], the sum
-	## 1_158_576 as laid (393_216 + 5 * 131_072 + 110_000). Break: call
-	## the walk before the size rule from the apply (the amounts read [393_216,
-	## 131_072 x 5, 100_000, 10_000]), drop the mend (seven then nine:
-	## [196_608, 131_072 x 5, 100_000, 10_000, 196_608]), or drop the
-	## size clause of the split ([393_216, 131_072 x 5, 110_000]).
+	## the order kept): nine live particles of amounts [196_608, 131_072
+	## x 5, 55_000, 196_608, 55_000], their cells [11 x 6, 13, 11, 13],
+	## the sum 1_158_576 as laid (393_216 + 5 * 131_072 + 110_000). Break:
+	## call the walk before the size rule from the apply (the amounts
+	## read [393_216, 131_072 x 5, 100_000, 10_000]), drop the mend
+	## ([196_608, 131_072 x 5, 100_000, 10_000, 196_608]: beside its
+	## partner neither of cell 13's two is a lone particle),
+	## drop the size clause of the split ([393_216, 131_072 x 5, 55_000,
+	## 55_000]), or leave the lone clause out of the apply's walk
+	## ([196_608, 131_072 x 5, 110_000, 196_608], eight live).
 	var solver := _solver(5, 4, 1)
 	var s := solver.state
 	_add_at(s, 1, 2, H.WATER, LIQUID, 393_216, 0)
@@ -2282,10 +2319,10 @@ static func _test_apply_walks_sized() -> Dictionary:
 		amounts.append(s.particle(i, W_AMOUNT))
 		cells.append(s.cell_of_particle(i))
 		total += s.particle(i, W_AMOUNT)
-	var expected: Array[int] = [196_608, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, 110_000, 196_608]
-	var expected_cells: Array[int] = [11, 11, 11, 11, 11, 11, 13, 11]
-	var ok := amounts == expected and cells == expected_cells and total == 1_158_576 and solver.live_count() == 8
-	var msg := "expected the amounts %s in the cells %s after one apply, their sum 1_158_576, live 8; got %s in %s, sum %d, live %d" % [
+	var expected: Array[int] = [196_608, SPAWN, SPAWN, SPAWN, SPAWN, SPAWN, 55_000, 196_608, 55_000]
+	var expected_cells: Array[int] = [11, 11, 11, 11, 11, 11, 13, 11, 13]
+	var ok := amounts == expected and cells == expected_cells and total == 1_158_576 and solver.live_count() == 9
+	var msg := "expected the amounts %s in the cells %s after one apply, their sum 1_158_576, live 9; got %s in %s, sum %d, live %d" % [
 		str(expected), str(expected_cells), str(amounts), str(cells), total, solver.live_count()]
 	return H.result("apply_walks_sized", ok, msg)
 
@@ -2300,8 +2337,8 @@ static func _credits(s: LiquidState) -> Array[int]:
 
 static func laid_credit_means() -> LiquidState:
 	## The scene of credit_merge_and_mend_mean, the lists built: a 6x4
-	## state with three cells of seventeen waters and two of two, the
-	## credits as that test's comment gives them.
+	## state with three cells of seventeen waters, one of two and one of
+	## three, the credits as that test's comment gives them.
 	var s := L.state(6, 4)
 	var pairs: Array = [[60_000, 0], [-60_000, 0], [60_000, -30_000]]
 	for k in range(3):
@@ -2321,6 +2358,7 @@ static func laid_credit_means() -> LiquidState:
 	_add_at(s, 1, 2, H.WATER, LIQUID, 16_383, 0)
 	var below := _add_at(s, 1, 2, H.WATER, LIQUID, 114_681, 0)
 	s.set_particle(below, W_SINK_CREDIT, 40_000)
+	_add_at(s, 1, 2, H.WATER, LIQUID, 20_000, 0)
 	LiqCellLists.run(s)
 	return s
 
@@ -2355,16 +2393,25 @@ static func _test_credit_merge_and_mend_mean() -> Dictionary:
 	##   C = 9, credits 60_000 and -30_000: (6_000_000_000 - 30_000 *
 	##     31_072) / 131_072 = 5_067_840_000 / 131_072 = 38_664 (131_072 *
 	##     38_664 = 5_067_767_808, 72_192 short).
-	## Two cells of two waters, which the mend takes (the merge and the
-	## clause in force leave them), a sliver of 16_383 with a particle of
-	## 114_681, seven of it, so the mean is (7 * c + c') / 8:
+	## Two cells which the mend takes (the merge and the clause in force
+	## leave them), a sliver of 16_383 with a particle of 114_681, seven
+	## of it, so the mean is (7 * c + c') / 8:
 	##   D = 10, index 51 of 114_681 at -20_001 and the sliver, 52, at
 	##     65_536, the range's top: (7 * -20_001 + 65_536) / 8 = -74_471
 	##     / 8 = -9308 by orientation (-9308.875; a floor gives -9309),
 	##     into index 51.
 	##   E = 13, the sliver, index 53, at 0 and index 54 of 114_681 at
 	##     40_000, a particle in mid-passage: 7 * 40_000 / 8 = 35_000,
-	##     into index 53, the lower index, the sliver's.
+	##     into index 53, the lower index, the sliver's (54 is its
+	##     lowest-index partner). A third water of 20_000 at credit 0,
+	##     index 55, laid last, keeps every word.
+	## The lone clause of amendment 3 (S33) divides nothing here, and
+	## the scene is laid so: E's 131_064 has a second of its key in its
+	## cell, the water of 20_000, which is why it is there (without it
+	## S33 halves index 53 on the floor row, the half a copy with the
+	## credit 35_000); D's 131_064, alone of its key, stands over an
+	## open cell that reads empty, so it is in flight and S33 refuses
+	## it (S4); A, B and C hold sixteen of one key.
 	## The pins [amount, credit] of 0, 17, 34, 51 and 53: [131_072,
 	## 45_776; 131_072, -45_776; 131_072, 38_664; 131_064, -9308;
 	## 131_064, 35_000]. After the compaction that

@@ -7,9 +7,8 @@ extends RefCounted
 ## (LiqSettleOrders), writes its own particle words through
 ## LiquidState.set_particle, so a changed motion word sets the changed
 ## flag and exact P5 stands, and clears its order. It has no loop and
-## reads no cell field. Static and without state. It stands alone for
-## now: its law tests call it and no substep does (the plan's Task F6
-## wires the flat law in).
+## reads no cell field. Static and without state. The stage runs it
+## once a phase, after the phase's plans (LiqSettle.run_phase).
 ##
 ## The law is the measured code: LiqSettleFlat._apply of spike 7
 ## (tests/perf/liquids/settling_spikes/spike-7/spike-4.diff) under the

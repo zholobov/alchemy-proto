@@ -10,6 +10,14 @@ extends RefCounted
 ## solver holds with nothing read back, and the counts of substeps run
 ## and skipped. Headless there is no device and the test is skipped with a
 ## counted SKIP line (LiquidParity.device_or_skip), never a silent pass.
+##
+## EXPECTED UNEQUAL since settling amendment 3's Task F6 (2026-12-26;
+## ruling R401), wherever the settle stage acts in a substep: the twin's
+## settle stage is the flat law, and the device's, liq_settle.glsl, is
+## the stage's first law until the amendment's device tasks give the
+## device the flat law. Until then this test compiles and runs, compares
+## the device's old stage with the twin's new one, and fails by that
+## difference.
 ## No hash and no figure of any scene is pinned: every comparison is with
 ## the twin driven beside the device, but for the fixed point, which reads
 ## the device's state against the state it was given, the skip's
@@ -195,10 +203,12 @@ extends RefCounted
 ##    after the first tick whose twelve substeps were all skipped. It
 ##    must end where TestLiquidSettleScenes.FRONT_BOUNDARY says, which
 ##    the headless suite holds on the twin (width_box_with_boundary_
-##    levels_to_wall, apply_box_boundaries_replayed): asleep after tick
-##    67 with the hash 1433972325552695852 and 199 particles, the live
-##    count raised by twelve of the boundaries, on both sides, the
-##    device's hash the twin's.
+##    levels_to_wall, apply_box_boundaries_replayed): under the flat
+##    settle law (amendment 3, Task F6) asleep after tick 69 with the
+##    hash 5251031294200673716 and 190 particles, the live count raised
+##    by nine of the boundaries, on both sides, the device's hash the
+##    twin's (under the stage's first law tick 67, 1433972325552695852,
+##    199 and twelve).
 ## Break: record one substep of a call of two, drop the turn, turn the
 ## flag in a skipped substep, read the verdict from a word of the state,
 ## skip on the device without the wake or with the spigot on, count a
@@ -987,7 +997,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 	# 11: the width box with its boundaries.
 	var box := compare_width_box(failures)
 	var front := TestLiquidSettleScenes.FRONT_BOUNDARY
-	var box_wanted: Array[int] = [front[0], front[1], front[1], front[5], front[5], 12, 12]
+	var box_wanted: Array[int] = [front[0], front[1], front[1], front[5], front[5], 9, 9]
 
 	# 7: the sandbox's size, and the frame's times there.
 	var big := LiquidGpuSolver.new()

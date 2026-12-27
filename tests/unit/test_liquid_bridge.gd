@@ -49,6 +49,18 @@ const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 const W_POS_Y := LiquidConstants.W_POS_Y
 const W_AMOUNT := LiquidConstants.W_AMOUNT
 const W_ENERGY := LiquidConstants.W_ENERGY
+## The most ticks bridge_lone_film_spreads_and_sleeps runs its film
+## for.
+const LONE_FILM_CAP := 400
+## The replay pin of bridge_lone_film_spreads_and_sleeps: [the tick
+## whose twelve substeps were all skipped, the substeps run in all, the
+## twin's live particles, the water of the floor cells 49 to 54]. Not
+## derived by hand: made by replay in Task F6's Part 2b (amendment 3,
+## 2026-12-26), the replay run twice. The film that sleeps is a slope
+## and not a level: each cell holds 1208 to 2025 less than the cell on
+## its left, under the level law's step of 2 * SHARE_MIN_Q - 1 = 2047,
+## at which the flat law passes no share.
+const LONE_FILM_END: Array[int] = [3, 32, 12, 69_822, 68_034, 66_826, 64_830, 62_805, 60_899]
 const NO_SKY: PackedInt32Array = []
 ## The sky cells of _sky_world: the top row from x 1 to 6.
 const SKY_ROW: PackedInt32Array = [1, 2, 3, 4, 5, 6]
@@ -76,6 +88,8 @@ static func run_tests() -> Array:
 		_test_build_sky_cell_is_not_displaced(),
 		_test_tick_liquid_thrown_into_sky_leaves(),
 		_test_apply_sleeping_pool_no_edits(),
+		_test_lone_film_divided_at_first_apply(),
+		_test_lone_film_spreads_and_sleeps(),
 		_test_apply_heated_cell_set_energy(),
 		_test_apply_amount_edit_forces_set_energy(),
 		_test_apply_targets_merge_particles(),
@@ -820,9 +834,17 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 	## stays asleep. The 8x8 ring world with cells (2, 6), (3, 6) and (4, 6)
 	## = 50, 51, 52 (the floor row) holding air 7 * ONE / 8 at ambient
 	## (coarse thermal mass 263, energy (263 * 19_202_048) >> 22 = 1204),
-	## the room a film of water takes, and the twin holding a water
-	## particle of SPAWN_AMOUNT_Q = ONE / 8 at 600_064 (ambient for an eighth
-	## of water) at the bottom of each (the floor carries it): run_substeps
+	## the room a film of water takes, the cells (1, 6) and (5, 6) beside
+	## them walls, and the twin holding two water particles of ONE / 16 =
+	## 65_536 at 300_032 each (ONE / 8 at 600_064 a cell, ambient for an
+	## eighth of water) at the bottom of each of the three (the floor
+	## carries them). The film is one the boundary's walk and the settle
+	## stage leave: two of one key a cell, so the lone clause of amendment
+	## 3 (S33) divides nothing, and level between walls, so no pair of the
+	## flat law has an amount to pass (the film this test laid until
+	## amendment 3, one particle of SPAWN_AMOUNT_Q a cell on an open
+	## floor, is halved at its first apply and then spreads:
+	## bridge_lone_film_divided_at_first_apply). run_substeps
 	## (0, 12) runs one substep, which moves nothing, and skips eleven,
 	## asleep. Tick 0 (run_tick): the build enters each film into its cell
 	## at 1204 + 600_064 = 601_268, the ambient energy of the merged mass
@@ -833,7 +855,8 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 	## mul_div(601_268, 134_217_728, 134_217_728 + 270_520) = 600_058 (the
 	## fine masses of water ONE / 8 and air 7 * ONE / 8; the air keeps
 	## 1210), which differs from the merge's 600_064: three edits on cells
-	## 50, 51, 52 with a 600_058, and energy edits wake nothing, so
+	## 50, 51, 52 with a 600_058 (a cell's two particles take 300_029
+	## each), and energy edits wake nothing, so
 	## run_substeps skips twelve more (1 run, 23 skipped). Tick 1: the
 	## build (the readback rebuilt, 2, since the apply carried edits)
 	## returns 600_058 to a cell that gave 600_058: nothing changes and
@@ -858,9 +881,12 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 		var air := w.find_portion(cell, H.AIR, GAS)
 		w.amount[cell * CellWorld.SLOTS + air] = 7 * ONE / 8
 		w.set_ambient(cell, p)
+	_wall(w, p, w.idx(1, 6))
+	_wall(w, p, w.idx(5, 6))
 	var solver := _solver(w, p)
 	for cell in cells:
-		_film(solver, w, cell, H.WATER, KIND_LIQUID, SPAWN, 600_064)
+		for _k in range(2):
+			_film(solver, w, cell, H.WATER, KIND_LIQUID, SPAWN / 2, 300_032)
 	solver.run_substeps(0, SUBSTEPS)
 	var t := _tick(w, p, solver)
 	var rested: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), w.energy[cells[0]]]
@@ -868,6 +894,7 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 	var first_batch := t.bridge.sent
 	var first_edits := _edit_rows(first_batch)
 	var first: Array[int] = [w.energy[cells[0]], w.energy[cells[1]], w.energy[cells[2]]]
+	var shares := _energies(solver)
 	t.run_substeps()
 	var after_first: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.readbacks_run()]
 	t.run_tick()
@@ -882,16 +909,220 @@ static func _test_apply_sleeping_pool_no_edits() -> Dictionary:
 	var expected_edits: Array[int] = [cells[0], SET_ENERGY, 600_058, 0, 0, 0, cells[1], SET_ENERGY, 600_058, 0, 0, 0,
 		cells[2], SET_ENERGY, 600_058, 0, 0, 0]
 	var ok := (rested == [1, 11, 1204] and first_edits == expected_edits and first == [601_268, 601_268, 601_268]
+		and shares == [300_029, 300_029, 300_029, 300_029, 300_029, 300_029]
 		and after_first == [1, 23, 1] and second == [0, 601_268, 601_268, 601_268, ONE / 8, ONE / 8, ONE / 8, 2]
 		and swap == [0, 1, 0] and marked == PackedInt32Array([0]) and after_second == [1, 35, 2])
 	var msg := ("expected [run, skipped, cell 50's energy] = [1, 11, 1204] before tick 0, the edits %s and the energies "
-		+ "[601268, 601268, 601268] after it, [run, skipped, readbacks] = [1, 23, 1] after its substeps; after tick 1 "
+		+ "[601268, 601268, 601268] after it (the six particles at 300029), [run, skipped, readbacks] = [1, 23, 1] after its substeps; after tick 1 "
 		+ "[edits sent, the three energies, the three liquid amounts, readbacks] = [0, 601268 x3, %d x3, 2], [the queue's "
 		+ "size, the queue is tick 0's batch object, sent is it] = [0, 1, 0], no chunk marked and [1, 35, 2] after its "
-		+ "substeps and a held readback; got %s, edits %s, %s, %s; %s, swap %s, marked %s, %s") % [
-			str(expected_edits), ONE / 8, str(rested), str(first_edits), str(first), str(after_first), str(second),
+		+ "substeps and a held readback; got %s, edits %s, %s (the particles at %s), %s; %s, swap %s, marked %s, %s") % [
+			str(expected_edits), ONE / 8, str(rested), str(first_edits), str(first), str(shares), str(after_first), str(second),
 			str(swap), str(marked), str(after_second)]
 	return H.result("bridge_apply_sleeping_pool_no_edits", ok, msg)
+
+
+static func _lone_film() -> Array:
+	## The film bridge_apply_sleeping_pool_no_edits laid until amendment
+	## 3, as [world, props, solver, the three cells]: the 8x8 ring world
+	## with cells (2, 6), (3, 6) and (4, 6) = 50, 51, 52 of the floor row
+	## holding air 7 * ONE / 8 at ambient, the floor open on both sides
+	## of them ((1, 6) = 49 and (5, 6), (6, 6) = 53, 54 hold air alone),
+	## and the twin holding one water particle of SPAWN_AMOUNT_Q = ONE /
+	## 8 at 600_064 at the bottom of each of the three (_film), the
+	## indices 0, 1, 2.
+	var w := _world()
+	var p := L.props()
+	var cells: Array[int] = [w.idx(2, 6), w.idx(3, 6), w.idx(4, 6)]
+	for cell in cells:
+		var air := w.find_portion(cell, H.AIR, GAS)
+		w.amount[cell * CellWorld.SLOTS + air] = 7 * ONE / 8
+		w.set_ambient(cell, p)
+	var solver := _solver(w, p)
+	for cell in cells:
+		_film(solver, w, cell, H.WATER, KIND_LIQUID, SPAWN, 600_064)
+	return [w, p, solver, cells]
+
+
+static func _row_water(solver: LiquidTwinSolver, first: int, count: int) -> Array[int]:
+	## The twin's live water in each of the `count` cells from `first`
+	## on, in cell order.
+	var held: Array[int] = []
+	held.resize(count)
+	held.fill(0)
+	var s := solver.state
+	for i in range(s.live):
+		var at := s.cell_of_particle(i) - first
+		if at >= 0 and at < count and s.particle(i, LiquidConstants.W_SUBSTANCE) == H.WATER:
+			held[at] += s.particle(i, W_AMOUNT)
+	return held
+
+
+static func _test_lone_film_divided_at_first_apply() -> Dictionary:
+	## What the lone clause of amendment 3 (S33) does to a resting film
+	## of one spawned particle a cell, through the bridge (ruling R420):
+	## the film is divided at its first boundary, which wakes the solver,
+	## and the flat law then has amounts to pass. The film of _lone_film,
+	## by hand:
+	##   - As laid it rests: run_substeps(0, 12) runs one substep and
+	##     skips eleven. Between two film cells the sums are equal and
+	##     S13's optimum is 0; between an end cell and the open floor
+	##     beside it the optimum is half the film, (131_072 - 0) / 2 =
+	##     65_536, but the cell's one particle, 131_072, would pass it
+	##     (S28: it is the stopper and does not cross whole), the empty
+	##     cell holds no receiver for a share, and a crossing with change
+	##     wants a second particle of the key in the giver's cell to take
+	##     the change: there is none. A lone particle cannot be levelled,
+	##     which is what S33 is for.
+	##   - Tick 0 (run_tick): the bridge's side is as it was (the three
+	##     SET_ENERGY edits of 600_058,
+	##     bridge_apply_sleeping_pool_no_edits). The twin's apply takes
+	##     the edits (each particle 600_058) and then walks the size
+	##     rule: each film particle is liquid, alone of its key in its
+	##     cell, of 131_072, two slivers (32_768) or more, in a cell of
+	##     one, under MERGE_ABOVE, and not in flight (the cell below is
+	##     the ring's wall: the floor carries it), so S33 halves it by
+	##     the split's law: 65_536 and 65_536 at the energies 300_029
+	##     and 300_029, the half appended, in cell order: the indices 3,
+	##     4, 5 for the cells 50, 51, 52, six live. The half stands
+	##     SPLIT_OFFSET_Q = 8192 from its particle on the axis
+	##     FixedMath.hash32(42, 0, cell, 0x5157) & 1 (run seed 42, tick
+	##     0): forward on x (32_768 + 8192 is inside the cell), backward
+	##     on y (the particle stands one quantum above the cell's lower
+	##     face, so 8192 forward leaves the cell: R91).
+	##   - The division stored amounts, so the solver is awake, and the
+	##     next substep runs (2 run, 11 skipped after run_substeps(0,
+	##     1)). Nothing but the settle stage moves a word in it (every
+	##     particle at rest on the floor). Its flat law, the pairs quiet
+	##     and the guard open (water in halves of a sixteenth), phase by
+	##     phase on the floor row (cells 49 to 54, the film in 50, 51,
+	##     52):
+	##       phase 0, the pairs (50, 51) and (52, 53). (50, 51): equal
+	##         sums, the optimum 0. (52, 53): the optimum (131_072 - 0)
+	##         / 2 = 65_536; cell 52's first particle, index 2, 65_536,
+	##         is within it and crosses whole; no rest is left for a
+	##         share. Cell 52 holds 65_536 and cell 53 65_536.
+	##       phase 1, the pairs (49, 50), (51, 52) and (53, 54). (49,
+	##         50): the optimum -65_536, b to a; cell 50's first
+	##         particle, index 0, crosses whole into 49. (51, 52): the
+	##         sums 131_072 and 65_536, the optimum 32_768; cell 51's
+	##         first particle, index 1, 65_536, would pass it: the
+	##         stopper and the giver; cell 52's one particle, index 5,
+	##         is the receiver; the share is 32_768, paced by water (S12:
+	##         viscosity 300_000 ppm = 314_572 q, above SHARE_PACE_Q):
+	##         32_768 * 157_286 / 314_572 = 16_384. (53, 54): the optimum
+	##         32_768; cell 53's one particle would pass it, cell 54
+	##         holds no receiver and cell 53 no second particle for a
+	##         change: nothing.
+	##       phases 2 and 3: the row above is empty and the row below
+	##         the ring; a vertical pair's transfer would pass from the
+	##         empty cell: nothing.
+	##     The floor row's water after that substep: [65_536, 65_536,
+	##     114_688, 81_920, 65_536, 0] in the cells 49 to 54, 393_216 in
+	##     all as laid, six live.
+	## What follows (how long the film spreads, where it ends and when
+	## the solver sleeps again) is not derived: it is pinned by replay
+	## in bridge_lone_film_spreads_and_sleeps. Break: leave S33 out (the
+	## film stays three particles and the solver asleep: 1 run, 12
+	## skipped after the one-substep call, the row [0, 131_072 x 3, 0,
+	## 0]), divide a particle in flight only or by another law (the
+	## amounts, energies or places of the halves), or keep the solver
+	## asleep after a division (the same counts with six live).
+	var scene := _lone_film()
+	var w: CellWorld = scene[0]
+	var p: CellProps = scene[1]
+	var solver: LiquidTwinSolver = scene[2]
+	var cells: Array[int] = []
+	cells.assign(scene[3])
+	solver.run_substeps(0, SUBSTEPS)
+	var t := _tick(w, p, solver)
+	var rested: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.live_count()]
+	t.run_tick()
+	var edits := _edit_rows(t.bridge.sent)
+	var s := solver.state
+	var at: Array[int] = []
+	var places: Array[int] = []
+	var want_places: Array[int] = []
+	for i in range(solver.live_count()):
+		at.append(s.cell_of_particle(i))
+	for k in range(3):
+		var axis := FixedMath.hash32(42, 0, cells[k], 0x5157) & 1
+		var x := w.cell_x(cells[k]) * POS_ONE + HALF
+		var y := 7 * POS_ONE - 1
+		want_places.append_array([x, y, x + (8192 if axis == 0 else 0), y - (8192 if axis == 1 else 0)])
+		if solver.live_count() == 6:
+			places.append_array([s.particle(k, LiquidConstants.W_POS_X), s.particle(k, W_POS_Y),
+				s.particle(3 + k, LiquidConstants.W_POS_X), s.particle(3 + k, W_POS_Y)])
+	var divided_amounts := _amounts(solver)
+	var divided_energies := _energies(solver)
+	solver.run_substeps(0, 1)
+	var woken: Array[int] = [solver.substeps_run(), solver.substeps_skipped(), solver.live_count()]
+	var row := _row_water(solver, w.idx(1, 6), 6)
+	var expected_edits: Array[int] = [cells[0], SET_ENERGY, 600_058, 0, 0, 0, cells[1], SET_ENERGY, 600_058, 0, 0, 0,
+		cells[2], SET_ENERGY, 600_058, 0, 0, 0]
+	var half: Array[int] = [SPAWN / 2, SPAWN / 2, SPAWN / 2, SPAWN / 2, SPAWN / 2, SPAWN / 2]
+	var ok := (cells == [50, 51, 52] and rested == [1, 11, 3] and edits == expected_edits and divided_amounts == half
+		and divided_energies == [300_029, 300_029, 300_029, 300_029, 300_029, 300_029] and at == [50, 51, 52, 50, 51, 52]
+		and places == want_places and woken == [2, 11, 6] and row == [65_536, 65_536, 114_688, 81_920, 65_536, 0])
+	var msg := ("expected [run, skipped, live] = [1, 11, 3] as laid; after tick 0 the three edits of 600058, six particles "
+		+ "of 65536 at 300029 in the cells [50, 51, 52, 50, 51, 52], each particle and its half at %s; after one more "
+		+ "substep [run, skipped, live] = [2, 11, 6] and the floor row's water [65536, 65536, 114688, 81920, 65536, 0]; got "
+		+ "%s; edits %s, amounts %s, energies %s, cells %s, places %s; %s and %s") % [
+			str(want_places), str(rested), str(edits), str(divided_amounts), str(divided_energies), str(at), str(places),
+			str(woken), str(row)]
+	return H.result("bridge_lone_film_divided_at_first_apply", ok, msg)
+
+
+static func _test_lone_film_spreads_and_sleeps() -> Dictionary:
+	## Where the film of bridge_lone_film_divided_at_first_apply ends
+	## (ruling R420): whole ticks, run_tick and its twelve substeps,
+	## until a tick's substeps are all skipped (the solver asleep again),
+	## LONE_FILM_CAP ticks at most. By hand: the water is conserved, the
+	## 393_216 laid being all the floor row holds at the end (the twin
+	## has no other liquid and no cell above the row takes any at rest),
+	## and the film that sleeps holds no lone particle of two slivers or
+	## more (S33 would divide it at the next boundary and wake the
+	## solver). The figures [the tick whose substeps were all skipped,
+	## the substeps run in all, the particles alive, the floor row's
+	## water in the cells 49 to 54] are LONE_FILM_END, a replay pin.
+	## Break: keep the film awake (no tick's substeps all skipped under
+	## the cap), lose or make water at a division or a share (the row's
+	## sum), or leave a lone particle of 32_768 or more in a sleeping
+	## film.
+	var scene := _lone_film()
+	var w: CellWorld = scene[0]
+	var p: CellProps = scene[1]
+	var solver: LiquidTwinSolver = scene[2]
+	solver.run_substeps(0, SUBSTEPS)
+	var t := _tick(w, p, solver)
+	var slept_at := -1
+	for tick in range(LONE_FILM_CAP):
+		t.run_tick()
+		var before := solver.substeps_run()
+		t.run_substeps()
+		if solver.substeps_run() == before:
+			slept_at = tick
+			break
+	var row := _row_water(solver, w.idx(1, 6), 6)
+	var total := 0
+	for held in row:
+		total += held
+	var s := solver.state
+	var lone := 0
+	LiqCellLists.run(s)
+	for i in range(s.live):
+		var cell := s.cell_of_particle(i)
+		if s.particle(i, W_AMOUNT) >= 2 * LiquidConstants.SIZE_MIN_Q and s.cell_start[cell + 1] - s.cell_start[cell] == 1:
+			lone += 1
+	var got: Array[int] = [slept_at, solver.substeps_run(), solver.live_count()]
+	got.append_array(row)
+	var by_hand := slept_at >= 0 and total == 3 * SPAWN and lone == 0
+	var ok := by_hand and got == LONE_FILM_END
+	var msg := ("expected the solver asleep again under %d ticks, the floor row's water 393216 in all and no lone particle "
+		+ "of 32768 or more, with [the tick, the substeps run, live, the row's six cells] = %s (a replay pin); got "
+		+ "asleep at %d, the sum %d, %d lone, %s") % [
+			LONE_FILM_CAP, str(LONE_FILM_END), slept_at, total, lone, str(got)]
+	return H.result("bridge_lone_film_spreads_and_sleeps", ok, msg)
 
 
 static func _test_apply_heated_cell_set_energy() -> Dictionary:

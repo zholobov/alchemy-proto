@@ -3,9 +3,13 @@ extends RefCounted
 ## The arithmetic of the settle stage, stage 14b (settling design
 ## 2026-11-23, 6.4's S6, 6.5's S13, 6.7's S15, the scales of 7.2 and the
 ## bounds of 7.3; plan Tasks 2 and 7): static and without state,
-## functions of a few integers and of two cells' class sums. Every later
-## class of the stage values its candidates by these and by nothing
-## else.
+## functions of a few integers and of two cells' class sums. The flat
+## law (settling amendment 3 of 2026-12-26) reads of it the classes, the
+## pressure's weight, the slope through the optimum, the guard and the
+## exchange's closed form; the valuation of a candidate by its change
+## (comp_change, cell_change, transfer, transfer_pair, the order less,
+## and the measured form xshare_gh) was the first law's and left with it
+## (amendment 3, Task F6).
 ##
 ## The potential (S6). A pair of neighbouring cells, a and b (a the left
 ## cell of a horizontal pair or the upper cell of a vertical one), has one
@@ -36,13 +40,8 @@ extends RefCounted
 ##
 ## with L_k the sum of rho_j * s_j over the lighter classes j > k (grav2
 ## is quadratic in s_k with second derivative 2 * rho_k, and raising s_k
-## lifts every lighter class): slope is D and cell_change the change.
-## transfer is td, the change of both cells for t of class k passing a to
-## b (negative: b to a), and transfer_pair two transfers, the second
-## valued on the sums as the first left them. A cell's compression
-## changes by (e' - e) * (e' + e + w), e' its excess after the candidate
-## (comp_change). A candidate's value is the pair (dcomp, dgrav), each an
-## exact integer, and less is their strict lexicographic order.
+## lifts every lighter class): slope is D. A cell's compression changes
+## by (e' - e) * (e' + e + w), e' its excess after the transfer.
 ##
 ## The optimum (S13) is the amount of one class a share would pass,
 ## signed, a to b positive: with A = F_a - FRAC_ONE and B = F_b -
@@ -56,11 +55,10 @@ extends RefCounted
 ##
 ## The exchange share (6.7's S15; plan Task 7). When t of class k1 passes
 ## a to b and t of another class k2 passes b to a, both fills stand and
-## grav2 changes by g * t + h * t * t exactly. xshare_gh forms g and h
-## from the exact changes at t = 1 and t = 2, as measured;
-## xshare_gh_closed from the slopes as the pair stands, g = (D_b(k1) -
-## D_a(k1)) - (D_b(k2) - D_a(k2)) and h = 2 * |rho(k1) - rho(k2)|, the
-## form the device takes; a unit test holds the two equal. xshare_amount
+## grav2 changes by g * t + h * t * t exactly. xshare_gh_closed forms g
+## and h from the slopes as the pair stands, g = (D_b(k1) - D_a(k1)) -
+## (D_b(k2) - D_a(k2)) and h = 2 * |rho(k1) - rho(k2)|, the form the
+## device takes. xshare_amount
 ## is the amount that leaves the change least, held to what the
 ## particles allow: 0 when g >= 0, else min(t_max, -g / (2 * h)),
 ## truncated.
@@ -73,9 +71,8 @@ extends RefCounted
 ## formed and driven at its edge by a range row
 ## (tests/unit/test_liquid_settle_potential.gd; the manner of
 ## LiqViscosity.weight_fits):
-##   N2  comp_change: |e' - e| is at most a particle, 2^20 (net_fits), and
-##       e' + e + w is under 2^40 (fits_40) for every fill and pressure a
-##       word holds, so the product is under 2^60;
+##   N2  a transfer's net amount is at most a particle, 2^20 (net_fits;
+##       LiqSettleShare.paced_amount asserts it of a share);
 ##   N3  optimum: the compression point's numerator is under 2^40
 ##       (fits_40); it is held between -4 * B and 4 * A before it is
 ##       divided by 4, which gives the number the design's "divided,
@@ -86,15 +83,11 @@ extends RefCounted
 ##       2^37;
 ##   N4  slope: D is at most 2 * rho_k * (hh + F), under 2^53 for a word
 ##       fill (slope_fits), and t_g is under (hh + F) / 2, a word;
-##   N5  cell_change: under the open guard (guard_open, formed at the
-##       start of each pass by the stage) every gravity change is under
-##       2^62; the product is checked before it is formed
-##       (product_fits_62), since past 2^63 it would wrap and pass a
-##       check of the result; a transfer's two cells change with opposite
-##       signs, so td is under 2^62 (fits_62) and two transfers under
-##       2^63. When the guard is closed the pass forms no gravity: the
-##       stage reads every gravity change as 0 and optimum's t_g as 0
-##       (its gravity argument false);
+##   N5  the guard (guard_open, read once a pair by its plan through
+##       LiqSettle.gravity_open): under the open guard every gravity
+##       change is under 2^62. When the guard is closed the pair forms
+##       no gravity: optimum's t_g is read as 0 (its gravity argument
+##       false) and no exchange is planned;
 ##   N8  class_of: a class density is 2 to 2^20 - 1 for every density_q
 ##       the table check admits (class_fits), so no division by one
 ##       needs a shield.
@@ -105,27 +98,23 @@ extends RefCounted
 ##       it is handed (ruling R181);
 ##   N6  pace_product_fits: the share's pace forms |t| * SHARE_PACE_Q
 ##       under 2^39 (LiqSettleShare.paced_amount asserts it);
-##   N7  the exchange share: E(1), E(2) and g are under 2^55 (fits_55)
-##       and h is 1 to 2^21 - 1 (xshare_h_fits), asserted where each is
-##       formed; the quotient -g / (2 * h) is compared with t_max as |g|
+##   N7  the exchange: g is under 2^55 (fits_55) and h is 1 to 2^21 - 1
+##       (xshare_h_fits), asserted where each is formed; the quotient -g / (2 * h) is compared with t_max as |g|
 ##       >= 2 * h * t_max, a product under 2^42, before it is formed, so
 ##       that what is divided has a quotient under t_max, a word.
 ## The fills, class sums and amounts handed in are those the stage forms
 ## over its lists and asserts as words (N1). Nothing here reads or writes
-## a state, and nothing writes an argument but transfer_pair, which works
-## its first transfer into the two arrays and takes it out again before
-## it returns.
+## a state or writes an argument.
 
 const FRAC_ONE := FixedMath.FRAC_ONE
 ## The ends of a class density (N8, design 7.2): density_q runs from 131
 ## to 67_108_863, so density_q >> 6 runs from 2 to 1_048_575.
 const RHO_MIN := 2
 const RHO_END := 1 << 20
-## N2's and N3's bound on a sum of excesses and weights, N4's on a slope
-## and the bound of every value of the stage (7.3).
+## N3's bound on a sum of excesses and weights and N4's on a slope
+## (7.3).
 const TWO_40 := 1 << 40
 const TWO_53 := 1 << 53
-const TWO_62 := 1 << 62
 ## N6's bound on the pace's product, N7's on an exchange share's h and on
 ## its gravity figures.
 const TWO_39 := 1 << 39
@@ -154,35 +143,12 @@ static func class_fits(rho: int) -> bool:
 	return rho >= RHO_MIN and rho < RHO_END
 
 
-static func excess(fill: int) -> int:
-	## S6's e: what a cell holds over a cell, max(0, F - FRAC_ONE).
-	return maxi(0, fill - FRAC_ONE)
-
-
 static func weight(p: int) -> int:
 	## S6's w for a cell's stage 8 pressure p, a signed word: SETTLE_PV_W *
 	## max(0, p), at most 256 * (2^31 - 1), under 2^39 (design 7.2). A
 	## negative pressure reads as 0.
 	assert(LiquidMath.fits_i32(p), "LiqSettlePotential.weight: the pressure is not a signed word")
 	return LiquidConstants.SETTLE_PV_W * maxi(0, p)
-
-
-static func comp_change(fill: int, fill_after: int, w: int) -> int:
-	## The change of one cell's compression term when its fill goes from
-	## fill to fill_after under the weight w: (e' - e) * (e' + e + w),
-	## which is (e' * e' + e' * w) - (e * e + e * w) in one product (N2).
-	## The first factor is at most the net amount a candidate carries
-	## across, a particle; the second is under 2^32 + 2^39 for word fills
-	## and a word pressure; both are asserted before the product, which is
-	## then under 2^60.
-	assert(w >= 0, "LiqSettlePotential.comp_change: a negative weight")
-	var e := excess(fill)
-	var e_after := excess(fill_after)
-	var net := e_after - e
-	var span := e_after + e + w
-	assert(net_fits(net), "LiqSettlePotential.comp_change: the excess changes by more than a particle, 2^20 (N2)")
-	assert(fits_40(span), "LiqSettlePotential.comp_change: e' + e + w is not under 2^40 (N2)")
-	return net * span
 
 
 static func net_fits(net: int) -> bool:
@@ -222,57 +188,6 @@ static func slope(rho: PackedInt64Array, sums: PackedInt64Array, k: int, hh: int
 static func slope_fits(d: int) -> bool:
 	## The guard of a slope (N4): never negative, and under 2^53.
 	return d >= 0 and d < TWO_53
-
-
-static func cell_change(rho: PackedInt64Array, sums: PackedInt64Array, k: int, x: int, hh: int) -> int:
-	## The exact change of a cell's grav2 when its amount of class k
-	## changes by x (negative: it leaves; never more than the cell holds):
-	## x * (D + rho_k * x). D + rho_k * x is at least rho_k * s_k and so
-	## never negative: the change has the sign of x. Its magnitude is at
-	## most |x| * 2 * rho_k * (hh + F*), F* the larger of the cell's fill
-	## before and after, which the open guard keeps under 2^62 (N5); the
-	## factors are asserted to give such a product before it is formed.
-	assert(sums[k] + x >= 0, "LiqSettlePotential.cell_change: more of a class leaves than the cell holds")
-	var inner := slope(rho, sums, k, hh) + rho[k] * x
-	assert(product_fits_62(x, inner), "LiqSettlePotential.cell_change: the gravity change is not under 2^62 (N5: was the guard open?)")
-	return x * inner
-
-
-static func product_fits_62(a: int, b: int) -> bool:
-	## Whether a * b is under 2^62 in magnitude, answered without forming
-	## it: |b| <= (2^62 - 1) / |a|. A product past 2^63 wraps in an int and
-	## could pass fits_62.
-	if a == 0:
-		return true
-	return absi(b) <= (TWO_62 - 1) / absi(a)
-
-
-static func transfer(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k: int, t: int, hh_a: int) -> int:
-	## S6's td(k, t): the change of the pair's grav2 when t of class k
-	## passes from cell a, at the height hh_a, to cell b, at the height 0
-	## (negative t: from b to a). The two cells change with opposite
-	## signs, so the sum is under 2^62 when each is (N5; asserted). The
-	## arrays are read and not written.
-	var td := cell_change(rho, sums_a, k, -t, hh_a) + cell_change(rho, sums_b, k, t, 0)
-	assert(fits_62(td), "LiqSettlePotential.transfer: td is not under 2^62 (N5)")
-	return td
-
-
-static func transfer_pair(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k1: int, t1: int, k2: int, t2: int,
-		hh_a: int) -> int:
-	## The value of a candidate of two transfers (a swap, an exchange, an
-	## exchange with change, an exchange share): td(k1, t1) and then
-	## td(k2, t2) on the class sums as the first left them, the sum of two
-	## values under 2^62 and so under 2^63 (N5). The first transfer is
-	## worked into the two arrays for the second's valuing and taken out
-	## again before the return: they come back as they were handed in.
-	var first := transfer(rho, sums_a, sums_b, k1, t1, hh_a)
-	sums_a[k1] -= t1
-	sums_b[k1] += t1
-	var second := transfer(rho, sums_a, sums_b, k2, t2, hh_a)
-	sums_a[k1] += t1
-	sums_b[k1] -= t1
-	return first + second
 
 
 static func optimum(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k: int, fill_a: int, fill_b: int,
@@ -323,20 +238,6 @@ static func guard_open(x_hi: int, rho_hi: int, f_hi: int) -> bool:
 	return ((p >> GUARD_SHIFT) + 1) * m < GUARD_LIMIT
 
 
-static func less(dcomp: int, dgrav: int, best_dcomp: int, best_dgrav: int) -> bool:
-	## S6's order: whether the value (dcomp, dgrav) is strictly under
-	## (best_dcomp, best_dgrav), compression first and gravity between
-	## equal compressions. An equal pair is not less (S7: ties go to the
-	## first candidate).
-	return dcomp < best_dcomp or (dcomp == best_dcomp and dgrav < best_dgrav)
-
-
-static func fits_62(v: int) -> bool:
-	## The guard of a value of the stage (7.3): a magnitude under 2^62, so
-	## that a sum of two fits a signed two-word value.
-	return v > -TWO_62 and v < TWO_62
-
-
 static func fill_fits(fill: int) -> bool:
 	## The guard of a fill (N1): a positive signed word, 0 to 2^31 - 1.
 	## N1's one statement (ruling R181): guard_open asserts it of the fill
@@ -349,32 +250,6 @@ static func pace_product_fits(product: int) -> bool:
 	## - 1. LiqSettleShare.paced_amount asserts it where it forms the
 	## product.
 	return product >= 0 and product < TWO_39
-
-
-static func xshare_gh(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k1: int, k2: int,
-		hh_a: int) -> PackedInt64Array:
-	## S15's [g, h] as built: the change of the pair's grav2 when t of
-	## class k1 passes a to b and t of class k2 passes b to a is g * t + h
-	## * t * t exactly, and g and h are taken from its exact values at t =
-	## 1 and t = 2, E(t) = transfer_pair(k1, t, k2, -t): h = (E(2) - 2 *
-	## E(1)) / 2 and g = E(1) - h (E(2) - 2 * E(1) is 2 * h, so the
-	## division is exact). The two classes differ (asserted), a holds two
-	## quanta of class k1 and b two of class k2 (cell_change asserts that
-	## no more leaves a cell than it holds: the caller's t_max is at least
-	## 2), and the guard of N5 is open. Bounds (N7): g is a difference of
-	## two differences of slopes (the closed form), and a slope is at most
-	## 2 * rho * (hh + F) for a word fill F (N4, N1), under 2^52 + 2^41, so
-	## |g| is under 2^54; E(1) = g + h and E(2) = 2 * g + 4 * h are then
-	## under 2^55 (asserted, as g is), and h is positive and under 2^21
-	## (asserted). The arrays come back as they were handed in.
-	assert(k1 != k2, "LiqSettlePotential.xshare_gh: an exchange share of one class")
-	var e1 := transfer_pair(rho, sums_a, sums_b, k1, 1, k2, -1, hh_a)
-	var e2 := transfer_pair(rho, sums_a, sums_b, k1, 2, k2, -2, hh_a)
-	assert(fits_55(e1) and fits_55(e2), "LiqSettlePotential.xshare_gh: E(1) or E(2) is not under 2^55 (N7)")
-	var h := (e2 - 2 * e1) / 2
-	var g := e1 - h
-	assert(fits_55(g) and xshare_h_fits(h), "LiqSettlePotential.xshare_gh: g is not under 2^55 or h is not 1 to 2^21 - 1 (N7)")
-	return PackedInt64Array([g, h])
 
 
 static func xshare_gh_closed(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k1: int, k2: int,

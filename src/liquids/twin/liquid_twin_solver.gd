@@ -29,11 +29,14 @@ extends LiquidSolver
 ## makes is of a particle word through LiquidState.set_particle, so the
 ## verdict below counts it with no flag of its own), LiqSurface), then
 ## the flag's verdict is read and the flag flipped. settle_flags is
-## handed to the settle stage as its walk's flags (LiqSettle.REVERSED,
-## LiqSettle.PLAIN: the test switch of S2's order test and of the gate
-## H6, 0 in use, as skip_enabled is P5's) and settle_tally as its tally
-## (a probe's or a test's counters, null in use: they feed no law, so
-## the substep stays a function of the state). The two flags (6.4): LiqClear zeroes
+## handed to the settle stage as the order of its threads
+## (LiqSettle.REVERSED, LiqSettle.SHUFFLED: the test switch of S2's
+## order test and of the gate H6, 0 in use, as skip_enabled is P5's; the
+## stage takes no other flag and asserts it) and settle_tally as its
+## tally (a probe's or a test's counters, null in use: they feed no law,
+## so the substep stays a function of the state); the boundary's walk
+## (LiqMergeSplit.run, in apply) is handed the same tally for S33's two
+## counts. The two flags (6.4): LiqClear zeroes
 ## changed[flag], the one this substep writes, at the substep's start;
 ## the stages set it where the particles or p change (ruling R17 of
 ## 2026-11-02: LiquidState.set_particle and LiqJacobi's store of p); the
@@ -150,11 +153,13 @@ var state: LiquidState
 ## The test switch of P5: false runs every substep whatever the verdict,
 ## so a test can compare the hashes with and without the skip.
 var skip_enabled := true
-## The settle stage's walk flags (LiqSettle.REVERSED, LiqSettle.PLAIN):
-## the test switch of S2 and H6, 0 in use.
+## The order of the settle stage's threads (LiqSettle.REVERSED,
+## LiqSettle.SHUFFLED): the test switch of S2 and H6, 0 in use. The
+## stage asserts that no other flag is set.
 var settle_flags := 0
 ## The settle stage's tally, null in use: a probe's or a test's counters,
-## which feed no law.
+## which feed no law. The boundary's walk counts S33's divisions and its
+## flight refusals in it (LiqMergeSplit.run).
 var settle_tally: LiqSettleTally = null
 
 var _run_seed := 0
@@ -255,7 +260,7 @@ func apply(edits: LiquidEdits, spawns: Array[Dictionary], spigot: Dictionary, ti
 	LiqCompact.run(s)
 	_spawns_taken = LiqSpawn.run(s, spawns, _tick, _run_seed)
 	LiqCellLists.run(s)
-	var reshaped := LiqMergeSplit.run(s, _tick, _run_seed)
+	var reshaped := LiqMergeSplit.run(s, _tick, _run_seed, settle_tally)
 	LiqCompact.run(s)
 	for key in EVENT_KEYS:
 		assert(spigot.has(key), "LiquidTwinSolver.apply: the spigot event lacks " + key)

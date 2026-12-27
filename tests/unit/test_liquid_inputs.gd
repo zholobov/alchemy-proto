@@ -81,9 +81,14 @@ const RATE_WORD_MAX := 2_147_483_647
 const I64_MIN := -9_223_372_036_854_775_807 - 1
 ## The state hash at the last of the 72 hash points of
 ## inputs_spigot_held_on_in_the_cauldron, pinned by replay (plan Task
-## 15b's fix round 1, the merge's ceiling of ruling R78) and re-taken in
-## the settling plan's amendment Task A7 under stage 14b.
-const HELD_ON_HASH := -5_164_651_507_199_751_245
+## 15b's fix round 1, the merge's ceiling of ruling R78), re-taken in
+## the settling plan's amendment Task A7 under stage 14b
+## (-5_164_651_507_199_751_245) and again under the flat settle law of
+## amendment 3 (Task F6, 2026-12-26, the replay run twice). And the
+## first tick at which the held-on spigot hands nothing, pinned by
+## replay with it (the test's comment).
+const HELD_ON_HASH := 5_943_232_331_702_684_428
+const HELD_ON_FULL_TICK := 29
 
 
 static func run_tests() -> Array:
@@ -2343,17 +2348,29 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 	## inputs_spigot_throttled_replay, 1_048_576, 611_669, 793_713 and on
 	## to 740_171, the step's fixed point from tick 15 (at that rate the
 	## last five substeps spawn 61_681 each, and 1_048_576 - 308_405 is
-	## 740_171 again). Pinned by replay (re-taken in the settling plan's
-	## amendment Task A7 under stage 14b, the replay run twice and with
-	## the skip on and off): the figures follow the step through tick 11,
-	## and at tick 12 the nozzle's cell holds more than the stream's own
-	## tail and the figure is 678_500; the 72 ticks deliver 16_813_865
-	## quanta, 16.03 cells; no tick of the 72 hands nothing; the sky takes
+	## 740_171 again). Pinned by replay under the flat settle law of
+	## amendment 3 (Task F6, the replay run twice; a spigot that is on
+	## keeps the solver awake, so the run has no skip to turn off): the
+	## figures follow the step through tick 11, and at tick 12 the
+	## nozzle's cell holds more than the stream's own tail and the figure
+	## is 616_821; the pool rises to the nozzle and over it, and from tick
+	## HELD_ON_FULL_TICK = 29 to the run's end the nozzle's cell, (4, 2),
+	## has no room and every tick hands nothing: the vessel is full to the
+	## row of the nozzle, its sixteen cells of rows 2 to 6 at a cell each
+	## to the dead band (1_047_688 to 1_049_586 at the end) under a layer
+	## of 1.06 cells in the four cells of the rim row; the run delivers
+	## 17_895_627 quanta, 17.07 cells of the vessel's twenty, all of it by
+	## tick 28; the state hash stands still from tick 35; the sky takes
 	## no water at any of the 72 ticks, so the list of its ticks is empty
 	## and what left is 0 at an energy of 0; the largest room-taking fill
-	## a cell holds at a hash point is 1_077_475, 1.03 cells, at tick 70 in
-	## cell 35, (3, 4), and no (cell, hash point) pair is at two cells or
-	## more; the last tick's hash is HELD_ON_HASH. Under the laws before
+	## a cell holds at a hash point is 1_079_965, 1.03 cells, at tick 20 in
+	## cell 21, (5, 2), and no (cell, hash point) pair is at two cells or
+	## more; the last tick's hash is HELD_ON_HASH. Under the settle
+	## stage's first law (the settling plan's amendment Task A7) the
+	## figure at tick 12 was 678_500, the 72 ticks delivered 16_813_865
+	## quanta, 16.03 cells, no tick of the 72 handed nothing (the nozzle's
+	## cell kept some room to the end) and the largest fill was 1_077_475
+	## at tick 70 in cell 35, (3, 4). Under the laws before
 	## the settle stage (fix round 1 of plan Task 15b, ruling R78) the
 	## figures followed the step through tick 16 and tick 17's was
 	## 616_809, the run delivered 16_247_138, the first tick handing
@@ -2405,20 +2422,22 @@ static func _test_spigot_held_on_in_the_cauldron() -> Dictionary:
 		if sky[tick] > 0:
 			sky_ticks.append(tick)
 	var first_none := handed.find(0)
+	var none_after := handed.slice(HELD_ON_FULL_TICK).count(0)
 	var books: PackedStringArray = most["books"]
 	var peak: Array[int] = most["peak"]
 	var ok := (same and int(most["law"]) == 0 and int(most["spawned"]) == 0 and int(most["above"]) == 0 and books.is_empty()
-		and handed.slice(0, 12) == followed and falling[15] == 740_171 and falling[16] == 740_171 and handed[12] == 678_500
-		and total == 16_813_865 and first_none == -1
+		and handed.slice(0, 12) == followed and falling[15] == 740_171 and falling[16] == 740_171 and handed[12] == 616_821
+		and total == 17_895_627 and first_none == HELD_ON_FULL_TICK and none_after == 72 - HELD_ON_FULL_TICK
 		and sky_ticks.is_empty() and left == 0 and left_energy == 0
-		and peak == [1_077_475, 70, 35] and int(most["over_two"]) == 0 and hashes[71] == HELD_ON_HASH)
+		and peak == [1_079_965, 20, 21] and int(most["over_two"]) == 0 and hashes[71] == HELD_ON_HASH)
 	var msg := ("expected the three settings' first twelve hashes equal, no tick off the law, no tick spawning another amount "
 		+ "than it was handed, no particle above FRAC_ONE, the books ok, the first twelve figures %s (the step's 740171 at "
-		+ "ticks 15 and 16) and 678500 at tick 12, 16813865 delivered in all, no tick handing nothing (-1), the sky taking "
-		+ "water at no tick, 0 at 0 in all, the largest fill [1077475, 70, 35] with no (cell, hash point) pair at two cells "
+		+ "ticks 15 and 16 of a free fall) and 616821 at tick 12, 17895627 delivered in all, the first tick handing nothing %d "
+		+ "and each of the %d ticks from it handing nothing, the sky taking "
+		+ "water at no tick, 0 at 0 in all, the largest fill [1079965, 20, 21] with no (cell, hash point) pair at two cells "
 		+ "or more, and the last hash %d; got "
-		+ "same %s, off the law %d, misspawned %d, above %d, books %s, handed %s, total %d, first none %d, sky ticks %s, left "
+		+ "same %s, off the law %d, misspawned %d, above %d, books %s, handed %s, total %d, first none %d, none from tick %d on at %d ticks, sky ticks %s, left "
 		+ "%d at %d, peak %s, pairs at two cells %d, last hash %d") % [
-			str(followed), HELD_ON_HASH, str(same), int(most["law"]), int(most["spawned"]), int(most["above"]), str(books),
-			str(handed), total, first_none, str(sky_ticks), left, left_energy, str(peak), int(most["over_two"]), hashes[71]]
+			str(followed), HELD_ON_FULL_TICK, 72 - HELD_ON_FULL_TICK, HELD_ON_HASH, str(same), int(most["law"]), int(most["spawned"]), int(most["above"]), str(books),
+			str(handed), total, first_none, HELD_ON_FULL_TICK, none_after, str(sky_ticks), left, left_energy, str(peak), int(most["over_two"]), hashes[71]]
 	return H.result("inputs_spigot_held_on_in_the_cauldron", ok, msg)

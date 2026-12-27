@@ -8,7 +8,10 @@ extends RefCounted
 ## are derived in the test's comment and held as conditions; a figure a
 ## run decides (a tick asleep, a count of substeps, a hash) is pinned by
 ## replay, taken from the replay's own printed figure and re-taken when a
-## law moves it (exact T4). The scenes of the bridge (a CellTick with a
+## law moves it (exact T4): the pins the flat settle law moved were taken
+## again in settling amendment 3's Task F6 (2026-12-26), the replay run
+## twice and with the skip on and off where a scene has both (FILL11_,
+## A1_, PIT_, SAVE_HASH, CREEP_RUN, HALF_, DROP_, FRONT_). The scenes of the bridge (a CellTick with a
 ## twin attached) run as the sandbox runs a tick: at tick i the substeps
 ## tick i - 1 owed, then the boundary with the T2 identity read
 ## (LiquidTestHelpers.tick_booked); the others are a bare twin's. The
@@ -55,21 +58,22 @@ const LEVEL_STEP := 2 * LiquidConstants.SHARE_MIN_Q - 1
 const FILL11_STOP := 10
 const FILL11_TICKS := 61
 const FILL11_RATE := FixedMath.FRAC_ONE * 11 / 16
-const FILL11_ASLEEP_FROM := 27
-const FILL11_RUN := 311
-const FILL11_HASH := -4589759090389596094
+const FILL11_ASLEEP_FROM := 26
+const FILL11_RUN := 293
+const FILL11_HASH := 8972136812172910939
 
 ## Scenario 2 as poured (a1): the stop, the ticks run (100 after the stop
 ## and the stop's own), and the replay's pins: the twin's water at the
-## end (the pour less what left by the sky), the tick from which every
-## column is sorted, the first tick asleep, the substeps run, the hash.
+## end (the pour less what left by the sky: nothing, under the flat
+## law), the tick from which every column is sorted, the first tick
+## asleep, the substeps run, the hash.
 const A1_STOP := 13
 const A1_TICKS := 114
-const A1_WATER := 5_199_189
-const A1_SORTED_FROM := 30
-const A1_ASLEEP_FROM := 40
-const A1_RUN := 429
-const A1_HASH := -1201038857319483936
+const A1_WATER := 5_242_880
+const A1_SORTED_FROM := 21
+const A1_ASLEEP_FROM := 27
+const A1_RUN := 268
+const A1_HASH := -3743540231492907538
 
 ## The pit at the suite's size: the 16x12 cauldron's well (8, 10) under
 ## a stream of mercury from the scenes' nozzle, half a cell a tick for
@@ -79,10 +83,10 @@ const A1_HASH := -1201038857319483936
 const PIT_STOP := 10
 const PIT_TICKS := 80
 const PIT_WELL := 10 * 16 + 8
-const PIT_ASLEEP_FROM := 30
-const PIT_FILL := 1_048_571
-const PIT_ABOVE := 570_193
-const PIT_HASH := 1393093259898162908
+const PIT_ASLEEP_FROM := 28
+const PIT_FILL := 1_048_573
+const PIT_ABOVE := 598_545
+const PIT_HASH := -7094167655796465444
 
 ## The film: a 6x5 ring, its floor row (y = 3) four full cells of water,
 ## a sliver of FILM_Q in each cell of the row above; the ticks run and
@@ -116,7 +120,7 @@ const TRAP_HASH := -1324769623597788747
 ## and continued SAVE_MORE; the replay's pin is the hash at the end.
 const SAVE_AT := 12
 const SAVE_MORE := 12
-const SAVE_HASH := 2638287199084361692
+const SAVE_HASH := -6929158479674024480
 
 ## The reduced scenes of the settling design's amendment 1 (2026-12-14,
 ## 8.9's last row). Each asserts its stated condition and its replay pins,
@@ -133,15 +137,15 @@ const CREEP_WIDTH := 8
 const CREEP_HEIGHT := 44
 const CREEP_TICKS := 60
 const CREEP_ASLEEP_FROM := 14
-const CREEP_RUN := 149
+const CREEP_RUN := 145
 ## The row at half a cell (amendment 1, 5.7 and 8.9; S21 and S22): the
 ## interior width of the box (SettlingScenes' width:half:<w>), the ticks it
 ## has to fall asleep in, and the replay's pins: the first tick asleep, the
 ## substeps run in all.
 const HALF_WIDTH := 4
 const HALF_TICKS := 60
-const HALF_ASLEEP_FROM := 4
-const HALF_RUN := 37
+const HALF_ASLEEP_FROM := 3
+const HALF_RUN := 34
 ## The last three (amendment 1, 5.5, 5.7 and 8.9; S25), each a layout of
 ## the settling probe's set `rows` (SettlingScenes.ROWS) in a box of its
 ## own width (SettlingScenes.rows_box, the probe's own layout at that
@@ -159,8 +163,8 @@ const MIX_RUN := 22
 const DROP_SCENE := "rows:drop:floor"
 const DROP_WIDTH := 4
 const DROP_TICKS := 10
-const DROP_ASLEEP_FROM := 1
-const DROP_RUN := 4
+const DROP_ASLEEP_FROM := 4
+const DROP_RUN := 12
 ## The film with a dry edge: half a cell of water over the right half of
 ## a mercury pool, nothing over the left.
 const EDGE_SCENE := "rows:film:0:4"
@@ -174,15 +178,18 @@ const EDGE_RUN := 88
 ## boundary: [the first tick whose twelve substeps were all skipped, the
 ## hash there, the columns of the film's row that hold liquid, the
 ## largest live particle, the live particles above SIZE_MAX_Q, the live
-## count]. The pins are the probe's own rows for this box: bare, tests/
-## perf/liquids/settling/logs/record/width__width_16_Oil.log; with the
-## boundary, logs/record_width/ (first measured in diagnosis/pump/).
+## count]. Under the settle stage's first law the pins were the probe's
+## own rows for this box (bare, tests/perf/liquids/settling/logs/record/
+## width__width_16_Oil.log; with the boundary, logs/record_width/, first
+## measured in diagnosis/pump/): [63, 1915649483234027728, 15, 410_258,
+## 2, 176] and [67, 1433972325552695852, 16, 131_072, 0, 199]. Under the
+## flat law (amendment 3) they are this suite's own replay's.
 const FRONT_SCENE := "width:16:Oil"
 const FRONT_WIDTH := 16
 const FRONT_TICKS := 100
 const FRONT_TOTAL := 22 * FixedMath.FRAC_ONE
-const FRONT_BARE: Array[int] = [63, 1915649483234027728, 15, 410_258, 2, 176]
-const FRONT_BOUNDARY: Array[int] = [67, 1433972325552695852, 16, 131_072, 0, 199]
+const FRONT_BARE: Array[int] = [79, 6305472154722067843, 16, 392_426, 4, 176]
+const FRONT_BOUNDARY: Array[int] = [69, 5251031294200673716, 16, 155_238, 0, 190]
 
 
 static func run_tests() -> Array:
@@ -385,14 +392,16 @@ static func _test_scenario_2_water_poured_on_mercury() -> Dictionary:
 	## water over water's grain is at or above the least row with a cell
 	## of mercury over mercury's grain). The books hold at every tick and
 	## the mercury is whole in the twin at the end; no gas particle, no
-	## cell over and no hole. The water is whole less what the stream threw
-	## out by the sky: the replay finds one stream particle, 43_691 q,
-	## booked as gone by the sky at tick 17 (the bridge's sky_out, ruling
-	## R76), so the twin ends with A1_WATER = 5_242_880 - 43_691 =
-	## 5_199_189 and the run's sky figure is 43_691. Pinned by replay: the
-	## twin's water, the tick sorted from, the first tick asleep (the
-	## spike's arms slept this pour 51 ticks after the stop), the
-	## substeps run and the hash. Break: leave the stage out or keep stage
+	## cell over and no hole. The water is whole less what the stream
+	## throws out by the sky (the bridge's sky_out, ruling R76): under
+	## the flat law of amendment 3 the replay finds nothing leaving, so
+	## the twin ends with A1_WATER = 5_242_880 and the run's sky figure
+	## is 0 (under the stage's first law one stream particle, 43_691 q,
+	## was booked as gone by the sky at tick 17 and the twin ended with
+	## 5_199_189). Pinned by replay: the twin's water, the tick sorted
+	## from (21, eight ticks after the stop; the first law's 30), the
+	## first tick asleep (27; the first law's 40), the substeps run and
+	## the hash. Break: leave the stage out or keep stage
 	## 13b's push on liquids (the pool never sorts), drop the pace's wake
 	## (the pool sleeps with a passage pending: unsorted at rest), or drop
 	## the exchange (mercury stands over water where no swap fits).
@@ -739,18 +748,20 @@ static func _test_settle_save_load_mid_passage() -> Dictionary:
 	## rows of water with a mercury eighth in the first slot of the
 	## surface row's cell (3, 4), from p = 0. The tracer's cell is the
 	## upper cell of one vertical pair a substep (rows 4 and 5, of the
-	## even phase), where the swap for the first eighth below waits on
+	## even phase), where the exchange for the first eighth below waits on
 	## the pace: it gains 5056 a substep (mercury through water, S18's
 	## table), so after the twelve substeps of tick 0 it holds 12 * 5056
 	## = 60_672, short of a cell's 65_536, and still stands in row 4:
 	## the save is taken there, at the tick's end, in mid-passage. The
 	## twin continued from the save and the uninterrupted one each run
-	## twelve more: substep 13 brings 65_728, the swap is due, and an
+	## twelve more: substep 13 brings 65_728, the exchange is due, and an
 	## even upper row pays the cell and the gain, 65_728 - 65_536 - 5056
 	## = -4864; the odd phase of that substep finds the tracer in row 5,
 	## an upper particle again, and gains: 192; eleven more substeps add
-	## 11 * 5056 = 55_616: 55_808 at substep 24, in row 5 (sink_column_
-	## passages derives the same count on the stage alone). Both twins
+	## 11 * 5056 = 55_616: 55_808 at substep 24, in row 5
+	## (pace_tracer_first_passage_at_substep_13 and
+	## pace_who_pays_even_and_odd_row hold the same count on the stage
+	## alone). Both twins
 	## read [5, 55_808] and one hash, pinned by replay. Break: a save
 	## that leaves word 14 out, or a load that zeroes it (the loaded
 	## tracer starts again from 0, holds 12 * 5056 = 60_672 at the end
@@ -1099,7 +1110,10 @@ static func _test_settle_mixed_row_sleeps_level() -> Dictionary:
 static func _test_settle_quarter_drop_sleeps_where_it_lies() -> Dictionary:
 	## A guard of S25 (the settling design's amendment 1, 5.5's "the
 	## square", 5.7's lone drop, G10 and 8.9's reduced scenes): a lone
-	## drop of mercury that the floor holds sleeps where it lies. It
+	## drop of mercury that the floor holds comes to rest and the box
+	## sleeps. (The name is the stage's first law's, under which the
+	## drop slept where it lay; under the flat law of amendment 3 it is
+	## divided and levels along the floor, below.) It
 	## passes as built and under S25; the law it is kept against is
 	## candidate 3 of the round on the two-liquid pressure (amendment
 	## 3.5), which failed it. The probe's rows:drop:floor in a box of
@@ -1125,11 +1139,29 @@ static func _test_settle_quarter_drop_sleeps_where_it_lies() -> Dictionary:
 	## at the end, the fastest at 11_491 q: Task A5's report, the mutant
 	## with no square). Under S25 the layer counts by the square of its
 	## fraction, 1_048_576 + 13_107_200 / 16 = 1_867_776: the solver
-	## asleep within DROP_TICKS = 10 ticks and to the end, the drop's cell
-	## holding its quarter of mercury and its six eighths of water, no
-	## mercury in any other cell, all the water there. The first tick
-	## asleep and the substeps run are the replay's pins, taken in Task
-	## A7.
+	## asleep within DROP_TICKS = 10 ticks and to the end, no mercury
+	## above the floor row, all the mercury and all the water there.
+	## Where the drop ends is the settle law's. Under the stage's first
+	## law it slept where it lay, one particle, its cell holding the
+	## quarter of mercury and six eighths of water, asleep from tick 1
+	## after 4 substeps. Under the flat law with the lone clause
+	## (amendment 3 of 2026-12-26, S33) it does not stay one particle: it
+	## is liquid, alone of its key in its cell, of two slivers or more,
+	## and the floor carries it, so a boundary halves it, and halves a
+	## half again while one stands alone of its key in its cell with two
+	## slivers or more; the flat law passes the halves along the floor
+	## row under the water, which rises in their place. It ends level: a
+	## sixteenth of a cell of mercury, 262_144 / 4 = 65_536, in each of
+	## the four floor cells, as two particles of 32_768 a cell (two of
+	## one key, which no boundary divides again: eight in all), under
+	## 1_048_576 - 65_536 = 983_040 of water in each, asleep from tick 4
+	## after 12 substeps. The level is counted (a quarter over four
+	## columns); that the run reaches it in these ticks, the eight
+	## particles, the first tick asleep and the substeps run are the
+	## replay's pins, taken in amendment 3's Task F6 (2026-12-26; the
+	## first law's were Task A7's). A change of behaviour that would be
+	## seen: a lone heavy drop on a floor spreads into a film a sixteenth
+	## deep.
 	## The width: 4 is the least at which the layout stands, the drop in
 	## a column with water in the column on each side of it (at 2 and 3
 	## its column is the one at the wall; there the law without the
@@ -1156,14 +1188,27 @@ static func _test_settle_quarter_drop_sleeps_where_it_lies() -> Dictionary:
 	var end_upper: PackedInt64Array = row["end_upper"]
 	var laid := laid_lower == want_lower and laid_upper == want_upper
 	var facts: Array[int] = [row["live"], end_lower[cell], end_upper[cell], _total(end_lower), _total(end_upper), row["above_q"], m["nonzero"]]
-	var want: Array[int] = [24 * DROP_WIDTH - 1, ONE / 4, 6 * SPAWN, ONE / 4, 3 * DROP_WIDTH * ONE - ONE / 4, 0, 0]
+	var want: Array[int] = [24 * DROP_WIDTH - 1, ONE / 16, ONE - ONE / 16, ONE / 4, 3 * DROP_WIDTH * ONE - ONE / 4, 0, 0]
+	var end_places: Array[Vector3i] = row["end_places"]
+	var parts: Array[int] = []
+	for place in end_places:
+		parts.append(place.z)
+	var want_parts: Array[int] = [32_768, 32_768, 32_768, 32_768, 32_768, 32_768, 32_768, 32_768]
+	var floor_row: Array[int] = []
+	var want_floor: Array[int] = []
+	for x in range(1, DROP_WIDTH + 1):
+		floor_row.append_array([end_lower[7 * w + x], end_upper[7 * w + x]])
+		want_floor.append_array([ONE / 16, ONE - ONE / 16])
 	var figures: Array[int] = [asleep, row["run"]]
 	var pins: Array[int] = [DROP_ASLEEP_FROM, DROP_RUN]
-	var ok := laid and facts == want and asleep > 0 and asleep <= DROP_TICKS and figures == pins
+	var ok := (laid and facts == want and floor_row == want_floor and parts == want_parts and asleep > 0 and asleep <= DROP_TICKS
+		and figures == pins)
 	var msg := ("expected the box laid by hand, [particles laid, the drop's cell's mercury at the end, its "
-		+ "water, the mercury in all, the water in all, the mercury above the floor row, particles moving] = %s, the solver asleep within %d "
-		+ "ticks and to the end, [asleep from, substeps run] = %s; got laid %s, %s, %s, the fastest at the end %d, the mercury by "
-		+ "cell at the end %s") % [str(want), DROP_TICKS, str(pins), str(laid), str(facts), str(figures), m["top_speed"], str(end_lower)]
+		+ "water, the mercury in all, the water in all, the mercury above the floor row, particles moving] = %s, the floor row's "
+		+ "[mercury, water] a cell %s, the mercury's particles' amounts %s, the solver asleep within %d "
+		+ "ticks and to the end, [asleep from, substeps run] = %s; got laid %s, %s, %s, %s, the fastest at the end %d, the mercury's "
+		+ "particles at the end [x, y, amount] %s") % [str(want), str(want_floor), str(want_parts), DROP_TICKS, str(pins), str(laid), str(facts),
+			str(floor_row), str(figures), m["top_speed"], str(end_places)]
 	return H.result("settle_quarter_drop_sleeps_where_it_lies", ok, msg)
 
 
@@ -1289,36 +1334,40 @@ static func _test_width_box_bare_keeps_lump_at_front() -> Dictionary:
 	## it (y = 3) is laid with three eighths of a cell a column, 3 * 16 =
 	## 48 eighths, as 6 whole cells at x = 1 to 6; 22 cells, 22 *
 	## 1 048 576 = 23 068 672 q, in 176 particles of an eighth (131 072 q),
-	## at rest. The film runs to the right by shares, and shares make the
+	## at rest. The film runs to the right, and what it passes makes the
 	## particles' sizes drift (6.11). Run bare, as the probe ran the box
-	## until this day (front_box(false): the twelve substeps of a tick and
-	## no boundary): nothing merges or divides, so the live count stays
-	## 176 as laid; the film stops one column short of the far wall (15 of
-	## 16 columns, (16, 3) dry), and the box sleeps so at tick 63. Its
-	## front cell, (15, 3), is a lone particle of 406 517 q (0.39 of a
-	## cell), and the largest particle, 410 258 q, stands alone two columns
-	## back in (13, 3); these two are the particles above SIZE_MAX_Q
-	## (262 144 q). That placing is measured (tests/perf/liquids/settling/
-	## diagnosis/pump/pincheck/front_check.log) and held here only through
-	## the hash: the test pins the largest size and the count above
-	## SIZE_MAX_Q, not where they stand. The amount (22 cells, 23 068 672 q)
-	## is counted from the layout; that the film stops at 15 columns is
-	## decided by the run, so the reach is a replay pin here, as are the
+	## before amendment 2 (front_box(false): the twelve substeps of a tick
+	## and no boundary): nothing merges or divides, so the live count
+	## stays 176 as laid. This is the form the game never runs:
+	## LiquidBridge.apply gives every tick its boundary.
+	## Under the stage's first law (the name is that law's, and the
+	## amendment's records cite the test by it) the film stopped one
+	## column short of the far wall (15 of 16 columns, (16, 3) dry) and
+	## the box slept so at tick 63, a lone particle of 406 517 q at the
+	## front and the largest, 410 258 q, two columns back, the two above
+	## SIZE_MAX_Q (262 144 q; tests/perf/liquids/settling/diagnosis/pump/
+	## pincheck/front_check.log); in wider boxes of this form the front
+	## pumped a floor particle over a cell face and back (33 columns to
+	## tick 1 260, 90 columns for ever: the report's finding 2).
+	## Under the flat law of amendment 3 (2026-12-26) no lump stops the
+	## front: a single transfer passes whole particles and the stopper's
+	## share, so the film reaches the far wall bare as well, 16 of 16
+	## columns, a slope of about 2000 q a column (408 301 q at the first
+	## column down to 378 801 q at the wall, the level law's step a
+	## column), asleep at tick 79, with four particles above SIZE_MAX_Q,
+	## the largest 392 426 q (what no boundary divides). The wider boxes
+	## of this form were not run here under the flat law. The amount (22
+	## cells, 23 068 672 q) is counted from the layout; the reach, the
 	## count above SIZE_MAX_Q, the tick, the hash, the largest particle
-	## and the live count, the probe's row named at FRONT_BARE. This is
-	## the form the game never runs: LiquidBridge.apply gives every tick
-	## its boundary. In wider boxes of this form the front pumps a floor
-	## particle over a cell face and back (33 columns to tick 1 260, 90
-	## columns for ever: the report's finding 2). Why a lump at the front
-	## stops it is read from the laws and not traced (amendment 2, section
-	## 2): the outcome is pinned, not the reading. Break: a boundary run in
-	## this replay (the figures become the other test's).
+	## and the live count are replay pins (FRONT_BARE), and so is liquid
+	## in the column at the far wall. Break: a boundary run in this
+	## replay (the figures become the other test's).
 	var row := front_box(false)
 	var figures: Array[int] = row["figures"]
 	var film_row: PackedInt64Array = row["film"]
-	var ok: bool = row["laid"] == FRONT_TOTAL and row["total"] == FRONT_TOTAL and figures == FRONT_BARE and film_row[FRONT_WIDTH - 1] == 0
+	var ok: bool = row["laid"] == FRONT_TOTAL and row["total"] == FRONT_TOTAL and figures == FRONT_BARE and film_row[FRONT_WIDTH - 1] > 0
 	var msg := ("expected %d q laid and kept, [first tick asleep, hash, film columns reached, largest particle, above SIZE_MAX_Q, live] = %s "
-		+ "and the column at the far wall dry; got laid %d, kept %d, %s, the film's row %s") % [FRONT_TOTAL, str(FRONT_BARE), row["laid"],
+		+ "and liquid in the column at the far wall; got laid %d, kept %d, %s, the film's row %s") % [FRONT_TOTAL, str(FRONT_BARE), row["laid"],
 		row["total"], str(figures), str(film_row)]
 	return H.result("width_box_bare_keeps_lump_at_front", ok, msg)
 
@@ -1330,23 +1379,23 @@ static func _test_width_box_with_boundary_levels_to_wall() -> Dictionary:
 	## in 176 eighths at rest, with the tick's boundary after every twelfth
 	## substep (front_box(true): the twin's apply, whose walk divides a
 	## particle above SIZE_MAX_Q, and one above an eighth in a cell that
-	## holds fewer than four, 6.11). The film reaches the far wall, 16 of
-	## 16 columns, (16, 3) holding liquid, with no particle above
-	## SIZE_MAX_Q, the largest 131 072 q, 199 live (23 more than were
-	## laid), asleep at tick 67. The amount (22 cells, 23 068 672 q) is
-	## counted from the layout, and a reach of 16 of 16 is the whole row;
-	## the count above SIZE_MAX_Q (0), the tick, the hash, the largest
-	## particle and the live count are replay pins, the probe's row named
-	## at FRONT_BOUNDARY. Why a divided front runs on to the wall is read
-	## from the laws and not traced (amendment 2, section 2): the outcome
-	## is pinned, not the reading. Break: the boundary's call removed, or
-	## the walk's division switched off (every pin becomes the bare
-	## test's, measured: diagnosis/pump/pincheck/pin_check_mutant_b.log).
-	## Not a miss: with only the clause in force switched off (a particle
-	## above SIZE_MAX_Q still divides) the film still reaches the wall with
-	## none above SIZE_MAX_Q, at tick 72 with the largest 195 179 q and 187
-	## live (pin_check_mutant_a.log); the reach and the count above
-	## SIZE_MAX_Q are the pins that say what the boundary is for.
+	## holds fewer than four, 6.11, and since amendment 3 a lone one by
+	## S33). The film reaches the far wall, 16 of 16 columns, (16, 3)
+	## holding liquid, with no particle above SIZE_MAX_Q. The amount (22
+	## cells, 23 068 672 q) is counted from the layout, and a reach of 16
+	## of 16 is the whole row; the count above SIZE_MAX_Q (0), the tick,
+	## the hash, the largest particle and the live count are replay pins
+	## (FRONT_BOUNDARY): under the flat law of amendment 3 asleep at tick
+	## 69, the largest 155 238 q, 190 live (14 more than were laid); under
+	## the stage's first law tick 67, 131 072 q and 199 live. Under the
+	## flat law the bare box reaches the wall too
+	## (width_box_bare_keeps_lump_at_front), so the pin that says what
+	## the boundary is for is the count above SIZE_MAX_Q: 0 here, 4 bare.
+	## Break: the boundary's call removed, or the walk's division
+	## switched off (every pin becomes the bare test's). The mutants
+	## measured under the first law (diagnosis/pump/pincheck/
+	## pin_check_mutant_a.log and _b.log) were not run again under the
+	## flat law.
 	var row := front_box(true)
 	var figures: Array[int] = row["figures"]
 	var film_row: PackedInt64Array = row["film"]

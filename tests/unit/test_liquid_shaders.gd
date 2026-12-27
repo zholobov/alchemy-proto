@@ -32,6 +32,42 @@ const APPLY_NAME := "liquid_apply.glslinc"
 ## stage file.
 const SETTLE_NAME := "liquid_settle.glslinc"
 const SETTLE_STAGE := "liq_settle"
+## The constants of the settle stage's device form, by name: the constant
+## map of LiquidSettlePack (tests/integration/liquids/
+## liquid_settle_pack.gd) as it stood when the pack left with the stage's
+## first law (settling amendment 3 of 2026-12-26, Task F6). The shader
+## liq_settle.glsl and its include are that law's transcription and
+## stand until the amendment's device tasks give the device the flat
+## law, so their constants are held to these figures until then. Where a
+## figure is still a constant of the twin's it is read from there; the
+## pass cap (LiquidConstants.SETTLE_PASS_CAP, removed with the pass
+## loop) and the eight candidate kinds (LiqSettleChoice's, removed) are
+## the figures they had.
+const SETTLE_DEVICE_CONSTANTS := {
+	"WORDS": LiquidConstants.PARTICLE_WORDS,
+	"W_POS_X": LiquidConstants.W_POS_X, "W_POS_Y": LiquidConstants.W_POS_Y,
+	"W_VEL_X": LiquidConstants.W_VEL_X, "W_VEL_Y": LiquidConstants.W_VEL_Y,
+	"W_SUBSTANCE": LiquidConstants.W_SUBSTANCE, "W_KIND": LiquidConstants.W_KIND,
+	"W_AMOUNT": LiquidConstants.W_AMOUNT, "W_ENERGY": LiquidConstants.W_ENERGY,
+	"W_SOLUTE_A": LiquidConstants.W_SOLUTE_A, "W_SOLUTE_AMT_A": LiquidConstants.W_SOLUTE_AMT_A,
+	"W_SOLUTE_B": LiquidConstants.W_SOLUTE_B, "W_SOLUTE_AMT_B": LiquidConstants.W_SOLUTE_AMT_B,
+	"W_CARRY_X": LiquidConstants.W_CARRY_X, "W_CARRY_Y": LiquidConstants.W_CARRY_Y,
+	"W_SINK_CREDIT": LiquidConstants.W_SINK_CREDIT,
+	"KIND_LIQUID": LiquidConstants.KIND_LIQUID, "KIND_GAS": LiquidConstants.KIND_GAS,
+	"KIND_SEDIMENT": LiquidConstants.KIND_SEDIMENT,
+	"TYPE_AIR": LiquidConstants.TYPE_AIR, "TYPE_FLUID": LiquidConstants.TYPE_FLUID,
+	"FRAC_ONE": FixedMath.FRAC_ONE, "POS_ONE": FixedMath.POS_ONE, "POS_SHIFT": FixedMath.POS_SHIFT,
+	"SETTLE_PASS_CAP": 32,
+	"SETTLE_RHO_SHIFT": LiquidConstants.SETTLE_RHO_SHIFT, "SETTLE_PV_W": LiquidConstants.SETTLE_PV_W,
+	"QUIET_SPEED_Q": LiquidConstants.QUIET_SPEED_Q, "SHARE_CEIL_Q": LiquidConstants.SHARE_CEIL_Q,
+	"SHARE_MIN_Q": LiquidConstants.SHARE_MIN_Q, "SHARE_PACE_Q": LiquidConstants.SHARE_PACE_Q,
+	"SINK_Q": LiquidConstants.SINK_Q,
+	"PHASES": 4, "VERTICAL_FROM": 2, "RHO_END": 1 << 20, "GUARD_SHIFT": 20, "GUARD_LIMIT_HI": 256,
+	"CAP_SHIFT": FixedMath.FRAC_SHIFT - FixedMath.POS_SHIFT,
+	"NONE": 0, "MOVE_AB": 1, "MOVE_BA": 2, "SWAP": 3, "EXCHANGE": 4, "SHARE": 5, "XSHARE": 6, "CHANGE": 7,
+	"PACED_KEYS": 64, "WORK_WORDS": 2, "WORK_GAIN_MASK": 0xFFFF, "WORK_OUT": 1 << 16, "WORK_UPPER": 1 << 17,
+	"WORK_STALE": 0x2D2D2D2D, "CLASS_MEMO": 8, "UNDER_MEMO": 9,
+}
 
 
 static func run_tests() -> Array:
@@ -1007,7 +1043,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		wrong.append("%s: %s" % [READBACK_NAME, fault])
 	for fault in _constant_faults(apply_text, known):
 		wrong.append("%s: %s" % [APPLY_NAME, fault])
-	# The settle stage's include: its constants are the device form's (LiquidSettlePack) by name and value, beside the solver's;
+	# The settle stage's include: its constants are the device form's (SETTLE_DEVICE_CONSTANTS, LiquidSettlePack's as they stood) by name and value, beside the solver's;
 	# shaders_settle_constants_agree holds that each is declared once among the stage's includes and against the twin.
 	var settle_known := known.duplicate()
 	var pack_constants := settle_pack_constants()
@@ -1245,10 +1281,12 @@ static func _test_shaders_names_clear_of_metal_functors() -> Dictionary:
 
 
 static func settle_pack_constants() -> Dictionary:
-	## LiquidSettlePack's constants by name (the device form of the settle
-	## stage, under tests/integration: read from its script).
-	var script: Script = load("res://tests/integration/liquids/liquid_settle_pack.gd")
-	return script.get_script_constant_map() if script != null else {}
+	## The constants of the settle stage's device form by name, as
+	## LiquidSettlePack held them (SETTLE_DEVICE_CONSTANTS: the pack left
+	## with the stage's first law in amendment 3's Task F6, and the
+	## shader, which is that law's until the amendment's device tasks,
+	## stands).
+	return SETTLE_DEVICE_CONSTANTS
 
 
 static func settle_constant_faults(texts: Dictionary, pack: Dictionary) -> PackedStringArray:
@@ -1310,9 +1348,14 @@ static func _test_shaders_settle_constants_agree() -> Dictionary:
 	## LiqSettlePotential.GUARD_SHIFT and GUARD_LIMIT_HI << 32 is
 	## LiqSettlePotential.GUARD_LIMIT (the limit 2^40 as the high word of
 	## a two-word value whose low word is 0), RHO_END is
-	## LiqSettlePotential.RHO_END, PHASES and VERTICAL_FROM are LiqSettle's
-	## and the eight kinds NONE to CHANGE LiqSettleChoice's; CAP_SHIFT is
-	## FRAC_SHIFT - POS_SHIFT. That is more than shaders_stage_texts_agree
+	## LiqSettlePotential.RHO_END, PHASES and VERTICAL_FROM are
+	## LiqSettle's; CAP_SHIFT is FRAC_SHIFT - POS_SHIFT. The eight kinds
+	## NONE to CHANGE were LiqSettleChoice's, which left with the stage's
+	## first law (amendment 3's Task F6): the twin has no figure to hold
+	## them to, and they are held to the figures they had
+	## (SETTLE_DEVICE_CONSTANTS, the pack's map as it stood, the pack
+	## having left with the same law; the shader is that law's until the
+	## amendment's device tasks). That is more than shaders_stage_texts_agree
 	## holds, which takes each line to some source of its name. The
 	## checker proves itself on the real includes with one fault at a
 	## time: PACED_KEYS written 63, WORK_OUT's line taken out, FRAC_ONE
@@ -1351,13 +1394,10 @@ static func _test_shaders_settle_constants_agree() -> Dictionary:
 		(int(pack.get("GUARD_LIMIT_HI", -1)) << 32) == LiqSettlePotential.GUARD_LIMIT,
 		int(pack.get("RHO_END", -1)) == LiqSettlePotential.RHO_END,
 		int(pack.get("PHASES", -1)) == LiqSettle.PHASES and int(pack.get("VERTICAL_FROM", -1)) == LiqSettle.VERTICAL_FROM,
-		[pack.get("NONE"), pack.get("MOVE_AB"), pack.get("MOVE_BA"), pack.get("SWAP"), pack.get("EXCHANGE"), pack.get("SHARE"), pack.get("XSHARE"),
-			pack.get("CHANGE")] == [LiqSettleChoice.NONE, LiqSettleChoice.MOVE_AB, LiqSettleChoice.MOVE_BA, LiqSettleChoice.SWAP,
-			LiqSettleChoice.EXCHANGE, LiqSettleChoice.SHARE, LiqSettleChoice.XSHARE, LiqSettleChoice.CHANGE],
 		int(pack.get("CAP_SHIFT", -1)) == FixedMath.FRAC_SHIFT - FixedMath.POS_SHIFT]
 	var expected_includes := PackedStringArray([MATH_NAME, GRID_NAME, READBACK_NAME, APPLY_NAME, SETTLE_NAME])
-	var ok := (faults.is_empty() and proven == expected and twin == [true, true, true, true, true, true] and includes == expected_includes
+	var ok := (faults.is_empty() and proven == expected and twin == [true, true, true, true, true] and includes == expected_includes
 		and not settle_text.is_empty() and pack.size() > 0)
-	var msg := "expected liq_settle.glsl to include %s, every int constant of LiquidSettlePack but WORK_STALE declared once among them with the pack's value and nothing else in %s, the checker's faults %s on five wrong texts, and [GUARD_SHIFT, GUARD_LIMIT_HI << 32, RHO_END, PHASES and VERTICAL_FROM, the eight kinds, CAP_SHIFT] the twin's = [true x 6]; got the includes %s, faults %s, proven %s, the twin's %s" % [
+	var msg := "expected liq_settle.glsl to include %s, every int constant of LiquidSettlePack but WORK_STALE declared once among them with the pack's value and nothing else in %s, the checker's faults %s on five wrong texts, and [GUARD_SHIFT, GUARD_LIMIT_HI << 32, RHO_END, PHASES and VERTICAL_FROM, CAP_SHIFT] the twin's = [true x 5]; got the includes %s, faults %s, proven %s, the twin's %s" % [
 		str(expected_includes), SETTLE_NAME, JSON.stringify(expected), str(includes), str(faults), JSON.stringify(proven), str(twin)]
 	return H.result("shaders_settle_constants_agree", ok, msg)

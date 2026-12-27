@@ -7,9 +7,10 @@ extends RefCounted
 ## transfer planned by one walk of the giving cell's list, one of the
 ## other cell's and at most one more of the giving cell's, and
 ## LiqSettleDeliver.write, which turns a planned delivery into order
-## words (LiqSettleOrders). Nothing of the substep calls either yet:
-## these tests do. Every expected value is an integer derived in its
-## test's comment and compared by equality (exact T1).
+## words (LiqSettleOrders). The substep reaches both through the stage
+## (LiqSettle.run, since the plan's Task F6); these tests call them
+## alone. Every expected value is an integer derived in its test's
+## comment and compared by equality (exact T1).
 ##
 ## The law, the measured code (LiqSettleFlat._deliver and _write of
 ## spike 7 under the candidate's switches): of class k out of the

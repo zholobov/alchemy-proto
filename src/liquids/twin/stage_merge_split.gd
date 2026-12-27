@@ -140,11 +140,38 @@ extends RefCounted
 ##     1 a cell a boundary by the two clauses together, so that the
 ##     pool's reserve (liquids 6.7, R123) and the device's cover stand
 ##     as they are. What is left divides at a later boundary.
+##   - The lone particle (settling amendment 3 of 2026-12-26, 5.9's S33,
+##     which amends 6.11; its plan's Task F6), in the same pass, after
+##     the two clauses above and inside the same cap and the same
+##     free-slot test: a particle neither clause divides is divided, by
+##     the split's own law (_halve), when all of these hold: its amount
+##     is at least two slivers (2 * SIZE_MIN_Q = 32_768), so that
+##     neither half is a sliver; the cell, with the divisions made in it
+##     at this boundary, holds fewer than MERGE_ABOVE live particles, so
+##     that the merge does not join the halves again; its kind is
+##     KIND_LIQUID; no other live particle of the cell's list has its
+##     key (one walk of the list); and it is not in flight (S4's test,
+##     LiqSettlePair.in_flight, read on stage 3's fields as the last
+##     substep that ran left them: no stage forms them at the boundary,
+##     so a spawn into a sleeping pool is judged by the fields as they
+##     stand, the same on the device). Why: the flat law of the settle
+##     stage moves no whole particle past its optimum, and its share and
+##     its crossing with change both need a second particle of the key,
+##     so a particle alone of its key in its cell was the end of every
+##     thin layer; divided, one half can cross. A falling stream's
+##     particles are in flight and stay as they were spawned. The law is
+##     the measured code (the `lone` clause of spike 7: tests/perf/
+##     liquids/settling_spikes/spike-7/spike-4.diff), its conditions
+##     asked in the code's order. Its divisions and the particles its
+##     flight test alone refused are counted for a probe when run is
+##     handed a tally (LiqSettleTally.lone_splits, lone_flight; the
+##     spike's counters of those names); the counts feed nothing.
 ## A cell may mend, merge and split at one boundary. A mended particle
 ## is at most SIZE_MAX_Q, so the size clause leaves it, though the clause
-## in force may halve it in a cell under SPLIT_BELOW; a half is at
-## least 65_536 and no sliver, so the mend and the division cannot feed
-## each other. The rule moves nothing between cells: a join is within a
+## in force may halve it in a cell under SPLIT_BELOW, and S33 when it is
+## left alone of its key; a half of the two clauses is at least 65_536
+## and a half of S33 at least SIZE_MIN_Q, so none is a sliver and the
+## mend and the division cannot feed each other. The rule moves nothing between cells: a join is within a
 ## cell's list and a half stays in its particle's cell (R91), so the
 ## mirror law of liquids 7.4 stands. Neither a mend nor a division
 ## changes a cell's fill or its class sums; each changes amounts, motion
@@ -182,10 +209,12 @@ const SUM_WORDS: Array[int] = [LiquidConstants.W_AMOUNT, LiquidConstants.W_ENERG
 	LiquidConstants.W_SOLUTE_AMT_A, LiquidConstants.W_SOLUTE_AMT_B]
 
 
-static func run(s: LiquidState, tick: int, run_seed: int) -> bool:
-	## The boundary's walk with the size rule (settling design 6.11): per
-	## cell the mend, the merge, then the split pass with the size
-	## clause; returns whether any cell mended, merged or split.
+static func run(s: LiquidState, tick: int, run_seed: int, tally: LiqSettleTally = null) -> bool:
+	## The boundary's walk with the size rule (settling design 6.11, and
+	## S33 of amendment 3): per cell the mend, the merge, then the split
+	## pass with the size clause and the lone particle's; returns whether
+	## any cell mended, merged or split. tally, when given, takes S33's
+	## two counts and feeds nothing.
 	var reshaped := false
 	for cell in range(s.cell_count):
 		var first := s.cell_start[cell]
@@ -196,7 +225,7 @@ static func run(s: LiquidState, tick: int, run_seed: int) -> bool:
 			reshaped = _merge(s, first, last, count) or reshaped
 			count = _live(s, first, last)
 		if count > 0:
-			reshaped = _split(s, cell, first, last, count, tick, run_seed) or reshaped
+			reshaped = _split(s, cell, first, last, count, tick, run_seed, tally) or reshaped
 	return reshaped
 
 
@@ -317,13 +346,18 @@ static func _join(s: LiquidState, i: int, j: int) -> void:
 		s.set_particle(j, word, 0)
 
 
-static func _split(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int) -> bool:
+static func _split(s: LiquidState, cell: int, first: int, last: int, count: int, tick: int, run_seed: int, tally: LiqSettleTally) -> bool:
 	## The split pass of the size rule over a cell of `count` live
 	## particles, each particle of the list once: one above SIZE_MAX_Q
 	## splits, and one above SPAWN_AMOUNT_Q while the cell, with the
 	## splits made here, holds fewer than SPLIT_BELOW (the clause in
-	## force); while the pool has a free slot (R108) and until SPLIT_BELOW
-	## - 1 are made; returns whether any split.
+	## force); else a lone particle (S33: _lone) splits unless it is in
+	## flight (LiqSettlePair.in_flight, asked last and only of a
+	## particle every other condition of S33 holds for); while the pool
+	## has a free slot (R108) and until SPLIT_BELOW - 1 are made by the
+	## three clauses together; returns whether any split. With a tally,
+	## S33's divisions and the particles its flight test alone refused
+	## are counted (lone_splits, lone_flight).
 	var pos_word := _axis_word(cell, tick, run_seed)
 	var made := 0
 	for k in range(first, last):
@@ -334,7 +368,38 @@ static func _split(s: LiquidState, cell: int, first: int, last: int, count: int,
 		if amount > LiquidConstants.SIZE_MAX_Q or (amount > LiquidConstants.SPAWN_AMOUNT_Q and count + made < SPLIT_BELOW):
 			_halve(s, i, pos_word)
 			made += 1
+		elif _lone(s, i, first, last, amount, count + made):
+			if LiqSettlePair.in_flight(s, i):
+				if tally != null:
+					tally.lone_flight += 1
+			else:
+				_halve(s, i, pos_word)
+				made += 1
+				if tally != null:
+					tally.lone_splits += 1
 	return made > 0
+
+
+static func _lone(s: LiquidState, i: int, first: int, last: int, amount: int, held: int) -> bool:
+	## S33's conditions on particle i of the list, but the flight test:
+	## its amount is two slivers or more (so that neither half is a
+	## sliver), the cell, with the divisions made in it at this boundary
+	## (`held`), holds fewer than MERGE_ABOVE (so that the merge does not
+	## join the halves again), it is liquid, and no other live particle
+	## of the list has its key (_alone_of_key); asked in that order, as
+	## the measured code asks them.
+	return (amount >= 2 * LiquidConstants.SIZE_MIN_Q and held < SLOTS_ABOVE
+		and s.particle(i, LiquidConstants.W_KIND) == LiquidConstants.KIND_LIQUID and _alone_of_key(s, i, first, last))
+
+
+static func _alone_of_key(s: LiquidState, i: int, first: int, last: int) -> bool:
+	## Whether no other live particle of the cell's list shares particle
+	## i's key (one walk of the list).
+	for k in range(first, last):
+		var j := s.cell_particles[k]
+		if j != i and s.particle(j, LiquidConstants.W_AMOUNT) > 0 and _same_key(s, i, j):
+			return false
+	return true
 
 
 static func _axis_word(cell: int, tick: int, run_seed: int) -> int:

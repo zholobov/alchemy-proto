@@ -5,9 +5,10 @@ extends RefCounted
 ## says of the plan's second step, 5.10's derivations; its plan's Task
 ## F4): the second step of a pair's plan (LiqSettlePlan), which passes
 ## an amount of one class a to b against the same amount of another b to
-## a. Nothing of the substep calls the plan yet: these tests do. Every
-## expected value is an integer derived in its test's comment and
-## compared by equality (exact T1).
+## a. The substep runs the plan through the stage (LiqSettle.run, since
+## the plan's Task F6); these tests run it pair by pair. Every expected
+## value is an integer derived in its test's comment and compared by
+## equality (exact T1).
 ##
 ## The exchange (S29; the measured code is LiqSettleFlat._exchanges of
 ## spike 7 under the candidate's switches), in a pair of two classes or
@@ -217,8 +218,9 @@ static func _test_g_and_h_closed_form() -> Dictionary:
 	## (221_184 - 16_384) = 409_600. The exchange's value at t = 131_072
 	## is g * t + h * t * t = 131_072 * (-483_183_820_800 + 409_600 *
 	## 131_072) = 131_072 * -429_496_729_600 = -56_294_995_342_131_200,
-	## the tree's swap's (LiqSettlePotential.transfer_pair of the two
-	## transfers).
+	## the figure the first law's swap of the two particles had
+	## (LiqSettlePotential.transfer_pair of the two transfers, which
+	## stood here beside it until it left with that law: Task F6).
 	## The plan's reading, a horizontal pair of full cells. a holds three
 	## eighths of mercury (indices 0 to 2) and five of water (3 to 7); b
 	## eight of water (8 to 15). g = 409_600 * (0 - 393_216) < 0: mercury
@@ -257,14 +259,13 @@ static func _test_g_and_h_closed_form() -> Dictionary:
 	var gh := LiqSettlePotential.xshare_gh_closed(rho, of_a, of_b, 0, 1, FRAC_ONE)
 	var form: Array = [
 		gh[0], gh[1], gh[0] * 131_072 + gh[1] * 131_072 * 131_072,
-		LiqSettlePotential.transfer_pair(rho, of_a, of_b, 0, 131_072, 1, -131_072, FRAC_ONE),
 	]
 	var even := _stand(true, [_mercury(_eighths(3)), _water(_eighths(5))], [_water(_eighths(8))])
 	var odd := _stand(true, [_mercury([EIGHTH, EIGHTH, 131_073]), _water(_eighths(4) + [131_071])], [_water(_eighths(8))])
 	var got: Array = [form, _planned(even, true), _carried(even, true), _planned(odd, true)]
 	var e := EIGHTH
 	var expected: Array = [
-		[-483_183_820_800, 409_600, -56_294_995_342_131_200, -56_294_995_342_131_200],
+		[-483_183_820_800, 409_600, -56_294_995_342_131_200],
 		[
 			[[0, 1, 0, 0], [1, 3, 65_536, 0], [2, 4, 65_536, 0], [3, 132, 65_536, 0], [8, 1, 0, 0], [9, 2, 65_536, 0]],
 			[[196_608, 851_968], [196_608, 851_968], 1_048_576, 1_048_576], 63, [1, 1, 0],
@@ -276,7 +277,7 @@ static func _test_g_and_h_closed_form() -> Dictionary:
 		],
 	]
 	var ok := got == expected
-	var msg := "expected [[g, h, g * t + h * t * t, the two transfers' value] of 5.10's tracer at t = 131_072, [orders [particle, op, amount, gain], figures [sums of a, of b, fill of a, of b], steps, [wanted, made, round4]] of three eighths of mercury beside none, its [cells, amounts] carried out, the same planned with 393_217 q of mercury] %s; got %s" % [
+	var msg := "expected [[g, h, g * t + h * t * t] of 5.10's tracer at t = 131_072, [orders [particle, op, amount, gain], figures [sums of a, of b, fill of a, of b], steps, [wanted, made, round4]] of three eighths of mercury beside none, its [cells, amounts] carried out, the same planned with 393_217 q of mercury] %s; got %s" % [
 		str(expected), str(got)]
 	return H.result("exchange_g_and_h_closed_form", ok, msg)
 

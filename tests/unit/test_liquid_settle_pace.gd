@@ -4,9 +4,9 @@ extends RefCounted
 ## 14b (settling amendment 3 of 2026-12-26, 5.6's S30, 5.10's
 ## derivations; its plan's Task F4): what a pair's plan (LiqSettlePlan)
 ## and the apply (LiqSettleApply) do in a vertical pair of more than one
-## class, a paced pair. Nothing of the substep calls them yet: these
-## tests do, and the two runs over many substeps call the phase whole
-## (LiqSettlePhase.run). Every expected value is an integer derived in
+## class, a paced pair. The substep calls them through the stage
+## (LiqSettle.run, since the plan's Task F6), and the two runs over many
+## substeps here call the stage whole (LiqSettle.run). Every expected value is an integer derived in
 ## its test's comment and compared by equality (exact T1).
 ##
 ## The pace (S30; the measured code is LiqSettleFlat._exchanges, _deliver
@@ -753,7 +753,7 @@ static func _test_tracer_first_passage_at_substep_13() -> Dictionary:
 	##   (LiqSettlePotential.xshare_amount); the gain 10_922 * 204_800 /
 	##   221_184 = 10_112, by 157_286 / 314_572: 5056
 	##   (LiqSettleSink.gain).
-	##   The run: fourteen stage calls (LiqSettlePhase.run), the stage 3
+	##   The run: fourteen stage calls (LiqSettle.run), the stage 3
 	##   fields formed before each as a substep forms them. The pair is
 	##   the fixture's one (phase 3). The holder stores 5056 more a
 	##   call: 60_672 after twelve; in the thirteenth 60_672 + 5056 =
@@ -773,7 +773,7 @@ static func _test_tracer_first_passage_at_substep_13() -> Dictionary:
 	var run: Array = []
 	for _call in range(14):
 		L.settle_fields(s)
-		LiqSettlePhase.run(s)
+		LiqSettle.run(s)
 		run.append([s.cell_of_particle(0), s.particle(0, W_CREDIT)])
 	var got: Array = [figures, run]
 	var expected: Array = [
@@ -795,7 +795,7 @@ static func _test_tracer_six_rows_by_substep_78() -> Dictionary:
 	## of seven cells (rows 1 to 7: cells 4, 7, 10, 13, 16, 19, 22),
 	## each exactly full: the top one an eighth of mercury (index 0)
 	## with seven of water, the others eight of water. 80 stage calls
-	## (LiqSettlePhase.run), the stage 3 fields formed before each; the
+	## (LiqSettle.run), the stage 3 fields formed before each; the
 	## call in which the tracer's cell changes is read with its cell and
 	## its stored credit after the call.
 	##   A stage call runs the pairs of even upper rows (phase 2) and
@@ -830,7 +830,7 @@ static func _test_tracer_six_rows_by_substep_78() -> Dictionary:
 	var cell := s.cell_of_particle(0)
 	for nth in range(1, 81):
 		L.settle_fields(s)
-		LiqSettlePhase.run(s)
+		LiqSettle.run(s)
 		if s.cell_of_particle(0) != cell:
 			cell = s.cell_of_particle(0)
 			got.append([nth, cell, s.particle(0, W_CREDIT)])
@@ -857,7 +857,7 @@ static func _test_grain_passes_whole_and_water_rises_as_a_share() -> Dictionary:
 	##     (16 + 4 + 128 = 148). Steps: 17 + 2; 17 + 1; 9; 9 and 10.
 	##     Carried out: the grain stands in b at credit 0; particle 8
 	##     holds 131_072 q and particle 9 114_499 q.
-	##   - From credit 0, 22 stage calls (LiqSettlePhase.run, the fields
+	##   - From credit 0, 22 stage calls (LiqSettle.run, the fields
 	##     formed before each): 3276 a call; after twenty 65_520, under
 	##     65_536; in the twenty-first 68_796: it passes and stores
 	##     3260.
@@ -871,7 +871,7 @@ static func _test_grain_passes_whole_and_water_rises_as_a_share() -> Dictionary:
 	var run: Array = []
 	for nth in range(1, 23):
 		L.settle_fields(s)
-		LiqSettlePhase.run(s)
+		LiqSettle.run(s)
 		if nth >= 20:
 			run.append([nth, s.cell_of_particle(0), s.particle(0, W_CREDIT), s.particle(8, W_AMOUNT), s.particle(9, W_AMOUNT)])
 	var got: Array = [LiqSettleSink.gain(40_960, 16_384, 314_572), planned, carried, run]

@@ -23,8 +23,10 @@ static func _test_pinned() -> Dictionary:
 	## the kinds (which must also be CellWorld's, so the solver and the cell
 	## world name one set), the builder's starting values, which their
 	## probes (plan Tasks 9, 8 and 14) re-pin here when they change, and the
-	## settle stage's ten constants of the settling design 7.1, whose
-	## derivations settle_constants_derived holds. And the density
+	## settle stage's nine constants of the settling design 7.1 (ten
+	## until its pass cap, SETTLE_PASS_CAP, left with the stage's first
+	## law in amendment 3's Task F6), whose derivations
+	## settle_constants_derived holds. And the density
 	## correction's stiffness is gone (settling design 6.1 and 7.1): the
 	## class holds no constant DENSITY_STIFFNESS_Q since the settling plan's
 	## Task 16 took the correction out of the device's stage 7, its last
@@ -50,7 +52,7 @@ static func _test_pinned() -> Dictionary:
 		"SPAWN_AMOUNT_Q", "TYPE_AIR", "TYPE_FLUID", "TYPE_WALL", "KIND_LIQUID", "KIND_GAS", "KIND_SEDIMENT",
 		"JACOBI_ITERATIONS", "REST_SPEED_Q", "SPIGOT_SPREAD_Q", "EROSION_K_Q",
 		"EROSION_RATE_TICK_Q",
-		"SETTLE_PASS_CAP", "SETTLE_RHO_SHIFT", "SETTLE_PV_W", "QUIET_SPEED_Q", "SHARE_CEIL_Q", "SHARE_MIN_Q",
+		"SETTLE_RHO_SHIFT", "SETTLE_PV_W", "QUIET_SPEED_Q", "SHARE_CEIL_Q", "SHARE_MIN_Q",
 		"SHARE_PACE_Q", "SINK_Q", "SIZE_MAX_Q", "SIZE_MIN_Q",
 	]
 	var expected: Array[int] = [
@@ -63,7 +65,7 @@ static func _test_pinned() -> Dictionary:
 		131_072, 0, 1, 2, 0, 1, 2,
 		40, 655, 104_858, 52_428,
 		52_428,
-		32, 6, 256, 16_384, 1_048_576, 1024,
+		6, 256, 16_384, 1_048_576, 1024,
 		157_286, 10_922, 262_144, 16_384,
 	]
 	var got: Array[int] = [
@@ -83,7 +85,7 @@ static func _test_pinned() -> Dictionary:
 		LiquidConstants.JACOBI_ITERATIONS, LiquidConstants.REST_SPEED_Q,
 		LiquidConstants.SPIGOT_SPREAD_Q, LiquidConstants.EROSION_K_Q,
 		LiquidConstants.EROSION_RATE_TICK_Q,
-		LiquidConstants.SETTLE_PASS_CAP, LiquidConstants.SETTLE_RHO_SHIFT, LiquidConstants.SETTLE_PV_W,
+		LiquidConstants.SETTLE_RHO_SHIFT, LiquidConstants.SETTLE_PV_W,
 		LiquidConstants.QUIET_SPEED_Q, LiquidConstants.SHARE_CEIL_Q, LiquidConstants.SHARE_MIN_Q,
 		LiquidConstants.SHARE_PACE_Q, LiquidConstants.SINK_Q, LiquidConstants.SIZE_MAX_Q, LiquidConstants.SIZE_MIN_Q,
 	]
