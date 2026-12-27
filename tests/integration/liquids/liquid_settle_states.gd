@@ -13,10 +13,12 @@ extends RefCounted
 ## law test laid (guard_closed_by_an_out_particle,
 ## sink_medium_at_equal_amounts, sink_medium_of_two_substances,
 ## exchange_tries_tie and the two memo_ten_classes pairs of the settling
-## plan's Task 20b). They stand as states the solver takes. What each
-## met under the first law (MUST_MEET, NEVER_MET, a case's "meets" and
-## "leaves") left with that law in Task F8 (amendment 3, Task F6's review
-## A): what the flat law meets on them is counted by the parity itself,
+## plan's Task 20b), and since Task F9's review two more, the
+## dead_pair_alone pairs (dead particles alone, for the device plan's
+## clear in a pair of no live particle). They stand as states the solver
+## takes. What each met under the first law (MUST_MEET, NEVER_MET, a
+## case's "meets" and "leaves") left with that law in Task F8 (amendment
+## 3, Task F6's review A): what the flat law meets on them is counted by the parity itself,
 ## from the twin's tally (LiqSettleTally, decision 5) and the order
 ## words of each pair's plan, and the parity fails on a count at 0.
 ##
@@ -510,6 +512,16 @@ static func _pair_cases(rows: Array[Dictionary]) -> void:
 		[[2, W_SOLUTE_A, H.ASH], [2, W_SOLUTE_AMT_A, 1000], [3, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_AMT_A, 1000]])
 	_put(rows, "one_class_upright", "v", [_liq(water, [300_000, 300_000])], [_liq(water, [200_000, 150_000])], [[0, W_SINK_CREDIT, 1111], [1, W_SINK_CREDIT, -2222]])
 	_put(rows, "flight_over_air", "v", [_liq(water, [EIGHTH])], [])
+	## Pairs of open cells that hold particles and none live (Task F9's
+	## review, Important 1): dead particles alone, two in a and one in b,
+	## in the phase that pairs a with b, so the pair is listed in both
+	## cells' runs and skipped by S2 (LiqSettle.pair_runs false). The
+	## twin's phase clears its order array and plans nothing here; the
+	## device's plan reaches its third clear path (liq_settle_plan's
+	## plan_pair: no live particle, both runs' order words cleared). The
+	## other phases pair each cell with the ring (the obstacle return).
+	_put(rows, "dead_pair_alone", "h", [_liq(water, [0]), _liq(mercury, [0])], [_sand([0])])
+	_put(rows, "dead_pair_alone_upright", "v", [_liq(water, [0]), _liq(mercury, [0])], [_sand([0])])
 
 
 static func _whole_cases(rows: Array[Dictionary]) -> void:

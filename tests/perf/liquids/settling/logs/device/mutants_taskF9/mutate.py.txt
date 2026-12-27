@@ -5,13 +5,17 @@ revert = len(sys.argv) > 3
 M = {
  'rounds3': ('src/shaders/liquids/liq_settle_plan.glsl', 'for (int turn = 0; turn < SETTLE_ROUNDS; turn++) {', 'for (int turn = 0; turn < 3; turn++) {'),
  'phase4': ('src/liquids/liquid_dispatch_plan.gd', '\t\t\tfor phase in range(LiqSettle.PHASES):\n\t\t\t\trows.append_array(dispatches_of("liq_settle_flat_%d" % phase))', '\t\t\tfor phase in range(LiqSettle.PHASES - 1):\n\t\t\t\trows.append_array(dispatches_of("liq_settle_flat_%d" % phase))'),
+ 'deadclear': ('src/shaders/liquids/liq_settle_plan.glsl', '    if (!any_live) {\n        clear_run_orders(cell_a);\n        clear_run_orders(cell_b);\n        return;\n', '    if (!any_live) {\n        return;\n'),
+ 'edgeclear': [('src/shaders/liquids/liq_settle_plan.glsl', '                clear_run_orders(cell);\n            }\n            return;\n        }\n        horizontal = true;', '                // edgeclear\n            }\n            return;\n        }\n        horizontal = true;'),
+               ('src/shaders/liquids/liq_settle_plan.glsl', '                clear_run_orders(cell);\n            }\n            return;\n        }\n        horizontal = false;', '                // edgeclear\n            }\n            return;\n        }\n        horizontal = false;')],
  'noclear': ('src/shaders/liquids/liq_settle_plan.glsl', '        settle_orders[i * SETTLE_ORDER_WORDS + w] = 0;\n', '        settle_orders[i * SETTLE_ORDER_WORDS + w] = settle_orders[i * SETTLE_ORDER_WORDS + w];\n'),
 }
-f, a, b = M[name]
-if revert:
-    a, b = b, a
-p = root + '/' + f
-t = open(p).read()
-assert t.count(a) == 1, (name, t.count(a))
-open(p, 'w').write(t.replace(a, b))
-print('reverted' if revert else 'mutated', name, f)
+edits = M[name] if isinstance(M[name], list) else [M[name]]
+for f, a, b in edits:
+    if revert:
+        a, b = b, a
+    p = root + '/' + f
+    t = open(p).read()
+    assert t.count(a) == 1, (name, t.count(a))
+    open(p, 'w').write(t.replace(a, b))
+    print('reverted' if revert else 'mutated', name, f)

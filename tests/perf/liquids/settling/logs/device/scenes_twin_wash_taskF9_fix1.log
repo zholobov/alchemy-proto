@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+SCENES_TWIN wash: 60 ticks in 345354 ms, hash 782238095601321121 against the pin 782238095601321121, run [708, 0, 60], asleep from -1, first at rest -1
+SCENES_TWIN wash: device-only, not the twin's to give: wash: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN 1 scene(s) judged; 0 failing clause(s) other than the device-only one; 1 device-only line(s)
+godot_safe: no script error (Godot's exit status 0).

@@ -152,6 +152,10 @@ const WASH_NOZZLE_X := 57
 const WASH_LANDING := 69 * 96 + 57
 const PILE_EDGE := 69 * 96 + 58
 const PILE_BACK := 69 * 96 + 59
+## The cell left of the landing cell, (56, 69), over the floor wall: the
+## first grain washed off (tick 16) rests there as powder, and it erodes
+## into the landing cell beside the edge (judge_wash).
+const WASH_RESTED := 69 * 96 + 56
 const WASH_OFF_TICK := 30
 ## The drop: a cell of water painted at tick 5 into (48, 60), nine rows
 ## above the pool.
@@ -263,10 +267,6 @@ const WASH_REQUESTS: Array = [[16, 6681, 2, 44_521, 101_910], [20, 6681, 2, 40_4
 	[34, 6679, 2, 710, 1625], [35, 6681, 2, 14_652, 33_538]]
 const WASH_FIRST_SPEED := 118_737
 const WASH_SEDIMENT: Array = [4, 49, 8, 45]
-## wash: the edge cell's powder at the end, pinned by replay at settling
-## amendment 3's Task F9 (until then derived, ONE less the landing
-## cell's requests: judge_wash says why it is no longer).
-const WASH_EDGE_POWDER := 948_696
 ## drop (judge_drop): the live count at the hash points of ticks 5 to 10;
 ## [the hash points at which a particle moved, the most at one]; and [the
 ## tick before whose hash point the pool came to rest, the substeps run
@@ -557,9 +557,12 @@ static func wash_own(t: CellTick, s: LiquidState, index: int, own: Dictionary) -
 	## tick's readback (erosion_offer), "eroded", their sum, and
 	## "first_speed", the landing cell's readback speed at the first;
 	## "downstream", the sediment particles in columns left of the
-	## stream's, summed over the hash points; and "last_afloat", the last
+	## stream's, summed over the hash points; "last_afloat", the last
 	## tick at which a sediment particle lives, the world holds
-	## liquid-owned sand or sand is handed.
+	## liquid-owned sand or sand is handed; and "falls", at each hash
+	## point with a request into the landing cell, [tick, the edge cell's
+	## powder lost since the hash point before, WASH_RESTED's] (each
+	## powder cell erodes one portion a tick: the requests' senders).
 	if index == 0:
 		own["settled"] = (t.world.settled[PILE_EDGE] + t.world.settled[PILE_BACK] + t.bridge.obstacle_mask[PILE_EDGE]
 			+ t.bridge.obstacle_mask[PILE_BACK])
@@ -569,6 +572,10 @@ static func wash_own(t: CellTick, s: LiquidState, index: int, own: Dictionary) -
 		own["first_speed"] = 0
 		own["downstream"] = 0
 		own["last_afloat"] = -1
+		own["falls"] = []
+		own["powder"] = [0, 0]
+	var powder: Array[int] = [t.world.powder_amount(PILE_EDGE), t.world.powder_amount(WASH_RESTED)]
+	var into_landing := false
 	var handed := int(t.bridge.ledger.handed.get(H.SAND, 0))
 	if H.total_amount(t.world, H.SAND) + handed == 2 * ONE:
 		own["conserved"] = int(own["conserved"]) + 1
@@ -578,6 +585,11 @@ static func wash_own(t: CellTick, s: LiquidState, index: int, own: Dictionary) -
 				own["first_speed"] = readback_speed(t, WASH_LANDING)
 			own["offers_agree"] = bool(own["offers_agree"]) and r[1] == H.SAND and r[2] == erosion_offer(t, WASH_LANDING)
 			own["eroded"] = int(own["eroded"]) + int(r[2])
+			into_landing = true
+	if into_landing:
+		var held: Array = own["powder"]
+		own["falls"].append([index, int(held[0]) - powder[0], int(held[1]) - powder[1]])
+	own["powder"] = powder
 	var sediment := 0
 	for i in range(s.live):
 		if s.particle(i, C.W_AMOUNT) > 0 and s.particle(i, C.W_KIND) == KIND_SEDIMENT:
@@ -1047,12 +1059,21 @@ static func judge_wash(f: Dictionary, failures: PackedStringArray) -> void:
 	## request into the landing cell is EROSION_RATE_TICK_Q * (v - v_crit)
 	## / v_crit on the readback of its tick (erosion_offer, an equality a
 	## request). The cell behind the edge, which no liquid touches, keeps
-	## its ONE. Until settling amendment 3's Task F9 the edge cell was
-	## derived to lose exactly what the landing cell's requests took; under
-	## the flat settle law the twin's run does not keep that (it ends at
-	## 948_696 for ONE less the landing cell's 140_587, 907_989, with
-	## requests at a second cell, (55, 69), and 8 removes for 2), so the
-	## edge cell's powder is pinned by replay (WASH_EDGE_POWDER). The sand
+	## its ONE. A powder cell erodes one portion a tick (HandoffPass), so a
+	## tick's requests into the landing cell come from as many cells: the
+	## edge cell sends the first, and under the flat settle law the first
+	## grain washed off (tick 16) rests as powder in WASH_RESTED, (56,
+	## 69), left of the landing cell over the floor wall, and sends the
+	## second at the two ticks that hold two (20 and 31; the twin's run,
+	## settling amendment 3's Task F9 and its review: the edge loses
+	## 44_521, 40_427, 280 and 14_652, the rested cell 40_427 and 280). So
+	## at each tick with a request into the landing cell the edge cell's
+	## powder falls by the tick's first request and WASH_RESTED's by the
+	## others, and the edge cell ends at ONE less one request a tick:
+	## 1_048_576 - 99_880 = 948_696 (until Task F9, with one request a
+	## tick, ONE less all of them). The rested cell also erodes into (55,
+	## 69) (WASH_REQUESTS' other rows) and holds what rested again at the
+	## end, a figure of the replay that is not asserted. The sand
 	## is conserved at every tick: the world's sand plus the sand handed is
 	## 2 * ONE at each of the 60 hash points, and at the end all of it is
 	## powder again. The nozzle's cell is open air, so no tick is cut and
@@ -1084,8 +1105,27 @@ static func judge_wash(f: Dictionary, failures: PackedStringArray) -> void:
 	expect(failures, "wash", "[each request into the landing cell is the rate law's figure, the landing cell's speed at the first]",
 		[own["offers_agree"], own["first_speed"]], [true, WASH_FIRST_SPEED])
 	expect(failures, "wash", "the hash points at which the world's sand and the sand handed are two cells", own["conserved"], end + 1)
+	var landing_ticks: Array[int] = []
+	var by_tick := {}
+	for r: Array in WASH_REQUESTS:
+		if int(r[1]) == WASH_LANDING:
+			if not by_tick.has(r[0]):
+				landing_ticks.append(int(r[0]))
+				by_tick[r[0]] = []
+			by_tick[r[0]].append(int(r[3]))
+	var falls := []
+	var edge_left := ONE
+	for at in landing_ticks:
+		var amounts: Array = by_tick[at]
+		var others := 0
+		for k in range(1, amounts.size()):
+			others += int(amounts[k])
+		falls.append([at, int(amounts[0]), others])
+		edge_left -= int(amounts[0])
+	expect(failures, "wash", "at each tick of a request into the landing cell [tick, the edge cell's powder lost, (56, 69)'s] (the senders)",
+		own["falls"], falls)
 	expect(failures, "wash", "[sand as powder, sand in all, the edge cell's powder, the back cell's] at the end", own["sand"],
-		[2 * ONE, 2 * ONE, WASH_EDGE_POWDER, ONE])
+		[2 * ONE, 2 * ONE, edge_left, ONE])
 	expect(failures, "wash", "[the world's water, the solver's]", f["water"], [30 * RATE, 30 * RATE])
 	var peak := 0
 	for count: int in f["sediment"]:

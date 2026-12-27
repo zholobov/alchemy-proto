@@ -1,0 +1,7 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+PATHS fixture 214 cases: { "no pair": 33, "obstacle": 9902, "no live": 6 }; no live in { "dead_pair_alone phase 1": 3, "dead_pair_alone_upright phase 3": 3 }
+TWIN dead_pair_alone: live 3, equal after the stage equal, books_bad 0
+TWIN dead_pair_alone_upright: live 3, equal after the stage equal, books_bad 0
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

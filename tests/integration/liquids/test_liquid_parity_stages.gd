@@ -202,6 +202,11 @@ extends RefCounted
 ##    (the twin clears its array before a phase; the device's plan clears
 ##    the words of every slot it owns), every word under `live` 0 behind
 ##    the apply; the buffer is then cleared whole for the runs after it.
+##    The plan clears without planning the slots of a cell in no pair, of
+##    a pair with an obstacle and of a pair of no live particle (the
+##    states dead_pair_alone hold the last; Task F9's review): the clause
+##    counts the slots under each path over the phases (clear_paths) and
+##    fails when one is 0.
 ##    The state exchange_tries_tie is among those compared. Not vacuous: the clause prints the twin's counts
 ##    over the phases' plans (FLAT_COUNTS: decision 5's tally and what
 ##    the pairs' plans and order words show) and fails on a count at 0,
@@ -1504,6 +1509,41 @@ static func settle_compile_ms(file: String) -> float:
 	return spent
 
 
+static func clear_paths(s: LiquidState, phase: int, paths: Dictionary) -> void:
+	## Adds to `paths` the listed slots of s (the cell lists current) that
+	## the plan of `phase` clears without planning them, by the path it
+	## takes (Task F9's review, Important 1): "no pair", a cell the phase
+	## pairs with nothing (the first column or row when the phase pairs
+	## the odd ones, the last when it has no partner; liq_settle_plan's
+	## invocation); "obstacle", a pair with an obstacle; "no live", a pair
+	## of open cells neither of which holds a live particle (S2's skip,
+	## LiqSettle.pair_runs false; plan_pair's early returns). The pairing
+	## is LiqSettle.pairs_of's.
+	var horizontal := phase < LiqSettle.VERTICAL_FROM
+	var parity := phase & 1
+	var step := 1 if horizontal else s.width
+	for cell in range(s.width * s.height):
+		var held := s.cell_start[cell + 1] - s.cell_start[cell]
+		if held == 0:
+			continue
+		var at := cell % s.width if horizontal else cell / s.width
+		var span := s.width if horizontal else s.height
+		var a := -1
+		if (at & 1) == parity and at + 1 < span:
+			a = cell
+		elif (at & 1) != parity and at >= 1:
+			a = cell - step
+		var path := ""
+		if a < 0:
+			path = "no pair"
+		elif s.obstacle[a] == 1 or s.obstacle[a + step] == 1:
+			path = "obstacle"
+		elif not LiqSettle.pair_runs(s, a, a + step):
+			path = "no live"
+		if path != "":
+			paths[path] = int(paths.get(path, 0)) + held
+
+
 static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArray) -> Dictionary:
 	## Clause 12: the flat settle law's stages alone against the twin on
 	## every settle state and every scene after stage 14: each phase's
@@ -1533,6 +1573,7 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 	var compared := 0
 	var stale_checks := 0
 	var stale_orders_checks := 0
+	var paths := {"no pair": 0, "obstacle": 0, "no live": 0}
 	var tie := false
 	var times := {}
 	var runs := {}
@@ -1598,6 +1639,8 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 				slowest = "%s, %s and %s" % [case_name, plan_stage, apply_stage]
 			# The same over stale order words (Task F9's context, item 1): rubbish in every word of the order buffer
 			# before the plan; the twin's run_phase clears its array, so its plans and its state are the clean run's.
+			# The slots the plan clears without planning them are counted by its path (each count must be above 0).
+			clear_paths(s, phase, paths)
 			gpu.upload_state(LiquidParity.copy_of(s))
 			var premise := write_stale_orders(gpu, s)
 			if premise != "":
@@ -1677,14 +1720,15 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 		var listed: PackedStringArray = runs.get(case_name, PackedStringArray())
 		named.append("%s %.1f ms over its runs (%s)" % [case_name, float(times.get(case_name, -1.0)), ", ".join(listed)])
 	var per_case := LiqSettle.PHASES + whole_stages().size()
-	var line := ("clause 12 compared %d settle cases (%d states and scenes, of them %d of the fixture, on %d solvers; %d runs, %d over stale slots, %d phases over stale order words) in %d ms; "
+	var line := ("clause 12 compared %d settle cases (%d states and scenes, of them %d of the fixture, on %d solvers; %d runs, %d over stale slots, %d phases over stale order words, "
+		+ "the slots there the plan clears unplanned by its path: in no pair %d, in a pair with an obstacle %d, in a pair of no live particle %d) in %d ms; "
 		+ "%s compiled in %.1f ms and %s in %.1f ms; the twin's counts over the phases' plans: %s; %s; the slowest run %s, %.1f ms") % [
 		0 if per_case == 0 else compared / per_case, cases.size(), LiquidSettleStates.cases().size(), solvers.size(), compared, stale_checks,
-		stale_orders_checks, Time.get_ticks_msec() - start, SETTLE_PLAN_FILE, compile_ms[0], SETTLE_APPLY_FILE, compile_ms[1], ", ".join(shown), "; ".join(named),
+		stale_orders_checks, int(paths["no pair"]), int(paths["obstacle"]), int(paths["no live"]), Time.get_ticks_msec() - start, SETTLE_PLAN_FILE, compile_ms[0], SETTLE_APPLY_FILE, compile_ms[1], ", ".join(shown), "; ".join(named),
 		slowest, slowest_ms]
 	print("liquid_parity_stages: " + line)
 	return {"compared": compared, "stale": stale_checks, "expected": cases.size() * per_case, "expected_stale": cases.size() * whole_stages().size(),
-		"stale_orders": stale_orders_checks, "expected_stale_orders": cases.size() * LiqSettle.PHASES,
+		"stale_orders": stale_orders_checks, "expected_stale_orders": cases.size() * LiqSettle.PHASES, "paths": paths,
 		"cases": cases.size(), "fixture": LiquidSettleStates.cases().size(), "unmet": unmet, "tie": tie, "released": released, "line": line}
 
 
@@ -1819,6 +1863,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var settle_expected_stale_orders: int = settled["expected_stale_orders"]
 	var settle_case_count: int = settled["cases"]
 	var settle_fixture: int = settled["fixture"]
+	var settle_paths: Dictionary = settled["paths"]
+	var settle_paths_met := settle_paths.values().all(func(n: int) -> bool: return n > 0)
 	var settle_unmet: PackedStringArray = settled["unmet"]
 	var settle_tie: bool = settled["tie"]
 	var settle_released: bool = settled["released"]
@@ -1841,7 +1887,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and whole_checks == STALE_KEPT.size() and whole_counts == [2, 0, 1, 1]
 		and dominant_checks == LiquidParticleStates.DOMINANT_STAGES.size() and dominant_checks > 0 and dominant_outside > 0
 		and settle_checks == settle_expected and settle_checks > 0 and settle_stale == settle_expected_stale and settle_stale > 0
-		and settle_stale_orders == settle_expected_stale_orders and settle_stale_orders > 0
+		and settle_stale_orders == settle_expected_stale_orders and settle_stale_orders > 0 and settle_paths_met
 		and settle_case_count > settle_fixture and settle_fixture > 0 and settle_unmet.is_empty() and settle_tie)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's in the driver's order, every scene to show what it was chosen for, "
@@ -1853,7 +1899,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
 		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
 		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, "
-		+ "the flat settle law's stages to equal the twin's on every settle state (more cases than the fixture's, none of them skipped) and every scene after stage 14: each phase's plan in its order words and its apply in the state with every order word cleared, each phase whole and the stage whole, the last two again over slots that hold words past `live`, each phase's plan and apply again over order words that are not 0, every count of the twin's plans above 0, exchange_tries_tie among the states, nothing logged and every "
+		+ "the flat settle law's stages to equal the twin's on every settle state (more cases than the fixture's, none of them skipped) and every scene after stage 14: each phase's plan in its order words and its apply in the state with every order word cleared, each phase whole and the stage whole, the last two again over slots that hold words past `live`, each phase's plan and apply again over order words that are not 0 with slots under each of the plan's three paths that clear without planning (in no pair, in a pair with an obstacle, in a pair of no live particle), every count of the twin's plans above 0, exchange_tries_tie among the states, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s) (by step: %s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d solves on the two typed states (premises not held %s), %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "

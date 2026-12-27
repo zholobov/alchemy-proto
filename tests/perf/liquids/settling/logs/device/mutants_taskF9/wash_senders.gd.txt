@@ -1,0 +1,72 @@
+extends SceneTree
+## Scratch (Task F9 fix round 1, fix 2): the wash scene on the twin, tick by
+## tick: the sediment requests of each tick and the sand as powder in the
+## landing cell's four neighbours and in the cells around them at its hash
+## point, to tell which cell sent each request into the landing cell.
+
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: under a debugger this probe runs only through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	quit(_run())
+	return false
+
+
+func powder(t: CellTick, cell: int) -> int:
+	var w := t.world
+	var total := 0
+	for slot in range(CellWorld.SLOTS):
+		var i := cell * CellWorld.SLOTS + slot
+		if w.amount[i] > 0 and w.substance[i] == H_SAND and w.owner[i] == CellWorld.OWNER_POWDER:
+			total += w.amount[i]
+	return total
+
+
+const H_SAND := 2
+
+
+func _run() -> int:
+	var t := T.scene("wash")
+	var run := C.begin(t, false)
+	var w := 96
+	var land := T.WASH_LANDING
+	var watch: Array[int] = []
+	for dy in [-2, -1, 0]:
+		for dx in range(-4, 4):
+			var c: int = land + dy * w + dx
+			watch.append(c)
+	var before := {}
+	for c in watch:
+		before[c] = powder(t, c)
+	print("WASH_SENDERS start: %s" % str(before))
+	for n in range(60):
+		var at := C.advance(t, run)
+		var index: int = at["tick"]
+		var now := {}
+		var changed := PackedStringArray()
+		for c in watch:
+			now[c] = powder(t, c)
+			if now[c] != before[c]:
+				changed.append("(%d,%d) %d -> %d (%+d)" % [c % w, c / w, before[c], now[c], now[c] - before[c]])
+		var reqs := PackedStringArray()
+		for r: Dictionary in t.world.spawn_requests:
+			reqs.append("[cell (%d,%d), sub %d, kind %d, amount %d]" % [int(r["cell"]) % w, int(r["cell"]) / w, int(r["substance"]), int(r["kind"]), int(r["amount"])])
+		if not reqs.is_empty() or not changed.is_empty():
+			print("WASH_SENDERS tick %d: requests %s; powder changed %s" % [index, ", ".join(reqs), "; ".join(changed)])
+		before = now
+	var end := PackedStringArray()
+	for c in watch:
+		if int(before[c]) > 0:
+			end.append("(%d,%d) %d" % [c % w, c / w, before[c]])
+	print("WASH_SENDERS end: powder %s" % ", ".join(end))
+	return 0

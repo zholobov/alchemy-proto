@@ -49,7 +49,7 @@ Driver lines (each log's line 2): Vulkan `Vulkan 1.2.357 - Forward+ - Using Devi
 Two of the wash judge's clauses were derived, and the twin's run under the flat law does not keep their derivation; each is now the twin's figure, and both are for the controller:
 
 - "hash points with a request (the erosions' and no other)" was `WASH_REQUESTS.size()`, one request a hash point. The twin's run has two requests at tick 20 and two at tick 31; the clause now counts the ticks of `WASH_REQUESTS` (8), what it meant (a gas trapped at another tick would still be one more).
-- the edge cell's powder at the end was derived as ONE less the landing cell's requests (907_989 now). The twin's run ends at 948_696: it sends requests at a second cell, (55, 69), and 8 removes for the first law's 2. The figure is pinned by replay (`WASH_EDGE_POWDER`); the derivation is not re-stated.
+- the edge cell's powder at the end was derived as ONE less the landing cell's requests (907_989 now). ~~The twin's run ends at 948_696: it sends requests at a second cell, (55, 69), and 8 removes for the first law's 2. The figure is pinned by replay (`WASH_EDGE_POWDER`); the derivation is not re-stated.~~ Corrected on 2026-12-27 (fix round 1, Task F9's review, Important 2): that reason was wrong. A powder cell erodes one portion a tick, and the second request into the landing cell at ticks 20 and 31 comes from (56, 69), where the first grain washed off (tick 16) rested as powder at tick 17 (read on the twin's replay, tick by tick: (58, 69) loses 44_521, 40_427, 280, 14_652; (56, 69) loses 40_427 and 280 to the landing cell). The edge cell ends at ONE less one request a tick, 948_696, derived again; `WASH_EDGE_POWDER` is gone, and the judge asserts each sender's loss (see "Fix round 1").
 
 `liquid_lost_read`'s clause 20 held the first law's figure ([asleep, 44 run, 4 skipped], re-taken at the settling plan's Task 20); the clause compares the device with the twin beside it before it compares the row, and the device equals the twin's [1, 42, 6] (the window's README named the same twin figure). The row is re-pinned to the twin's [1, 42, 6, 0, 0, 0, 3].
 
@@ -108,3 +108,47 @@ The smoke check (Metal, 08:11, **not a take: load 24.1**): `settle_timing.gd -- 
 
 K11's takes (Part B) were **not taken**. After the commit of Part A (`969507b`, 08:12) the one-minute load was 24.5; a bounded wait for a load under 4 (one check a minute, at most 60, spike 6's `wait_quiet.sh` form) read loads of 22.5 to 44.8 from 08:12 to 09:11 and gave up (`k11_wait_taskF9.log`; its least 22.50). The probe lock was never taken. The takes' script is ready in the scratch folder (`f9/tools/k11_takes.sh`: the lock, then `settle_timing.gd -- poured 57 3` and `call_timing.gd -- poured wash fill`, Vulkan then Metal, the load at each start and end).
 
+
+## Fix round 1 (2026-12-27, Task F9's review: 0 Critical, 2 Important, 2 Minor; the device's code unchanged)
+
+### Important 1: the plan's clear in a pair with no live particle
+
+No case of the stage parity reached `liq_settle_plan.glsl`'s `if (!any_live) { clear_run_orders(cell_a); clear_run_orders(cell_b); return; }` (the review's count: 0 slots there over 225 cases and four phases).
+
+- `tests/integration/liquids/liquid_settle_states.gd` (`_pair_cases`, after `flight_over_air`): two states, `dead_pair_alone` ("h": a dead water and a dead mercury particle in cell 5, a dead sand particle in cell 6) and `dead_pair_alone_upright` ("v", the same in cells 4 and 7). The phase that pairs the two cells (1 for "h", 3 for "v") finds them open, listed, and with no live particle (`LiqSettle.pair_runs` false); the other phases pair each cell with the ring. The twin's stage leaves each state as it is (no order, the state equal before and after, books whole; scratch `paths_probe.gd`, `mutants_taskF9/paths_probe_fix1.log`). The header names them.
+- `tests/integration/liquids/test_liquid_parity_stages.gd`: `clear_paths(s, phase, paths)` (new, before `compare_settle`) sorts the listed slots of each case and phase that the plan clears without planning by the path it takes, by `LiqSettle.pairs_of`'s pairing and `LiqSettle.pair_runs`: in no pair, in a pair with an obstacle, in a pair of no live particle. `compare_settle` counts them beside its stale-order runs, prints them in its line and hands them back; `check` fails when any is 0. The clause's header says so.
+- The counts, derived: the fixture 212 + 2 = 214 states; the cases 214 + the 13 scenes after stage 14 = 227; runs 227 x (4 phases + 5 whole stages) = 2043; over stale slots 227 x 5 = 1135; phases over stale order words 227 x 4 = 908. The paths: in a pair of no live particle, 3 slots a state in its one pairing phase, 6; with an obstacle, the review's 11 160 plus 3 slots in each of the three other phases of each state, 18, so 11 178; in no pair, 384 as before (the new states' cells are paired in every phase). The windowed line on Vulkan: "227 settle cases (227 states and scenes, of them 214 of the fixture, on 25 solvers; 2043 runs, 1135 over stale slots, 908 phases over stale order words, the slots there the plan clears unplanned by its path: in no pair 384, in a pair with an obstacle 11178, in a pair of no live particle 6)". No unit test pins the fixture's size.
+
+Mutants (scratch copy, `liquid_parity_stages` alone, Metal, logs in `mutants_taskF9/`):
+
+| mutant | change | the tree | result |
+| --- | --- | --- | --- |
+| `deadclear` | the two `clear_run_orders` lines inside `if (!any_live)` deleted | before the new states (HEAD 95c515a) | **green** (`mutant_deadclear_windowed_before_state.log`: 225 cases, 212 of the fixture) |
+| `deadclear` | the same | with the new states and counts | **red**: 4 differences, all over stale order words, the first `case dead_pair_alone, stage liq_settle_plan_1 over stale order words, the order words: slot 0, word 0: twin 0, gpu 14` (`mutant_deadclear_windowed.log`) |
+| `edgeclear` | the two `clear_run_orders(cell);` calls of `invocation` (L847, L857) made comments | with the new states and counts | **red**: 38 differences over stale order words in all four phases, the first `case scene_open_edges, stage liq_settle_plan_0 ...: slot 3, word 0: twin 0, gpu 56` (`mutant_edgeclear_windowed.log`) |
+
+### Important 2: the wash scene's edge cell
+
+The review's reading was checked on the twin's replay, tick by tick (scratch `wash_senders.gd`, kept as `mutants_taskF9/wash_senders.gd.txt`; log `wash_senders_taskF9_fix1.log`): the sand as powder in the landing cell's neighbours at each hash point.
+
+- tick 16: one request into the landing cell (57, 69), 44_521; (58, 69), the edge, loses 44_521.
+- tick 17: (56, 69), left of the landing cell over the floor wall, gains 44_521 as powder: the washed grain rested there (the rest rule).
+- tick 20: two requests into the landing cell, 40_427 each; the edge loses 40_427 and (56, 69) loses 40_427.
+- ticks 22, 24, 25, 34: (56, 69) erodes into (55, 69) (4094, 2735, 369, 710; it regains 4094 at tick 23).
+- tick 31: two requests into the landing cell, 280 each; the edge loses 280 and (56, 69) loses 280.
+- tick 35: one request, 14_652; the edge loses 14_652.
+- end: the edge 948_696 = 1_048_576 - (44_521 + 40_427 + 280 + 14_652); the back cell 1_048_576; (56, 69) 6725 and (55, 69) 8487 (rested again at tick 45).
+
+So the second sender is a powder cell, (56, 69), but not one of the pile: it holds the first grain washed off, rested. Its loss to the landing cell is 40_427 + 280 = 40_707, as the review read; its start is not a figure of the scene (0, then the rested grain), so what is asserted is its fall at each tick of a request into the landing cell.
+
+- `tests/integration/liquids/test_liquid_scenarios_gpu.gd`: `WASH_RESTED` (new, (56, 69)); `WASH_EDGE_POWDER` removed (the derivation replaces it; the twin's replay below is the cross-check); `wash_own` records "falls", at each hash point with a request into the landing cell [tick, the edge cell's powder lost since the hash point before, `WASH_RESTED`'s]; `judge_wash` derives from `WASH_REQUESTS` the rows [tick, the tick's first request, the tick's others] = [[16, 44_521, 0], [20, 40_427, 40_427], [31, 280, 280], [35, 14_652, 0]] and expects "falls" to be them, and the edge cell's powder at the end to be ONE less the first request of each tick (948_696); its "Derived" paragraph says why (a powder cell erodes one portion a tick; which cell sends the second).
+- The twin's replay of the scene with the skip on (`tests/godot_safe.sh --path . --headless -d --script tests/perf/liquids/scenarios_96_twin.gd -- wash`; `scenes_twin_wash_taskF9_fix1.log`): hash 782238095601321121 the pin, 0 failing clauses but the device-only line.
+- Line 52 above is corrected in place (the old sentence struck).
+
+### Gates
+
+Import clean; unit 1059 run, 1059 passed, no script error, no warning (`unit_taskF9_fix1.log`); headless integration 11 run, 1 passed, 10 skipped, no script error (`integration_taskF9_fix1.log`); windowed (from 09:56, after the controller's window):
+
+- Vulkan (09:57:51 to 10:07:12, `windowed_vulkan_taskF9_fix1.log`): line 2 `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max`; **11 run, 11 passed**; no script error; no warning.
+- Metal (10:07:12 to 10:14:58, `windowed_metal_taskF9_fix1.log`): line 2 `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)`; **11 run, 11 passed**; no script error; the engine's one `WARNING: Never signaled fence.`.
+- ERROR lines: 322 on each driver, equal kind by kind to Part A's final logs (`windowed_vulkan_taskF9.log`, `windowed_metal_taskF9.log`): the new states log nothing.

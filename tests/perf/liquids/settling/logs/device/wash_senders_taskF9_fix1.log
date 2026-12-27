@@ -1,0 +1,17 @@
+WASH_SENDERS start: { 6485: 0, 6486: 0, 6487: 0, 6488: 0, 6489: 0, 6490: 0, 6491: 0, 6492: 0, 6581: 0, 6582: 0, 6583: 0, 6584: 0, 6585: 0, 6586: 0, 6587: 0, 6588: 0, 6677: 0, 6678: 0, 6679: 0, 6680: 0, 6681: 0, 6682: 0, 6683: 0, 6684: 0 }
+WASH_SENDERS tick 0: requests ; powder changed (58,69) 0 -> 1048576 (+1048576); (59,69) 0 -> 1048576 (+1048576)
+WASH_SENDERS tick 16: requests [cell (57,69), sub 2, kind 2, amount 44521]; powder changed (58,69) 1048576 -> 1004055 (-44521)
+WASH_SENDERS tick 17: requests ; powder changed (56,69) 0 -> 44521 (+44521)
+WASH_SENDERS tick 20: requests [cell (57,69), sub 2, kind 2, amount 40427], [cell (57,69), sub 2, kind 2, amount 40427]; powder changed (56,69) 44521 -> 4094 (-40427); (58,69) 1004055 -> 963628 (-40427)
+WASH_SENDERS tick 22: requests [cell (55,69), sub 2, kind 2, amount 4094]; powder changed (56,69) 4094 -> 0 (-4094)
+WASH_SENDERS tick 23: requests ; powder changed (56,69) 0 -> 4094 (+4094)
+WASH_SENDERS tick 24: requests [cell (55,69), sub 2, kind 2, amount 2735]; powder changed (56,69) 4094 -> 1359 (-2735)
+WASH_SENDERS tick 25: requests [cell (55,69), sub 2, kind 2, amount 369]; powder changed (56,69) 1359 -> 990 (-369)
+WASH_SENDERS tick 31: requests [cell (57,69), sub 2, kind 2, amount 280], [cell (57,69), sub 2, kind 2, amount 280]; powder changed (56,69) 990 -> 710 (-280); (58,69) 963628 -> 963348 (-280)
+WASH_SENDERS tick 34: requests [cell (55,69), sub 2, kind 2, amount 710]; powder changed (56,69) 710 -> 0 (-710)
+WASH_SENDERS tick 35: requests [cell (57,69), sub 2, kind 2, amount 14652]; powder changed (58,69) 963348 -> 948696 (-14652)
+WASH_SENDERS tick 45: requests ; powder changed (55,69) 0 -> 8487 (+8487); (56,69) 0 -> 6725 (+6725)
+WASH_SENDERS end: powder (55,69) 8487, (56,69) 6725, (58,69) 948696, (59,69) 1048576
+godot_safe: no script error (Godot's exit status 0).
+
+[exited with code 0]

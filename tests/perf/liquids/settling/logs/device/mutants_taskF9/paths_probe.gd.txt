@@ -1,0 +1,30 @@
+extends SceneTree
+## Scratch (Task F9 fix 1): the plan's clear paths over the settle fixture,
+## and the twin's stage on the two dead_pair_alone states.
+
+func _initialize() -> void:
+	if OS.get_environment("GODOT_SAFE") == "":
+		push_error("run through tests/godot_safe.sh")
+		quit(2)
+		return
+	var paths := {"no pair": 0, "obstacle": 0, "no live": 0}
+	var per := {}
+	var cases := LiquidSettleStates.cases()
+	for row in cases:
+		var s: LiquidState = row["state"]
+		for phase in range(LiqSettle.PHASES):
+			var one := {"no pair": 0, "obstacle": 0, "no live": 0}
+			TestLiquidParityStages.clear_paths(s, phase, one)
+			for k: String in one:
+				paths[k] += one[k]
+			if int(one["no live"]) > 0:
+				per["%s phase %d" % [row["name"], phase]] = one["no live"]
+	print("PATHS fixture %d cases: %s; no live in %s" % [cases.size(), str(paths), str(per)])
+	for row in cases:
+		if String(row["name"]).begins_with("dead_pair_alone"):
+			var s: LiquidState = row["state"]
+			var twin := LiquidParity.copy_of(s)
+			var tally := LiqSettleTally.new()
+			LiqSettle.run(twin, 0, tally)
+			print("TWIN %s: live %d, equal after the stage %s, books_bad %d" % [row["name"], s.live, LiquidParity.compare(s, twin), tally.books_bad])
+	quit(0)
