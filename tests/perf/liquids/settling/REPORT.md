@@ -3611,3 +3611,203 @@ The percent of a word is the face times 100 over 2^31 - 1, the quotient's intege
 - The type flips are counted in the four `flips` scenes only; the other sets were not traced.
 - `odd:three` pours its three liquids in turn; three liquids arriving at once, and a mask change under a resting pool, are not measured.
 - The pockets are the fixtures' eight-wide boxes of mercury and steam only, on the twin with no boundary.
+
+## Amendment 3 (2026-12-26): the flat law
+
+This part is the record of the settling probe under the flat law, amendment 3 of the design (`docs/superpowers/specs/2026-12-26-liquid-settling-amendment-3-design.md`, approved by the owner on 2026-12-26). From Task F6's commit `2e12d47`, with its review's round `3ef76bf`, the settle stage of the twin is the flat law: a plan and an apply a phase, the lone particle divided at the boundary (S26 to S33), the first law's pass loop and candidates gone. The device runs the first law until the plan's Tasks F8 and F9, so nothing here is a device figure.
+
+Every figure below is read from a file under `logs/amendment3/`, named where it is used; none is carried from memory or from another report. The text above this part stands as written: it is the record of the first law.
+
+### What was run
+
+| folder | what | made by, when | how |
+| --- | --- | --- | --- |
+| `h9/` | gate H9's record: every set of the probe and the 96 by 72 runner's 18 scenes on the wired tree (66 logs) | the controller, Task F6's Step 8, 2026-12-26 18:38 to 21:27 | `run_arm.sh h9` on a frozen copy of the tree as F6 committed it, five processes, headless, no `-d`, the probe's defaults (`--past=100`, `--shift=0`); its `README.md` |
+| `reference/` | H9's other side: the spike's `ROW` and `CRSR` lines (200 rows over nineteen sets, 18 runner scenes) | Task F5, corrected by ruling R425 | its `README.md` |
+| `probe_check/` | the tree's probe and runner held to spike 7's run of the first law before the law changed | Task F5, 2026-12-26 | its `README.md` |
+| `window/` | the windowed runner while the device runs the first law (not read in this part) | Task F6, 2026-12-26 | its `README.md` |
+| `sliver_check/` | the sliver set under the spike's flat law, to its fixed points | the controller, 2026-12-26 | its `README.md` |
+| `law_check/` | Task F4's call-by-call check of the tree's classes against the spike's code; `four/` four liquids in one bowl | Task F4 and its review, 2026-12-26 | `law_check/README.md`, `law_check/four/README.md`, `law_check/four/controller/README.md` |
+| `pockets100/` | the 40 gas-pocket fixtures to 100 ticks: a record, not a gate | Task F7, 2026-12-26 23:50 to 2026-12-27 00:07 (1 013 s, one process) | `run_arm.sh pockets100 --ticks=100 pockets` |
+| `shuffled/` | H6's four scenes with the second walk reversed and shuffled | Task F7, 2026-12-26 23:54 to 23:55 (60 s) | `run_arm.sh shuffled --shuffled order` |
+| `four/` | `w:four` and `w:four:15` as record scenes of the runner (rulings R413, R415) | Task F7, 2026-12-26 23:54 to 2026-12-27 00:28 (1 704 s and 2 061 s, two processes) | `run_arm.sh four w:four w:four:15` |
+| `s33/` | S33's divisions and its refusals by the flight test, over the probe's sets | Task F7, 2026-12-27 00:05 to 02:14 (47 jobs, two to five processes) | a scratch copy of the tree (below) |
+| `readings/` | the tables of this part, each with the tool that printed it (`*.py.txt`) | Task F7, 2026-12-27 | its `README.md` |
+
+Every run of Task F7 was headless, without `-d`, under `timeout`, with `< /dev/null`, through `run_arm.sh` with `SETTLING_DIR` at `logs/amendment3`; no log holds a script error line but the one assertion of the pockets that B4 is about (below); no job was cut.
+
+### H9: the law built is the law measured
+
+`h9/compare.txt`: **`GATE H9: PASS (214 scenes, 0 differ, 0 missing)`**: 214 lines `EQUAL`, each scene of the reference ending under the tree's law on the reference's `stop`, `rest`, `first_sleep`, `ticks_run`, `hash` and `twin_hash`, where the reference has them. The whole-row comparison (`h9/rows_whole.txt`, ruling R416) compared every key both rows carry, the time aside, over 200 rows: no key differs in 188; in the twelve sliver rows the stage-alone walks' counts are printed under the two laws' names (`exchanges_made` 1 126 for the spike's `taken[7]` 1 126), and every other key is equal. The vessel, `w:bowl:96:72`, ends on the reference's line (`h9/run96__w_bowl_96_72.log`: `stop 184 | first_sleep 278 | ticks_run 324 | hash 1195740678890627274`), and the width set's twenty-first scene, `width:vessel`, on the same hash (`h9/width__width_vessel.log`: rest 278, 379 ticks).
+
+### The gates, set by set
+
+`h9/gates.txt`, the gates read back over the record's 201 rows: **114 gate lines, 114 PASS**. Where a line reads a sleep clause it reads it by C31 (8.1: still by the clause's tick, the picture and the velocity, each read to the run's end), and prints each scene's three times after its stop: the tick of the last drawn change, the first tick from which no particle has a velocity, and the first sleep.
+
+| set | gate lines (all PASS) | at rest by the run's end (H3) | C31's three times, after the stop: still, no velocity, asleep |
+| --- | --- | --- | --- |
+| deep | H1 to H5 | 0 of 2 (a run of 60 ticks) | |
+| eruption | H1 to H5, H7 (2 rows, a particle at the cap in none) | 0 of 2 (H7's form) | |
+| family | H1 to H5, K1, K2 (the largest spread 10 656 q), K4 (sorted 58 of 58) | 58 of 58 | K1, within 50 ticks: 58 of 58; the gate names no scene. Over the 58 (`readings/c31_times.txt`): still median +7.5, latest +17; no velocity median +12, latest +20; asleep median +16, latest +26, each latest `gen:1:11:13:2` |
+| flips | H1 to H5 | 4 of 4 | |
+| game | H1 to H5, H8 (4 of 4 scenes, no clause unmet) | 3 of 6 (the judges' ticks) | |
+| heap | H1 to H5, K2 (the largest spread 19 279 q), K6 | 4 of 4 | K6, within 50 ticks: `heap:Mercury` +3, +0, +5; `heap:Water` +7, +0, +12; `heap:Acid` +10, +0, +17; `heap:Oil` +20, +0, +32; the ticks to asleep [5, 12, 17, 32] and to flat within a particle [2, 4, 5, 10], mercury to oil |
+| motion | H1 to H5, K7 (the bubble credited at tick 7, the first landing speed 85 248) | 2 of 2 | |
+| odd | H1 to H5 | 4 of 4 | |
+| order | H1 to H5, H6 (4 scenes, the hashes differ in none) | 3 of 4 (`order:fill:11/16` runs 40 ticks) | |
+| outside | H1 to H5, K1, K4 (sorted 8 of 8) | 8 of 8 | K1, within 50 ticks: 8 of 8; the gate names no scene. Over the eight: still median +4.5, latest +12 (`lay:6:m`); no velocity median +4, latest +19 (`a1w`); asleep median +15, latest +20 (`a1w`) |
+| pockets | H1 to H5 | 0 of 40 (20 ticks) | |
+| pours | H1 to H5, K1, K2 (the largest spread 60 953 q), K5 | 2 of 2 | K1, within 50 ticks: `pour:Mercury` +22, +28, +29; `pour:Water` +15, +19, +54, **met by C31** (its sleep alone is 4 ticks past the clause) |
+| pours2 | H1 to H5, K8 | 2 of 2 | K8, within 100 ticks: `pour2:mw` +22, +19, +26 (sorted +16, last velocity +18); `pour2:wm` +12, +18, +56 (sorted +15, last velocity +17); unsorted 0 q in both |
+| rows | H1 to H5, K10 | 19 of 19 | K10, still by 100 with nothing above: the seventeen with a verdict and the two records all still by +20 at the latest (`rows:mix:0:8:half` +20, +19, +35); the latest sleep `rows:mix:3:5:iron` +72, with still +0 and no velocity +0 |
+| sink | H1 to H5, K9 (every derived count met; `sink:water_in_mercury` 267 of 266) | 0 of 9 (each run ends six ticks after the tracer arrives) | |
+| slack | H1 to H5, K1 | 1 of 1 | K1, within 60 ticks: `slack` +0, +14, +15 |
+| sliver | H1 to H5 | 4 of 12 (the set's 600 substeps; below) | |
+| trap | H1 to H5 | 1 of 1 | |
+| width | H1 to H5 | 21 of 21 | |
+| family+outside | K3 (under a sixteenth 66 of 66, within a 64th 36) | | |
+
+One clause is met by C31 and not by its old letter: K1 on `pour:Water`, asleep 54 ticks after its stop for the clause's 50, its picture still from +15 and no velocity from +19. It is the case section 8.1 of the amendment was written for (the spike's first sample: +15, +19, +54).
+
+### At rest by the run's end: records (C31, risk 49)
+
+The counts at rest are records, not floors (8.1). They are the H3 column above, and `readings/rest_rows.txt` lists every row that is not at rest by its run's end with its times. **No scene ends its run still and not asleep in any set whose gate reads it**: every C31 line reads "still and not asleep: none; not still at the end: none" (K1 of the family, the outside, the pours and the slack probe; K6, K8, K10). The rows not at rest are all of sets whose runs are not made to reach a held rest:
+
+- `deep` (60 ticks): `deep:Mercury` still from tick 45 with no velocity from 32, not asleep; `deep:Water` moving at its end (still from 59, velocity to the end). The column run on to rest is the amendment's limit 45 (below).
+- `game` (the judges' ticks): `game:calm`, `game:fill`, `game:level` asleep (first sleep 2, 69, 13) and not held at rest 20 ticks before their runs end.
+- `order:fill:11/16` (40 ticks): asleep from 26.
+- `pockets` (20 ticks): 15 of 40 with a first sleep, none held; the set to 100 ticks is below.
+- `sink` (six ticks after the arrival): eight with a first sleep, none held 20 ticks; `sink:oil_in_water` runs the set's 200 ticks (K9: first move 61, risen 39 rows, whole), its `still_from` and `motion0_from` reading 0.
+- `sliver`: the eight rows that reach no fixed point within the set's cap (below); `eruption`: H7's two rows, which carry no rest.
+
+The amendment's risk 49 names three hand-laid fixtures of three liquids (`f:three_uneven`, `f:three_keys`, `f:three`) right on screen and never asleep. They are spike 7's fixtures (`spk_fixtures2.gd`) and none is a scene of the probe's sets, so this record has no row of them.
+
+### K5's pit and H4's fullest cell
+
+- **K5, the pit under `FRAC_ONE + SHARE_MIN_Q` = 1 049 600 q (C32)** (`h9/gates.txt`): `pour:Water` 1 049 494 q (918 q over a cell), `pour:Mercury` 1 048 576 q (a cell exactly).
+- **H4 at every tick's end in the pours, under `FRAC_ONE + SIZE_MAX_Q + 256` = 1 310 976 q (C33)**: the fullest cell at a tick's end `pour:Mercury` 1 053 495 q at tick 74, `pour:Water` 1 081 131 q at tick 75 (3.1 % over a cell, during the settling after the stop at 60).
+- **The same reading in the other sets, a record** (`readings/fullest.txt`, the rows' `fill_most_tick`; H4 reads those sets at rest only): over the 95 rows that carry it, three are above C33's bound at some tick's end: `deep:Mercury` 3 315 788 q at tick 2 and `deep:Water` 1 526 531 q at tick 2 (the laid column let go, two ticks in), and `pour2:wm` 1 580 945 q at tick 128 (water pouring onto mercury; the pour stops at 151). The next are `gen:2:11:11:4` 1 288 543 q at tick 48 and `gen:2:3:11:4` 1 285 071 q at tick 20 (the family), and `width:vessel` 1 268 208 q at tick 82 of its pour. The key is new with C33 (Task F5) and the reference's rows do not carry it, so these are not held to the spike's figures, and no earlier record of the first law reads them.
+
+### Sizes and the pool's slots under S33 (risk 57)
+
+The sizes of the design's 10.2 (the live count, the least and largest live amount, the counts under `SIZE_MIN_Q` and above `SIZE_MAX_Q`) at the runs' ends, by set, with the most live particles at any tick's end of a scene and the pool's free slots then (the capacity is `w * h * POOL_SLOTS_PER_CELL`, 16 a cell; `readings/sizes.txt`, from the rows' end measure and the course lines):
+
+| set | scenes | live at the end | least q | largest q | under SIZE_MIN_Q | above SIZE_MAX_Q | most live at a tick's end (scene, tick) | capacity, free slots then | least free slots of any scene (scene, of) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep | 2 | 10 186 | 14 | 262 144 | 63 | 0 | 6 168 (`deep:Water`, 0) | 20 480, 14 312 | 14 312 (`deep:Water`, 20 480) |
+| eruption | 2 | 0 | | | 0 | 0 | no course | | |
+| family | 58 | 10 264 | 1 393 | 262 144 | 368 | 0 | 373 (`gen:2:11:11:4`, 47) | 3 072, 2 699 | 2 699 (`gen:2:11:11:4`, 3 072) |
+| game | 6 | 1 396 | 2 044 | 262 144 | 11 | 0 | 497 (`game:poured`, 38) | 110 592, 110 095 | 110 095 (`game:poured`, 110 592) |
+| heap | 4 | 844 | 73 853 | 192 512 | 0 | 0 | 216 (`heap:Mercury`, 0) | 3 072, 2 856 | 2 856 (`heap:Mercury`, 3 072) |
+| motion | 2 | 139 | 9 268 | 159 824 | 2 | 0 | 114 (`motion:wash`, 10) | 3 072, 2 958 | 2 958 (`motion:wash`, 3 072) |
+| odd | 4 | 1 481 | 3 498 | 605 197 | 34 | 25 | 752 (`odd:three`, 60) | 110 592, 109 840 | 564 (`odd:sealed`, 768) |
+| order | 4 | 605 | 6 018 | 262 144 | 15 | 0 | 254 (`order:gen:2:6:13:2`, 15) | 3 072, 2 818 | 2 818 (the same, 3 072) |
+| outside | 8 | 657 | 11 597 | 262 144 | 3 | 0 | 180 (`a1w`, 13) | 3 072, 2 892 | 2 892 (`a1w`, 3 072) |
+| pockets | 40 | 15 026 | 88 | 664 745 | 336 | 250 | 480 (`pockets:cold:10:1:0`, 0) | 1 792, 1 312 | 992 (`pockets:cold:6:1:0`, 1 280) |
+| pours | 2 | 1 260 | 17 630 | 261 113 | 0 | 0 | 757 (`pour:Water`, 60) | 110 592, 109 835 | 109 835 (`pour:Water`, 110 592) |
+| pours2 | 2 | 2 221 | 1 183 | 262 098 | 18 | 0 | 1 344 (`pour2:mw`, 174) | 110 592, 109 248 | 109 248 (`pour2:mw`, 110 592) |
+| rows | 19 | 9 341 | 2 163 | 648 793 | 124 | 33 | 640 (`rows:mix:3:5:half`, 0) | 2 592, 1 952 | 1 952 (the same, 2 592) |
+| sink | 9 | 13 777 | 16 573 | 230 419 | 0 | 0 | 1 681 (`sink:grain_in_water`, 0) | 110 592, 108 911 | 1 200 (`sink:1`, 1 536) |
+| slack | 1 | 2 627 | 18 869 | 212 395 | 0 | 0 | 2 648 (`slack`, 0) | 10 240, 7 592 | 7 592 |
+| sliver | 12 | 468 | 1 | 565 262 | 12 | 456 | no course | | |
+| trap | 1 | 8 | 262 144 | 1 048 576 | 0 | 7 | 8 (`trap`, 0) | 432, 424 | 424 |
+| width | 21 | 29 772 | 2 172 | 262 144 | 13 | 0 | 18 341 (`width:vessel`, 170) | 110 592, 92 251 | 1 525 (`width:half:16`, 1 728) |
+| the runner's 18 scenes | 18 | 32 457 | | | | | 18 329 (`w:bowl:96:72`, 169) | 110 592, 92 263 | 2 440 (`b:rise:Acid`, 3 360) |
+
+**Beside the spike's**: the same tool over H9's reference rows and the course lines of the spike's own logs (`spike-7/logs/controller/part4/ctl10/LZ`, `ctl15/WLZ`, `ctl14/VLZ0`; the second table of `readings/sizes.txt`) prints every set's line the same, figure for figure, but the width set's, which in the reference holds twenty boxes and not `width:vessel` (11 887 live at the end, the most 1 136 in `width:half:90` at tick 64; the vessel is the runner's `w:bowl:96:72` there, the same 18 329 at tick 169). That is H9's whole-row result read for the sizes: no size differs. **No scene came near its pool's end**: the fewest free slots at any tick's end are 564 of 768 (`odd:sealed`), and in the vessel 92 251 of 110 592 at the pour's height. The rows above `SIZE_MAX_Q` at the end are those of sets that lay their particles (the pockets' steam, `odd:sealed`, the rows, the slivers, the trap's gas), as under the first law.
+
+### S33's divisions and its refusals by the flight test (risk 56)
+
+S33 divides a lone particle at the boundary (`LiqMergeSplit.run`) and refuses it while it is in flight (`LiqSettlePair.in_flight`, asked last); the tally counts both (`lone_splits`, `lone_flight`), summed over a run. The tree's probe does not print the two in its rows, so they were read in a scratch copy of the tree whose probe prints them, its diff kept (`s33/scratch_copy.diff.txt`; `s33/README.md`). Its 200 rows equal H9's record on every key (`s33/rows_whole.txt`: no key differs; `width:vessel` not run, 9 446 s in H9's run; the runner prints no row counts). By set (`s33/counts.txt`):
+
+| set | rows with the counts | S33's divisions (rows with one) | refused by the flight test alone (rows with one) | the most in one scene |
+| --- | --- | --- | --- | --- |
+| deep | 2 | 226 (2) | 6 (2) | `deep:Water` 116 and 3 |
+| family | 58 | 6 340 (57) | 1 324 (57) | divisions 347 in `gen:2:11:8:4`; refusals 235 in `a3:1` |
+| flips | 4 | 345 (4) | 53 (4) | 131 in `gen:2:6:11:4`; 25 in `fill:7/16` |
+| game | 6 | 605 (3) | 3 232 (3) | 468 in `game:poured`; 1 382 in `game:fill` |
+| motion | 2 | 18 (2) | 2 (1) | `motion:wash` 11 and 2 |
+| odd | 4 | 1 165 (1) | 4 013 (1) | `odd:three` alone |
+| order | 4 | 291 (4) | 84 (4) | 114 in `order:gen:2:6:13:2`; 35 in `order:fill:11/16` |
+| outside | 8 | 7 (2) | 11 (1) | `a1w` 6 and 11 |
+| pours | 2 | 449 (2) | 7 831 (2) | 225 in `pour:Water`; 3 922 in `pour:Mercury` |
+| pours2 | 2 | 2 428 (2) | 16 657 (2) | 1 489 in `pour2:wm`; 8 891 in `pour2:mw` |
+| width | 20 | 963 (18) | 0 | 155 in `width:90:Oil` |
+| heap, pockets (20 ticks), rows, sink, slack, trap | 74 | 0 | 0 | |
+| eruption, sliver | 0 of 14 | | | no tally counts in their forms |
+| all | 186 | 12 837 (97) | 33 213 (77) | |
+
+The flight test refuses most in the pours (`pours`, `pours2`), where a stream falls through the air, then in `odd:three` and `game:fill`, and never in the width set; a refused particle is asked again at every boundary while it falls, so a refusal is a particle-boundary, not a particle. Under risk 56 the test's cost is that a lone particle over a full cell at a run's first apply reads as in flight and waits one boundary (the lone film below); these counts do not single that case out.
+
+### The gas pockets to 100 ticks (risk 46; a record)
+
+`pockets100/pockets.log`, the 40 fixtures of ruling R152 run 100 ticks on the tree (no job cut; one script error line, the viscosity's assertion that B4 is about). The totals by spike 7's own measures (`spike-7/tools/verdict.py`), printed by `pockets100/pockets_totals.py.txt`, which prints the controller's table of the spike (`spike-7/logs/controller/part4/ctl12/pockets100_totals.md`) again figure for figure from the spike's logs (`pockets100/totals.txt`):
+
+| run | fixtures | stopped by the assertion (cut there) | bubbles left at the end (holes); fixtures with one | stranded drawn cells; fixtures with one | never drawn-quiet in the run | never without motion | median drawn-still from; motion 0 from | drawn changes after tick 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **the tree** (`pockets100/`) | 40 | **1** (`pockets:cold:6:2:2`, substep 268) | **23**; 17 | 22; 17 | **2** (`pockets:rest:6:1:0`, `pockets:rest:6:2:3`) | 2 (the same) | 14; 18 | 989 |
+| spike 7, LZ (`ctl12/PLZ`) | 40 | 1 (`pockets:cold:6:2:2`, substep 268) | 23; 17 | 22; 17 | 2 (the same two) | 2 | 14; 18 | 989 |
+| spike 7, the first law (`ctl12/PR0`) | 40 | 2 (`pockets:rest:10:2:0` at substep 30, `pockets:rest:10:2:1` at 5) | 19; 15 | 19; 15 | 0 | 0 | 13.0; 18.5 | 533 |
+
+As the brief expected: 1 of 40 stopping on the open bound B4, 2 of 40 never drawn-quiet, 23 bubbles left. More than the totals, **the run is the spike's run** (`pockets100/against_spike_PLZ.txt`): the 40 rows equal the spike's `ctl12/PLZ` rows on every key both carry, and the 4 122 course lines (`CRSH`, `CRS`, `CRSW`, `CRSE`, `CRSR`) equal theirs line for line. The stopping fixture stops on `Assertion failed: LiqViscosity: the Laplacian does not fit a signed word` (`stage_viscosity.gd:168`), B4's assertion, as the fixtures of the first law did. The log's own gate lines read H1 to H4 PASS over 23 at rest and **H5 FAIL** (a hole or a short cell in `pockets:cold:6:1:1`, `pockets:cold:6:1:5`, ... : the bubbles counted above), at the 100 ticks of a set whose gates read its 20 (the set is run by name and is not in `run_arm.sh`'s list, ruling R283). The two that never go quiet are the amendment's limit 46: in each the mercury stands over its amount with the steam spread through it and keeps changing (the spike's pictures, `ctl12/pictures/`).
+
+### H6 with the threads shuffled
+
+`shuffled/order.log`: the order set with the second walk under `LiqSettle.REVERSED | LiqSettle.SHUFFLED` (the probe's new switch `--shuffled`; ruling R433, the plan's decision 4), its header "the second walk reversed and shuffled". Each scene's two walks end on one hash (`GATE H6 order: PASS (4 scenes, the hashes differ in: none)`), and **each row equals its `h9/` row on every key but the time** (`shuffled/rows_whole.txt`: 4 rows compared, no key differs, no key in one row and not the other): `order:a1` -3743540231492907538, `order:gen:2:6:13:2` 1760685358821167254, `order:a3:5` -3565475993174056539, `order:fill:11/16` 8972136812172910939, plain and shuffled alike.
+
+### Four liquids in one bowl (rulings R413, R415; a record)
+
+`w:four` and `w:four:15` are now scenes of the runner (`settling_run96.gd`; the sandbox, mercury, water, oil and acid poured in turn, 30 ticks each or 15, 600 ticks run), built as Task F4's scratch copy built them, with the end state's rows as `LAYER` lines; the unit suite holds the scene's name and its queued inputs (`run96_four_is_a_scene`, `run96_four_queues_four_liquids`). Run on the tree (`four/`, its `README.md`):
+
+| scene | expected | read | |
+| --- | --- | --- | --- |
+| `w:four` | end hash 9031443206576751185, first asleep at tick 379 | 9031443206576751185, 379 (`four/run96__w_four.log`) | met |
+| `w:four:15` | end hash -7425521557895614244, first asleep at 352 | -7425521557895614244, 352 (`four/run96__w_four_15.log`) | met |
+
+Every `LAYER`, `CRSR` and `RUN96END` line of both scenes equals the scratch copy's (`law_check/four/w_four.txt`) line for line. Beside the first law (`law_check/four/controller/README.md`, its runs in the scratch copy under no switch): **the same drawn picture at rest, cell for cell** (oil's row drawn pale on top, then a row of water, a row of acid, the mercury below; `picture.txt`); **the flat law asleep 111 ticks later**, from 379 for 268 (the pour stops at 120); live 1 199 for 1 099 at the end; and the flat law's `unsorted 8911`: 8 911 q of mercury left a row high in one column (column 32, row 67, with lighter liquid below it), not drawn (the cell shows water), under the probe's sorted allowance of a 64th of a cell (16 384 q), where the first law ends with 0. Read by rows (`four/run96__w_four.log`, a cell 1 048 576 q): row 66 oil 15 430 780 q with 77 151 of water and 87 388 of acid; row 67 water 27 192 662 and oil 13 606 700, with 35 340 of mercury and 30 666 of acid; row 68 acid 28 919 426 with 3 910 780 of mercury and 1 767 667 of water; rows 69 and 70 mercury. `w:four:15` is too shallow for four rows and ends with `unsorted 0`. The later sleep is of the kind of limit 44 (a deep pool after a pour moves longer). **The law's, not cured in this plan.**
+
+### The sliver set, a known limit (ruling R425)
+
+The set runs the settle stage alone on a hand-laid row of full cells with a mercury staircase and a sand sliver. The spike never ran the flat law on it: its stage-alone walk called the first law directly, past the spike's switch, so the amendment's sentence on the set in 8.4 was unfounded and carries a dated correction, and H9's reference rows for the set were replaced by the spike's flat law's (commit `66870ad`; `sliver_check/README.md`). What the law does, from that record:
+
+- **8 of the 12 scenes reach no fixed point within the set's 600 substeps**; the three slivers of 313 q and `sliver:8:50` rest (at 40, 80, 260 and 312 substeps). The sand sliver goes round the row of full cells by the crossing with change (S28), each lap lowering the staircase's two end steps a little.
+- **With the cap raised to 6 000 ticks all twelve reach one**, the two walks equal, books exact, no cell over, no hole: after 15 992 substeps in `sliver:8:1` (the first law: 326), 2 272 in `sliver:8:7` (14), 31 984 in `sliver:16:1` (219), 4 544 in `sliver:16:7` (107), 624 in `sliver:16:50` (10), 67 287 in `sliver:33:1` (98), 9 570 in `sliver:33:7` (39) and 1 287 in `sliver:33:50` (18) (the README's table).
+- **Nothing drawn changes**: 0 cell-substeps with a drawn change in each row within the 600 substeps (`sliver_check/seen_flat_600.txt`), and read over the whole length to each row's fixed point, 0 again, no cell drawn otherwise at the end, the greatest change of one cell's fill between two substeps 0 q (`sliver_check/seen_flat_long.txt`).
+- The set's gate lines H1 to H5 PASS (`h9/gates.txt`), H3 to H5 reading "4 at rest" where the first law's read 12.
+
+It is of risk 49's kind: right on screen and long awake. **The law's, not cured in this plan.**
+
+### The lone film (S33, risk 47, C40)
+
+A resting film of one spawned particle a cell (131 072 q, two slivers or more, alone of its key) is divided at its next boundary by S33, which wakes the pool once; the halves spread along the open floor and the pool sleeps again within a few ticks; a light pile beside such a film stays dry. The unit tests hold it, each pinned by replay where it is not derived: `bridge_lone_film_divided_at_first_apply` (the division and the substep after it, derived by hand), `bridge_lone_film_spreads_and_sleeps` (`LONE_FILM_END`: asleep again with 393 216 q in the floor row) and `tick_lone_film_beside_pile_spreads_and_sleeps` (in the cell tick, beside a pile), with S33's conditions, its cap, its free slot and its counts in the ten `size_rule_lone_*` tests of `test_liquid_size_rule.gd`. Under risk 56: at a run's first apply stage 3's fields are not yet built, so a lone particle over a full cell reads as in flight and is refused once, then divided at the next boundary (the counts above show how often the flight test refuses).
+
+### What the unit pins showed (ruling R428)
+
+Task F6 re-pinned every replay figure downstream of the substep on the tree as committed (its report, part 2b.2). Read as the law's behaviour, not as defects:
+
+- **Seen on screen in small scenes**: the held-on spigot hands nothing once the 8 by 8 cauldron is full to its nozzle's row (the pool over the nozzle by tick 29, 17.07 of the vessel's 20 cells, still from tick 35), where the first law kept a trickle at every one of 72 ticks; trapped air rises through the pool as a bubble over ticks 1 to 7 and escapes at the surface, where the first law let it out in tick 1; water coming down closes a pocket of air (30 075 q at tick 2), which rises and escapes at tick 7.
+- **Cells over a cell while a scene moves**: at a hash point 1 674 q in the fill, 15 910 q in the bubble's scene and 39 228 q (3.7 %) in the wash, inside C33's bound of a quarter cell (25 %); the first law had none at any hash point of those scenes.
+- **Full cells rest up to the dead band over a cell**: 529 q over in the trapped gas's well, up to 1 010 q in the held-on spigot's sixteen full cells (C32's reading holds for any full cell, not the pit alone).
+- **The film at rest is a slope of steps**, each under 2 047 q (1 208 to 2 025 q a cell in the lone-film tests), about 1 % of a cell from end to end.
+
+### The known limits of amendment 3 (its section 11), as the spike measured them
+
+Each is the law's, accepted by the owner as a limit (C39), and measured by spike 7 (`tests/perf/liquids/settling_spikes/spike-7/logs/controller/README.md`, cited by its folder); none has a gate of its own, and H9 holds the tree to the law on the scenes that show them. Each: **the law's, not cured in this plan.**
+
+| limit | as the spike measured it | the scene of `h9/` that shows it, as the tree ran it |
+| --- | --- | --- |
+| 44. A deep pool after a pour moves longer | the vessel, five samples a law (`ctl13/`): every particle's velocity 0 from 3.7 to 4.8 s after the stop (median 4.1) for the first law's 2.8 to 3.5 s (median 3.2); the pale top layer undrawn cell by cell until 7.2 to 13.9 s (median 11.3) for 3.1 to 17.3 s (median 6.1); while the stream pours, a trail of six to eight pale cells under it in every tick, where the first law draws under one (the two bowls only; not traced) | `run96__w_bowl_96_72.log` (stop 184, first asleep 278, 324 ticks, the reference's hash) and `width__width_vessel.log` (picture still from 256, no velocity from 221, at rest from 278); the deep bowl `run96__w_bowl_32_72.log` (stop 56, first asleep 96) |
+| 45. The deep column is still later | `deep:Water` run 240 ticks (`ctl12/DLZ`): drawn-still from 142 (14.2 s) for the first law's 120 (12.0 s), at rest 148 for 127, with a cleaner end (no stranded drawn cell for one) | `deep.log`, `deep:Water` (the set's 60 ticks: still moving at its end) |
+| 46. Gas pockets under mercury | in 100 ticks 2 of 40 never drawn-quiet (the first law: none), 23 bubbles left for 19, the twin stopped on B4 in 1 of 40 (the first law in 2) (`ctl12/pockets100_totals.md`) | `pockets.log` (20 ticks); the 100 ticks are `pockets100/` above, the spike's run course line for course line |
+| 47. A drop on a ledge runs out along it | the fixture `h:bead_ledge` at rest at tick 15 for the first law's 3 (`ctl10/tables/judge_fixtures_LZ_R0.md`; 1.5 s for 0.3 s, and 8 drawn changes for 1 by the amendment's section 11): S33 dividing the drop (C40) | none: the fixture is spike 7's (`spk_fixtures2.gd`); in the tree's tests, the lone film above |
+| 48. Two liquids in a sealed tube one cell wide trade places longer | `c:prefix`, `c:small` sorted from tick 18 for the first law's 5 (`ctl10/tables/judge_fixtures_LZ_R0.md`; the amendment's section 11 reads 18 and 17) | none: spike 7's fixtures |
+| 49. Right on screen and never asleep | three liquids laid in a narrow vessel (`ctl10/tables/judge_fixtures_LZ_R0.md`): `f:three_keys` never at rest (the first law: from tick 2), `f:three` at rest from 217 (the first law: never) and sorted from 210 for 197, `f:three_uneven` at rest from 115 for 204; shares pass with no particle moving. And under LV a sliver of mercury that crossed one face for ever in one of five samples of `a3:5` (1 540 q; not re-read under LZ; the amendment's section 11) | `family.log`, `a3:5` (stop 13, at rest from 32, still from 26, no velocity from 30); the sliver set above (`sliver.log`) |
+| 50. The pit rests up to the dead band over a cell | 918 and 812 q in `pour:Water`'s two samples (C32) | `pours.log`, `pour:Water`: 1 049 494 q, 918 q over |
+| 51. A cell 14.5 % over a cell for one tick of a pour | tick 56 of `pour:Water`'s second sample, four ticks before the stop (`ctl10/LZs`; `ctl10/tables/gates_LZs.txt`: `GATE H4 pours: FAIL (2 at rest, over in: pour:Water)` under the gate's old clause), not drawn (C33) | `pours.log`: the first sample's fullest cell 1 081 131 q at tick 75 (3.1 %); the second sample is not a run of H9 |
+
+### What this part does not show
+
+- No device figure: the device runs the first law until Tasks F8 and F9 (the windowed runner's record in that window is `logs/amendment3/window/`).
+- The figures of 8.1's pour table (two samples a pour, by the spike's judge) were not re-read on the tree: H9 holds the first sample's lines, and C31's three times above are the tree's of that sample.
+- The limits measured on spike 7's fixtures alone (47, 48, the three of 49) have no scene in the probe's sets.
+- The C33 reading at a tick's end outside the pours is a record of this part; no gate reads it and no earlier record of the first law holds it.

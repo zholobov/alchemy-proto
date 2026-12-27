@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Task F7: the gas-pocket fixtures' totals of spike 7's controller table
+(tests/perf/liquids/settling_spikes/spike-7/logs/controller/part4/ctl12/pockets100_totals.md),
+read from a folder of probe logs with spike 7's own measures (tools/verdict.py, imported
+from the spike's folder): a fixture stopped is a ROW whose "stopped" is 0 or more; the
+bubbles left are the last course line's holes; the stranded drawn cells verdict.end_state's;
+never drawn-quiet verdict.stillness's quiet_from None (each of these and the medians
+over the fixtures not stopped: a stopped run is cut there); never without motion verdict.times'
+motion0 None; the medians of verdict.times' still and motion0 (ticks from the stop; a fixture
+never without motion counted as later than any); the drawn changes after tick 50 verdict.changes' at ticks above 50.
+usage: pockets_totals.py <spike 7's tools dir> <logs dir> [<name>]"""
+import sys, os, glob, re, ast, statistics
+sys.dont_write_bytecode = True
+sys.path.insert(0, sys.argv[1])
+import verdict as V
+d = sys.argv[2]
+name = sys.argv[3] if len(sys.argv) > 3 else d
+scenes = {k: v for k, v in V.parse_dir(d).items() if k.startswith("pockets:")}
+stopped = {}
+typed = re.compile(r"(?:Array\[\w+\]|Packed\w+Array)\(")
+for p in sorted(glob.glob(os.path.join(d, "*.log"))):
+    for line in open(p, errors="replace"):
+        if line.startswith("ROW "):
+            t = typed.sub("(", line[4:].strip())
+            t = re.sub(r"\btrue\b", "True", t); t = re.sub(r"\bfalse\b", "False", t); t = re.sub(r"\bnull\b", "None", t)
+            r = ast.literal_eval(t)
+            if str(r.get("scene", "")).startswith("pockets:") and int(r.get("stopped", -1)) >= 0:
+                stopped[r["scene"]] = (int(r["stopped"]), r.get("stop_line", ""))
+holes = holes_n = strand = strand_n = noquiet = nomotion = late = 0
+stills, motions = [], []
+noquiet_names, nomotion_names, hole_names = [], [], []
+for n, sc in sorted(scenes.items()):
+    ch = V.changes(sc)
+    late += sum(c for c, tk in zip(ch, sc.ticks) if tk["t"] > 50)
+    if n in stopped:
+        continue
+    e = V.end_state(sc)
+    if e["holes"]:
+        holes += e["holes"]; holes_n += 1; hole_names.append("%s %d" % (n, e["holes"]))
+    if e["stranded"]:
+        strand += e["stranded"]; strand_n += 1
+    st = V.stillness(sc)
+    if st["quiet_from"] is None:
+        noquiet += 1; noquiet_names.append(n)
+    t = V.times(sc)
+    if t["motion0"] is None:
+        nomotion += 1; nomotion_names.append(n)
+    motions.append(float("inf") if t["motion0"] is None else t["motion0"])
+    if t["still"] is not None:
+        stills.append(t["still"])
+print("| arm | fixtures | stopped by the assertion (cut there) | bubbles left at the end (holes) | fixtures with one | stranded drawn cells | fixtures with one | never drawn-quiet in the run | never without motion | median drawn-still from | median motion 0 from | sum of drawn changes after tick 50 |")
+print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+print("| %s | %d | %d | %d | %d | %d | %d | %d | %d | %s | %s | %d |" % (name, len(scenes), len(stopped), holes, holes_n, strand, strand_n, noquiet, nomotion,
+      statistics.median(stills) if stills else "-", statistics.median(motions) if motions else "-", late))
+print()
+print("stopped: " + ("; ".join("%s at substep %d: %s" % (k, v[0], v[1]) for k, v in sorted(stopped.items())) or "none"))
+print("never drawn-quiet: " + (", ".join(noquiet_names) or "none"))
+print("never without motion: " + (", ".join(nomotion_names) or "none"))
+print("bubbles left by fixture: " + (", ".join(hole_names) or "none"))

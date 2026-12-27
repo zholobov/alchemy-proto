@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Task F7: two folders of probe logs compared on their course lines (CRSH, CRS, CRSW, CRSE,
+CRSR: SettlingCourse's, spike 7's spk_course.gd's form), scene by scene, line for line.
+usage: course_equal.py <build dir> <reference dir>"""
+import glob, sys
+def crs(d):
+    out = {}
+    for f in sorted(glob.glob(d + "/*.log")):
+        for l in open(f, errors="replace"):
+            if l.startswith("CRS"):
+                name = l.partition(" ")[2].split(" | ")[0]
+                out.setdefault(name, []).append(l.rstrip("\n"))
+    return out
+a, b = crs(sys.argv[1]), crs(sys.argv[2])
+print("scenes: build %d, reference %d; course lines: build %d, reference %d" % (len(a), len(b), sum(map(len, a.values())), sum(map(len, b.values()))))
+diff = sorted(n for n in b if a.get(n) != b[n])
+only = sorted(n for n in a if n not in b)
+print("reference scenes whose course lines differ or are missing in the build: %d%s" % (len(diff), (": " + ", ".join(diff)) if diff else ""))
+print("build scenes the reference lacks: %d%s" % (len(only), (": " + ", ".join(only)) if only else ""))

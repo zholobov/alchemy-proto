@@ -1,0 +1,45 @@
+# python3 -I sizes.py.txt h9 (the tree, Task F6's record) (Task F7, 2026-12-27)
+| set | scenes | live at the end | least q | largest q | under SIZE_MIN_Q | above SIZE_MAX_Q | most live at a tick's end (scene, tick) | its capacity, free slots then | least free slots (scene) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep | 2 | 10186 | 14 | 262144 | 63 | 0 | 6168 (deep:Water, 0) | 20480, 14312 | 14312 (deep:Water, of 20480) |
+| eruption | 2 | 0 | - | - | 0 | 0 | no course | no course | no course |
+| family | 58 | 10264 | 1393 | 262144 | 368 | 0 | 373 (gen:2:11:11:4, 47) | 3072, 2699 | 2699 (gen:2:11:11:4, of 3072) |
+| game | 6 | 1396 | 2044 | 262144 | 11 | 0 | 497 (game:poured, 38) | 110592, 110095 | 110095 (game:poured, of 110592) |
+| heap | 4 | 844 | 73853 | 192512 | 0 | 0 | 216 (heap:Mercury, 0) | 3072, 2856 | 2856 (heap:Mercury, of 3072) |
+| motion | 2 | 139 | 9268 | 159824 | 2 | 0 | 114 (motion:wash, 10) | 3072, 2958 | 2958 (motion:wash, of 3072) |
+| odd | 4 | 1481 | 3498 | 605197 | 34 | 25 | 752 (odd:three, 60) | 110592, 109840 | 564 (odd:sealed, of 768) |
+| order | 4 | 605 | 6018 | 262144 | 15 | 0 | 254 (order:gen:2:6:13:2, 15) | 3072, 2818 | 2818 (order:gen:2:6:13:2, of 3072) |
+| outside | 8 | 657 | 11597 | 262144 | 3 | 0 | 180 (a1w, 13) | 3072, 2892 | 2892 (a1w, of 3072) |
+| pockets | 40 | 15026 | 88 | 664745 | 336 | 250 | 480 (pockets:cold:10:1:0, 0) | 1792, 1312 | 992 (pockets:cold:6:1:0, of 1280) |
+| pours | 2 | 1260 | 17630 | 261113 | 0 | 0 | 757 (pour:Water, 60) | 110592, 109835 | 109835 (pour:Water, of 110592) |
+| pours2 | 2 | 2221 | 1183 | 262098 | 18 | 0 | 1344 (pour2:mw, 174) | 110592, 109248 | 109248 (pour2:mw, of 110592) |
+| rows | 19 | 9341 | 2163 | 648793 | 124 | 33 | 640 (rows:mix:3:5:half, 0) | 2592, 1952 | 1952 (rows:mix:3:5:half, of 2592) |
+| run96 | 18 | 32457 | - | - | - | - | 18329 (w:bowl:96:72, 169) | 110592, 92263 | 2440 (b:rise:Acid, of 3360) |
+| sink | 9 | 13777 | 16573 | 230419 | 0 | 0 | 1681 (sink:grain_in_water, 0) | 110592, 108911 | 1200 (sink:1, of 1536) |
+| slack | 1 | 2627 | 18869 | 212395 | 0 | 0 | 2648 (slack, 0) | 10240, 7592 | 7592 (slack, of 10240) |
+| sliver | 12 | 468 | 1 | 565262 | 12 | 456 | no course | no course | no course |
+| trap | 1 | 8 | 262144 | 1048576 | 0 | 7 | 8 (trap, 0) | 432, 424 | 424 (trap, of 432) |
+| width | 21 | 29772 | 2172 | 262144 | 13 | 0 | 18341 (width:vessel, 170) | 110592, 92251 | 1525 (width:half:16, of 1728) |
+
+# python3 -I sizes.py.txt reference+<spike-7>/ctl10/LZ+<spike-7>/ctl15/WLZ+<spike-7>/ctl14/VLZ0 (the spike's: H9's reference rows, the course lines of the spike's own logs)
+| set | scenes | live at the end | least q | largest q | under SIZE_MIN_Q | above SIZE_MAX_Q | most live at a tick's end (scene, tick) | its capacity, free slots then | least free slots (scene) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep | 2 | 10186 | 14 | 262144 | 63 | 0 | no course | no course | no course |
+| eruption | 2 | 0 | - | - | 0 | 0 | no course | no course | no course |
+| family | 58 | 10264 | 1393 | 262144 | 368 | 0 | no course | no course | no course |
+| game | 6 | 1396 | 2044 | 262144 | 11 | 0 | no course | no course | no course |
+| heap | 4 | 844 | 73853 | 192512 | 0 | 0 | no course | no course | no course |
+| motion | 2 | 139 | 9268 | 159824 | 2 | 0 | no course | no course | no course |
+| odd | 4 | 1481 | 3498 | 605197 | 34 | 25 | no course | no course | no course |
+| order | 4 | 605 | 6018 | 262144 | 15 | 0 | no course | no course | no course |
+| outside | 8 | 657 | 11597 | 262144 | 3 | 0 | no course | no course | no course |
+| pockets | 40 | 15026 | 88 | 664745 | 336 | 250 | no course | no course | no course |
+| pours | 2 | 1260 | 17630 | 261113 | 0 | 0 | no course | no course | no course |
+| pours2 | 2 | 2221 | 1183 | 262098 | 18 | 0 | no course | no course | no course |
+| rows | 19 | 9341 | 2163 | 648793 | 124 | 33 | no course | no course | no course |
+| run96 | 18 | 32457 | - | - | - | - | no course | no course | no course |
+| sink | 9 | 13777 | 16573 | 230419 | 0 | 0 | no course | no course | no course |
+| slack | 1 | 2627 | 18869 | 212395 | 0 | 0 | no course | no course | no course |
+| sliver | 12 | 468 | 1 | 565262 | 12 | 456 | no course | no course | no course |
+| trap | 1 | 8 | 262144 | 1048576 | 0 | 7 | no course | no course | no course |
+| width | 20 | 11887 | 16766 | 262144 | 0 | 0 | no course | no course | no course |

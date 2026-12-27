@@ -30,6 +30,13 @@ extends SceneTree
 ##                     from tick 130; 410 ticks
 ##   w:three           the sandbox: 30 ticks of mercury, 30 of water, 30 of
 ##                     oil; 440 ticks
+##   w:four[:<n>]      the sandbox: 30 (or n, a count above 0) ticks each of
+##                     mercury, water, oil and acid in turn; 600 ticks; the
+##                     end state's rows printed (LAYER lines, each row's
+##                     amount of every substance). Four liquids as record
+##                     scenes (rulings R413 and R415), as Task F4's scratch
+##                     copy built them (logs/amendment3/law_check/four/
+##                     a3dev_four.patch)
 ##   w:idle            pour:Water run 660 ticks
 ##   w:bowl:<w>:<h>    the vessel (Vessel.build) on a w by h grid, water
 ##                     laid full in every open cell below its widest row
@@ -72,7 +79,7 @@ const POS := FixedMath.POS_ONE
 const BOWL_AFTER := 140
 ## --past's default (decision 7).
 const PAST := 100
-const WORLDS: PackedStringArray = ["second", "pour2", "three", "idle", "bowl"]
+const WORLDS: PackedStringArray = ["second", "pour2", "three", "four", "idle", "bowl"]
 const BOXES: PackedStringArray = ["column", "sink", "rise", "fall", "sinkrow", "riserow", "dam", "film"]
 
 var _started := false
@@ -146,6 +153,8 @@ static func _known(scene_name: String) -> bool:
 					return p.size() == 4 and _liquid(p[2]) and _liquid(p[3])
 				"three", "idle":
 					return p.size() == 2
+				"four":
+					return p.size() == 2 or (p.size() == 3 and _count(p[2]) and int(p[2]) > 0)
 				"bowl":
 					return p.size() == 4 and _count(p[2]) and _count(p[3]) and int(p[2]) > 0 and int(p[3]) > 0
 			return false
@@ -207,6 +216,11 @@ func _world(scene_name: String, forced: int, past: int, shift: int) -> void:
 			SandboxSpigot.event(60, nozzle, aim, t.props.id_of("Oil"), true), SandboxSpigot.event(90, nozzle, aim, t.props.id_of("Oil"), false)])
 		ticks = 440
 		stop = 90
+	elif p[1] == "four":
+		var made := four_scene(int(p[2]) if p.size() > 2 else 30)
+		t = made[0]
+		stop = made[1]
+		ticks = 600
 	elif p[1] == "idle":
 		t = SettlingScenes.pour_scene("Water")
 		ticks = 660
@@ -242,10 +256,52 @@ func _world(scene_name: String, forced: int, past: int, shift: int) -> void:
 	var s_end := C.state_of(t)
 	course.walls_of_world(t.world)
 	course.end(s_end)
+	if p[1] == "four":
+		_layers(scene_name, s_end, t.props)
 	var m := SettlingMeasure.measure_state(s_end)
 	SettlingCourse.result({"scene": scene_name, "stop": stop, "rest": -9, "sorted_from": -9, "books": (run["books"] as PackedStringArray).size(),
 		"first_sleep": int(slept[0]) if slept.size() > 0 else -1, "ticks_run": ticks, "hash": t.state_hash(), "m": m})
 	print("RUN96END %s | books %s | ticks asleep %d | final hash %d" % [scene_name, str(run["books"]), slept.size(), t.state_hash()])
+
+
+static func four_scene(each: int) -> Array:
+	## w:four:<each> (the header): [the scene, its stop]. The sandbox with
+	## the spigot pouring mercury from tick 0 to each, then water, oil and
+	## acid in turn, each liquid k (from 1) on at k * each and off at
+	## (k + 1) * each; the stop 4 * each.
+	var t := SettlingScenes.pour_scene("Mercury", each)
+	var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
+	var aim := SettlingScenes.pour_aim(nozzle)
+	var later: Array[String] = ["Water", "Oil", "Acid"]
+	var events := []
+	for k in range(later.size()):
+		events.append(SandboxSpigot.event(each * (k + 1), nozzle, aim, t.props.id_of(later[k]), true))
+		events.append(SandboxSpigot.event(each * (k + 2), nozzle, aim, t.props.id_of(later[k]), false))
+	t.apply_inputs(events)
+	return [t, 4 * each]
+
+
+func _layers(scene_name: String, s: LiquidState, props: CellProps) -> void:
+	## w:four's end rows (the header): a LAYER line a row that holds
+	## liquid, top row first, with the amount of every substance its
+	## cells hold (FRAC_ONE a cell), in the order the particles meet them.
+	var rows := {}
+	for i in range(s.live):
+		var amount := s.particle(i, LiquidConstants.W_AMOUNT)
+		if amount <= 0:
+			continue
+		var y := s.cell_of_particle(i) / s.width
+		var sub: String = props.names[s.particle(i, LiquidConstants.W_SUBSTANCE)]
+		if not rows.has(y):
+			rows[y] = {}
+		rows[y][sub] = int(rows[y].get(sub, 0)) + amount
+	var ys := rows.keys()
+	ys.sort()
+	for y: int in ys:
+		var parts := PackedStringArray()
+		for sub: String in rows[y]:
+			parts.append("%s %d" % [sub, rows[y][sub]])
+		print("LAYER %s row %d | %s" % [scene_name, y, ", ".join(parts)])
 
 
 func _bowl(bw: int, bh: int) -> Array:

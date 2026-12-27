@@ -1,0 +1,29 @@
+# python3 -I pockets_totals.py.txt <spike-7/tools> <dir> <name>, Task F7, 2026-12-27: first the three arms of spike 7's controller table (ctl12/PLZ, PR0, PLV), which the tool reproduces figure for figure (pockets100_totals.md), then this folder
+| arm | fixtures | stopped by the assertion (cut there) | bubbles left at the end (holes) | fixtures with one | stranded drawn cells | fixtures with one | never drawn-quiet in the run | never without motion | median drawn-still from | median motion 0 from | sum of drawn changes after tick 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| spike 7 PLZ | 40 | 1 | 23 | 17 | 22 | 17 | 2 | 2 | 14 | 18 | 989 |
+
+stopped: pockets:cold:6:2:2 at substep 268: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168)
+never drawn-quiet: pockets:rest:6:1:0, pockets:rest:6:2:3
+never without motion: pockets:rest:6:1:0, pockets:rest:6:2:3
+
+| spike 7 PR0 | 40 | 2 | 19 | 15 | 19 | 15 | 0 | 0 | 13.0 | 18.5 | 533 |
+
+stopped: pockets:rest:10:2:0 at substep 30: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168); pockets:rest:10:2:1 at substep 5: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168)
+never drawn-quiet: none
+never without motion: none
+
+| spike 7 PLV | 40 | 1 | 25 | 18 | 25 | 18 | 1 | 1 | 15 | 20 | 716 |
+
+stopped: pockets:cold:6:2:5 at substep 444: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168)
+never drawn-quiet: pockets:rest:6:1:0
+never without motion: pockets:rest:6:1:0
+
+| arm | fixtures | stopped by the assertion (cut there) | bubbles left at the end (holes) | fixtures with one | stranded drawn cells | fixtures with one | never drawn-quiet in the run | never without motion | median drawn-still from | median motion 0 from | sum of drawn changes after tick 50 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| the tree (this folder) | 40 | 1 | 23 | 17 | 22 | 17 | 2 | 2 | 14 | 18 | 989 |
+
+stopped: pockets:cold:6:2:2 at substep 268: Assertion failed: LiqViscosity: the Laplacian does not fit a signed word (LiqViscosity._laplacian, res://src/liquids/twin/stage_viscosity.gd:168)
+never drawn-quiet: pockets:rest:6:1:0, pockets:rest:6:2:3
+never without motion: pockets:rest:6:1:0, pockets:rest:6:2:3
+bubbles left by fixture: pockets:cold:10:2:0 1, pockets:cold:10:2:4 1, pockets:cold:10:2:5 1, pockets:cold:6:1:1 1, pockets:cold:6:1:5 1, pockets:cold:6:2:3 2, pockets:cold:6:2:4 2, pockets:cold:6:2:5 1, pockets:rest:10:2:0 1, pockets:rest:10:2:1 2, pockets:rest:10:2:3 2, pockets:rest:6:1:1 1, pockets:rest:6:1:3 1, pockets:rest:6:2:0 1, pockets:rest:6:2:1 1, pockets:rest:6:2:2 1, pockets:rest:6:2:3 3

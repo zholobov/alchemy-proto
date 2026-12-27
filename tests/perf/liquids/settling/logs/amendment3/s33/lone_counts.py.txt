@@ -1,0 +1,30 @@
+#!/usr/bin/env python3
+"""Task F7 (risk 56): S33's two counts by set, from the rows of a folder of probe logs that
+carry them ("lone_splits": the divisions S33 made; "lone_flight": the particles its flight test
+alone refused; LiqSettleTally's, as the scratch copy's probe prints them in every row that
+carries the tally's counts). For each set: the rows, the rows with a count, the sums, and the
+row with the most of each. Rows read by h9/rows_whole.py.txt's parser.
+usage: lone_counts.py <logs dir> <the parser>"""
+import sys
+rw = {}
+exec(compile(open(sys.argv[2]).read().replace("\nmain(sys.argv[1:])", "\n"), "rows_whole", "exec"), rw)  # the parser alone, not its comparison
+rows, bad, twice = rw["rows"](sys.argv[1])
+by = {}
+for k, r in rows.items():
+    by.setdefault(r.get("set", "?"), []).append(r)
+print("| set | rows | rows carrying the counts | S33's divisions (rows with one; the most, scene) | refused by the flight test alone (rows with one; the most, scene) |")
+print("| --- | --- | --- | --- | --- |")
+tot = [0, 0, 0, 0, 0]
+for s in sorted(by):
+    rs = by[s]
+    have = [r for r in rs if "lone_splits" in r]
+    sp = sum(int(r["lone_splits"]) for r in have)
+    fl = sum(int(r["lone_flight"]) for r in have)
+    sp_n = sum(1 for r in have if int(r["lone_splits"]) > 0)
+    fl_n = sum(1 for r in have if int(r["lone_flight"]) > 0)
+    msp = max(have, key=lambda r: int(r["lone_splits"])) if have else None
+    mfl = max(have, key=lambda r: int(r["lone_flight"])) if have else None
+    tot = [tot[0] + len(have), tot[1] + sp, tot[2] + sp_n, tot[3] + fl, tot[4] + fl_n]
+    print("| %s | %d | %d | %d (%d; %s) | %d (%d; %s) |" % (s, len(rs), len(have), sp, sp_n, "%d, %s" % (int(msp["lone_splits"]), msp["scene"]) if msp else "-",
+          fl, fl_n, "%d, %s" % (int(mfl["lone_flight"]), mfl["scene"]) if mfl else "-"))
+print("| all | %d | %d | %d (%d) | %d (%d) |" % (len(rows), tot[0], tot[1], tot[2], tot[3], tot[4]))

@@ -1,0 +1,79 @@
+#!/usr/bin/env python3
+"""Task F7 (risk 57 of amendment 3): the sizes of the design's 10.2 by set, with the pool's
+live count and free slots, from folders of probe and runner logs.
+For each scene (a ROW line, or a runner's CRSR line, by name): the end measure (the ROW's "m":
+live, least_q, largest_q, under_min, above_max; a runner scene's CRSR carries live alone),
+the grid (its CRSH line: w by h; capacity w * h * POOL_SLOTS_PER_CELL = 16, MERGE_ABOVE),
+and the most live particles at any tick's end of its course (its CRS lines; none for a set
+without a course: sliver, eruption). A set's figures: scenes; live at the end, summed;
+the least and the largest live amount; under SIZE_MIN_Q and above SIZE_MAX_Q, summed;
+the most live at a tick's end in any scene, that scene's capacity and its free slots then
+(capacity - most live), and the least free slots of any scene with its scene.
+usage: sizes.py <dir>[+<dir>...]   (a scene's first ROW, CRSR, CRSH and course win)"""
+import sys, glob, os, re, ast
+SLOTS = 16
+typed = re.compile(r"(?:Array\[\w+\]|Packed\w+Array)\(")
+def parse_row(text):
+    t = typed.sub("(", text)
+    t = re.sub(r"\btrue\b", "True", t); t = re.sub(r"\bfalse\b", "False", t); t = re.sub(r"\bnull\b", "None", t)
+    return ast.literal_eval(t)
+scenes = {}
+for d in sys.argv[1].split("+"):
+    for p in sorted(glob.glob(os.path.join(d, "*.log"))):
+        seen_here = set()
+        for line in open(p, errors="replace"):
+            if line.startswith("ROW "):
+                r = parse_row(line[4:].strip())
+                sc = scenes.setdefault(r["scene"], {})
+                if "row" not in sc:
+                    sc["row"] = r
+            elif line.startswith("CRSH "):
+                parts = line[5:].split(" | ")
+                sc = scenes.setdefault(parts[0], {})
+                if "w" not in sc:
+                    sc["w"] = int(parts[1].split()[1]); sc["h"] = int(parts[2].split()[1]); sc["most"] = (-1, -1)
+                    seen_here.add(parts[0])
+            elif line.startswith("CRS "):
+                parts = line[4:].split(" | ")
+                if parts[0] not in seen_here:
+                    continue
+                f = dict(x.split(" ", 1) for x in parts[1:4])
+                sc = scenes[parts[0]]
+                live = int(f["live"]); t = int(f["t"])
+                if live > sc["most"][0]:
+                    sc["most"] = (live, t)
+            elif line.startswith("CRSR "):
+                parts = line[5:].strip().split(" | ")
+                sc = scenes.setdefault(parts[0], {})
+                if "crsr" not in sc:
+                    sc["crsr"] = dict((x.split(" ")[0], int(x.split(" ")[1])) for x in parts[1:])
+sets = {}
+for name, sc in scenes.items():
+    if "row" in sc:
+        s = sc["row"]["set"]; m = sc["row"].get("m", {})
+    elif "crsr" in sc:
+        s = "run96"; m = {"live": sc["crsr"].get("live", 0)}
+    else:
+        continue
+    sets.setdefault(s, []).append((name, sc, m))
+print("| set | scenes | live at the end | least q | largest q | under SIZE_MIN_Q | above SIZE_MAX_Q | most live at a tick's end (scene, tick) | its capacity, free slots then | least free slots (scene) |")
+print("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |")
+for s in sorted(sets):
+    rows = sets[s]
+    live = sum(int(m.get("live", 0)) for _, _, m in rows)
+    least = [int(m["least_q"]) for _, _, m in rows if "least_q" in m and int(m.get("live", 0)) > 0]
+    largest = [int(m["largest_q"]) for _, _, m in rows if "largest_q" in m]
+    under = sum(int(m.get("under_min", 0)) for _, _, m in rows)
+    above = sum(int(m.get("above_max", 0)) for _, _, m in rows)
+    coursed = [(n, sc) for n, sc, _ in rows if sc.get("most", (-1, -1))[0] >= 0]
+    if coursed:
+        n, sc = max(coursed, key=lambda x: x[1]["most"][0])
+        cap = sc["w"] * sc["h"] * SLOTS
+        most = "%d (%s, %d)" % (sc["most"][0], n, sc["most"][1])
+        capf = "%d, %d" % (cap, cap - sc["most"][0])
+        n2, sc2 = min(coursed, key=lambda x: x[1]["w"] * x[1]["h"] * SLOTS - x[1]["most"][0])
+        free = "%d (%s, of %d)" % (sc2["w"] * sc2["h"] * SLOTS - sc2["most"][0], n2, sc2["w"] * sc2["h"] * SLOTS)
+    else:
+        most = capf = free = "no course"
+    print("| %s | %d | %d | %s | %s | %s | %s | %s | %s | %s |" % (s, len(rows), live, min(least) if least else "-", max(largest) if largest else "-",
+          under if s != "run96" else "-", above if s != "run96" else "-", most, capf, free))

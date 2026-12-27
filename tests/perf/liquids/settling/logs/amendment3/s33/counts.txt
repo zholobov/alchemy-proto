@@ -1,0 +1,23 @@
+# python3 s33/lone_counts.py.txt s33 h9/rows_whole.py.txt (Task F7, 2026-12-27)
+| set | rows | rows carrying the counts | S33's divisions (rows with one; the most, scene) | refused by the flight test alone (rows with one; the most, scene) |
+| --- | --- | --- | --- | --- |
+| deep | 2 | 2 | 226 (2; 116, deep:Water) | 6 (2; 3, deep:Water) |
+| eruption | 2 | 0 | 0 (0; -) | 0 (0; -) |
+| family | 58 | 58 | 6340 (57; 347, gen:2:11:8:4) | 1324 (57; 235, a3:1) |
+| flips | 4 | 4 | 345 (4; 131, gen:2:6:11:4) | 53 (4; 25, fill:7/16) |
+| game | 6 | 6 | 605 (3; 468, game:poured) | 3232 (3; 1382, game:fill) |
+| heap | 4 | 4 | 0 (0; 0, heap:Mercury) | 0 (0; 0, heap:Mercury) |
+| motion | 2 | 2 | 18 (2; 11, motion:wash) | 2 (1; 2, motion:wash) |
+| odd | 4 | 4 | 1165 (1; 1165, odd:three) | 4013 (1; 4013, odd:three) |
+| order | 4 | 4 | 291 (4; 114, order:gen:2:6:13:2) | 84 (4; 35, order:fill:11/16) |
+| outside | 8 | 8 | 7 (2; 6, a1w) | 11 (1; 11, a1w) |
+| pockets | 40 | 40 | 0 (0; 0, pockets:cold:6:1:0) | 0 (0; 0, pockets:cold:6:1:0) |
+| pours | 2 | 2 | 449 (2; 225, pour:Water) | 7831 (2; 3922, pour:Mercury) |
+| pours2 | 2 | 2 | 2428 (2; 1489, pour2:wm) | 16657 (2; 8891, pour2:mw) |
+| rows | 19 | 19 | 0 (0; 0, rows:mix:3:5:half) | 0 (0; 0, rows:mix:3:5:half) |
+| sink | 9 | 9 | 0 (0; 0, sink:1) | 0 (0; 0, sink:1) |
+| slack | 1 | 1 | 0 (0; 0, slack) | 0 (0; 0, slack) |
+| sliver | 12 | 0 | 0 (0; -) | 0 (0; -) |
+| trap | 1 | 1 | 0 (0; 0, trap) | 0 (0; 0, trap) |
+| width | 20 | 20 | 963 (18; 155, width:90:Oil) | 0 (0; 0, width:16:Acid) |
+| all | 200 | 186 | 12837 (97) | 33213 (77) |

@@ -1,0 +1,19 @@
+#!/usr/bin/env python3
+"""Task F7 (C31): for the sets whose gate reads a C31 clause over more than four scenes (the
+family's and the outside's K1, which name no scene when all are met), each of C31's three times
+against the scene's stop (still: still_from - stop; no velocity: motion0_from - stop; asleep:
+first_sleep - stop): the median and the latest with its scene. Rows read by
+h9/rows_whole.py.txt's parser.
+usage: c31_times.py <logs dir> <the parser> <set> ..."""
+import sys, statistics
+rw = {}
+exec(compile(open(sys.argv[2]).read().replace("\nmain(sys.argv[1:])", "\n"), "rows_whole", "exec"), rw)  # the parser alone, not its comparison
+rows, bad, twice = rw["rows"](sys.argv[1])
+for s in sys.argv[3:]:
+    rs = [r for r in rows.values() if r.get("set") == s]
+    print("%s: %d scenes" % (s, len(rs)))
+    for label, key in (("still", "still_from"), ("no velocity", "motion0_from"), ("asleep", "first_sleep")):
+        v = [(int(r[key]) - int(r["stop"]), r["scene"]) for r in rs if int(r.get(key, -1)) >= 0]
+        never = [r["scene"] for r in rs if int(r.get(key, -1)) < 0]
+        late = max(v)
+        print("  %s: median +%s, latest +%d (%s)%s" % (label, statistics.median([x for x, _ in v]), late[0], late[1], ("; never: " + ", ".join(never)) if never else ""))

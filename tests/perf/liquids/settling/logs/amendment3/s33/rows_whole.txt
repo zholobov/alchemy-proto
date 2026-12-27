@@ -1,0 +1,6 @@
+# python3 h9/rows_whole.py.txt s33 h9 (Task F7, 2026-12-27): the scratch copy's rows against H9's record
+rows: build 200, reference 201; unreadable: build 0, reference 0; a set's scene met twice: build 0, reference 0
+reference rows the build lacks: 1: width@width:vessel
+rows compared: 200; keys that differ: 0
+keys the reference's rows carry and the build's do not (rows): none
+keys the build's rows carry and the reference's do not (rows): lone_flight (186), lone_splits (186)

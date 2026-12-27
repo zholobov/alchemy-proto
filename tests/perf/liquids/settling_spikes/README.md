@@ -83,6 +83,10 @@ Task F1 of amendment 3's plan (`docs/superpowers/plans/2026-12-26-liquid-settlin
 - **K11: met on both drivers.** LZ's four settle phases on poured tick 57 (the middle of three takes): 1.98 ms on Vulkan (1.43 ms at a load of 5 on the text after the review's round, which cleared the apply's op word behind its last use), 1.66 ms on Metal, for the gate's 3.0 and spike 6's FX at 1.55 and 1.57. A call of twelve substeps in poured, wash and fill: none at or over 100 ms on either driver (the longest 52.5 to 67.6 ms; the tree's law has 83 and 87 on poured). Every run but one was taken at a load of 26 to 42 from other projects (the Metal T1 retake at 7; its first take, under a load of 31, read 3.16 ms and is kept).
 - Notes: a function named `divides` does not compile on Metal (`metal::divides`, as R301 found); spike 6's parity tool counted a missing device state as 0 words (the spike-8 copy prints `FLAT MISSING`, 0 in every green run that carries the line; the earlier runs show no missing state in their per-state lines).
 
+## The flat law in the tree (2026-12-26)
+
+**The flat law, spike 7's LZ, is the tree's settle law on the twin from Task F6's commit `2e12d47`** (amendment 3 of the design, `docs/superpowers/specs/2026-12-26-liquid-settling-amendment-3-design.md`): written as the tree's own classes, not behind switches, and held to the spike's end hashes by gate H9 (`GATE H9: PASS (214 scenes, 0 differ, 0 missing)`, `tests/perf/liquids/settling/logs/amendment3/h9/`). The device runs the first law until the plan's Tasks F8 and F9. The settling probe's record under the flat law is the section "Amendment 3 (2026-12-26): the flat law" of `tests/perf/liquids/settling/REPORT.md`.
+
 ## Re-running
 
 The scripts in each `tools/` hard-code the worktree and workspace paths of the session that ran them. To re-run one of spikes 1 to 4:

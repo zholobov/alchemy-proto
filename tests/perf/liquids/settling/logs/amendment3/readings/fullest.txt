@@ -1,0 +1,91 @@
+# python3 readings/fullest.py.txt h9 h9/rows_whole.py.txt (Task F7, 2026-12-27)
+rows with the reading: 95; the bound 1310976 q
+fill q | tick | set | scene | stop | over a cell by
+3315788 | 2 | deep | deep:Mercury | 0 | 216.2 %  ABOVE THE BOUND
+1580945 | 128 | pours2 | pour2:wm | 151 | 50.8 %  ABOVE THE BOUND
+1526531 | 2 | deep | deep:Water | 0 | 45.6 %  ABOVE THE BOUND
+1288543 | 48 | family | gen:2:11:11:4 | 47 | 22.9 %
+1285071 | 20 | family | gen:2:3:11:4 | 15 | 22.6 %
+1268208 | 82 | width | width:vessel | 184 | 20.9 %
+1253374 | 24 | family | gen:2:11:8:2 | 25 | 19.5 %
+1238692 | 28 | family | gen:2:11:11:2 | 25 | 18.1 %
+1226629 | 71 | pours2 | pour2:mw | 173 | 17.0 %
+1194367 | 15 | family | gen:2:6:8:4 | 27 | 13.9 %
+1194367 | 15 | family | gen:2:3:8:4 | 15 | 13.9 %
+1194367 | 15 | family | gen:2:11:8:4 | 47 | 13.9 %
+1190490 | 23 | family | a5 | 19 | 13.5 %
+1188727 | 24 | family | gen:1:11:11:2 | 25 | 13.4 %
+1185779 | 25 | odd | odd:three | 60 | 13.1 %
+1178495 | 25 | family | gen:2:11:13:2 | 25 | 12.4 %
+1164930 | 43 | family | gen:2:11:13:4 | 47 | 11.1 %
+1144865 | 23 | family | gen:1:11:8:2 | 25 | 9.2 %
+1144865 | 23 | family | a3:4 | 25 | 9.2 %
+1123096 | 30 | flips | gen:2:6:11:4 | 27 | 7.1 %
+1123096 | 30 | family | gen:2:6:11:4 | 27 | 7.1 %
+1113548 | 4 | slack | slack | 0 | 6.2 %
+1097729 | 11 | family | fill:10/16 | 10 | 4.7 %
+1091426 | 8 | flips | gen:2:6:8:2 | 15 | 4.1 %
+1091426 | 8 | family | gen:2:6:8:2 | 15 | 4.1 %
+1091426 | 8 | family | gen:2:3:8:2 | 9 | 4.1 %
+1090660 | 14 | family | gen:1:6:11:2 | 15 | 4.0 %
+1087804 | 14 | motion | motion:wash | 10 | 3.7 %
+1085338 | 29 | game | game:fill | 30 | 3.5 %
+1082828 | 17 | family | fill:16/16 | 10 | 3.3 %
+1081738 | 37 | game | game:fill_10 | 10 | 3.2 %
+1081131 | 75 | pours | pour:Water | 60 | 3.1 %
+1077351 | 10 | family | fill:14/16 | 10 | 2.7 %
+1073422 | 13 | family | gen:1:3:11:2 | 9 | 2.4 %
+1072062 | 45 | family | gen:1:11:8:4 | 47 | 2.2 %
+1071754 | 23 | family | a3:3 | 19 | 2.2 %
+1071631 | 9 | order | order:fill:11/16 | 10 | 2.2 %
+1071631 | 9 | family | fill:11/16 | 10 | 2.2 %
+1071497 | 24 | family | gen:1:11:13:2 | 25 | 2.2 %
+1071275 | 9 | flips | fill:7/16 | 10 | 2.2 %
+1071275 | 9 | family | fill:7/16 | 10 | 2.2 %
+1070421 | 22 | family | gen:1:6:11:4 | 27 | 2.1 %
+1070421 | 22 | family | gen:1:11:11:4 | 47 | 2.1 %
+1068880 | 47 | family | a8 | 41 | 1.9 %
+1067008 | 8 | family | fill:6/16 | 10 | 1.8 %
+1064486 | 5 | motion | motion:bubble | 3 | 1.5 %
+1059631 | 8 | outside | a1w | 13 | 1.1 %
+1059575 | 6 | family | fill:13/16 | 10 | 1.0 %
+1057937 | 11 | family | fill:15/16 | 10 | 0.9 %
+1056287 | 21 | order | order:a3:5 | 13 | 0.7 %
+1056287 | 21 | family | a3:5 | 13 | 0.7 %
+1055937 | 14 | family | gen:2:3:11:2 | 9 | 0.7 %
+1054163 | 47 | family | gen:1:11:13:4 | 47 | 0.5 %
+1053495 | 74 | pours | pour:Mercury | 60 | 0.5 %
+1053288 | 22 | family | a3:1 | 43 | 0.4 %
+1052803 | 21 | family | gen:2:6:13:4 | 27 | 0.4 %
+1052293 | 18 | order | order:a1 | 13 | 0.4 %
+1052293 | 18 | family | a1 | 13 | 0.4 %
+1052211 | 18 | order | order:gen:2:6:13:2 | 15 | 0.3 %
+1052211 | 18 | family | gen:2:6:13:2 | 15 | 0.3 %
+1052107 | 18 | family | a3:2 | 43 | 0.3 %
+1050624 | 11 | family | fill:9/16 | 10 | 0.2 %
+1050250 | 21 | family | fill:8/16 | 10 | 0.2 %
+1049664 | 34 | family | gen:1:6:13:4 | 27 | 0.1 %
+1049586 | 11 | family | gen:1:3:11:4 | 15 | 0.1 %
+1049567 | 29 | game | game:poured | 40 | 0.1 %
+1049416 | 14 | flips | gen:2:6:11:2 | 15 | 0.1 %
+1049416 | 14 | family | gen:2:6:11:2 | 15 | 0.1 %
+1049248 | 11 | family | fill:12/16 | 10 | 0.1 %
+1049234 | 24 | family | gen:1:6:13:2 | 15 | 0.1 %
+1048804 | 127 | family | a6 | 130 | 0.0 %
+1048578 | 8 | family | gen:1:6:8:4 | 27 | 0.0 %
+1048578 | 8 | family | gen:1:3:8:4 | 15 | 0.0 %
+
+by set: set | rows | the fullest (fill q, tick, scene)
+deep | 2 | 3315788, 2, deep:Mercury
+family | 58 | 1288543, 48, gen:2:11:11:4
+flips | 4 | 1123096, 30, gen:2:6:11:4
+game | 6 | 1085338, 29, game:fill
+heap | 4 | 1048576, 0, heap:Water
+motion | 2 | 1087804, 14, motion:wash
+odd | 1 | 1185779, 25, odd:three
+order | 4 | 1071631, 9, order:fill:11/16
+outside | 8 | 1059631, 8, a1w
+pours | 2 | 1081131, 75, pour:Water
+pours2 | 2 | 1580945, 128, pour2:wm
+slack | 1 | 1113548, 4, slack
+width | 1 | 1268208, 82, width:vessel

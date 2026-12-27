@@ -1,0 +1,11 @@
+# python3 ../h9/rows_whole.py.txt pockets100 <spike-7/logs/controller/part4/ctl12/PLZ> (Task F7, 2026-12-27)
+rows: build 40, reference 40; unreadable: build 0, reference 0; a set's scene met twice: build 0, reference 0
+reference rows the build lacks: 0
+rows compared: 40; keys that differ: 0
+keys the reference's rows carry and the build's do not (rows): arm (40), fill_motion (40), flicker (40), flicker_after_stop (40), members_most (40), no_receiver (40), pairs_capped (40), stage_runs (40), steps_most (40), steps_sum_most (40), steps_total (40), still_at (40), still_past (40), taken (40), threads_total (40), valuations_most (40)
+keys the build's rows carry and the reference's do not (rows): exchanges_made (40), motion0_from (40), past (40), still_from (40), transfers (40)
+
+# python3 course_equal.py.txt pockets100 <ctl12/PLZ>
+scenes: build 40, reference 40; course lines: build 4122, reference 4122
+reference scenes whose course lines differ or are missing in the build: 0
+build scenes the reference lacks: 0

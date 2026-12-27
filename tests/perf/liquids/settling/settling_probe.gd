@@ -12,7 +12,7 @@ extends SceneTree
 ##   timeout 3600 godot --path . --headless --script
 ##     tests/perf/liquids/settling/settling_probe.gd -- --set=<name>
 ##     [--scene=<name>] [--ticks=<n>] [--boundary=on|off]
-##     [--trace=flips|push|fills] [--past=<n>] [--shift=<n>]
+##     [--trace=flips|push|fills] [--past=<n>] [--shift=<n>] [--shuffled]
 ##     < /dev/null > logs/<run>/<set>.log
 ##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
 ##     <dir> (a path under the project), K3 among them when the family's
@@ -91,7 +91,13 @@ extends SceneTree
 ##              settle_alone) to SLIVER_TICKS * 12 substeps.
 ##   FORM_ROW   EruptionScene.row (SettlingScenes.eruption_row).
 ## The order set runs each scene twice, with the walk in force and
-## reversed, and compares the hashes (H6).
+## reversed, and compares the hashes (H6). --shuffled (the order set's
+## alone, a bare switch: given a value or to another set it is refused
+## with one line and exit status 2) runs the second walk in the seeded
+## shuffle, LiqSettle.REVERSED | LiqSettle.SHUFFLED (amendment 3, 8.4,
+## H6 shuffled; decision 4 of its plan, ruling R433); the row's key
+## stays "hash_reversed" and the header says "the second walk reversed
+## and shuffled".
 ##
 ## The stage's counts (the waiting count, the passes closed, the
 ## stage's books, the single transfers and the exchanges made) are a
@@ -246,6 +252,9 @@ var _trace := ""
 ## --past and --shift (the header; decision 7 of amendment 3's plan).
 var _past := 100
 var _shift := 0
+## --shuffled (the header; ruling R433): the order set's second walk in
+## the seeded shuffle.
+var _shuffled := false
 
 
 func _init() -> void:
@@ -302,10 +311,16 @@ func _init() -> void:
 			return
 	_past = int(opts.get("past", "100"))
 	_shift = int(opts.get("shift", "0"))
+	var shuffled := shuffled_switch(OS.get_cmdline_user_args(), set_name)
+	if not str(shuffled["refused"]).is_empty():
+		print(shuffled["refused"])
+		quit(2)
+		return
+	_shuffled = bool(shuffled["on"])
 	var mode_said := {"": "", "on": ", a boundary a tick", "off": ", no boundary"}
-	print("=== settling probe: set %s, %d scenes%s%s%s, past %d ticks%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
+	print("=== settling probe: set %s, %d scenes%s%s%s, past %d ticks%s%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
 		mode_said[_boundary_mode], (", traced: " + _trace) if not _trace.is_empty() else "", _past,
-		(", inputs %d ticks later" % _shift) if _shift > 0 else ""])
+		(", inputs %d ticks later" % _shift) if _shift > 0 else "", ", the second walk reversed and shuffled" if _shuffled else ""])
 	var began := Time.get_ticks_msec()
 	var rows := []
 	for scene in scenes:
@@ -322,6 +337,28 @@ func _init() -> void:
 		print("K3 reads the family and the outside together: run --gates on the run's logs")
 	print("=== set %s: %d scenes in %d s ===" % [set_name, rows.size(), (Time.get_ticks_msec() - began) / 1000])
 	quit(0)
+
+
+static func second_walk_flags(shuffled: bool) -> int:
+	## The order set's second walk (H6): LiqSettle.REVERSED, and under
+	## --shuffled REVERSED | SHUFFLED, the seeded shuffle of the ascending
+	## order (decision 4 of amendment 3's plan; ruling R433).
+	return LiqSettle.REVERSED | (LiqSettle.SHUFFLED if shuffled else 0)
+
+
+static func shuffled_switch(args: PackedStringArray, set_name: String) -> Dictionary:
+	## --shuffled (the header) among the run's arguments: {"on": whether
+	## the bare switch is given, "refused": "" or the one line that refuses
+	## it (given a value, or given to a set other than the order set)}.
+	var on := false
+	for arg in args:
+		if arg == "--shuffled":
+			on = true
+		elif arg.begins_with("--shuffled="):
+			return {"on": false, "refused": "settling_probe: --shuffled takes no value, not '%s'" % arg}
+	if on and set_name != "order":
+		return {"on": false, "refused": "settling_probe: --shuffled is the order set's (H6's second walk), not the set %s's" % set_name}
+	return {"on": on, "refused": ""}
 
 
 func _gates_of_logs(dir_path: String) -> int:
@@ -350,7 +387,7 @@ func _run(set_name: String, scene: String, cut: int) -> Dictionary:
 		SettlingScenes.FORM_TICK:
 			row = _run_tick(scene, ticks, 0)
 			if set_name == "order":
-				var reversed := _run_tick(scene, ticks, LiqSettle.REVERSED)
+				var reversed := _run_tick(scene, ticks, second_walk_flags(_shuffled))
 				row["hash_reversed"] = reversed["hash"]
 		SettlingScenes.FORM_TWIN:
 			row = _run_twin(scene, ticks)

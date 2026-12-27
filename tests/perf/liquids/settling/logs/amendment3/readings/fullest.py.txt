@@ -1,0 +1,25 @@
+#!/usr/bin/env python3
+"""Task F7 (C33): every FORM_TICK row's "fill_most_tick" (the fullest open cell's fill at any
+tick's end of the run, from the start, and its tick), the fullest first, and the fullest by set,
+against C33's bound FRAC_ONE + SIZE_MAX_Q + 256 = 1 310 976 q, which H4 reads at every tick's
+end in the pours set alone (the others: at rest). Rows read by h9/rows_whole.py.txt's parser.
+usage: fullest.py <logs dir> <the parser>"""
+import sys
+rw = {}
+exec(compile(open(sys.argv[2]).read().replace("\nmain(sys.argv[1:])", "\n"), "rows_whole", "exec"), rw)  # the parser alone, not its comparison
+rows, bad, twice = rw["rows"](sys.argv[1])
+BOUND = 1048576 + 262144 + 256
+got = sorted(((r["fill_most_tick"][0], r["fill_most_tick"][1], r["set"], r["scene"], r.get("stop")) for r in rows.values() if "fill_most_tick" in r), reverse=True)
+print("rows with the reading: %d; the bound %d q" % (len(got), BOUND))
+print("fill q | tick | set | scene | stop | over a cell by")
+for g in got:
+    if g[0] > 1048576:
+        print("%d | %d | %s | %s | %s | %.1f %%%s" % (g[0], g[1], g[2], g[3], g[4], 100.0 * (g[0] - 1048576) / 1048576, "  ABOVE THE BOUND" if g[0] > BOUND else ""))
+print()
+print("by set: set | rows | the fullest (fill q, tick, scene)")
+by = {}
+for g in got:
+    by.setdefault(g[2], []).append(g)
+for s in sorted(by):
+    m = max(by[s])
+    print("%s | %d | %d, %d, %s" % (s, len(by[s]), m[0], m[1], m[3]))
