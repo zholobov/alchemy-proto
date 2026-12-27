@@ -1,0 +1,14 @@
+start: load { 3.44 7.46 13.72 } Sun Dec 27 10:16:36 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+SETTLE_TIMING poured at the hash point of tick 57 after 6615 ms; live 404; load 3.32 7.37 13.65
+SETTLE_TIMING poured tick 57 take 0: settle phases 1.45 ms (plan 0.85, apply 0.60; by phase 0.23+0.14, 0.23+0.17, 0.21+0.14, 0.19+0.15), lists before them 2.09 ms, the stage whole as one submission (liq_settle_flat) 1.99 ms; the substep's other stages: before the settle stage 3.96 ms, liq_surface 0.13 ms, sum 4.09 ms; load 3.32 7.37 13.65
+SETTLE_TIMING poured tick 57 take 1: settle phases 1.43 ms (plan 0.85, apply 0.58; by phase 0.22+0.12, 0.23+0.14, 0.23+0.18, 0.17+0.14), lists before them 2.08 ms, the stage whole as one submission (liq_settle_flat) 1.98 ms; the substep's other stages: before the settle stage 3.99 ms, liq_surface 0.14 ms, sum 4.13 ms; load 3.32 7.37 13.65
+SETTLE_TIMING poured tick 57 take 2: settle phases 1.48 ms (plan 0.90, apply 0.58; by phase 0.25+0.18, 0.22+0.14, 0.22+0.13, 0.21+0.14), lists before them 2.03 ms, the stage whole as one submission (liq_settle_flat) 1.98 ms; the substep's other stages: before the settle stage 4.14 ms, liq_surface 0.14 ms, sum 4.28 ms; load 3.32 7.37 13.65
+SETTLE_TIMING_SUM poured tick 57 over 3 takes: phases least 1.43 middle 1.45; plan least 0.85 middle 0.85; apply least 0.58 middle 0.58; lists least 2.03 middle 2.08; whole least 1.98 middle 1.98; rest least 4.09 middle 4.13
+SETTLE_TIMING done (load 3.32 7.37 13.65)
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+end: load { 3.32 7.37 13.65 } Sun Dec 27 10:16:44 PST 2026

@@ -33,3 +33,7 @@ The tree: `95c515a` (Task F9's `969507b` and the record of the wait), in a scrat
 
 - Said: on Task F9's tree the settle stage costs under 3.0 ms on both drivers even at a load of 41; no call reaches 100 ms on Metal even at a load of 43.
 - Not said: "K11 met". The call clause on Vulkan stands undecided until a run on a quiet machine, and the figures recorded beside Task 20b's and spike 6's (the mean and longest call of each scene, the longest whole tick) are owed from that run too.
+
+## Settled the same morning (added 2026-12-27, 10:20)
+
+The machine went quiet at 10:15 and K11's takes were made at a load under 4 (`taskF9.md`, "K11 on the tree"): the stage 1.45 ms on Vulkan and 1.40 ms on Metal; no call of 100 ms or more on either driver (Vulkan's longest 52.6, 58.0 and 51.2 ms in `poured`, `wash` and `fill`). The long calls on Vulkan above were the load's.

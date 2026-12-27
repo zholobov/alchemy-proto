@@ -1,0 +1,13 @@
+import: 10:16:31
+import status 0
+quiet at check 1: load 3.44 10:16:36
+settle_timing_vulkan_taskF9.log done 10:16:44
+quiet at check 1: load 3.32 10:16:44
+settle_timing_metal_taskF9.log done 10:16:52
+quiet at check 1: load 3.79 10:16:52
+call_timing_vulkan_taskF9.log done 10:17:11
+quiet at check 1: load 3.57 10:17:11
+call_timing_metal_taskF9.log done 10:17:33
+takes ended Sun Dec 27 10:17:33 PST 2026
+
+[exited with code 0]

@@ -1,0 +1,46 @@
+#!/bin/zsh
+# K11's takes on the tree (26d3180: Task F9 and its fix round 1), by the
+# plan's rule: each take starts at a one-minute load average under 4, under
+# the probe lock, one window at a time, Vulkan then Metal. In a scratch copy
+# of the tree (git archive 26d3180). A take that cannot start quiet within
+# its bounded wait is not taken and the script says so. Every run carries a
+# time limit.
+LOCK=/private/tmp/claude-501/-Users-zholobov-src-gd-alchemy-proto/e6fe5d56-2f23-429b-9707-b2c5bddbdd7b/scratchpad/PROBE_OF_RECORD.lock
+G=/private/tmp/claude-501/s/920716249564/scratchpad/ctl27/tree
+L=/private/tmp/claude-501/s/920716249564/scratchpad/ctl27/logs
+cd $G || exit 3
+echo "import: $(date '+%H:%M:%S')"
+timeout 900 godot --headless --import --path . < /dev/null > $L/import.log 2>&1
+echo "import status $?"
+if [ -e $LOCK ]; then echo "the lock is taken: $(cat $LOCK)"; exit 2; fi
+echo "the controller's K11 takes on 26d3180, from $(date)" > $LOCK
+quiet() {  # waits for a one-minute load under 4: one check every 20 s, at most 45 checks
+  local n l
+  for n in $(seq 1 45); do
+    l=$(sysctl -n vm.loadavg | awk '{print $2}')
+    if awk -v l="$l" 'BEGIN{exit !(l < 4)}'; then echo "quiet at check $n: load $l $(date '+%H:%M:%S')"; return 0; fi
+    echo "check $n: load $l $(date '+%H:%M:%S')"
+    [ $n -lt 45 ] && sleep 20
+  done
+  echo "gave up after 45 checks: load $(sysctl -n vm.loadavg) $(date)"
+  return 1
+}
+take() {  # <log> <driver flag or empty> <script> <args...>
+  local log=$1 flag=$2 script=$3; shift 3
+  if ! quiet; then echo "$log NOT TAKEN: the machine was not quiet"; return 1; fi
+  echo "start: load $(sysctl -n vm.loadavg) $(date)" > $L/$log
+  if [ -n "$flag" ]; then
+    GODOT_SAFE_TIMEOUT=2400 tests/godot_safe.sh --path . --rendering-driver $flag -d --script $script -- "$@" < /dev/null >> $L/$log 2>&1
+  else
+    GODOT_SAFE_TIMEOUT=2400 tests/godot_safe.sh --path . -d --script $script -- "$@" < /dev/null >> $L/$log 2>&1
+  fi
+  echo "exit $?" >> $L/$log
+  echo "end: load $(sysctl -n vm.loadavg) $(date)" >> $L/$log
+  echo "$log done $(date '+%H:%M:%S')"
+}
+take settle_timing_vulkan_taskF9.log vulkan tests/perf/liquids/device_stall/settle_timing.gd poured 57 3
+take settle_timing_metal_taskF9.log "" tests/perf/liquids/device_stall/settle_timing.gd poured 57 3
+take call_timing_vulkan_taskF9.log vulkan tests/perf/liquids/device_stall/call_timing.gd poured wash fill
+take call_timing_metal_taskF9.log "" tests/perf/liquids/device_stall/call_timing.gd poured wash fill
+rm -f $LOCK
+echo "takes ended $(date)"

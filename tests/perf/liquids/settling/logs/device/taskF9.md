@@ -152,3 +152,33 @@ Import clean; unit 1059 run, 1059 passed, no script error, no warning (`unit_tas
 - Vulkan (09:57:51 to 10:07:12, `windowed_vulkan_taskF9_fix1.log`): line 2 `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max`; **11 run, 11 passed**; no script error; no warning.
 - Metal (10:07:12 to 10:14:58, `windowed_metal_taskF9_fix1.log`): line 2 `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)`; **11 run, 11 passed**; no script error; the engine's one `WARNING: Never signaled fence.`.
 - ERROR lines: 322 on each driver, equal kind by kind to Part A's final logs (`windowed_vulkan_taskF9.log`, `windowed_metal_taskF9.log`): the new states log nothing.
+
+## K11 on the tree (2026-12-27, 10:16 to 10:17 PST; the controller's takes)
+
+The machine went quiet by itself an hour after the bounded wait above gave up (10:15: 4.07; 10:16: 3.60). The takes were made at once by the controller, as the plan's Step 7 has them: on the head `26d3180` (this task's `969507b` and its fix round 1, which changed no stage's code), in a scratch copy made by `git archive`, under the probe lock, one window at a time, Vulkan then Metal, **each take started at a one-minute load average under 4** (the script, `k11_takes_taskF9.sh.txt`, waits for it before every take; its own lines, `k11_takes_taskF9.out.log`: quiet at the first check each time, 3.44, 3.32, 3.79, 3.57). Every run ended `godot_safe: no script error (Godot's exit status 0).`; every scene's end hash equals its pin.
+
+**The stage** (`settle_timing.gd -- poured 57 3`: the four settle phases' plan and apply dispatches on `poured` at tick 57 as the device reaches it, live 404; the lists not counted; the middle of three takes; **at most 3.0 ms**):
+
+| driver (log), the load at its start | the three takes | the middle | plan + apply (the middle of each) | the lists before them | the stage as one submission |
+| --- | --- | --- | --- | --- | --- |
+| Vulkan (`settle_timing_vulkan_taskF9.log`), 3.44 | 1.45, 1.43, 1.48 ms | **1.45 ms** | 0.85 + 0.58 | 2.08 ms | 1.98 ms |
+| Metal (`settle_timing_metal_taskF9.log`), 3.32 | 1.40, 1.32, 1.42 ms | **1.40 ms** | 0.82 + 0.57 | 2.04 ms | 1.97 ms |
+
+Beside them: the first law's stage on this state 29.8 ms (spike 6; Task 20b's tree); spike 6's flat law before its five cures 1.55 and 1.57 ms on a quiet machine; spike 8's 1.98 ms on Vulkan at a load of 37 and 1.66 ms on Metal at a load of 7 (Task F1).
+
+**The call** (`call_timing.gd -- poured wash fill`: a call of the tick's twelve substeps, record, submit and wait, the boundary not in it; one run a driver; **no call of 100 ms or more**):
+
+| driver (log), the load at its start | scene | the longest call (its tick) | the mean call | calls of 100 ms or more | the longest whole tick with its boundary |
+| --- | --- | --- | --- | --- | --- |
+| Vulkan (`call_timing_vulkan_taskF9.log`), 3.79 | poured (160 ticks) | 52.6 ms (51) | 18.2 ms | **0** | 118.2 ms |
+| | wash (60) | 58.0 ms (55) | 40.0 ms | **0** | 149.3 ms |
+| | fill (80) | 51.2 ms (1) | 34.9 ms | **0** | 121.9 ms |
+| Metal (`call_timing_metal_taskF9.log`), 3.57 | poured | 59.5 ms (26) | 17.9 ms | **0** | 234.1 ms |
+| | wash | 57.9 ms (59) | 40.8 ms | **0** | 147.6 ms |
+| | fill | 63.2 ms (1) | 32.3 ms | **0** | 130.9 ms |
+
+The Metal run started at 3.57 and the one-minute figure read 4.33 and 4.59 before its second and third scenes (`poured`, `wash`): the run's own work and the Vulkan run's before it are in that minute. The bound is an upper one and was held there too.
+
+Beside them, recorded and not gated: Task 20b's tree (the first law on the device) on `poured`: longest call 367.8 ms and mean 101.0 ms on Vulkan, 375.8 and 107.0 on Metal, 80 and 83 calls of 100 ms or more, the longest whole tick 439.6 and 435.4 ms (`task20b.md`); spike 6's flat law on a quiet machine, longest / mean / longest whole tick: `poured` 51.1 / 21.3 / 116.0 ms on Vulkan and 50.5 / 20.7 / 114.7 on Metal, `wash` 55.6 / 39.2 / 117.2 and 49.1 / 38.0 / 111.0, `fill` 61.1 / 34.0 / 119.8 and 48.9 / 32.6 / 111.8 (spike 8's report, its T2 table's last column).
+
+**K11 is met on the tree on both drivers**: the settle stage 1.45 ms (Vulkan) and 1.40 ms (Metal) for 3.0; no call of 100 ms or more in `poured`, `wash` or `fill` on either driver (the longest 58.0 ms on Vulkan, 63.2 ms on Metal). The takes under load made forty minutes before (`k11_loaded_taskF9.md`: the stage 2.61 and 2.70 ms at a load of 41; calls of 100 ms on Vulkan that moved from run to run) are settled by these: the long calls were the load's.
