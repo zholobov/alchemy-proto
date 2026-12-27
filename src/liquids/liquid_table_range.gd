@@ -182,8 +182,19 @@ extends RefCounted
 ##     mercury-dominant cell and is passed from 159_072_863. The physical
 ##     bound on a cell's fill is the settle stage's (the settling design,
 ##     2026-11-23, 7.4): it bounds what a pool keeps, at rest a cell and
-##     a particle, and no law caps what advection carries in; the
-##     fullest cell its probe has recorded held 3_315_788 quanta
+##     a particle except inside a region closed by obstacles that holds
+##     more than its room (gate H4's own verdict there, its amendment 1's
+##     C14: odd:sealed rests with its fullest cell at 1_184_192 quanta,
+##     tests/perf/liquids/settling/logs/amendment3/h9/odd.log), and no
+##     law caps what advection carries in: while a pour runs, the bound
+##     read at every tick's end is its amendment 3's C33, a gate
+##     (1_310_976 quanta on the probe's one-liquid pours), and the fills
+##     inside a tick are read by no gate (up to 1_696_102 quanta in water
+##     poured onto mercury, the largest over that pour's worst ticks
+##     under the flat law:
+##     tests/perf/liquids/settling/logs/amendment3/pour2_trace/README.md).
+##     The fullest cell at a tick's end on the record of h9 held
+##     3_315_788 quanta
 ##     (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
 ##     CellWorld.mass_of is the same chain for one portion.
 ##   - density_q * heat_capacity_q under PRODUCT_LIMIT, 2^42 (exact design

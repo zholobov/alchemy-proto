@@ -148,16 +148,30 @@ extends RefCounted
 ##    first met of equal ones, cells ascending); nothing is cut. A sky
 ##    cell's fill is not measured: its liquid leaves. The measure is the
 ##    build's, at the tick's boundary: between two boundaries nothing
-##    measures a cell (there the twin stops on the store's assert and the
-##    device keeps the low word). No law caps what arrives in a cell;
-##    the settle stage bounds what a pool keeps (the settling design,
-##    2026-11-23, 7.4; its amendment 3's C33 and that call's note of
-##    2026-12-27): at rest a cell and a particle, at a tick's end of a
-##    one-liquid pour 1_310_976 quanta, water poured onto mercury
-##    1_580_945 (a limit the owner accepted), the settling probe's deep
-##    column of mercury 3_315_788 at its second tick
-##    (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt),
-##    all under the bound; the two messages are how a run past it is
+##    measures a cell (there the twin stops on the store's assert and
+##    the device keeps the low word). No law caps what arrives in a
+##    cell; the settle stage bounds what a pool keeps (the settling
+##    design, 2026-11-23, 7.4; its amendment 1's C14; its amendment 3's
+##    C33 and that call's note of 2026-12-27). At rest a cell and a
+##    particle, except inside a region closed by obstacles that holds
+##    more than its room (gate H4's own verdict there, C14): odd:sealed,
+##    25.5 cells of water in a sealed box of 24, rests with its fullest
+##    cell at 1_184_192 quanta and 4 cells over
+##    (tests/perf/liquids/settling/logs/amendment3/h9/odd.log). While a
+##    pour runs, the bound read at every tick's end is C33's, a gate:
+##    the probe's one-liquid pours are held at every tick's end to
+##    1_310_976 quanta; water poured onto mercury reached 1_580_945 at a
+##    tick's end, which the owner accepted on 2026-12-27 "as a known
+##    limit of this plan (limit 51), with a gate so that it cannot grow
+##    unnoticed; a fix is not part of this plan". The fills inside a
+##    tick are read by no gate, and more than a cell and a quarter
+##    arrives there: in that pour up to 1_696_102 quanta at a mark of a
+##    tick under the flat law, the largest over its worst ticks
+##    (tests/perf/liquids/settling/logs/amendment3/pour2_trace/README.md).
+##    The settling probe's deep column of mercury held 3_315_788 at its
+##    second tick, the fullest at a tick's end on the record of h9
+##    (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
+##    All are under the bound; the two messages are how a run past it is
 ##    seen.
 ##    A merge portion of no amount (a slot in use or an overflow entry
 ##    that holds none; no solver hands one: BridgeReadback's header has

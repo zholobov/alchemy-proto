@@ -656,26 +656,41 @@ func _spigot_of_tick() -> Dictionary:
 	## into a cell: liquid flows and a stream lands on a pool, and no law
 	## caps what advection carries in (the settling design, 2026-11-23,
 	## 7.4). The settle stage relieves a crowded cell by its compression
-	## term and bounds what a pool keeps, not what arrives: at rest no
-	## cell over a cell and a particle; at a tick's end of a one-liquid
-	## pour none above 1_310_976 quanta (its amendment 3, C33); water
-	## poured onto mercury 1_580_945, a limit the owner accepted with a
-	## gate at that figure (C33's note of 2026-12-27); the settling
-	## probe's deep column of mercury 3_315_788 at its second tick
+	## term and bounds what a pool keeps, not what arrives: at rest no cell
+	## over a cell and a particle, except inside a region closed by
+	## obstacles that holds more than its room (7.4; gate H4 gives such a
+	## region its amendment 1's C14, its own verdict): odd:sealed, 25.5
+	## cells of water in a sealed box of 24, rests with its fullest cell at
+	## 1_184_192 quanta and 4 cells over
+	## (tests/perf/liquids/settling/logs/amendment3/h9/odd.log). While a
+	## pour runs, the bound read at every tick's end is its amendment 3's
+	## C33, a gate: the probe's one-liquid pours are held at every tick's
+	## end to 1_310_976 quanta (on the record 1_053_495 and 1_081_131);
+	## water poured onto mercury reached 1_580_945 at a tick's end, which
+	## the owner accepted on 2026-12-27 "as a known limit of this plan
+	## (limit 51), with a gate so that it cannot grow unnoticed; a fix is
+	## not part of this plan"; and the fills inside a tick are read by no
+	## gate: more than a cell and a quarter arrives there, in that pour up
+	## to 1_696_102 quanta at a mark of a tick under the flat law, the
+	## largest over its worst ticks (C33's note of 2026-12-27;
+	## tests/perf/liquids/settling/logs/amendment3/pour2_trace/README.md).
+	## The settling probe's deep column of mercury held 3_315_788 at its
+	## second tick, the fullest at a tick's end on the record of h9
 	## (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
 	## Under the laws before the settle stage 7.75 cells of water stood in
-	## one cell under a stream of a cell a tick. What is stated is the bound
-	## up to which the arithmetic of a liquid portion is exact,
+	## one cell under a stream of a cell a tick. What is stated is the
+	## bound up to which the arithmetic of a liquid portion is exact,
 	## CellWorld.PORTION_MAX_Q, 32 cells (rulings R65 and R135 of
-	## 2026-11-12), and a portion above it is reported by the bridge's build
-	## in the tick's messages, whole and with its books kept. The boundary's
-	## merge adds no lump to that: it joins a crowded cell's particles only
-	## up to the spawn amount, an eighth of a cell (rulings R75 and R78), so
-	## a particle the spigot or the merge made carries at most that much fill
-	## from cell to cell. A spigot left on over a pool that does not come to
-	## rest is handed room again each time the pool's motion empties the
-	## nozzle's cell; what the vessel cannot hold then leaves the world
-	## through the sky row (ruling R76: LiquidBridge.build).
+	## 2026-11-12), and a portion above it is reported by the bridge's
+	## build in the tick's messages, whole and with its books kept. The
+	## boundary's merge adds no lump to that: it joins a crowded cell's
+	## particles only up to the spawn amount, an eighth of a cell (rulings
+	## R75 and R78), so a particle the spigot or the merge made carries at
+	## most that much fill from cell to cell. A spigot left on over a pool
+	## that does not come to rest is handed room again each time the pool's
+	## motion empties the nozzle's cell; what the vessel cannot hold then
+	## leaves the world through the sky row (ruling R76:
+	## LiquidBridge.build).
 	var on: bool = pending_spigot["on"]
 	if not on:
 		return pending_spigot
