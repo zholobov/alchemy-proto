@@ -1,0 +1,28 @@
+== LZcells (w:four): 141 cells with liquid, columns 26 to 70, rows 66 to 70
+the picture (a letter a cell: its dominant liquid; lower case = under three quarters full, drawn pale; '.' = not drawn):
+  row 66  ooooooooooooooooooooooooooooooooooooooooooooo
+  row 67     WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW   
+  row 68        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA      
+  row 69             MMMMMMMMMMMMMMMMMMMMMMM           
+  row 70                        M                      
+unsorted (the probe's measure): worst column 32 with 8911 q; columns above 0: 1
+  column 32: 8911 q: mercury 8911 q in row 67 over 916627 q lighter below
+amounts in cells where the liquid is not the dominant one, by row (cells, total q, largest in one cell):
+  row 66  water: 4 cells, 77151 q, largest 32703 q; acid: 4 cells, 87388 q, largest 27017 q
+  row 67  oil: 39 cells, 13606700 q, largest 378731 q; acid: 2 cells, 30666 q, largest 18989 q; mercury: 4 cells, 35340 q, largest 10414 q
+  row 68  water: 33 cells, 1767667 q, largest 81390 q; mercury: 33 cells, 3910780 q, largest 131939 q
+
+== R0cells (w:four): 141 cells with liquid, columns 26 to 70, rows 66 to 70
+the picture (a letter a cell: its dominant liquid; lower case = under three quarters full, drawn pale; '.' = not drawn):
+  row 66  ooooooooooooooooooooooooooooooooooooooooooooo
+  row 67     WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW   
+  row 68        AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA      
+  row 69             MMMMMMMMMMMMMMMMMMMMMMM           
+  row 70                        M                      
+unsorted (the probe's measure): worst column -1 with 0 q; columns above 0: 0
+amounts in cells where the liquid is not the dominant one, by row (cells, total q, largest in one cell):
+  row 66  water: 5 cells, 38456 q, largest 8401 q; acid: 1 cells, 5444 q, largest 5444 q
+  row 67  oil: 39 cells, 13480268 q, largest 378923 q; acid: 14 cells, 185309 q, largest 25047 q; mercury: 1 cells, 6912 q, largest 6912 q
+  row 68  water: 24 cells, 1804537 q, largest 107667 q; mercury: 28 cells, 4002891 q, largest 220218 q
+  row 69  acid: 4 cells, 62425 q, largest 16287 q
+

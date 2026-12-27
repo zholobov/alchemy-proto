@@ -1,0 +1,10 @@
+RUN96 w:four on the twin, arm '', past 100, shift false
+LAYER w:four row 66 | Water 38456, Oil 15557212, Acid 5444
+LAYER w:four row 67 | Water 27194487, Oil 13480268, Mercury 6912, Acid 185309
+LAYER w:four row 68 | Mercury 4002891, Water 1804537, Acid 28784302
+LAYER w:four row 69 | Mercury 24053556, Acid 62425
+LAYER w:four row 70 | Mercury 1048576
+CRSR w:four | stop 120 | rest -9 | sorted_from -9 | books 0 | first_sleep 268 | ticks_run 600 | hash 7634472613984723916 | over 0 | holes 0 | short 0 | spread 80983 | unsorted 0 | live 1099
+RUN96END w:four | books [] | ticks asleep 332 | final hash 7634472613984723916
+2026-12-26 14:48:10 arm R0four LIQ_SPIKE='' SPK_SHIFT='' SPK_PAST=100 jobs: w:four
+2026-12-26 15:14:02 arm R0four: all jobs ended
