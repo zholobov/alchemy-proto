@@ -5,7 +5,8 @@
 // merge and the split (liquids design 2026-11-02, 4 and 5; settling design
 // 2026-11-23, 6.11 and 6.9; exact P2, P3, R1, R3, S1; bounds B1 and B5;
 // rulings R7, R10, R13, R29, R75, R78, R91, R108, R120, R188, R190 and
-// R191; plan Task 21b; the settling plan's Task 17), the transcription of
+// R191; plan Task 21b; the settling plan's Task 17; settling amendment 3's
+// S33, its Tasks F6 and F8), the transcription of
 // LiqMergeSplit (src/liquids/twin/stage_merge_split.gd), bit-equal to it,
 // in the form LiquidApplyPack.merge_split writes out in GDScript
 // (tests/integration/liquids/liquid_apply_pack.gd), function for function
@@ -15,8 +16,13 @@
 // MERGE_ABOVE live particles merges pairs of one key within the spawn
 // amount. And a particle splits when it is above SIZE_MAX_Q, whatever the
 // cell holds, or above the spawn amount while the cell, with the splits
-// made so far, holds fewer than SPLIT_BELOW; SPLITS_PER_CELL at the most a
-// cell, each while the pool has a free slot for the half.
+// made so far, holds fewer than SPLIT_BELOW; and, by S33 (amendment 3,
+// 5.9), a particle neither of those two clauses takes that is liquid, of
+// two slivers or more, alone of its key in its cell, in a cell that with
+// the splits made so far holds fewer than MERGE_ABOVE, and not in flight
+// (S4's test on stage 3's fields as the last substep left them, which no
+// stage of the apply writes); SPLITS_PER_CELL at the most a cell, each
+// while the pool has a free slot for the half.
 //
 // The twin walks the cells in index order and a cell's list in order,
 // cell_particles[cell_start[c] .. cell_start[c + 1]) ascending (the two
@@ -33,7 +39,8 @@
 //           live particles are counted again behind the merge. Then the
 //           splits it is due are counted into its word of `splits`
 //           (splits_due): the particles of its list, in list order, that
-//           one of the two clauses takes (divides_at), each counted into
+//           one of the three clauses takes (split_clause: the size rule's
+//           two, divides_at, then S33's, lone_divides), each counted into
 //           what the clause in force reads, until SPLITS_PER_CELL are
 //           counted. That count does not depend on the pool: the twin's
 //           split pass considers each particle of the list once, splits
@@ -55,7 +62,7 @@
 //           first of them alone walk (ruling R113);
 //   part 2  one invocation per cell: its live particles are counted again,
 //           as part 0 left them, and a cell that holds any walks its list
-//           (split_run) by the same two clauses and the same cap; its t-th
+//           (split_run) by the same three clauses and the same cap; its t-th
 //           split, counted from 0, is split number before + t of the whole
 //           walk, happens when that number is under the free slots, and
 //           lands in the slot SL_FIRST + before + t, the index the twin's
@@ -267,13 +274,20 @@
 //     larger, would pass over no particle that has a partner (the
 //     paragraph on the merge above), so the joins are the same for either;
 //   - splits_due's `due` is a counter, and the amount it weighs is read in
-//     the call of divides_at; part 0 stores no particle behind the merge;
+//     the call of split_clause; part 0 stores no particle behind the merge;
+//   - split_clause, lone_divides and in_flight (the grid include's, its
+//     section LIQUID_GRID_FLIGHT) store nothing: their reads
+//     (the particle's amount and kind, the run's amounts and keys, the
+//     cells' type and the support test's words) are used in the function
+//     that read them, and their callers store the particle behind the
+//     answer;
 //   - split_run's `count`, a parameter by value too, is the cell's live
 //     particles before its splits. A split by either clause kills no
-//     particle of the list (an amount above the spawn amount halves to two
-//     amounts above 0), so a count taken again behind a split reads the
-//     same; `made` counts the halves beside it, and the amount a step
-//     weighs is read in the call of divides_at, before that step's stores.
+//     particle of the list (an amount above the spawn amount, or of two
+//     slivers or more under S33, halves to two amounts above 0), so a
+//     count taken again behind a split reads the same; `made` counts the
+//     halves beside it, and what a step weighs is read in the call of
+//     split_clause, before that step's stores.
 //     `before` and `free_slots` are words of `splits`, which part 2 does
 //     not store. Each use of `place` is an operand of the one store to
 //     its word;
@@ -326,8 +340,14 @@
 // other cell, and part 2 counts its own cell's live particles as part 0
 // left them, which is the count part 0's splits_due read (behind the
 // mend, or behind the merge in a cell that merged); both walk the list in
-// order with divides_at(amount, count + made) and stop at SPLITS_PER_CELL,
-// and part 2 makes the first of them its slots allow. A merged cell may
+// order with split_clause(i, first, n, count + made) and stop at
+// SPLITS_PER_CELL, and part 2 makes the first of them its slots allow.
+// S33's walk for another of the key reads the same in part 0 and in part
+// 2: a particle halved earlier in part 2's walk keeps its key, and its half
+// lands in a slot outside the run; the fields S33's flight test reads
+// (type, fill_all, dominant, obstacle, the density table) are of the
+// particle's own cell and the cell below it, and no stage of the apply
+// writes them. A merged cell may
 // split: under the size clause a particle above SIZE_MAX_Q divides
 // whatever the cell holds.
 //
@@ -405,19 +425,27 @@ layout(set = 0, binding = 3, std430) restrict readonly buffer CellStart { int ce
 layout(set = 0, binding = 4, std430) restrict readonly buffer CellParticles { int cell_particles[]; };
 layout(set = 0, binding = 5, std430) restrict buffer Driver { int driver[]; };
 layout(set = 0, binding = 6, std430) restrict buffer Splits { int splits[]; };
+layout(set = 0, binding = 7, std430) restrict readonly buffer Obstacle { int obstacle[]; };
+layout(set = 0, binding = 8, std430) restrict readonly buffer Type { int type[]; };
+layout(set = 0, binding = 9, std430) restrict readonly buffer FillAll { int fill_all[]; };
+layout(set = 0, binding = 10, std430) restrict readonly buffer Dominant { int dominant[]; };
+layout(set = 0, binding = 11, std430) restrict readonly buffer SubstanceDensity { int substance_density[]; };
 
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
+#define LIQUID_GRID_PARTICLES
+#define LIQUID_GRID_SUPPORT
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
+#define LIQUID_GRID_FLIGHT
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
+// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
 // same_key, LiqMergeSplit._same_key, is the readback include's
 // (LIQUID_READBACK_KEY; since the settling plan's Task 19, whose settle
 // stage asks it too).
 #define LIQUID_READBACK_KEY
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
+// include-hash liquid_readback.glslinc 2947bc6c946e90bd8252f7d2f50b3443
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "liquid_apply.glslinc"
@@ -599,6 +627,37 @@ bool divides_at(int amount, int held) {
     return amount > SIZE_MAX_Q || (amount > k.spawn_amount_q && held < k.split_below);
 }
 
+// S33 (settling amendment 3, 5.9; LiqMergeSplit._lone and the flight test
+// after it, the grid include's in_flight): live particle i of the cell's run (first, n) is divided when
+// it holds two slivers or more, the cell with the divisions made here
+// holds fewer than MERGE_ABOVE (held), it is liquid, no other live
+// particle of the run has its key (one walk of the run), and it is not in
+// flight, asked in that order. It reads only, before any store to i (its
+// callers store i behind it).
+bool lone_divides(int i, int first, int n, int held) {
+    int base = i * PARTICLE_WORDS;
+    if (particles[base + W_AMOUNT] < 2 * SIZE_MIN_Q || held >= k.merge_above || particles[base + W_KIND] != KIND_LIQUID) {
+        return false;
+    }
+    for (int at = 0; at < k.capacity; at++) {
+        if (at >= n) {
+            break;
+        }
+        int j = run_particle(first + at);
+        if (j != i && particles[j * PARTICLE_WORDS + W_AMOUNT] > 0 && same_key(i, j)) {
+            return false;
+        }
+    }
+    return !in_flight(i);
+}
+
+// The split pass's clauses for particle i of the run: the two of the size
+// rule (divides_at), then S33 (lone_divides). Not named `divides`: the
+// Metal translation meets metal::divides.
+bool split_clause(int i, int first, int n, int held) {
+    return divides_at(particles[i * PARTICLE_WORDS + W_AMOUNT], held) || lone_divides(i, first, n, held);
+}
+
 // The splits a cell of `count` live particles is due, the run of n entries
 // from `first`, the pool apart: the particles of its list a clause takes,
 // in list order, each split counted into what the clause in force reads,
@@ -609,7 +668,7 @@ int splits_due(int first, int n, int count) {
         if (at >= n || due >= SPLITS_PER_CELL) {
             break;
         }
-        if (divides_at(particles[run_particle(first + at) * PARTICLE_WORDS + W_AMOUNT], count + due)) {
+        if (split_clause(run_particle(first + at), first, n, count + due)) {
             due++;
         }
     }
@@ -645,7 +704,7 @@ bool split_run(int cell, int first, int n, int count) {
         }
         int i = run_particle(first + at);
         int from = i * PARTICLE_WORDS;
-        if (!divides_at(particles[from + W_AMOUNT], count + made)) {
+        if (!split_clause(i, first, n, count + made)) {
             continue;
         }
         int to = clamp(splits[SL_FIRST] + before + made, 0, k.capacity - 1) * PARTICLE_WORDS;

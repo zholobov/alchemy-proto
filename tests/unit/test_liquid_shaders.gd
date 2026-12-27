@@ -42,7 +42,14 @@ const SETTLE_STAGE := "liq_settle"
 ## figure is still a constant of the twin's it is read from there; the
 ## pass cap (LiquidConstants.SETTLE_PASS_CAP, removed with the pass
 ## loop) and the eight candidate kinds (LiqSettleChoice's, removed) are
-## the figures they had.
+## the figures they had. Since amendment 3's Task F8 the map holds the
+## flat law's constants too, which its two stages (liq_settle_plan and
+## liq_settle_apply) read from the same include: the order words' layout
+## and bits (LiqSettleOrders' WORDS, AMOUNT to GAIN and CROSS to SEAT,
+## under the device's names), the device's own marks above the twin's
+## eight bits (OP_ORDERED the three orders together, OP_FLAGS the eight
+## bits, the class index at OP_CLASS_SHIFT under OP_CLASS_MASK, OP_OUT),
+## and LiquidConstants' SETTLE_CLASSES, SETTLE_ROUNDS and SIZE_MIN_Q.
 const SETTLE_DEVICE_CONSTANTS := {
 	"WORDS": LiquidConstants.PARTICLE_WORDS,
 	"W_POS_X": LiquidConstants.W_POS_X, "W_POS_Y": LiquidConstants.W_POS_Y,
@@ -67,6 +74,14 @@ const SETTLE_DEVICE_CONSTANTS := {
 	"NONE": 0, "MOVE_AB": 1, "MOVE_BA": 2, "SWAP": 3, "EXCHANGE": 4, "SHARE": 5, "XSHARE": 6, "CHANGE": 7,
 	"PACED_KEYS": 64, "WORK_WORDS": 2, "WORK_GAIN_MASK": 0xFFFF, "WORK_OUT": 1 << 16, "WORK_UPPER": 1 << 17,
 	"WORK_STALE": 0x2D2D2D2D, "CLASS_MEMO": 8, "UNDER_MEMO": 9,
+	"SETTLE_ORDER_WORDS": LiqSettleOrders.WORDS, "ORDER_AMOUNT": LiqSettleOrders.AMOUNT, "ORDER_ENERGY": LiqSettleOrders.ENERGY,
+	"ORDER_SOLUTE_A": LiqSettleOrders.SOLUTE_A, "ORDER_SOLUTE_B": LiqSettleOrders.SOLUTE_B, "ORDER_GAIN": LiqSettleOrders.GAIN,
+	"OP_CROSS": LiqSettleOrders.CROSS, "OP_GIVE": LiqSettleOrders.GIVE, "OP_RECV": LiqSettleOrders.RECV,
+	"OP_HOLDER": LiqSettleOrders.HOLDER, "OP_UPPER": LiqSettleOrders.UPPER, "OP_EVEN": LiqSettleOrders.EVEN,
+	"OP_PAY": LiqSettleOrders.PAY, "OP_SEAT": LiqSettleOrders.SEAT,
+	"OP_ORDERED": LiqSettleOrders.CROSS | LiqSettleOrders.GIVE | LiqSettleOrders.RECV, "OP_FLAGS": 2 * LiqSettleOrders.SEAT - 1,
+	"OP_CLASS_SHIFT": 8, "OP_CLASS_MASK": 255, "OP_OUT": 1 << 16,
+	"SETTLE_CLASSES": LiquidConstants.SETTLE_CLASSES, "SETTLE_ROUNDS": LiquidConstants.SETTLE_ROUNDS, "SIZE_MIN_Q": LiquidConstants.SIZE_MIN_Q,
 }
 
 
@@ -988,6 +1003,9 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		LiquidDispatchPlan.TURN]))
 	# The settle stage (the settling plan's Task 19), no stage of the substep until Task 20: its four phases, the four parts of liq_settle.
 	names.append_array(PackedStringArray(["liq_settle_0", "liq_settle_1", "liq_settle_2", "liq_settle_3"]))
+	# The flat law's two files (amendment 3's Task F8), no stage of the substep until Task F9: a phase's plan and its apply, four parts each.
+	for phase in range(LiqSettle.PHASES):
+		names.append_array(PackedStringArray(["liq_settle_plan_%d" % phase, "liq_settle_apply_%d" % phase]))
 	var plan_rows: Array[Array] = []
 	for stage_name in names:
 		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
@@ -1196,9 +1214,11 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		and wrong.is_empty() and constants_read > 0 and known.size() > 0
 		and not grid_text.is_empty() and not math_text.is_empty() and not readback_text.is_empty() and not apply_text.is_empty()
 		and not settle_text.is_empty() and int(parts.get(SETTLE_STAGE, 0)) == LiqSettle.PHASES
+		and int(parts.get(LiquidDispatchPlan.SETTLE_PLAN_FILE, 0)) == LiqSettle.PHASES
+		and int(parts.get(LiquidDispatchPlan.SETTLE_APPLY_FILE, 0)) == LiqSettle.PHASES
 		and LiquidGpuFrame.PUSH_FIELDS.size() == LiquidGpuFrame.push_words(3, 2, 9, 96, 1).size()
 		and part_word == LiquidGpuFrame.PUSH_PART_WORD and LiquidGpuFrame.push_words(3, 2, 9, 96, 1)[part_word] == 0)
-	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five and the stamp checker's %s on six, the files of one group alone [liq_seal, liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include, the settle stage's include (the stage's four parts its four phases) or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
+	var msg := "expected the include checker's faults %s on a right text and four wrong ones, the stage checker's %s on a right text and seven wrong ones, the early-out checker's %s on ten texts, the serial part's %s on nine, the boundary checker's %s on six, the halt checker's %s on five and the stamp checker's %s on six, the files of one group alone [liq_seal, liq_spigot, liq_turn] (local size 1, 1), the serial part [2] of liq_cell_lists and [2], [0] and [1] of liq_compact_scan, liq_spawn and liq_merge_split, the boundary's nine files [liq_merge_scatter, liq_merge_compact, liq_velocity_field, liq_merge_escaped, liq_apply, liq_compact_scan, liq_compact_scatter, liq_spawn, liq_merge_split], as many push fields as push words, the field `part` at the word a dispatch sets (%d) and 0 there in push_words, and no fault in the grid's include, the shared routines, the readback buffer's include, the apply's include, the settle stage's include (the stage's four parts its four phases, and the flat law's liq_settle_plan and liq_settle_apply four parts each) or the %d stage files of the plan (%d constants read against %d of the twin's); got %s, %s, %s, %s, %s, %s and %s, serial files %s and parts %s and %s, boundary files %s, %d fields for %d words, `part` at %d, wrong %s" % [
 		JSON.stringify(grid_expected), JSON.stringify(expected), JSON.stringify(early_expected), JSON.stringify(serial_expected),
 		JSON.stringify(boundary_expected), JSON.stringify(halt_expected), JSON.stringify(stamp_expected),
 		LiquidGpuFrame.PUSH_PART_WORD,
@@ -1394,10 +1414,12 @@ static func _test_shaders_settle_constants_agree() -> Dictionary:
 		(int(pack.get("GUARD_LIMIT_HI", -1)) << 32) == LiqSettlePotential.GUARD_LIMIT,
 		int(pack.get("RHO_END", -1)) == LiqSettlePotential.RHO_END,
 		int(pack.get("PHASES", -1)) == LiqSettle.PHASES and int(pack.get("VERTICAL_FROM", -1)) == LiqSettle.VERTICAL_FROM,
-		int(pack.get("CAP_SHIFT", -1)) == FixedMath.FRAC_SHIFT - FixedMath.POS_SHIFT]
+		int(pack.get("CAP_SHIFT", -1)) == FixedMath.FRAC_SHIFT - FixedMath.POS_SHIFT,
+		int(pack.get("OP_FLAGS", 0)) < (1 << int(pack.get("OP_CLASS_SHIFT", 0))) and int(pack.get("OP_CLASS_MASK", 0)) + 1 >= LiquidConstants.SETTLE_CLASSES
+			and ((int(pack.get("OP_CLASS_MASK", 0)) << int(pack.get("OP_CLASS_SHIFT", 0))) & int(pack.get("OP_OUT", 0))) == 0 and int(pack.get("OP_OUT", 0)) > 0]
 	var expected_includes := PackedStringArray([MATH_NAME, GRID_NAME, READBACK_NAME, APPLY_NAME, SETTLE_NAME])
-	var ok := (faults.is_empty() and proven == expected and twin == [true, true, true, true, true] and includes == expected_includes
+	var ok := (faults.is_empty() and proven == expected and twin == [true, true, true, true, true, true] and includes == expected_includes
 		and not settle_text.is_empty() and pack.size() > 0)
-	var msg := "expected liq_settle.glsl to include %s, every int constant of LiquidSettlePack but WORK_STALE declared once among them with the pack's value and nothing else in %s, the checker's faults %s on five wrong texts, and [GUARD_SHIFT, GUARD_LIMIT_HI << 32, RHO_END, PHASES and VERTICAL_FROM, CAP_SHIFT] the twin's = [true x 5]; got the includes %s, faults %s, proven %s, the twin's %s" % [
+	var msg := "expected liq_settle.glsl to include %s, every int constant of LiquidSettlePack but WORK_STALE declared once among them with the pack's value and nothing else in %s, the checker's faults %s on five wrong texts, [GUARD_SHIFT, GUARD_LIMIT_HI << 32, RHO_END, PHASES and VERTICAL_FROM, CAP_SHIFT] the twin's and the flat law's marks clear of each other (OP_FLAGS under the class index's bits, the index's room at least SETTLE_CLASSES, OP_OUT above it) = [true x 6]; got the includes %s, faults %s, proven %s, the twin's %s" % [
 		str(expected_includes), SETTLE_NAME, JSON.stringify(expected), str(includes), str(faults), JSON.stringify(proven), str(twin)]
 	return H.result("shaders_settle_constants_agree", ok, msg)

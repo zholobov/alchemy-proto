@@ -1,0 +1,20 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+WARNING: The local variable "taken" is declared but never used in the block. If this is intended, prefix it with an underscore: "_taken".
+     at: GDScript::reload (res://tests/integration/liquids/liquid_settle_states.gd:657)
+     GDScript backtrace (most recent call first):
+         [0] _run (/private/tmp/claude-501/s/920716249564/scratchpad/f8/tools/run_some.gd:23)
+         [1] _process (/private/tmp/claude-501/s/920716249564/scratchpad/f8/tools/run_some.gd:16)
+WARNING: The local variable "settle_cases" is shadowing an already-declared function at line 1310 in the current class.
+     at: GDScript::reload (res://tests/integration/liquids/test_liquid_parity_stages.gd:1750)
+     GDScript backtrace (most recent call first):
+         [0] _run (/private/tmp/claude-501/s/920716249564/scratchpad/f8/tools/run_some.gd:23)
+         [1] _process (/private/tmp/claude-501/s/920716249564/scratchpad/f8/tools/run_some.gd:16)
+
+=== Integration Test Results ===
+  [SKIP] liquid_parity_stages — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_parity_boundary — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+  [SKIP] liquid_parity_apply — SKIP: no local RenderingDevice (a headless run, or a machine without one); run windowed: godot --path . -d --script tests/integration/run_integration_tests.gd
+Total: 3  Failed: 0
+godot_safe: no script error (Godot's exit status 0).

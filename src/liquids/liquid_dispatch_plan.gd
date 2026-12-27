@@ -108,6 +108,27 @@ extends RefCounted
 ##                   liq_settle the stage whole, the twin's LiqSettle.run:
 ##                   for each phase in order the five dispatches of
 ##                   liq_cell_lists and then the phase's.
+## The flat law's two files (settling amendment 3's Task F8; the
+## substep's settle stage stays liq_settle until Task F9), a phase a part
+## in each, part k phase k (S2):
+##   liq_settle_plan   LiqSettlePlan over the phase's pairs
+##                     (LiqSettle.run_phase's first half), a cell an
+##                     invocation over the nodes, the invocation whose
+##                     cell is a pair's a planning the pair: it writes the
+##                     order words of its own two cells' particles
+##                     (settle_orders, LiquidState.STAGE_WORK's buffer);
+##   liq_settle_apply  LiqSettleApply (the phase's second half), a
+##                     particle slot an invocation over the slots in use:
+##                     the slot's orders carried out and its six words
+##                     cleared.
+##                   The names: liq_settle_plan_<phase> and
+##                   liq_settle_apply_<phase>, one dispatch each on the
+##                   cell lists and orders as they stand;
+##                   liq_settle_flat_<phase>, a phase whole as the twin's
+##                   LiqSettle.run walks it, the five dispatches of
+##                   liq_cell_lists, the plan and the apply (seven); and
+##                   liq_settle_flat (SETTLE_FLAT) the stage whole, the
+##                   four phases in order (28).
 ## readback_rows is their eight dispatches. And five more are the
 ## boundary's apply (plan Task 21b; APPLY_FILES), the twin's LiqApply,
 ## LiqCompact, LiqSpawn and LiqMergeSplit:
@@ -174,7 +195,7 @@ const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell
 	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn",
 	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
 	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split",
-	"liq_seal", "liq_settle"]
+	"liq_seal", "liq_settle", "liq_settle_plan", "liq_settle_apply"]
 ## The stage files of the boundary's readback (plan Task 21a) and of its
 ## apply (plan Task 21b), and the two together, the stage files of the
 ## tick boundary. A boundary stage runs whatever the driver's verdict: it
@@ -209,6 +230,13 @@ const SEAL_FILE := "liq_seal"
 ## liq_settle_3.
 const SETTLE := "liq_settle"
 const SETTLE_FILE := "liq_settle"
+## The flat law's stage whole by the name dispatches_of takes, and its two
+## files (settling amendment 3's Task F8): a phase's plan, apply and whole
+## are liq_settle_plan_<phase>, liq_settle_apply_<phase> and
+## liq_settle_flat_<phase>.
+const SETTLE_FLAT := "liq_settle_flat"
+const SETTLE_PLAN_FILE := "liq_settle_plan"
+const SETTLE_APPLY_FILE := "liq_settle_apply"
 ## The stages of the boundary's apply by the names dispatches_of takes,
 ## each the twin's class it must equal: the edits of one batch (LiqApply),
 ## the compaction (LiqCompact), the spawns (LiqSpawn) and the merge and
@@ -272,7 +300,12 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 	## over the cells with the serial sum between its two passes. And the
 	## settle stage's (the settling plan's Task 19): liq_settle_<phase>,
 	## part `phase` of the file liq_settle over the nodes, and liq_settle,
-	## the four phases in order, each behind the cell lists.
+	## the four phases in order, each behind the cell lists. And the flat
+	## law's (amendment 3's Task F8): liq_settle_plan_<phase>, part `phase`
+	## of the file liq_settle_plan over the nodes; liq_settle_apply_<phase>,
+	## part `phase` of liq_settle_apply over the particles;
+	## liq_settle_flat_<phase>, the cell lists, the plan and the apply; and
+	## liq_settle_flat, the four phases whole in order.
 	var rows: Array[Array] = []
 	match stage_name:
 		"liq_clear":
@@ -340,6 +373,18 @@ static func dispatches_of(stage_name: String) -> Array[Array]:
 			for phase in range(LiqSettle.PHASES):
 				rows.append_array(dispatches_of("liq_cell_lists"))
 				rows.append_array(dispatches_of("liq_settle_%d" % phase))
+		"liq_settle_plan_0", "liq_settle_plan_1", "liq_settle_plan_2", "liq_settle_plan_3":
+			rows = [[SETTLE_PLAN_FILE, int(stage_name.substr(stage_name.length() - 1)), OVER_NODES, SET_DECLARED]]
+		"liq_settle_apply_0", "liq_settle_apply_1", "liq_settle_apply_2", "liq_settle_apply_3":
+			rows = [[SETTLE_APPLY_FILE, int(stage_name.substr(stage_name.length() - 1)), OVER_PARTICLES, SET_DECLARED]]
+		"liq_settle_flat_0", "liq_settle_flat_1", "liq_settle_flat_2", "liq_settle_flat_3":
+			var phase := int(stage_name.substr(stage_name.length() - 1))
+			rows = dispatches_of("liq_cell_lists")
+			rows.append_array(dispatches_of("liq_settle_plan_%d" % phase))
+			rows.append_array(dispatches_of("liq_settle_apply_%d" % phase))
+		SETTLE_FLAT:
+			for phase in range(LiqSettle.PHASES):
+				rows.append_array(dispatches_of("liq_settle_flat_%d" % phase))
 	return rows
 
 

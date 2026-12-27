@@ -28,22 +28,21 @@ extends RefCounted
 ## which the live count rises (box_cases, ruling R288), whole applies
 ## (the settling plan's Task 17, when the stage took the size rule).
 ##
-## EXPECTED UNEQUAL since settling amendment 3's Task F6 (2026-12-26;
-## rulings R401 and R421), on the states where the lone clause acts
-## (S33: a liquid particle alone of its key in its cell, of two slivers
-## or more, not in flight, is divided): the twin's division walk and its
-## device form in GDScript (LiquidApplyPack) hold the clause, and the
-## tree's liq_merge_split.glsl holds the size rule's two clauses alone
-## until the amendment's Task F8 ports it. The states: split_axes and
-## split_axes_wide (cell 35's spawned particle), the eighteen
-## size_rule_lone_* cases of sized_cases and its
+## The lone clause (S33 of settling amendment 3; rulings R401 and R421:
+## a liquid particle alone of its key in its cell, of two slivers or more,
+## not in flight, is divided) is in the twin's division walk and its
+## device form in GDScript (LiquidApplyPack) since the amendment's Task
+## F6, and in the tree's liq_merge_split.glsl since its Task F8; between
+## the two the parity was unequal on the states where the clause acts.
+## Those states: split_axes and split_axes_wide (cell 35's spawned
+## particle), the eighteen size_rule_lone_* cases of sized_cases and its
 ## sized_lone_over_a_denser_majority (the lone water the clause divides
 ## over a denser majority; sized_lone_over_a_lighter_majority, which the
-## clause leaves in flight, is equal with or without the port), the
-## drawn states that lay a
-## lone particle the clause divides, and the box's boundaries at the
-## ticks 4, 5 and 6. The box's count, 9, is the flat law's replay
-## (apply_box_boundaries_replayed; 12 under the stage's first law).
+## clause leaves in flight, holds the stage's density test), the drawn
+## states that lay a lone particle the clause divides, and the box's
+## boundaries at the ticks 4, 5 and 6. The box's count, 9, is the flat
+## law's replay (apply_box_boundaries_replayed; 12 under the stage's
+## first law).
 ##
 ## The quiet part: the engine logs nothing through clauses 1 to 3.
 ## 1. Stage by stage (LiquidGpuSolver.run_boundary_stage) and whole apply

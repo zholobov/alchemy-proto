@@ -2,39 +2,41 @@ class_name LiquidSettleStates
 extends RefCounted
 ## The states the settle stage is judged on, each a whole LiquidState the
 ## device can be handed (liquid settling design 2026-11-23, sections 6.1
-## to 6.9, 7.3 and 9.1; the settling plan's decision 7 and Task 18). Not
-## a test: no test_ prefix. The windowed parity of Tasks 19 and 20 runs
-## the device's stage on these states.
+## to 6.9, 7.3 and 9.1; the settling plan's decision 7 and Task 18;
+## amendment 3's Task F8). Not a test: no test_ prefix. The windowed
+## stage parity (test_liquid_parity_stages.gd, clause 12) runs the
+## device's flat settle stages on these states, a phase's plan and its
+## apply, a phase whole and the stage whole, against the twin's.
 ##
-## Since amendment 3's Task F6 (2026-12-26) the twin's settle stage is
-## the flat law, and the stage's first law left with its tests, its form
-## in GDScript (LiquidSettlePack) and this fixture's tally, which
-## replayed a phase by the first law's public parts and counted what
-## each pair and each pass met. The states stand as states the solver
-## takes: they were laid for the first law (the names of MUST_MEET each
-## carries under "meets", the outcomes under "leaves", both derived for
-## that law and read by nothing now), and nothing tallies them under the
-## flat law. The device's stage is the first law's until the amendment's
-## device tasks, so the windowed parity on these states compares the
-## device's old stage with the twin's new one and is expected unequal
-## until then (ruling R401).
+## The states were laid for the stage's first law: its tests' pair
+## states under their names, the arithmetic's edges, and six pairs no
+## law test laid (guard_closed_by_an_out_particle,
+## sink_medium_at_equal_amounts, sink_medium_of_two_substances,
+## exchange_tries_tie and the two memo_ten_classes pairs of the settling
+## plan's Task 20b). They stand as states the solver takes. What each
+## met under the first law (MUST_MEET, NEVER_MET, a case's "meets" and
+## "leaves") left with that law in Task F8 (amendment 3, Task F6's review
+## A): what the flat law meets on them is counted by the parity itself,
+## from the twin's tally (LiqSettleTally, decision 5) and the order
+## words of each pair's plan, and the parity fails on a count at 0.
 ##
-## The states were the first law's tests' pair states under their
-## names, the arithmetic's edges, and six pairs no law test laid
-## (guard_closed_by_an_out_particle, sink_medium_at_equal_amounts,
-## sink_medium_of_two_substances, exchange_tries_tie and the two
-## memo_ten_classes pairs of the settling plan's Task 20b: each says where
-## it is laid what form of the stage it tells from the law).
+## Since Task F8 the states also hold generated pairs of the sweep
+## (LiquidSettleSweep, the generator of test_liquid_settle_phase.gd),
+## named "sweep <seed>", the seeds of SWEEP_SEEDS: each was picked off
+## the twin for what it holds (SWEEP_SEEDS' comment), so that every
+## count of decision 5 is above 0 on the device's states (round4 among
+## them, which no laid state reaches) and pairs of three and four
+## classes with two exchanges made are among them (Task F8's context,
+## item 2), and so that the two clauses of S31 that spike 8's set barely
+## told apart (liqfall's gravity for a loud pair's single transfers, and
+## loudway's leaving out of the exchanges' amounts a particle that moves
+## against the way) each change a state's result here.
 ##
 ## A case is {"name", "state": the state before the stage, its fields
 ## formed (LiquidTestHelpers.settle_fields: the cell lists as the stage
-## rebuilds them, type, fill_all and dominant of stage 3) and its
-## pressures laid by hand, "props": the substance table its solver is set
-## up on, "meets": the names of MUST_MEET the state was laid for, each of
-## which the tally must find in it, and, for the states whose outcome the
-## pack's test derived by hand, "leaves": {"cells": the cell of every
-## particle after the first law's stage, "amounts": its amount,
-## "credits": its sink credit}}.
+## rebuilds them, type, fill_all and dominant of stage 3; a sweep pair's
+## by LiquidSettleSweep.fields, the same stages) and its pressures laid
+## by hand, "props": the substance table its solver is set up on}.
 ##
 ## The fixtures: "h" is LiquidTestHelpers.settle_pair(true), cells 5 and 6
 ## of a 4 by 3 ring of obstacles, which phase 1 pairs; "v" is
@@ -59,12 +61,8 @@ const QUIET := LiquidConstants.QUIET_SPEED_Q
 const LIQUID := LiquidConstants.KIND_LIQUID
 const GAS := LiquidConstants.KIND_GAS
 const SEDIMENT := LiquidConstants.KIND_SEDIMENT
-const W_POS_X := LiquidConstants.W_POS_X
-const W_POS_Y := LiquidConstants.W_POS_Y
 const W_VEL_X := LiquidConstants.W_VEL_X
 const W_VEL_Y := LiquidConstants.W_VEL_Y
-const W_SUBSTANCE := LiquidConstants.W_SUBSTANCE
-const W_KIND := LiquidConstants.W_KIND
 const W_AMOUNT := LiquidConstants.W_AMOUNT
 const W_ENERGY := LiquidConstants.W_ENERGY
 const W_SOLUTE_A := LiquidConstants.W_SOLUTE_A
@@ -76,141 +74,31 @@ const W_CARRY_Y := LiquidConstants.W_CARRY_Y
 const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
 const WORD_MAX := LiquidMath.I32_MAX
 
-## The class of the fixture's and the registry's mercury, 13.5 times
-## water's 2^20 quanta, shifted by SETTLE_RHO_SHIFT: 14_155_776 >> 6.
-const MERCURY_CLASS := 221_184
-## N5's guard at a whole-cell particle of mercury (design 7.3): open at a
-## fill of 2_873_852, closed one quantum on.
-const GUARD_OPEN_FILL := 2_873_852
-const GUARD_CLOSED_FILL := 2_873_853
 const DRAWN_SEED := 1812
 ## The ten liquids of memo_props, densest first, in parts per million of
 ## water's density: each a class of its own (density_q >> 6).
 const MEMO_DENSITIES: Array[int] = [13_000_000, 9_000_000, 7_000_000, 5_000_000, 3_000_000, 2_000_000, 1_500_000, 1_200_000, 1_100_000, 800_000]
-
-## What no state could meet under the first law; its tally counted each
-## where it would be taken and the test held both at none.
-## An exchange of one particle for a group of one: its transfer is the
-## swap's of the same two particles (the group's one is the first of its
-## class in the other cell's order, which the swaps reach), its value and
-## its holder are the swap's, and S7 offers the swaps before the exchanges
-## with ties to the first: the swap stands.
-## A share that leaves its giver dead (the share's amount is the giver's):
-## in a quiet pair's open pass the remainder rule keeps the amount under
-## the least particle of the giving cell's key, so under the giver's; in a
-## loud pair or a closed pass, where the rule is off, a share of the
-## giver's whole amount is that particle's move, of the same class and
-## the same net transfer and so valued alike, a candidate under the same
-## gate (S7: only when it lowers the compression) and offered first
-## (design 6.6): the move stands; and a share at its pace is a part of
-## its amount (the dead band keeps it from the one quantum the pace
-## would leave whole). An exchange share can leave a giver dead, and its
-## name stands in MUST_MEET.
-const NEVER_MET: PackedStringArray = ["exchange: one for one", "share: the giver left dead"]
-
-## What the states met together under the first law (a record: nothing
-## tallies them since Task F6, the header).
-const MUST_MEET: PackedStringArray = [
-	"cell: no pair in the phase",
-	"pair: skipped for an obstacle",
-	"pair: skipped for no live particle",
-	"pair: horizontal",
-	"pair: vertical",
-	"pair: quiet",
-	"pair: loud by a speed",
-	"pair: gas alone",
-	"pair: a dead particle in a run",
-	"pair: an out particle in flight",
-	"pair: a gas out beside a liquid",
-	"pair: one class",
-	"pair: two classes",
-	"pair: three classes or more",
-	"pair: two keys of one class",
-	"pair: a pressure weighs",
-	"pair: two classes of equal amounts under the pace, the denser the one that paces",
-	"pair: under the pace, the medium's most viscous substance neither its first particle's nor its last's",
-	"pair: under the pace, the medium named by the amount of a particle that takes no part",
-	"pair: the pace acts, upper row even",
-	"pair: the pace acts, upper row odd",
-	"pair: nothing taken",
-	"pair: the pass cap reached",
-	"pass: the guard closed",
-	"pass: the guard closed by the amount of a particle that takes no part",
-	"pass: relief taken",
-	"pass: gravity taken",
-	"taken: move a to b",
-	"taken: move b to a",
-	"taken: swap",
-	"taken: exchange",
-	"taken: share",
-	"taken: exchange share",
-	"taken: exchange with change",
-	"move: of a gas alone",
-	"move: in a closed pass",
-	"move: in a pair loud by a speed",
-	"swap: paced",
-	"swap: unpaced",
-	"swap: in a pair loud by a speed",
-	"exchange: from a",
-	"exchange: from b",
-	"exchange: one for many",
-	"exchange: the group equals the amount",
-	"exchange: the group passes the amount",
-	"exchange: one short of the reaching count",
-	"exchange: the two tries at one value, the count one short taken",
-	"exchange: the whole class crosses and falls short",
-	"exchange: paced",
-	"exchange: unpaced",
-	"change: from a",
-	"change: from b",
-	"change: nothing crosses back",
-	"change: with a group crossing",
-	"change: the receiver in the particle's cell",
-	"change: the receiver in the crossing group",
-	"change: refused for want of a receiver",
-	"change: paced",
-	"change: unpaced",
-	"share: a to b",
-	"share: b to a",
-	"share: paced, the key marked",
-	"share: unpaced",
-	"share: in a loud pair",
-	"share: in a closed pass",
-	"share: carries energy or a solute",
-	"exchange share: horizontal",
-	"exchange share: under the pace",
-	"exchange share: a giver left dead",
-	"pace: a holder waited",
-	"pace: paid in an even row",
-	"pace: paid in an odd row",
-	"credit: accrued from -POS_ONE",
-	"credit: held to POS_ONE at the store",
-	"credit: reset on a particle that held no candidate",
-	"credit: stored on a particle that died in the pair",
-	"credit: untouched where the pace does not act",
-	"edge: a fill at the word's end",
-	"edge: a pressure of 2^31 - 1",
-	"edge: a negative pressure",
-	"edge: the guard open at 2_873_852",
-	"edge: the guard closed at 2_873_853",
-	"edge: a whole-cell particle of mercury",
-	"edge: class 2",
-	"edge: class 1_048_575",
-	"edge: an amount of one quantum",
-]
-
-
-static func partner(s: LiquidState, a: int, phase: int) -> int:
-	## The cell that cell a is paired with in the phase when a is the
-	## pair's a, or -1 (S2): its right neighbour in phases 0 and 1 when
-	## a's x has the phase's parity, its lower one in phases 2 and 3 when
-	## a's y has, and none off the grid.
-	var parity := phase & 1
-	if phase < LiqSettle.VERTICAL_FROM:
-		var x := a % s.width
-		return a + 1 if x % 2 == parity and x + 1 < s.width else -1
-	var y := a / s.width
-	return a + s.width if y % 2 == parity and y + 1 < s.height else -1
+## The sweep's seeds laid as states (Task F8; the header), each picked
+## off the twin by a scratch scout over the sweep's first 12 000 seeds:
+##   0, 7         sediment in a loud pair, a holder with an order;
+##   1, 28        four classes, two exchanges made in one pair;
+##   47           the same in a paced pair;
+##   22, 25, 46, 74  a loud vertical pair whose single transfers take
+##                gravity by liqfall (S31's third clause): the result
+##                differs with the clause off; 25 also seats a moving
+##                receiver;
+##   43           a seated receiver that moves (S32's seat);
+##   46, 74, 133, 305, 354  loudway (S31's second clause) leaves a
+##                particle moving against the way out of the exchange's
+##                amounts: the result differs with that part off;
+##   192          a receiver moving against its delivery's way;
+##   385          a due holder that gave the share and pays against a
+##                whole crosser;
+##   599          four classes, two exchanges and a walk passing a
+##                particle over for its motion (way_skips);
+##   2320, 6239, 7710  an exchange whose two walks run a fourth time
+##                (the tally's round4: SETTLE_ROUNDS reached).
+const SWEEP_SEEDS: Array[int] = [0, 1, 7, 22, 25, 28, 43, 46, 47, 74, 133, 192, 305, 354, 385, 599, 2320, 6239, 7710]
 
 
 static func eighths(n: int, last: int = EIGHTH) -> Array[int]:
@@ -481,18 +369,15 @@ static func _steam(amounts: Array) -> Array:
 	return [H.STEAM, GAS, amounts]
 
 
-static func _case(rows: Array[Dictionary], case_name: String, props: CellProps, s: LiquidState, meets: Array, leaves: Dictionary = {}) -> void:
-	var names := PackedStringArray()
-	for what: String in meets:
-		names.append(what)
-	rows.append({"name": case_name, "state": s, "props": props, "meets": names, "leaves": leaves})
+static func _case(rows: Array[Dictionary], case_name: String, props: CellProps, s: LiquidState) -> void:
+	rows.append({"name": case_name, "state": s, "props": props})
 
 
-static func _put(rows: Array[Dictionary], case_name: String, sort: String, rows_a: Array, rows_b: Array, meets: Array, words: Array = [],
-		credit: bool = false, pressures: Array = [], leaves: Dictionary = {}) -> void:
+static func _put(rows: Array[Dictionary], case_name: String, sort: String, rows_a: Array, rows_b: Array, words: Array = [],
+		credit: bool = false, pressures: Array = []) -> void:
 	## A case of the fixture `sort` on the fixture's table.
 	var props := L.props()
-	_case(rows, case_name, props, stand(props, sort, rows_a, rows_b, words, credit, pressures), meets, leaves)
+	_case(rows, case_name, props, stand(props, sort, rows_a, rows_b, words, credit, pressures))
 
 
 static func credits_at(first: int, values: Array) -> Array:
@@ -527,6 +412,7 @@ static func cases() -> Array[Dictionary]:
 	_edge_cases(rows)
 	_memo_cases(rows)
 	_scene_cases(rows)
+	_sweep_cases(rows)
 	return rows
 
 
@@ -535,30 +421,21 @@ static func _level_cases(rows: Array[Dictionary]) -> void:
 	## Tasks 3 and 4).
 	var water := H.WATER
 	var mercury := H.MERCURY
-	_put(rows, "level_three_one", "h", [_liq(water, eighths(3))], [_liq(water, eighths(1))],
-		["pair: horizontal", "pair: quiet", "pair: one class", "taken: move a to b", "pass: gravity taken"], [], false, [],
-		{"cells": [6, 5, 5, 6], "amounts": [EIGHTH, EIGHTH, EIGHTH, EIGHTH]})
-	_put(rows, "level_one_three", "h", [_liq(water, eighths(1))], [_liq(water, eighths(3))], ["taken: move b to a"], [], false, [],
-		{"cells": [5, 5, 6, 6], "amounts": [EIGHTH, EIGHTH, EIGHTH, EIGHTH]})
-	_put(rows, "level_two_one", "h", [_liq(water, eighths(2))], [_liq(water, eighths(1))],
-		["taken: share", "share: a to b", "share: paced, the key marked"], [], false, [],
-		{"cells": [5, 5, 6], "amounts": [98_304, EIGHTH, 163_840]})
-	_put(rows, "level_one_none", "h", [_liq(water, eighths(1))], [], ["pair: nothing taken"])
-	_put(rows, "move_two_classes", "v", [_liq(water, [EIGHTH]), _liq(mercury, [EIGHTH])], [_liq(water, eighths(4))], ["pair: vertical", "pair: two classes"],
+	_put(rows, "level_three_one", "h", [_liq(water, eighths(3))], [_liq(water, eighths(1))])
+	_put(rows, "level_one_three", "h", [_liq(water, eighths(1))], [_liq(water, eighths(3))])
+	_put(rows, "level_two_one", "h", [_liq(water, eighths(2))], [_liq(water, eighths(1))])
+	_put(rows, "level_one_none", "h", [_liq(water, eighths(1))], [])
+	_put(rows, "move_two_classes", "v", [_liq(water, [EIGHTH]), _liq(mercury, [EIGHTH])], [_liq(water, eighths(4))],
 		[], true)
-	_put(rows, "relief_before_gravity", "v", [_liq(water, eighths(2))], [_liq(water, eighths(9))], ["pass: relief taken", "taken: move b to a"], [], true)
+	_put(rows, "relief_before_gravity", "v", [_liq(water, eighths(2))], [_liq(water, eighths(9))], [], true)
 	var pressed: Array = [[100, 40], [40, 100], [70, 70], [100, -50]]
 	for pair: Array in pressed:
-		var meets: Array = ["pair: a pressure weighs"]
-		if pair[1] < 0:
-			meets.append("edge: a negative pressure")
-		_put(rows, "pressed_%d_%d" % pair, "h", [_liq(water, eighths(9))], [_liq(water, eighths(8))], meets, [], false, pair)
-	_put(rows, "sped_three_at_the_gate", "h", [_liq(water, eighths(3))], [_liq(water, [EIGHTH])], ["pair: loud by a speed"], [[3, W_VEL_Y, QUIET]])
-	_put(rows, "sped_three_under_the_gate", "h", [_liq(water, eighths(3))], [_liq(water, [EIGHTH])], ["pair: quiet", "taken: move a to b"],
+		_put(rows, "pressed_%d_%d" % pair, "h", [_liq(water, eighths(9))], [_liq(water, eighths(8))], [], false, pair)
+	_put(rows, "sped_three_at_the_gate", "h", [_liq(water, eighths(3))], [_liq(water, [EIGHTH])], [[3, W_VEL_Y, QUIET]])
+	_put(rows, "sped_three_under_the_gate", "h", [_liq(water, eighths(3))], [_liq(water, [EIGHTH])],
 		[[3, W_VEL_Y, QUIET - 1]])
-	_put(rows, "sped_nine_at_the_gate", "h", [_liq(water, eighths(9))], [_liq(water, [EIGHTH])],
-		["pair: loud by a speed", "move: in a pair loud by a speed", "pass: relief taken"], [[9, W_VEL_X, -QUIET]])
-	_put(rows, "sped_nine_under_the_gate", "h", [_liq(water, eighths(9))], [_liq(water, [EIGHTH])], ["pair: quiet"], [[9, W_VEL_X, 1 - QUIET]])
+	_put(rows, "sped_nine_at_the_gate", "h", [_liq(water, eighths(9))], [_liq(water, [EIGHTH])], [[9, W_VEL_X, -QUIET]])
+	_put(rows, "sped_nine_under_the_gate", "h", [_liq(water, eighths(9))], [_liq(water, [EIGHTH])], [[9, W_VEL_X, 1 - QUIET]])
 	## Order by index: the particles of a laid around one of b, so a's
 	## order is not a run of indexes.
 	var props := L.props()
@@ -567,18 +444,15 @@ static func _level_cases(rows: Array[Dictionary]) -> void:
 	L.lay(around, 6, water, LIQUID, [EIGHTH])
 	L.lay(around, 5, water, LIQUID, eighths(2))
 	form(around)
-	_case(rows, "ties_to_first_around", props, around, ["taken: move a to b"], {"cells": [6, 6, 5, 5]})
+	_case(rows, "ties_to_first_around", props, around)
 	var u := 16_384
-	_put(rows, "ties_across_classes", "h", [_liq(water, [4 * u, 51 * u])], [_liq(mercury, [6 * u, 6 * u])], ["pair: two classes"])
+	_put(rows, "ties_across_classes", "h", [_liq(water, [4 * u, 51 * u])], [_liq(mercury, [6 * u, 6 * u])])
 	var forty: Array[int] = []
 	for _k in range(40):
 		forty.append(16_384)
-	_put(rows, "pass_cap_forty", "v", [_liq(water, forty)], [], ["pair: the pass cap reached"], [], true)
-	_put(rows, "guard_closed_three", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, FRAC_ONE])], [],
-		["pass: the guard closed", "move: in a closed pass", "edge: a whole-cell particle of mercury", "pass: relief taken"], [], false, [],
-		{"cells": [6, 5, 5], "amounts": [FRAC_ONE, FRAC_ONE, FRAC_ONE]})
-	_put(rows, "guard_closed_mixed", "h", [_liq(water, [1]), _liq(mercury, [FRAC_ONE, FRAC_ONE, FRAC_ONE])], [],
-		["pass: the guard closed", "edge: an amount of one quantum"])
+	_put(rows, "pass_cap_forty", "v", [_liq(water, forty)], [], [], true)
+	_put(rows, "guard_closed_three", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, FRAC_ONE])], [])
+	_put(rows, "guard_closed_mixed", "h", [_liq(water, [1]), _liq(mercury, [FRAC_ONE, FRAC_ONE, FRAC_ONE])], [])
 	## The guard reads the largest live amount, the out particles among
 	## them (N5; LiqSettle.gravity_open: "they stand in the fills"). Cell
 	## a holds twenty eighths of water (particles 0 to 19), a whole cell
@@ -604,15 +478,11 @@ static func _level_cases(rows: Array[Dictionary]) -> void:
 	## change would tell the water's move from the mercury's and other
 	## particles would cross. No law test of Tasks 3 to 9 lays this pair.
 	_put(rows, "guard_closed_by_an_out_particle", "h",
-		[_liq(water, eighths(20)), _steam([FRAC_ONE]), _liq(mercury, eighths(40))], [],
-		["pass: the guard closed by the amount of a particle that takes no part", "pair: a gas out beside a liquid", "move: in a closed pass",
-			"pair: the pass cap reached"], [], false, [],
-		{"cells": [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6,
-			5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5]})
-	_put(rows, "gas_alone_relieves", "h", [_steam(eighths(9))], [], ["pair: gas alone", "move: of a gas alone"])
-	_put(rows, "water_alone_relieves", "h", [_liq(water, eighths(9))], [], ["pass: relief taken", "taken: move a to b"])
-	_put(rows, "gas_beside_liquid", "h", [_steam(eighths(9))], [_liq(water, [EIGHTH])], ["pair: a gas out beside a liquid"])
-	_put(rows, "gas_with_water_in_a", "h", [_steam(eighths(8)), _liq(water, [EIGHTH])], [], ["pair: a gas out beside a liquid"])
+		[_liq(water, eighths(20)), _steam([FRAC_ONE]), _liq(mercury, eighths(40))], [])
+	_put(rows, "gas_alone_relieves", "h", [_steam(eighths(9))], [])
+	_put(rows, "water_alone_relieves", "h", [_liq(water, eighths(9))], [])
+	_put(rows, "gas_beside_liquid", "h", [_steam(eighths(9))], [_liq(water, [EIGHTH])])
+	_put(rows, "gas_with_water_in_a", "h", [_steam(eighths(8)), _liq(water, [EIGHTH])], [])
 	for late: Array in [[4, 9], [7, 8]]:
 		## A gas laid after the fields were formed: the cell's fill of
 		## stage 3 does not count it.
@@ -624,26 +494,22 @@ static func _level_cases(rows: Array[Dictionary]) -> void:
 		var late_count: int = late[1]
 		L.lay(thin, late_cell, H.STEAM, GAS, eighths(late_count))
 		LiqCellLists.run(thin)
-		_case(rows, "thin_gas_%d_%d" % late, props, thin, ["pair: gas alone"])
+		_case(rows, "thin_gas_%d_%d" % late, props, thin)
 	for count_b: int in [3, 4]:
-		_put(rows, "film_over_%d" % count_b, "v", [_liq(water, [EIGHTH])], [_liq(water, eighths(count_b))], ["pair: vertical"], [[0, W_VEL_Y, 5000]])
+		_put(rows, "film_over_%d" % count_b, "v", [_liq(water, [EIGHTH])], [_liq(water, eighths(count_b))], [[0, W_VEL_Y, 5000]])
 
 
 static func _pair_cases(rows: Array[Dictionary]) -> void:
 	## The pair's read (test_liquid_settle_pair.gd, Task 3).
 	var water := H.WATER
 	var mercury := H.MERCURY
-	_put(rows, "classes_by_shift", "h", [_liq(water, [300_000]), _steam([1000])], [_sand([200_000]), _liq(mercury, [EIGHTH])],
-		["pair: three classes or more", "pair: a gas out beside a liquid", "edge: a negative pressure"], [], false, [100, -5])
-	_put(rows, "dead_particle_absent", "h", [_liq(water, [EIGHTH]), _liq(mercury, [0]), _liq(water, [EIGHTH])], [_liq(water, [EIGHTH])],
-		["pair: a dead particle in a run", "pair: quiet", "pair: one class"], [[1, W_VEL_X, 100_000]])
-	_put(rows, "out_particles_count", "v", [_liq(water, [EIGHTH]), _steam([1000])], [_steam([2000]), _liq(water, [EIGHTH])],
-		["pair: a gas out beside a liquid"])
-	_put(rows, "one_class_two_keys", "h", [_liq(water, [300_000, 300_000])], [_liq(water, [200_000, 150_000])], ["pair: two keys of one class"],
+	_put(rows, "classes_by_shift", "h", [_liq(water, [300_000]), _steam([1000])], [_sand([200_000]), _liq(mercury, [EIGHTH])], [], false, [100, -5])
+	_put(rows, "dead_particle_absent", "h", [_liq(water, [EIGHTH]), _liq(mercury, [0]), _liq(water, [EIGHTH])], [_liq(water, [EIGHTH])], [[1, W_VEL_X, 100_000]])
+	_put(rows, "out_particles_count", "v", [_liq(water, [EIGHTH]), _steam([1000])], [_steam([2000]), _liq(water, [EIGHTH])])
+	_put(rows, "one_class_two_keys", "h", [_liq(water, [300_000, 300_000])], [_liq(water, [200_000, 150_000])],
 		[[2, W_SOLUTE_A, H.ASH], [2, W_SOLUTE_AMT_A, 1000], [3, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_AMT_A, 1000]])
-	_put(rows, "one_class_upright", "v", [_liq(water, [300_000, 300_000])], [_liq(water, [200_000, 150_000])],
-		["pair: one class", "credit: untouched where the pace does not act"], [[0, W_SINK_CREDIT, 1111], [1, W_SINK_CREDIT, -2222]])
-	_put(rows, "flight_over_air", "v", [_liq(water, [EIGHTH])], [], ["pair: an out particle in flight", "pair: nothing taken"])
+	_put(rows, "one_class_upright", "v", [_liq(water, [300_000, 300_000])], [_liq(water, [200_000, 150_000])], [[0, W_SINK_CREDIT, 1111], [1, W_SINK_CREDIT, -2222]])
+	_put(rows, "flight_over_air", "v", [_liq(water, [EIGHTH])], [])
 
 
 static func _whole_cases(rows: Array[Dictionary]) -> void:
@@ -655,65 +521,48 @@ static func _whole_cases(rows: Array[Dictionary]) -> void:
 		[0, W_VEL_X, 100], [0, W_VEL_Y, 200], [0, W_CARRY_X, 3], [0, W_CARRY_Y, 4], [8, W_VEL_X, 100], [8, W_VEL_Y, 200], [8, W_CARRY_X, 3],
 		[8, W_CARRY_Y, 4],
 	]
-	_put(rows, "tracer_first_swap", "v", tracer[0], tracer[1],
-		["taken: swap", "swap: paced", "pace: paid in an odd row", "pair: the pace acts, upper row odd",
-		"credit: reset on a particle that held no candidate"], motion, true, [],
-		{"cells": [7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7], "credits": [5056, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]})
-	_put(rows, "swap_levels_an_interface", "h", [_liq(mercury, eighths(8))], [_liq(water, eighths(8))], ["taken: swap", "swap: unpaced"])
-	_put(rows, "swap_loud_at_the_gate", "v", tracer[0], tracer[1], ["pair: loud by a speed", "pair: nothing taken"], [[1, W_VEL_X, QUIET]], true)
-	_put(rows, "swap_loud_under_the_gate", "v", tracer[0], tracer[1], ["pair: quiet", "taken: swap"], [[1, W_VEL_X, QUIET - 1]], true)
+	_put(rows, "tracer_first_swap", "v", tracer[0], tracer[1], motion, true)
+	_put(rows, "swap_levels_an_interface", "h", [_liq(mercury, eighths(8))], [_liq(water, eighths(8))])
+	_put(rows, "swap_loud_at_the_gate", "v", tracer[0], tracer[1], [[1, W_VEL_X, QUIET]], true)
+	_put(rows, "swap_loud_under_the_gate", "v", tracer[0], tracer[1], [[1, W_VEL_X, QUIET - 1]], true)
 	_put(rows, "swap_loud_relief", "v", [_liq(mercury, [300_000]), _liq(water, eighths(6))],
-		[_liq(water, [262_144, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 93_216])], ["swap: in a pair loud by a speed", "pass: relief taken"],
+		[_liq(water, [262_144, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 93_216])],
 		[[1, W_VEL_X, QUIET]], true)
 	var crowd := _liq(mercury, [FRAC_ONE, FRAC_ONE])
 	_put(rows, "swap_closed", "v", [_liq(mercury, [300_000]), _liq(water, eighths(5)), crowd],
-		[_liq(water, eighths(7)), _liq(mercury, [224_288]), crowd], ["pass: the guard closed"], [], true)
+		[_liq(water, eighths(7)), _liq(mercury, [224_288]), crowd], [], true)
 	var one_for_two: Array = [[_liq(mercury, [2 * EIGHTH]), _liq(water, eighths(6))], [_liq(water, eighths(8))]]
-	_put(rows, "exchange_one_for_two", "v", one_for_two[0], one_for_two[1],
-		["taken: exchange", "exchange: from a", "exchange: one for many", "exchange: the group equals the amount", "exchange: paced"], [], true, [],
-		{"cells": [7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7], "credits": [5056, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]})
-	_put(rows, "exchange_one_for_two_even_row", "low", one_for_two[0], one_for_two[1],
-		["taken: exchange", "pace: paid in an even row", "pair: the pace acts, upper row even"], [], true)
+	_put(rows, "exchange_one_for_two", "v", one_for_two[0], one_for_two[1], [], true)
+	_put(rows, "exchange_one_for_two_even_row", "low", one_for_two[0], one_for_two[1], [], true)
 	_put(rows, "three_tries_one_short", "v", [_liq(mercury, [300_000]), _liq(water, [EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 93_216])],
-		[_liq(water, eighths(8, 93_216))], ["taken: exchange"], [], true)
-	_put(rows, "three_tries_reaching", "v", [_liq(mercury, [300_000]), _liq(water, eighths(5))], [_liq(water, eighths(9, 93_216))],
-		["taken: exchange"], [], true)
-	_put(rows, "three_tries_all_short", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, eighths(5))],
-		["exchange: the whole class crosses and falls short", "edge: a whole-cell particle of mercury"], [], true)
-	_put(rows, "three_classes_below", "v", [_liq(mercury, [2 * EIGHTH])], [_sand([2 * EIGHTH]), _liq(water, eighths(5))],
-		["pair: three classes or more"], [], true)
+		[_liq(water, eighths(8, 93_216))], [], true)
+	_put(rows, "three_tries_reaching", "v", [_liq(mercury, [300_000]), _liq(water, eighths(5))], [_liq(water, eighths(9, 93_216))], [], true)
+	_put(rows, "three_tries_all_short", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, eighths(5))], [], true)
+	_put(rows, "three_classes_below", "v", [_liq(mercury, [2 * EIGHTH])], [_sand([2 * EIGHTH]), _liq(water, eighths(5))], [], true)
 	var mixed_b: Array = []
 	for _k in range(4):
 		mixed_b.append(_sand([EIGHTH]))
 		mixed_b.append(_liq(water, [EIGHTH]))
-	_put(rows, "three_classes_alternating", "v", [_liq(mercury, [2 * EIGHTH]), _liq(water, eighths(6))], mixed_b,
-		["pair: three classes or more", "taken: exchange"], [], true)
-	_put(rows, "exchange_from_below", "v", [_liq(mercury, eighths(8))], [_liq(water, [2 * EIGHTH]), _liq(water, eighths(6))],
-		["exchange: from b", "exchange: one for many"], [], true)
-	_put(rows, "exchange_loud_at_the_gate", "v", one_for_two[0], one_for_two[1], ["pair: loud by a speed", "pair: nothing taken"],
+	_put(rows, "three_classes_alternating", "v", [_liq(mercury, [2 * EIGHTH]), _liq(water, eighths(6))], mixed_b, [], true)
+	_put(rows, "exchange_from_below", "v", [_liq(mercury, eighths(8))], [_liq(water, [2 * EIGHTH]), _liq(water, eighths(6))], [], true)
+	_put(rows, "exchange_loud_at_the_gate", "v", one_for_two[0], one_for_two[1],
 		[[1, W_VEL_Y, -QUIET]], true)
-	_put(rows, "exchange_loud_under_the_gate", "v", one_for_two[0], one_for_two[1], ["taken: exchange"], [[1, W_VEL_Y, 1 - QUIET]], true)
+	_put(rows, "exchange_loud_under_the_gate", "v", one_for_two[0], one_for_two[1], [[1, W_VEL_Y, 1 - QUIET]], true)
 	_put(rows, "exchange_not_in_a_closed_pass", "v", [_liq(mercury, [300_000]), _liq(water, eighths(5)), crowd],
-		[_liq(water, eighths(8, 224_288)), crowd], ["pass: the guard closed"], [], true)
-	_put(rows, "exchange_needs_two_classes", "v", [_liq(mercury, [300_000, 300_000])], [_liq(mercury, [200_000, 150_000])], ["pair: one class"], [], true)
-	_put(rows, "exchange_out_particles_absent", "v", [_liq(mercury, [2 * EIGHTH]), _liq(water, eighths(6))], [_steam([EIGHTH]), _liq(water, eighths(7))],
-		["pair: a gas out beside a liquid"], [], true)
-	_put(rows, "exchange_out_beside", "h", [_steam([EIGHTH]), _liq(water, eighths(7))], [_liq(mercury, eighths(8))],
-		["pair: a gas out beside a liquid"])
+		[_liq(water, eighths(8, 224_288)), crowd], [], true)
+	_put(rows, "exchange_needs_two_classes", "v", [_liq(mercury, [300_000, 300_000])], [_liq(mercury, [200_000, 150_000])], [], true)
+	_put(rows, "exchange_out_particles_absent", "v", [_liq(mercury, [2 * EIGHTH]), _liq(water, eighths(6))], [_steam([EIGHTH]), _liq(water, eighths(7))], [], true)
+	_put(rows, "exchange_out_beside", "h", [_steam([EIGHTH]), _liq(water, eighths(7))], [_liq(mercury, eighths(8))])
 	var light := light_props()
 	var light_id := light.id_of("Light")
 	_case(rows, "group_passes_over_out", light,
-		stand(light, "v", [_liq(water, [2 * EIGHTH]), _liq(light_id, eighths(6))], [_steam([EIGHTH]), _liq(light_id, eighths(7))], [], true),
-		["pair: a gas out beside a liquid"])
+		stand(light, "v", [_liq(water, [2 * EIGHTH]), _liq(light_id, eighths(6))], [_steam([EIGHTH]), _liq(light_id, eighths(7))], [], true))
 	var u := 65_536
-	_put(rows, "swap_exchange_ties", "h", [_liq(water, [3 * u, 2 * u])], [_liq(mercury, [2 * u])], ["pair: two classes"])
-	_put(rows, "swap_exchange_ties_keyed", "h", [_liq(water, [3 * u, 2 * u, 3 * u])], [_liq(mercury, [2 * u, 4 * u, 2 * u])],
-		["pair: two keys of one class"], [[1, W_SOLUTE_A, H.ASH]])
+	_put(rows, "swap_exchange_ties", "h", [_liq(water, [3 * u, 2 * u])], [_liq(mercury, [2 * u])])
+	_put(rows, "swap_exchange_ties_keyed", "h", [_liq(water, [3 * u, 2 * u, 3 * u])], [_liq(mercury, [2 * u, 4 * u, 2 * u])], [[1, W_SOLUTE_A, H.ASH]])
 	for sort: String in ["h", "v"]:
-		_put(rows, "valued_" + sort, sort, [_liq(mercury, eighths(2)), _liq(water, eighths(1))], [_liq(water, eighths(4)), _liq(mercury, eighths(1))],
-			["pair: two classes"], [], true)
-	_put(rows, "whole_mercury_over_water", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, eighths(8))],
-		["edge: a whole-cell particle of mercury", "exchange: one for many"], [], true)
+		_put(rows, "valued_" + sort, sort, [_liq(mercury, eighths(2)), _liq(water, eighths(1))], [_liq(water, eighths(4)), _liq(mercury, eighths(1))], [], true)
+	_put(rows, "whole_mercury_over_water", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, eighths(8))], [], true)
 	## The tie of an exchange's two tries (S8, S7; the state the review of
 	## Task 18 found): no law test lays it, and without it the order of
 	## the two tries is held by nothing (the pack with the reaching count
@@ -780,11 +629,7 @@ static func _whole_cases(rows: Array[Dictionary]) -> void:
 	## opposite nets change the compression unlike. No tie was found in
 	## a vertical pair by search either (Task 18's and its review's).
 	_put(rows, "exchange_tries_tie", "h", [_liq(mercury, [4 * u, 4 * u]), _liq(water, [5 * u])], [_liq(water, [u, 2 * u, 2 * u, 8 * u])],
-		["taken: exchange", "exchange: from a", "exchange: one for many", "exchange: unpaced", "exchange: one short of the reaching count",
-		"exchange: the two tries at one value, the count one short taken", "change: refused for want of a receiver",
-		"pair: two keys of one class", "taken: share", "share: b to a", "share: paced, the key marked", "share: unpaced"],
-		[[2, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_A, H.ASH], [4, W_SOLUTE_A, H.ASH], [6, W_SOLUTE_A, H.ASH]], false, [],
-		{"cells": [6, 5, 5, 5, 5, 6, 6], "amounts": [259_717, 264_571, 327_680, 98_304, 131_072, 131_072, 491_520]})
+		[[2, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_A, H.ASH], [4, W_SOLUTE_A, H.ASH], [6, W_SOLUTE_A, H.ASH]])
 
 
 static func _share_cases(rows: Array[Dictionary]) -> void:
@@ -793,17 +638,14 @@ static func _share_cases(rows: Array[Dictionary]) -> void:
 	var mercury := H.MERCURY
 	var three: Array[int] = [200_000, 200_000, 200_000]
 	var two: Array[int] = [200_000, 200_000]
-	_put(rows, "share_worked_water", "h", [_liq(water, three)], [_liq(water, two)], ["taken: share", "share: a to b", "share: paced, the key marked"],
-		[], false, [], {"cells": [5, 5, 5, 6, 6], "amounts": [150_000, 200_000, 200_000, 250_000, 200_000]})
-	_put(rows, "share_worked_mercury", "h", [_liq(mercury, three)], [_liq(mercury, two)], ["taken: share", "share: unpaced"],
-		[], false, [], {"cells": [5, 5, 5, 6, 6], "amounts": [100_000, 200_000, 200_000, 300_000, 200_000]})
-	_put(rows, "share_film", "v", [_liq(mercury, [80_000])], [_liq(mercury, eighths(8, 51_222))], ["taken: share", "share: unpaced"],
-		[], false, [], {"cells": [4, 7, 7, 7, 7, 7, 7, 7, 7], "amounts": [150, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH]})
-	_put(rows, "share_remainder_under", "h", [_liq(mercury, [300_000, 100_000])], [_liq(mercury, [200_002])], ["pair: one class"])
-	_put(rows, "share_remainder_at", "h", [_liq(mercury, [300_000, 100_000])], [_liq(mercury, [200_000])], ["pair: one class"])
-	_put(rows, "share_ceiling_near", "h", [_liq(mercury, [900_000, 400_000])], [_liq(mercury, [FRAC_ONE - 3000])], ["taken: share"])
-	_put(rows, "share_ceiling_smallest", "h", [_liq(mercury, [900_000, 400_000])], [_liq(mercury, [FRAC_ONE, 30_000, 30_000])], ["taken: share"])
-	_put(rows, "share_ceiling_mirrored", "h", [_liq(mercury, [FRAC_ONE - 3000])], [_liq(mercury, [900_000, 400_000])], ["share: b to a"])
+	_put(rows, "share_worked_water", "h", [_liq(water, three)], [_liq(water, two)])
+	_put(rows, "share_worked_mercury", "h", [_liq(mercury, three)], [_liq(mercury, two)])
+	_put(rows, "share_film", "v", [_liq(mercury, [80_000])], [_liq(mercury, eighths(8, 51_222))])
+	_put(rows, "share_remainder_under", "h", [_liq(mercury, [300_000, 100_000])], [_liq(mercury, [200_002])])
+	_put(rows, "share_remainder_at", "h", [_liq(mercury, [300_000, 100_000])], [_liq(mercury, [200_000])])
+	_put(rows, "share_ceiling_near", "h", [_liq(mercury, [900_000, 400_000])], [_liq(mercury, [FRAC_ONE - 3000])])
+	_put(rows, "share_ceiling_smallest", "h", [_liq(mercury, [900_000, 400_000])], [_liq(mercury, [FRAC_ONE, 30_000, 30_000])])
+	_put(rows, "share_ceiling_mirrored", "h", [_liq(mercury, [FRAC_ONE - 3000])], [_liq(mercury, [900_000, 400_000])])
 	var registry := registry_props()
 	var bands: Array = [["Mercury", 202_047, 200_000], ["Oil", 202_047, 200_000], ["Mercury", 202_048, 200_000], ["Oil", 202_048, 200_000],
 		["Mercury", 200_000, 202_047], ["Mercury", 200_000, 202_048]]
@@ -812,44 +654,37 @@ static func _share_cases(rows: Array[Dictionary]) -> void:
 		var sub := registry.id_of(sub_name)
 		var amount_a: int = band[1]
 		var amount_b: int = band[2]
-		var taken := absi(amount_a - amount_b) == 2048
-		_case(rows, "share_band_%s_%d_%d" % band, registry, stand(registry, "h", [_liq(sub, [amount_a])], [_liq(sub, [amount_b])]),
-			["taken: share"] if taken else ["pair: nothing taken"])
+		_case(rows, "share_band_%s_%d_%d" % band, registry, stand(registry, "h", [_liq(sub, [amount_a])], [_liq(sub, [amount_b])]))
 	var motion: Array = [[0, W_VEL_X, 100], [0, W_VEL_Y, 200], [0, W_CARRY_X, 3], [0, W_CARRY_Y, 4], [2, W_VEL_X, -50], [2, W_VEL_Y, 60],
 		[2, W_CARRY_X, 5], [2, W_CARRY_Y, -6]]
-	_put(rows, "share_level", "h", [_liq(mercury, [200_000])], [_liq(mercury, [900_000, 100_000])], ["share: b to a"])
-	_put(rows, "share_upright", "v", [_liq(mercury, [200_000])], [_liq(mercury, [900_000, 100_000])], ["pair: vertical"], motion)
-	_put(rows, "share_books", "h", [_liq(water, three)], [_liq(water, two)], ["share: carries energy or a solute"],
+	_put(rows, "share_level", "h", [_liq(mercury, [200_000])], [_liq(mercury, [900_000, 100_000])])
+	_put(rows, "share_upright", "v", [_liq(mercury, [200_000])], [_liq(mercury, [900_000, 100_000])], motion)
+	_put(rows, "share_books", "h", [_liq(water, three)], [_liq(water, two)],
 		[[0, W_ENERGY, 1001], [0, W_SOLUTE_AMT_A, 7], [0, W_SOLUTE_AMT_B, 3], [3, W_ENERGY, 40], [3, W_SOLUTE_AMT_A, 2]])
-	_put(rows, "share_with_dead_in_b", "h", [_liq(mercury, [300_000])], [_liq(mercury, [0, 200_000])], ["pair: a dead particle in a run", "taken: share"])
-	_put(rows, "share_with_dead_alone", "h", [_liq(mercury, [300_000])], [_liq(mercury, [0])], ["pair: a dead particle in a run", "pair: nothing taken"])
-	_put(rows, "share_with_dead_in_a", "h", [_liq(mercury, [0, 300_000])], [_liq(mercury, [200_000])], ["pair: a dead particle in a run", "taken: share"])
-	_put(rows, "share_two_keys", "h", [_liq(water, [150_000]), _liq(water, [250_000])], [_liq(water, [200_000]), _liq(water, [100_000])],
-		["pair: two keys of one class"], [[1, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_A, H.ASH]])
-	_put(rows, "share_ends_film", "v", [_liq(mercury, [80_000])], [_liq(mercury, [FRAC_ONE - 1])], ["pair: vertical"])
-	_put(rows, "share_ends_quantum", "h", [_liq(mercury, [1])], [_liq(mercury, [600_000])], ["edge: an amount of one quantum"])
-	_put(rows, "share_ends_ones", "h", [_liq(mercury, [1, 1, 1])], [_liq(mercury, [1])], ["edge: an amount of one quantum"])
-	_put(rows, "share_ends_salted", "h", [_liq(mercury, [1]), _liq(mercury, [FRAC_ONE])], [_liq(mercury, [100_000])], ["pair: loud by a speed"],
+	_put(rows, "share_with_dead_in_b", "h", [_liq(mercury, [300_000])], [_liq(mercury, [0, 200_000])])
+	_put(rows, "share_with_dead_alone", "h", [_liq(mercury, [300_000])], [_liq(mercury, [0])])
+	_put(rows, "share_with_dead_in_a", "h", [_liq(mercury, [0, 300_000])], [_liq(mercury, [200_000])])
+	_put(rows, "share_two_keys", "h", [_liq(water, [150_000]), _liq(water, [250_000])], [_liq(water, [200_000]), _liq(water, [100_000])], [[1, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_A, H.ASH]])
+	_put(rows, "share_ends_film", "v", [_liq(mercury, [80_000])], [_liq(mercury, [FRAC_ONE - 1])])
+	_put(rows, "share_ends_quantum", "h", [_liq(mercury, [1])], [_liq(mercury, [600_000])])
+	_put(rows, "share_ends_ones", "h", [_liq(mercury, [1, 1, 1])], [_liq(mercury, [1])])
+	_put(rows, "share_ends_salted", "h", [_liq(mercury, [1]), _liq(mercury, [FRAC_ONE])], [_liq(mercury, [100_000])],
 		[[1, W_SOLUTE_A, H.ASH], [1, W_SOLUTE_AMT_A, 5], [2, W_VEL_X, QUIET]])
-	_put(rows, "share_ends_whole", "h", [_liq(mercury, [FRAC_ONE])], [_liq(mercury, [FRAC_ONE])], ["edge: a whole-cell particle of mercury"])
-	_put(rows, "share_range_words", "h", [_liq(mercury, [1])], [_liq(mercury, [FRAC_ONE - 1])], ["share: b to a", "edge: an amount of one quantum"],
+	_put(rows, "share_ends_whole", "h", [_liq(mercury, [FRAC_ONE])], [_liq(mercury, [FRAC_ONE])])
+	_put(rows, "share_range_words", "h", [_liq(mercury, [1])], [_liq(mercury, [FRAC_ONE - 1])],
 		[[0, W_ENERGY, WORD_MAX], [0, W_SOLUTE_A, H.ASH], [0, W_SOLUTE_AMT_A, WORD_MAX], [1, W_SOLUTE_A, H.ASH]])
-	_put(rows, "share_range_words_wide", "h", [_liq(mercury, [600_000])], [_liq(mercury, [400_000])], ["share: carries energy or a solute"],
+	_put(rows, "share_range_words_wide", "h", [_liq(mercury, [600_000])], [_liq(mercury, [400_000])],
 		[[0, W_ENERGY, WORD_MAX], [0, W_SOLUTE_A, H.ASH], [0, W_SOLUTE_AMT_A, WORD_MAX], [1, W_SOLUTE_A, H.ASH]])
-	_put(rows, "share_two_classes_sums", "h", [_liq(mercury, [200_000]), _liq(water, [300_000])], [_liq(mercury, [200_000]), _liq(water, [100_000])],
-		["pair: two classes"])
-	_put(rows, "share_over", "h", [_liq(mercury, [900_000, 200_000])], [_liq(mercury, [100_000])], ["pass: relief taken"])
-	_put(rows, "share_over_loud", "h", [_liq(mercury, [900_000, 200_000])], [_liq(mercury, [100_000])], ["share: in a loud pair"],
+	_put(rows, "share_two_classes_sums", "h", [_liq(mercury, [200_000]), _liq(water, [300_000])], [_liq(mercury, [200_000]), _liq(water, [100_000])])
+	_put(rows, "share_over", "h", [_liq(mercury, [900_000, 200_000])], [_liq(mercury, [100_000])])
+	_put(rows, "share_over_loud", "h", [_liq(mercury, [900_000, 200_000])], [_liq(mercury, [100_000])],
 		[[2, W_VEL_X, QUIET]])
-	_put(rows, "share_crowd_closed", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, FRAC_ONE, 300_000])], [_liq(mercury, [FRAC_ONE, FRAC_ONE, 100_000])],
-		["share: in a closed pass", "pass: the guard closed"])
+	_put(rows, "share_crowd_closed", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, FRAC_ONE, 300_000])], [_liq(mercury, [FRAC_ONE, FRAC_ONE, 100_000])])
 	var heavy := heavy_props()
 	var heavy_id := heavy.id_of("Heavy")
-	_case(rows, "share_heavy_closed", heavy, stand(heavy, "h", [_liq(heavy_id, [900_000, 400_000])], [_liq(heavy_id, [700_000])]),
-		["edge: class 1_048_575", "pass: the guard closed"])
-	_put(rows, "share_out_particles_absent", "h", [_steam([300_000]), _liq(water, [200_000])], [_steam([100_000]), _liq(water, [200_000])],
-		["pair: a gas out beside a liquid"])
-	_put(rows, "share_whole_amount_ties", "h", [_liq(mercury, [60_000]), _steam(eighths(8))], [_liq(mercury, [100_000])], ["pair: loud by a speed"],
+	_case(rows, "share_heavy_closed", heavy, stand(heavy, "h", [_liq(heavy_id, [900_000, 400_000])], [_liq(heavy_id, [700_000])]))
+	_put(rows, "share_out_particles_absent", "h", [_steam([300_000]), _liq(water, [200_000])], [_steam([100_000]), _liq(water, [200_000])])
+	_put(rows, "share_whole_amount_ties", "h", [_liq(mercury, [60_000]), _steam(eighths(8))], [_liq(mercury, [100_000])],
 		[[9, W_VEL_X, QUIET]])
 
 
@@ -857,11 +692,9 @@ static func _xshare_cases(rows: Array[Dictionary]) -> void:
 	## The exchange share (test_liquid_settle_share.gd, Task 8).
 	var water := H.WATER
 	var mercury := H.MERCURY
-	_put(rows, "xshare_level", "h", [_liq(mercury, [500_000]), _liq(water, [548_576])], [_liq(mercury, [500_000]), _liq(water, [548_576])],
-		["pair: nothing taken"])
-	_put(rows, "xshare_near", "h", [_liq(mercury, [500_001]), _sand([548_575])], [_liq(mercury, [500_000]), _sand([548_576])], ["pair: two classes"])
-	_put(rows, "xshare_shut", "v", [_liq(mercury, [500]), _liq(water, [1_048_076])], [_liq(mercury, [500_000]), _liq(water, [548_576])],
-		["pair: the pace acts, upper row odd"])
+	_put(rows, "xshare_level", "h", [_liq(mercury, [500_000]), _liq(water, [548_576])], [_liq(mercury, [500_000]), _liq(water, [548_576])])
+	_put(rows, "xshare_near", "h", [_liq(mercury, [500_001]), _sand([548_575])], [_liq(mercury, [500_000]), _sand([548_576])])
+	_put(rows, "xshare_shut", "v", [_liq(mercury, [500]), _liq(water, [1_048_076])], [_liq(mercury, [500_000]), _liq(water, [548_576])])
 	var scenes: Array = [
 		["h", [700_000], [348_576], [100_000], [948_576]], ["h", [200_000, 250_000, 250_000], [348_576], [100_000], [948_576]],
 		["h", [700_000], [348_576], [100_000], [228_576, 240_000, 240_000, 240_000]],
@@ -874,23 +707,20 @@ static func _xshare_cases(rows: Array[Dictionary]) -> void:
 	for at in range(scenes.size()):
 		var scene: Array = scenes[at]
 		var sort: String = scene[0]
-		_put(rows, "xshare_scene_%d" % at, sort, [_liq(mercury, scene[1]), _sand(scene[2])], [_liq(mercury, scene[3]), _sand(scene[4])],
-			["pair: two classes"])
-	_put(rows, "xshare_amount_and_bands", "h", [_liq(mercury, [502_048]), _liq(water, [546_528])], [_liq(mercury, [500_000]), _liq(water, [548_576])],
-		["taken: exchange share", "exchange share: horizontal"], [], false, [],
-		{"cells": [5, 5, 6, 6], "amounts": [501_536, 547_040, 500_512, 548_064]})
+		_put(rows, "xshare_scene_%d" % at, sort, [_liq(mercury, scene[1]), _sand(scene[2])], [_liq(mercury, scene[3]), _sand(scene[4])])
+	_put(rows, "xshare_amount_and_bands", "h", [_liq(mercury, [502_048]), _liq(water, [546_528])], [_liq(mercury, [500_000]), _liq(water, [548_576])])
 	for lighter: Array in [[water, LIQUID, "water"], [H.SAND, SEDIMENT, "sand"]]:
 		var light_sub: int = lighter[0]
 		var light_kind: int = lighter[1]
 		var light_name: String = lighter[2]
 		var rows_a: Array = [_liq(mercury, [300_000]), [light_sub, light_kind, [748_576]]]
 		var rows_b: Array = [_liq(mercury, [500_000]), [light_sub, light_kind, [548_576]]]
-		_put(rows, "xshare_sorts_" + light_name, "v", rows_a, rows_b, ["taken: exchange share", "exchange share: under the pace"])
-		_put(rows, "xshare_loud_" + light_name, "v", rows_a, rows_b, ["pair: loud by a speed"], [[3, W_VEL_X, QUIET]])
+		_put(rows, "xshare_sorts_" + light_name, "v", rows_a, rows_b)
+		_put(rows, "xshare_loud_" + light_name, "v", rows_a, rows_b, [[3, W_VEL_X, QUIET]])
 		_put(rows, "xshare_levels_" + light_name, "h", [_liq(mercury, [600_000]), [light_sub, light_kind, [448_576]]],
-			[_liq(mercury, [400_000]), [light_sub, light_kind, [648_576]]], ["taken: exchange share", "exchange share: horizontal"])
+			[_liq(mercury, [400_000]), [light_sub, light_kind, [648_576]]])
 	_put(rows, "xshare_only_when_nothing_lowers_compression", "h", [_liq(mercury, [400_000]), _liq(water, [648_576, 100_000])],
-		[_liq(mercury, [600_000]), _liq(water, [348_576])], ["pass: relief taken"])
+		[_liq(mercury, [600_000]), _liq(water, [348_576])])
 	var waters: Array = [
 		[400_000, 324_288, 600_000, 224_288, false, false], [400_000, 324_288, 600_000, 224_288, true, false],
 		[600_000, 224_288, 400_000, 324_288, false, false], [600_000, 224_288, 400_000, 324_288, false, true],
@@ -900,22 +730,19 @@ static func _xshare_cases(rows: Array[Dictionary]) -> void:
 		var salted_a := 1 if row[4] else 2
 		var salted_b := 4 if row[5] else 5
 		_put(rows, "xshare_two_waters_%d" % at, "h", [_liq(mercury, [row[0]]), _liq(water, [row[1], row[1]])],
-			[_liq(mercury, [row[2]]), _liq(water, [row[3], row[3]])], ["pair: two keys of one class"],
+			[_liq(mercury, [row[2]]), _liq(water, [row[3], row[3]])],
 			[[salted_a, W_SOLUTE_A, H.ASH], [salted_b, W_SOLUTE_A, H.ASH]])
 	_put(rows, "xshare_keys_order_and_ties", "h", [_liq(mercury, [400_000]), _sand([300_000]), _liq(water, [348_576])],
-		[_liq(mercury, [400_000]), _sand([200_000]), _liq(water, [448_576])], ["pair: three classes or more"])
+		[_liq(mercury, [400_000]), _sand([200_000]), _liq(water, [448_576])])
 	## The scene of the nesting of the keys (carry-forward, Task 8's
 	## review): the first share's class the outer walk.
 	_put(rows, "xshare_keys_nesting", "h", [_sand([8800, 8800, 8800]), _liq(mercury, [500_000]), _liq(water, [261_088, 261_088])],
-		[_sand([150]), _liq(mercury, [494_350]), _liq(water, [5000, 549_076])], ["pair: three classes or more", "pair: two keys of one class"],
+		[_sand([150]), _liq(mercury, [494_350]), _liq(water, [5000, 549_076])],
 		[[5, W_SOLUTE_A, H.ASH], [9, W_SOLUTE_A, H.ASH]])
 	_put(rows, "xshare_dead_giver", "v", [_liq(mercury, [100_000]), _sand([948_576])], [_liq(mercury, [500_000]), _sand([548_576])],
-		["exchange share: a giver left dead", "credit: stored on a particle that died in the pair"],
 		[[0, W_ENERGY, 900], [0, W_VEL_X, 50], [0, W_SINK_CREDIT, 300]])
-	_put(rows, "xshare_dead_giver_absent", "h", [_liq(mercury, [0, 400_000]), _sand([648_576])], [_liq(mercury, [600_000]), _sand([448_576])],
-		["pair: a dead particle in a run"])
-	_put(rows, "xshare_out_particles_absent", "h", [_liq(mercury, [600_000]), _steam([448_576])], [_liq(mercury, [400_000]), _steam([648_576])],
-		["pair: a gas out beside a liquid"])
+	_put(rows, "xshare_dead_giver_absent", "h", [_liq(mercury, [0, 400_000]), _sand([648_576])], [_liq(mercury, [600_000]), _sand([448_576])])
+	_put(rows, "xshare_out_particles_absent", "h", [_liq(mercury, [600_000]), _steam([448_576])], [_liq(mercury, [400_000]), _steam([648_576])])
 
 
 static func _change_cases(rows: Array[Dictionary]) -> void:
@@ -924,55 +751,40 @@ static func _change_cases(rows: Array[Dictionary]) -> void:
 	var mercury := H.MERCURY
 	var grain := grain_rows()
 	var eight := _liq(water, eighths(8))
-	_put(rows, "change_grain", "v", grain[0], grain[1],
-		["taken: exchange with change", "change: from a", "change: nothing crosses back", "change: the receiver in the particle's cell",
-		"change: paced"], [], true, [],
-		{"cells": [7, 4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7],
-		"amounts": [16_573, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, 114_499, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH, EIGHTH,
-		EIGHTH], "credits": [3276, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]})
-	_put(rows, "change_grain_even_row", "low", grain[0], grain[1], ["taken: exchange with change", "pace: paid in an even row"], [], true)
-	_put(rows, "change_receiver_smallest", "v", [_liq(mercury, [200_000]), _liq(water, [300_000, 90_000, 360_000, 98_576])], [eight],
-		["taken: exchange with change"], [[2, W_SOLUTE_A, H.ASH]], true)
-	_put(rows, "change_receiver_keyed", "v", [_liq(mercury, [200_000]), _liq(water, [448_576, 400_000])], [eight], ["pair: two classes"],
+	_put(rows, "change_grain", "v", grain[0], grain[1], [], true)
+	_put(rows, "change_grain_even_row", "low", grain[0], grain[1], [], true)
+	_put(rows, "change_receiver_smallest", "v", [_liq(mercury, [200_000]), _liq(water, [300_000, 90_000, 360_000, 98_576])], [eight], [[2, W_SOLUTE_A, H.ASH]], true)
+	_put(rows, "change_receiver_keyed", "v", [_liq(mercury, [200_000]), _liq(water, [448_576, 400_000])], [eight],
 		[[1, W_SOLUTE_A, H.ASH], [2, W_SOLUTE_A, H.ASH]], true)
-	_put(rows, "change_receiver_tie", "v", [_liq(mercury, [200_000]), _liq(water, [EIGHTH, EIGHTH, 586_432])], [eight], ["taken: exchange with change"],
+	_put(rows, "change_receiver_tie", "v", [_liq(mercury, [200_000]), _liq(water, [EIGHTH, EIGHTH, 586_432])], [eight],
 		[], true)
-	_put(rows, "change_receiver_first", "v", [_liq(mercury, [200_000]), _liq(water, [300_000, 548_576])], [eight], ["taken: exchange with change"],
+	_put(rows, "change_receiver_first", "v", [_liq(mercury, [200_000]), _liq(water, [300_000, 548_576])], [eight],
 		[], true)
-	_put(rows, "change_receiver_crossing", "v", [_liq(mercury, [300_000]), _liq(water, [748_576])], [_liq(water, [200_000, 50_000, 798_576])],
-		["change: with a group crossing"], [[1, W_SOLUTE_A, H.ASH]], true)
-	_put(rows, "change_ceiling_met", "v", [_liq(mercury, [100_000]), _liq(water, [948_576])], [eight], ["taken: exchange with change"], [], true)
-	_put(rows, "change_ceiling_over", "v", [_liq(mercury, [100_000]), _liq(water, [948_577])], [eight], ["pair: two classes"], [], true)
-	_put(rows, "change_no_receiver_of_the_key", "v", [_liq(mercury, [100_000]), _liq(water, [948_476])], [eight],
-		["change: refused for want of a receiver"], [[1, W_SOLUTE_A, H.ASH]], true)
-	_put(rows, "change_fitting_swap_wins", "v", [_liq(mercury, [EIGHTH]), _liq(water, eighths(7))], [_liq(water, run_of([2 * EIGHTH], 6))],
-		["taken: swap"], [], true)
-	_put(rows, "change_level_small", "h", [_liq(mercury, [300_000, 300_000]), _liq(water, [93_216])], [_liq(water, eighths(5))],
-		["pair: horizontal"])
-	_put(rows, "change_carries_energy_and_solutes", "v", grain[0], grain[1], ["taken: exchange with change"], [
+	_put(rows, "change_receiver_crossing", "v", [_liq(mercury, [300_000]), _liq(water, [748_576])], [_liq(water, [200_000, 50_000, 798_576])], [[1, W_SOLUTE_A, H.ASH]], true)
+	_put(rows, "change_ceiling_met", "v", [_liq(mercury, [100_000]), _liq(water, [948_576])], [eight], [], true)
+	_put(rows, "change_ceiling_over", "v", [_liq(mercury, [100_000]), _liq(water, [948_577])], [eight], [], true)
+	_put(rows, "change_no_receiver_of_the_key", "v", [_liq(mercury, [100_000]), _liq(water, [948_476])], [eight], [[1, W_SOLUTE_A, H.ASH]], true)
+	_put(rows, "change_fitting_swap_wins", "v", [_liq(mercury, [EIGHTH]), _liq(water, eighths(7))], [_liq(water, run_of([2 * EIGHTH], 6))], [], true)
+	_put(rows, "change_level_small", "h", [_liq(mercury, [300_000, 300_000]), _liq(water, [93_216])], [_liq(water, eighths(5))])
+	_put(rows, "change_carries_energy_and_solutes", "v", grain[0], grain[1], [
 		[0, W_ENERGY, 77],
 		[1, W_SOLUTE_A, H.ASH], [1, W_SOLUTE_B, H.SAND], [1, W_ENERGY, 500], [1, W_SOLUTE_AMT_A, 40], [1, W_SOLUTE_AMT_B, 9],
 		[1, W_VEL_X, -50], [1, W_VEL_Y, 60], [1, W_CARRY_X, 5], [1, W_CARRY_Y, -6], [1, W_SINK_CREDIT, -4321],
 		[9, W_SOLUTE_A, H.ASH], [9, W_SOLUTE_B, H.SAND], [9, W_ENERGY, 1_000_003], [9, W_SOLUTE_AMT_A, 5000], [9, W_SOLUTE_AMT_B, 7],
 		[9, W_VEL_X, 70], [9, W_VEL_Y, -80], [9, W_CARRY_X, -7], [9, W_CARRY_Y, 8], [9, W_SINK_CREDIT, 1234],
 	], true)
-	_put(rows, "change_loud_at_the_gate", "v", grain[0], grain[1], ["pair: loud by a speed"], [[10, W_VEL_Y, -QUIET]], true)
-	_put(rows, "change_loud_under_the_gate", "v", grain[0], grain[1], ["taken: exchange with change"], [[10, W_VEL_Y, 1 - QUIET]], true)
+	_put(rows, "change_loud_at_the_gate", "v", grain[0], grain[1], [[10, W_VEL_Y, -QUIET]], true)
+	_put(rows, "change_loud_under_the_gate", "v", grain[0], grain[1], [[10, W_VEL_Y, 1 - QUIET]], true)
 	_put(rows, "change_only_when_nothing_lowers_compression", "v", [_sand([16_573]), _liq(water, run_of([114_499], 7, [50_000]))],
-		[_liq(water, run_of([], 7, [81_072]))], ["pass: relief taken"], [], true)
-	_put(rows, "change_ends_quantum", "v", [_sand([1]), _liq(water, run_of([131_071], 7))], [eight],
-		["edge: an amount of one quantum", "taken: exchange with change"], [[9, W_ENERGY, 262_143]], true)
-	_put(rows, "change_ends_whole", "v", [_sand([16_573]), _liq(water, [1_032_003])], [_liq(water, [FRAC_ONE])], ["pair: two classes"], [], true)
-	_put(rows, "change_ends_mercury", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, run_of([], 7, [EIGHTH + 1]))],
-		["edge: a whole-cell particle of mercury"], [], true)
-	_put(rows, "change_ends_below", "v", [_liq(mercury, eighths(8))], [_liq(water, [1]), _liq(mercury, run_of([131_071], 7))],
-		["edge: an amount of one quantum"], [], true)
+		[_liq(water, run_of([], 7, [81_072]))], [], true)
+	_put(rows, "change_ends_quantum", "v", [_sand([1]), _liq(water, run_of([131_071], 7))], [eight], [[9, W_ENERGY, 262_143]], true)
+	_put(rows, "change_ends_whole", "v", [_sand([16_573]), _liq(water, [1_032_003])], [_liq(water, [FRAC_ONE])], [], true)
+	_put(rows, "change_ends_mercury", "v", [_liq(mercury, [FRAC_ONE])], [_liq(water, run_of([], 7, [EIGHTH + 1]))], [], true)
+	_put(rows, "change_ends_below", "v", [_liq(mercury, eighths(8))], [_liq(water, [1]), _liq(mercury, run_of([131_071], 7))], [], true)
 	_put(rows, "change_from_below", "v", [_liq(mercury, [100_000, 200_000, 250_000, 250_000, 248_576])],
-		[_liq(mercury, [50_000]), _liq(water, run_of([2 * EIGHTH], 5, [81_072]))], ["change: from b"], [], true)
-	_put(rows, "change_from_below_three", "v", [_liq(mercury, eighths(8))], [_liq(water, [100_000]), _sand([948_576])],
-		["pair: three classes or more"], [], true)
-	_put(rows, "change_levels_an_interface", "h", [_liq(mercury, [300_000, 300_000]), _liq(water, [448_576])], [eight],
-		["taken: exchange with change", "change: unpaced"], [[0, W_VEL_X, 100], [0, W_VEL_Y, 200], [0, W_CARRY_X, 3], [0, W_CARRY_Y, 4]])
+		[_liq(mercury, [50_000]), _liq(water, run_of([2 * EIGHTH], 5, [81_072]))], [], true)
+	_put(rows, "change_from_below_three", "v", [_liq(mercury, eighths(8))], [_liq(water, [100_000]), _sand([948_576])], [], true)
+	_put(rows, "change_levels_an_interface", "h", [_liq(mercury, [300_000, 300_000]), _liq(water, [448_576])], [eight], [[0, W_VEL_X, 100], [0, W_VEL_Y, 200], [0, W_CARRY_X, 3], [0, W_CARRY_Y, 4]])
 
 
 static func _sink_cases(rows: Array[Dictionary]) -> void:
@@ -981,32 +793,26 @@ static func _sink_cases(rows: Array[Dictionary]) -> void:
 	var mercury := H.MERCURY
 	var tracer := tracer_rows()
 	var gain_water := 5056
-	_put(rows, "sink_tracer_waits", "v", tracer[0], tracer[1], ["pace: a holder waited", "pair: nothing taken"], [], false, [],
-		{"cells": [4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7], "credits": [5056, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]})
-	_put(rows, "sink_tracer_even_row", "low", tracer[0], tracer[1], ["pace: paid in an even row", "taken: swap", "swap: paced"], [], true, [],
-		{"cells": [10, 7, 7, 7, 7, 7, 7, 7, 7, 10, 10, 10, 10, 10, 10, 10], "credits": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]})
+	_put(rows, "sink_tracer_waits", "v", tracer[0], tracer[1])
+	_put(rows, "sink_tracer_even_row", "low", tracer[0], tracer[1], [], true)
 	var ends: Array = [[-POS_ONE, "credit: accrued from -POS_ONE"], [POS_ONE, "pace: paid in an odd row"],
 		[POS_ONE - gain_water, "pace: paid in an odd row"], [POS_ONE - gain_water - 1, "pace: a holder waited"]]
 	for end: Array in ends:
 		var credit: int = end[0]
-		_put(rows, "sink_credit_read_%d" % credit, "v", tracer[0], tracer[1], [end[1]], [[0, W_SINK_CREDIT, credit]])
+		_put(rows, "sink_credit_read_%d" % credit, "v", tracer[0], tracer[1], [[0, W_SINK_CREDIT, credit]])
 	var waiting := credits_at(1, [1000, -2000, POS_ONE, -POS_ONE, 5, 6, 7]) + [[8, W_SINK_CREDIT, 4321], [15, W_SINK_CREDIT, -4321]]
-	_put(rows, "sink_reset_of_a_non_holder", "v", tracer[0], tracer[1], ["credit: reset on a particle that held no candidate", "pace: a holder waited"],
+	_put(rows, "sink_reset_of_a_non_holder", "v", tracer[0], tracer[1],
 		waiting)
-	_put(rows, "sink_reset_sorted", "v", [_liq(water, eighths(8))], [_liq(mercury, eighths(8))], ["credit: reset on a particle that held no candidate"],
+	_put(rows, "sink_reset_sorted", "v", [_liq(water, eighths(8))], [_liq(mercury, eighths(8))],
 		credits_at(0, [1000, -2000, POS_ONE, -POS_ONE, 5, 6, 7, 8]))
-	_put(rows, "sink_reset_moved", "v", [_liq(mercury, [EIGHTH]), _liq(water, [EIGHTH])], [_liq(mercury, eighths(6))], ["pair: two classes"],
+	_put(rows, "sink_reset_moved", "v", [_liq(mercury, [EIGHTH]), _liq(water, [EIGHTH])], [_liq(mercury, eighths(6))],
 		credits_at(0, [1111, -2222]))
-	_put(rows, "sink_below", "v", [_liq(mercury, eighths(2)), _liq(water, eighths(6))], [_liq(water, [2 * EIGHTH, 2 * EIGHTH, 2 * EIGHTH, 2 * EIGHTH])],
-		["pair: the pace acts, upper row odd"], [], true)
+	_put(rows, "sink_below", "v", [_liq(mercury, eighths(2)), _liq(water, eighths(6))], [_liq(water, [2 * EIGHTH, 2 * EIGHTH, 2 * EIGHTH, 2 * EIGHTH])], [], true)
 	_put(rows, "sink_change_below", "v", [_liq(mercury, [400_000]), _liq(water, [648_576])],
-		[_liq(water, [500_000, EIGHTH]), _liq(mercury, [417_504])], ["pair: the pace acts, upper row odd"], [], true)
-	_put(rows, "sink_gain_water_first", "v", [_liq(mercury, [EIGHTH]), _sand(eighths(7))], [_liq(water, [EIGHTH]), _sand(eighths(7))],
-		["pair: three classes or more"], [], true)
-	_put(rows, "sink_gain_sand_first", "v", [_liq(mercury, [EIGHTH]), _sand(eighths(7))], [_sand(eighths(7)), _liq(water, [EIGHTH])],
-		["pair: three classes or more"], [], true)
-	_put(rows, "sink_not_asked_behind_a_relief", "v", [_liq(mercury, [EIGHTH]), _liq(water, eighths(8))], [_liq(water, eighths(7))],
-		["pass: relief taken"])
+		[_liq(water, [500_000, EIGHTH]), _liq(mercury, [417_504])], [], true)
+	_put(rows, "sink_gain_water_first", "v", [_liq(mercury, [EIGHTH]), _sand(eighths(7))], [_liq(water, [EIGHTH]), _sand(eighths(7))], [], true)
+	_put(rows, "sink_gain_sand_first", "v", [_liq(mercury, [EIGHTH]), _sand(eighths(7))], [_sand(eighths(7)), _liq(water, [EIGHTH])], [], true)
+	_put(rows, "sink_not_asked_behind_a_relief", "v", [_liq(mercury, [EIGHTH]), _liq(water, eighths(8))], [_liq(water, eighths(7))])
 	## A column of three cells, the pair of the even row over the pair of
 	## the odd one.
 	var props := L.props()
@@ -1016,10 +822,8 @@ static func _sink_cases(rows: Array[Dictionary]) -> void:
 	lay_rows(column, 10, [_liq(water, eighths(7))])
 	lay_rows(column, 13, [_liq(water, eighths(8))])
 	form(column)
-	_case(rows, "sink_column_of_three", props, column, ["pair: the pace acts, upper row even"])
-	_put(rows, "sink_stored_range", "v", [_liq(mercury, eighths(2)), _liq(water, eighths(6))], [_liq(mercury, eighths(7)), _liq(water, [EIGHTH])],
-		["credit: held to POS_ONE at the store"], credits_at(0, [POS_ONE, 60_000, POS_ONE, POS_ONE, POS_ONE, POS_ONE, POS_ONE, POS_ONE]), false, [],
-		{"cells": [7, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 4], "credits": [10_112, POS_ONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]})
+	_case(rows, "sink_column_of_three", props, column)
+	_put(rows, "sink_stored_range", "v", [_liq(mercury, eighths(2)), _liq(water, eighths(6))], [_liq(mercury, eighths(7)), _liq(water, [EIGHTH])], credits_at(0, [POS_ONE, 60_000, POS_ONE, POS_ONE, POS_ONE, POS_ONE, POS_ONE, POS_ONE]))
 	## The medium between two classes of equal amounts (S18): a full cell
 	## of water over a full cell of ash, eight eighths each. The denser
 	## class, water, is the more viscous and paces; ash, the lighter, has
@@ -1027,10 +831,7 @@ static func _sink_cases(rows: Array[Dictionary]) -> void:
 	## lays this pair: it is here because the pack's medium at equal
 	## amounts read from the lighter class alone was equal to the twin on
 	## every other state and on the drawn pairs.
-	_put(rows, "sink_medium_at_equal_amounts", "v", [_liq(water, eighths(8))], [[H.ASH, SEDIMENT, eighths(8)]],
-		["pair: two classes of equal amounts under the pace, the denser the one that paces", "pace: a holder waited", "pair: nothing taken"],
-		[], false, [],
-		{"cells": [4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7, 7], "credits": [2730, 2730, 2730, 2730, 2730, 2730, 2730, 2730, 0, 0, 0, 0, 0, 0, 0, 0]})
+	_put(rows, "sink_medium_at_equal_amounts", "v", [_liq(water, eighths(8))], [[H.ASH, SEDIMENT, eighths(8)]])
 	## The medium's amount and its viscosity are read over the live
 	## particles, the out ones among them (S18; LiqSettleSink's header):
 	## an eighth of steam and seven of mercury over six eighths of Light
@@ -1047,20 +848,15 @@ static func _sink_cases(rows: Array[Dictionary]) -> void:
 	var light := light_props()
 	var light_id := light.id_of("Light")
 	_case(rows, "sink_medium_of_two_substances", light,
-		stand(light, "v", [_steam([EIGHTH]), _liq(mercury, eighths(7))], [_liq(light_id, eighths(6)), _steam([2 * EIGHTH])]),
-		["pair: under the pace, the medium's most viscous substance neither its first particle's nor its last's",
-			"pair: under the pace, the medium named by the amount of a particle that takes no part", "pace: a holder waited",
-			"pair: nothing taken", "pair: a gas out beside a liquid"],
-		{"cells": [4, 4, 4, 4, 4, 4, 4, 4, 7, 7, 7, 7, 7, 7, 7], "credits": [0, 5460, 5460, 5460, 5460, 5460, 5460, 5460, 0, 0, 0, 0, 0, 0, 0]})
+		stand(light, "v", [_steam([EIGHTH]), _liq(mercury, eighths(7))], [_liq(light_id, eighths(6)), _steam([2 * EIGHTH])]))
 	for lighter: Array in [[water, LIQUID, "water", [668_576]], [H.SAND, SEDIMENT, "sand", [748_576]]]:
 		var light_sub: int = lighter[0]
 		var light_kind: int = lighter[1]
 		var light_name: String = lighter[2]
 		_put(rows, "sink_share_cap_" + light_name, "v", [_liq(mercury, [200_000, 180_000]), [light_sub, light_kind, lighter[3]]],
-			[[light_sub, light_kind, [500_000, 190_000]], _liq(mercury, [358_576])], ["exchange share: under the pace"],
+			[[light_sub, light_kind, [500_000, 190_000]], _liq(mercury, [358_576])],
 			[[0, W_SOLUTE_A, H.ASH], [3, W_SOLUTE_A, H.ASH]])
-	_put(rows, "sink_shares_leave_credits", "v", [_liq(mercury, [80_000])], [_liq(mercury, eighths(8, 51_222))],
-		["credit: untouched where the pace does not act"], [[0, W_SINK_CREDIT, -777]])
+	_put(rows, "sink_shares_leave_credits", "v", [_liq(mercury, [80_000])], [_liq(mercury, eighths(8, 51_222))], [[0, W_SINK_CREDIT, -777]])
 
 
 static func _edge_cases(rows: Array[Dictionary]) -> void:
@@ -1081,32 +877,28 @@ static func _edge_cases(rows: Array[Dictionary]) -> void:
 		L.add(full, POS_ONE + POS_ONE / 2, 8 * POS_ONE + POS_ONE / 2, 0, 0, water, LIQUID, FRAC_ONE if k < 2047 else FRAC_ONE - 1, 0)
 	L.add(full, 2 * POS_ONE + POS_ONE / 2, 8 * POS_ONE + POS_ONE / 2, 0, 0, water, LIQUID, 1, 0)
 	LiqCellLists.run(full)
-	_case(rows, "edge_fill_at_the_words_end", props, full,
-		["edge: a fill at the word's end", "pair: the pass cap reached", "pass: the guard closed", "edge: an amount of one quantum"])
+	_case(rows, "edge_fill_at_the_words_end", props, full)
 	var tops: Array = [[WORD_MAX, 0], [0, WORD_MAX], [WORD_MAX, WORD_MAX], [WORD_MAX, -WORD_MAX - 1]]
 	for at in range(tops.size()):
-		_put(rows, "edge_pressure_top_%d" % at, "h", [_liq(water, eighths(9))], [_liq(water, eighths(8))],
-			["edge: a pressure of 2^31 - 1", "pair: a pressure weighs"], [], false, tops[at])
-		_put(rows, "edge_pressure_top_share_%d" % at, "h", [_liq(mercury, [900_000, 400_000])], [_liq(mercury, [FRAC_ONE - 3000])],
-			["edge: a pressure of 2^31 - 1"], [], false, tops[at])
-	_put(rows, "edge_guard_open", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, 776_700])], [], ["edge: the guard open at 2_873_852"])
-	_put(rows, "edge_guard_closed", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, 776_701])], [], ["edge: the guard closed at 2_873_853"])
-	_put(rows, "edge_guard_open_upright", "v", [_liq(mercury, [FRAC_ONE, FRAC_ONE, 776_700])], [_liq(water, eighths(8))],
-		["edge: the guard open at 2_873_852"], [], true)
+		_put(rows, "edge_pressure_top_%d" % at, "h", [_liq(water, eighths(9))], [_liq(water, eighths(8))], [], false, tops[at])
+		_put(rows, "edge_pressure_top_share_%d" % at, "h", [_liq(mercury, [900_000, 400_000])], [_liq(mercury, [FRAC_ONE - 3000])], [], false, tops[at])
+	_put(rows, "edge_guard_open", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, 776_700])], [])
+	_put(rows, "edge_guard_closed", "h", [_liq(mercury, [FRAC_ONE, FRAC_ONE, 776_701])], [])
+	_put(rows, "edge_guard_open_upright", "v", [_liq(mercury, [FRAC_ONE, FRAC_ONE, 776_700])], [_liq(water, eighths(8))], [], true)
 	var thin := L.thin_props()
 	var thin_id := thin.id_of("Thin")
-	_case(rows, "edge_class_two_share", thin, stand(thin, "h", [_liq(thin_id, [600_000])], [_liq(thin_id, [400_000])]), ["edge: class 2"])
+	_case(rows, "edge_class_two_share", thin, stand(thin, "h", [_liq(thin_id, [600_000])], [_liq(thin_id, [400_000])]))
 	_case(rows, "edge_class_two_under_water", thin, stand(thin, "v", [_liq(water, [EIGHTH]), _liq(thin_id, eighths(7))], [_liq(thin_id, eighths(8))],
-		[], true), ["edge: class 2", "taken: swap"])
+		[], true))
 	var heavy := heavy_props()
 	var heavy_id := heavy.id_of("Heavy")
 	_case(rows, "edge_class_top_over_water", heavy, stand(heavy, "v", [_liq(heavy_id, [2 * EIGHTH]), _liq(water, eighths(6))],
-		[_liq(water, eighths(8))], [], true), ["edge: class 1_048_575", "taken: exchange"])
+		[_liq(water, eighths(8))], [], true))
 	var ends := _both_ends()
 	var top_id := ends.id_of("Heavy")
 	var low_id := ends.id_of("Thin")
 	_case(rows, "edge_class_top_over_class_two", ends, stand(ends, "v", [_liq(top_id, [EIGHTH]), _liq(low_id, eighths(7))],
-		[_liq(low_id, eighths(8))], [], true), ["edge: class 1_048_575", "edge: class 2"])
+		[_liq(low_id, eighths(8))], [], true))
 
 
 static func _both_ends() -> CellProps:
@@ -1161,8 +953,8 @@ static func _memo_cases(rows: Array[Dictionary]) -> void:
 	## UNDER_MEMO = 9 askings of the next class, and serves a class past
 	## that room by its walk.
 	var props := memo_props()
-	_case(rows, "memo_ten_classes_upright", props, memo_state("v"), ["pair: three classes or more", "taken: exchange", "exchange: one for many"])
-	_case(rows, "memo_ten_classes_side_by_side", props, memo_state("h"), ["pair: three classes or more", "pair: horizontal", "taken: exchange"])
+	_case(rows, "memo_ten_classes_upright", props, memo_state("v"))
+	_case(rows, "memo_ten_classes_side_by_side", props, memo_state("h"))
 
 
 static func _scene_cases(rows: Array[Dictionary]) -> void:
@@ -1177,13 +969,13 @@ static func _scene_cases(rows: Array[Dictionary]) -> void:
 	L.lay(edge, 5, water, LIQUID, [EIGHTH])
 	L.lay(edge, 2, water, LIQUID, [EIGHTH])
 	form(edge)
-	_case(rows, "scene_open_edges", props, edge, ["cell: no pair in the phase", "pair: skipped for no live particle"])
+	_case(rows, "scene_open_edges", props, edge)
 	var open := LiquidState.new(4, 4, props.size())
 	open.set_substance_table(props)
 	for c in range(16):
 		L.lay(open, c, water, LIQUID, [EIGHTH])
 	LiqCellLists.run(open)
-	_case(rows, "scene_open_unformed", props, open, ["pair: an out particle in flight"])
+	_case(rows, "scene_open_unformed", props, open)
 	var scene := L.state(6, 5)
 	L.lay(scene, 19, water, LIQUID, eighths(5))
 	L.lay(scene, 20, water, LIQUID, eighths(1))
@@ -1200,7 +992,19 @@ static func _scene_cases(rows: Array[Dictionary]) -> void:
 	form(scene)
 	for c in range(scene.cell_count):
 		scene.p[c] = 37 * (c % 7)
-	_case(rows, "scene_rooms", props, scene, ["pair: skipped for an obstacle", "pair: a pressure weighs"])
+	_case(rows, "scene_rooms", props, scene)
 	var every := L.every_kind_scene()
 	form(every)
-	_case(rows, "scene_every_kind", props, every, ["pair: skipped for an obstacle"])
+	_case(rows, "scene_every_kind", props, every)
+
+
+static func _sweep_cases(rows: Array[Dictionary]) -> void:
+	## The sweep's pairs of SWEEP_SEEDS (the header): each a walled state
+	## of the game's substance table with its fields formed.
+	var held: Dictionary = LiquidSettleSweep.table()
+	var props: CellProps = held["props"]
+	for pair_seed in SWEEP_SEEDS:
+		var made: Dictionary = LiquidSettleSweep.pair(pair_seed, held)
+		var s: LiquidState = made["s"]
+		s.changed.fill(0)
+		_case(rows, "sweep %d" % pair_seed, props, s)

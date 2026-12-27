@@ -9,10 +9,11 @@
 // (liquid_math.glslinc), the grid as every stage reads it
 // (liquid_grid.glslinc), the readback buffer as the boundary's stages write
 // it (liquid_readback.glslinc), the apply's buffers as its stages read
-// them (liquid_apply.glslinc) and the settle stage's constants
-// (liquid_settle.glslinc, which holds no function), with every section of
-// the grid's, the readback's and the apply's turned on and the buffers
-// their sections read or write declared under the solver's names. The
+// them (liquid_apply.glslinc) and the settle stages' constants and shared
+// functions (liquid_settle.glslinc, its three sections since amendment
+// 3's Task F8), with every section of the grid's, the readback's, the
+// apply's and the settle include's turned on and the buffers their
+// sections read or write declared under the solver's names. The
 // compiler leaves out a function nothing calls, so main calls every
 // function of all five; the guard fails when an include gains
 // one that is not called here, and when the directory gains an include this
@@ -41,6 +42,7 @@ layout(set = 0, binding = 11, std430) restrict readonly buffer MergeSoluteB { in
 layout(set = 0, binding = 12, std430) restrict buffer Readback { int readback[]; };
 layout(set = 0, binding = 13, std430) restrict readonly buffer CellStart { int cell_start[]; };
 layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { int cell_particles[]; };
+layout(set = 0, binding = 15, std430) restrict readonly buffer SubstanceViscosity { int substance_viscosity[]; };
 
 #include "res://src/shaders/liquids/liquid_math.glslinc"
 // include-hash res://src/shaders/liquids/liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
@@ -49,20 +51,24 @@ layout(set = 0, binding = 14, std430) restrict readonly buffer CellParticles { i
 #define LIQUID_GRID_SUPPORT
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
+#define LIQUID_GRID_FLIGHT
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER
 #define LIQUID_READBACK_KEY
 #include "res://src/shaders/liquids/liquid_readback.glslinc"
-// include-hash res://src/shaders/liquids/liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
+// include-hash res://src/shaders/liquids/liquid_readback.glslinc 2947bc6c946e90bd8252f7d2f50b3443
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "res://src/shaders/liquids/liquid_apply.glslinc"
 // include-hash res://src/shaders/liquids/liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+#define LIQUID_SETTLE_WORDS
+#define LIQUID_SETTLE_CLASSES
+#define LIQUID_SETTLE_LAW
 #include "res://src/shaders/liquids/liquid_settle.glslinc"
-// include-hash res://src/shaders/liquids/liquid_settle.glslinc c0743724c89bd3b1ce466cf2e39f07eb
+// include-hash res://src/shaders/liquids/liquid_settle.glslinc 9514a640daee1373444bd591344d71e2
 
 void main() {
     uint low = uint(rows[1]);
@@ -83,6 +89,15 @@ void main() {
     mul64_32(rows[2], uint(rows[3]), rows[4], wide_hi, wide_lo);
     int settle = (less64(rows[2], uint(rows[3]), rows[4], uint(rows[5])) ? 1 : 0) + diff_hi + int(diff_lo) + wide_hi + int(wide_lo)
             + (same_key(rows[2], rows[3]) ? 1 : 0) + PACED_KEYS;
+    int slope_hi;
+    uint slope_lo;
+    slope_of(rows[2], rows[3], rows[4], rows[5], low, rows[2], slope_hi, slope_lo);
+    int held_hi;
+    uint held_lo;
+    held_to(slope_hi, slope_lo, rows[2], uint(rows[3]), rows[4], uint(rows[5]), held_hi, held_lo);
+    settle += word_of(rows[4], W_KIND) + amount_of(rows[4]) + class_of(rows[4]) + viscosity_of(rows[4]) + (speeds(rows[5]) ? 1 : 0)
+            + (guard_open(rows[2], rows[3], rows[4]) ? 1 : 0) + held_hi + int(held_lo) + (paces(rows[5]) ? 1 : 0)
+            + paced_amount(rows[2], rows[5]) + sink_gain(rows[3], rows[2], rows[5]) + xshare_amount(slope_hi, slope_lo, rows[4], rows[5]);
     uint low_hi;
     uint low_lo;
     umul64_low(low, uint(rows[2]), uint(rows[3]), uint(rows[4]), low_hi, low_lo);
@@ -96,7 +111,7 @@ void main() {
     int grid = (kept(rows[2], rows[3]) ? 1 : 0) + side_type(rows[2], rows[3])
             + (u_kept(rows[2], rows[3]) ? 1 : 0) + (v_kept(rows[2], rows[3]) ? 1 : 0)
             + cell_of_particle(rows[4]) + dominant_of(rows[5]) + (is_majority(rows[4]) ? 1 : 0) + (carried_below(rows[4]) ? 1 : 0)
-            + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + face[0] + weight[3]
+            + (supported(rows[4]) ? 1 : 0) + (rests_in_medium(rows[4]) ? 1 : 0) + (in_flight(rows[4]) ? 1 : 0) + face[0] + weight[3]
             + flag_word() + (sleeps() ? 1 : 0) + (idle() ? 1 : 0);
     set_particle(rows[4], W_ENERGY, grid);
     int first = first_id(merge_entry(rows[4]));

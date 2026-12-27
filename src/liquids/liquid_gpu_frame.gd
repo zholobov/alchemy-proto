@@ -119,13 +119,20 @@ extends RefCounted
 ## plan's decision 7 and Task 19: two words a particle slot, a holder's
 ## accrued credit and its gain with two flags; the stage writes both words
 ## of every particle of a pair before it reads either, so the buffer is
-## never cleared, never written by the CPU and never read back). And the
-## five of the boundary's apply (LiquidApplyLayout, plan
-## Task 21b): `edits` and `spawns`, which the apply writes before it
-## records, and `compaction`, `moved` and `splits`, the scratch of its
-## stages. No LiquidState array has their names: write_state and
-## read_state do not touch them and the parity harness does not compare
-## them.
+## never cleared, never written by the CPU and never read back). And
+## `settle_orders`, the flat settle law's order words (settling amendment
+## 3, S26; its Task F8): SETTLE_ORDER_WORDS a particle slot, which the
+## plan stage writes and the apply stage carries out and clears, so that
+## every word is 0 whenever no phase is running; a fresh buffer is all 0,
+## and the CPU never writes or reads it. It is the one of these whose name
+## a LiquidState array has: LiquidState.STAGE_WORK names the twin's array
+## of the same words, a stage's working memory and no state (ruling R406),
+## which buffer_rows leaves out. And the five of the boundary's apply
+## (LiquidApplyLayout, plan Task 21b): `edits` and `spawns`, which the
+## apply writes before it records, and `compaction`, `moved` and
+## `splits`, the scratch of its stages. No LiquidState array but a stage
+## work array has their names: write_state and read_state do not touch
+## them and the parity harness does not compare them.
 ##
 ## The stages (plan Tasks 18 to 21a). A stage file is
 ## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
@@ -308,10 +315,13 @@ const DRIVER := "driver"
 ## call (LiquidReadbackLayout; ruling R88), under the name a stage declares
 ## it by.
 const READBACK := "readback"
-## The settle stage's scratch (non_state_rows) and its words a particle
-## slot (LiquidSettlePack.WORK_WORDS, liquid_settle.glslinc's WORK_WORDS).
+## The first law's settle stage's scratch (non_state_rows) and its words a
+## particle slot (liquid_settle.glslinc's WORK_WORDS).
 const SETTLE_WORK := "settle_work"
 const SETTLE_WORK_WORDS := 2
+## The flat law's order words (non_state_rows; LiquidState.STAGE_WORK's
+## array of the same name and words, SETTLE_ORDER_WORDS a slot).
+const SETTLE_ORDERS := "settle_orders"
 ## The word of the push block that selects the part of a stage file a
 ## dispatch runs (LiquidDispatchPlan.dispatches_of names the part), and
 ## the five words after it that a dispatch sets with it (the header's
@@ -529,7 +539,10 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 	## the readback buffer (LiquidReadbackLayout.buffer_words), which the
 	## boundary's stages pack and the solver reads once a tick; the settle
 	## stage's scratch, two words a particle slot (SETTLE_WORK_WORDS times
-	## capacity_of), which the stage writes before it reads; and the
+	## capacity_of), which the stage writes before it reads; the flat
+	## settle law's order words, SETTLE_ORDER_WORDS a particle slot, the
+	## words of LiquidState.settle_orders (a stage work array, no state),
+	## all 0 whenever no phase runs; and the
 	## five buffers of the boundary's apply (LiquidApplyLayout.rows: the
 	## edits and the spawn entries the CPU hands, and the scratch of the
 	## compaction and of the splits). Never part of a state going up or
@@ -540,6 +553,7 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 		[DRIVER, LiquidSubstepDriver.WORDS],
 		[READBACK, LiquidReadbackLayout.buffer_words(width, height)],
 		[SETTLE_WORK, SETTLE_WORK_WORDS * capacity_of(width, height)],
+		[SETTLE_ORDERS, LiquidConstants.SETTLE_ORDER_WORDS * capacity_of(width, height)],
 	]
 	rows.append_array(LiquidApplyLayout.rows(width, height))
 	return rows

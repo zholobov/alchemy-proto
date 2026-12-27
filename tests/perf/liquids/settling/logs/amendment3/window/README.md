@@ -53,3 +53,11 @@ The fix round laid two more states in the apply fixture (`sized_lone_over_a_ligh
 | `fix1_metal.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | 0 (`godot_safe: no script error`) | 11 run, 4 passed, 7 failed |
 
 The same four lines pass and the same seven are unequal. With the times taken out, six of the seven lines read word for word as on `2e12d47`, and all seven read the same on the two drivers. The seventh, `liquid_parity_apply`, reads "508 compared" and 511 differences for 508: the one case added to its list is `sized_lone_over_a_denser_majority` (`liq_merge_split = 3`: the twin divides the lone water, the tree's shader has no lone clause yet); `sized_lone_over_a_lighter_majority` is equal, as nothing divides it on either side. Both are expected equal once Task F8 puts S33 into `liq_merge_split.glsl`, and the lighter one is then the state that holds the shader's density test. This is the window's base for Tasks F8 and F9.
+
+## After Task F8 (2026-12-27, the working tree of Task F8's commit)
+
+Task F8 put the flat law's two stages on the device standalone and S33 into `liq_merge_split.glsl`; the substep still runs `liq_settle.glsl`. The same two commands, one window at a time (`../../device/windowed_vulkan_taskF8.log`, `../../device/windowed_metal_taskF8.log`; the full record is `../../device/taskF8.md`): 11 run, 4 passed, 7 failed on each driver, no script error, every line the same on the two drivers but the times.
+
+- Turned equal: `liquid_parity_apply` (508 cases, 0 differences).
+- Newly unequal: `liquid_scenarios_gpu`. Its twelve scenes hold the device's own committed hashes, of the first law and of a boundary without S33; with S33 on the device's boundary they move (the record's mutant `nolone`, S33 turned off and nothing else, shows the cause). Task F9 re-pins them from the twin.
+- Still unequal, for Task F9: `liquid_parity_stages` (6 differences, clause 1 alone: the substep's `liq_settle` on the scenes; clause 12, the flat stages alone, 0), `liquid_parity_tick` (479), `liquid_gpu_driver`, `liquid_parity_readback`, `liquid_parity_boundary` (350; `lone_into_rest`, the new S33 scene, 0), `liquid_lost_read` (the base's line).

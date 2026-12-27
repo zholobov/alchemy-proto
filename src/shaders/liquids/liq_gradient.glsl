@@ -72,7 +72,7 @@ layout(set = 0, binding = 7, std430) restrict readonly buffer PAir { int p_air[]
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
+// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
 
 // LiqGradient._loss: what a kept face between the "there" cell (tx, ty)
 // and the "here" cell (hx, hy) loses, a side that is not TYPE_FLUID at its

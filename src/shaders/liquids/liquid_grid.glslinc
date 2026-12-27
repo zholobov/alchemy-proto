@@ -274,6 +274,25 @@ bool rests_in_medium(int i) {
 
 #endif
 
+#ifdef LIQUID_GRID_FLIGHT
+
+// LiqSettlePair.in_flight, S4's flight test (the settling design; amendment
+// 3's S33 and the flat law's plan read it, the first law's stage too):
+// the particle's cell is typed AIR, the cell below does not carry it
+// (carried_below, the fit test), and the cell below is not typed FLUID.
+// Read on stage 3's buffers as the last substep left them. Needs
+// LIQUID_GRID_PARTICLES and LIQUID_GRID_SUPPORT, and reads type: a stage
+// that turns the section on declares that buffer.
+bool in_flight(int i) {
+    int cell = cell_of_particle(i);
+    if (type[cell] != TYPE_AIR || carried_below(i)) {
+        return false;
+    }
+    return type[cell + k.width] != TYPE_FLUID;
+}
+
+#endif
+
 #ifdef LIQUID_GRID_DRIVER
 
 // The index of the changed word the substep writes, LiquidState.flag, held

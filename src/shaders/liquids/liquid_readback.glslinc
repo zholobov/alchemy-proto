@@ -234,10 +234,10 @@ int other_id(int i, int first) {
 
 #ifdef LIQUID_READBACK_KEY
 
-// LiqMergeSplit._same_key and LiquidSettlePack.same_key (S3 of the
-// settling design: one key is substance, kind and the two solutes, word by
-// word): whether particles i and j share substance, kind, solute_a and
-// solute_b.
+// LiqMergeSplit._same_key and the settle stage's key (S3 of the settling
+// design, LiqSettlePair's keys: one key is substance, kind and the two
+// solutes, word by word): whether particles i and j share substance, kind,
+// solute_a and solute_b.
 bool same_key(int i, int j) {
     int a = i * PARTICLE_WORDS;
     int b = j * PARTICLE_WORDS;

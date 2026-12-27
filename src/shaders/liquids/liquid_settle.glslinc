@@ -1,25 +1,37 @@
 // liquid_settle.glslinc: the settle stage's constants (liquid settling
 // design 2026-11-23, sections 6.1 to 6.9, 7.3 and 9.1; the settling plan's
-// decision 7 and Tasks 18 and 19): the figures the device form of the stage
-// (LiquidSettlePack, tests/integration/liquids/liquid_settle_pack.gd) reads
-// beside those the stages already share, each under the pack's name and
-// with its value. The unit suite holds every line
+// decision 7 and Tasks 18 and 19; amendment 3's Task F8). Two laws read
+// them until amendment 3's Task F9: the first law's stage, liq_settle.glsl,
+// the substep's until then, whose figures were those of the device form it
+// was written from (the GDScript pack of the first law, which left with
+// that law in amendment 3's Task F6), and the flat law's two stages,
+// liq_settle_plan.glsl and liq_settle_apply.glsl (amendment 3, sections 5
+// and 7), which read the order words' layout and bits beside the figures
+// they share with the first. The unit suite holds every line
 // (shaders_settle_constants_agree, tests/unit/test_liquid_shaders.gd):
-// every int constant of the pack but its scratch's fill WORK_STALE is
-// declared once among the includes liq_settle.glsl names, this file
-// declares none that is not the pack's, and the pack's own figures are
-// the twin's where the twin has them (LiqSettlePotential's guard and class
-// end, LiqSettle's phases, LiqSettleChoice's kinds). The others the pack reads come from the
-// includes beside this one: FRAC_ONE from the shared routines, the particle
-// words, the scales, the kinds of liquid and gas and the two cell types
-// from the grid's, the solute words from the readback buffer's.
+// every constant of its map (SETTLE_DEVICE_CONSTANTS) is declared once
+// among the includes liq_settle.glsl names, this file declares none that
+// is not in the map, and the figures are the twin's where the twin has
+// them (LiqSettlePotential's guard and class end, LiqSettle's phases,
+// LiqSettleOrders' words and bits, LiquidConstants' rounds, classes and
+// sliver). The first law's kinds and memo stand at the figures they had.
+// The others the stages read come from the includes beside this one:
+// FRAC_ONE from the shared routines, the particle words, the scales, the
+// kinds of liquid and gas and the two cell types from the grid's, the
+// solute words from the readback buffer's.
 //
 // This file is an include, not a stage, like the four beside it: no
 // #[compute] header, no #version line, an extension no Godot importer
 // claims. A stage names it as `#include "liquid_settle.glslinc"` and carries
 // under that line the hash of this text, `// include-hash
 // liquid_settle.glslinc <md5>` (ruling R92). An include holds no #include
-// of its own. It holds no function, and reads no buffer.
+// of its own. Its constants stand unconditioned; its functions stand in
+// three sections a stage turns on with a #define above the #include
+// (amendment 3's Task F8, from the guard that no function is defined by
+// two files): LIQUID_SETTLE_WORDS (the particle's words, reading
+// particles), LIQUID_SETTLE_CLASSES (class and viscosity, reading the
+// substance table) and LIQUID_SETTLE_LAW (the law's arithmetic on values,
+// reading no buffer).
 
 // The sediment kind (LiquidConstants.KIND_SEDIMENT, CellWorld's): a
 // condensed particle beside the liquids in the loud test (S5).
@@ -88,3 +100,189 @@ const int WORK_WORDS = 2;
 const int WORK_GAIN_MASK = 65535;
 const int WORK_OUT = 65536;
 const int WORK_UPPER = 131072;
+
+// The flat law's order words (amendment 3, 5.2's S26; LiquidState.
+// settle_orders and LiqSettleOrders): SETTLE_ORDER_WORDS words a particle
+// slot, the op word first, then a share's amount, its energy and its two
+// solute parts, and a holder's gain. The op word's low eight bits are the
+// twin's (OP_CROSS to OP_SEAT, LiqSettleOrders' CROSS to SEAT); OP_ORDERED
+// is the three orders a particle holds at most one of (CROSS, GIVE, RECV),
+// OP_FLAGS the eight bits together. Above them the plan keeps two marks of
+// its own for the length of a pair's plan, written by its gather before
+// anything reads them and never the twin's (the twin keeps them in the
+// pair, LiqSettlePair): the particle's class index into the pair's classes
+// (bits OP_CLASS_SHIFT on, under OP_CLASS_MASK; SETTLE_CLASSES of them at
+// most) and OP_OUT (the particle takes no part, S4).
+const int SETTLE_ORDER_WORDS = 6;
+const int ORDER_AMOUNT = 1;
+const int ORDER_ENERGY = 2;
+const int ORDER_SOLUTE_A = 3;
+const int ORDER_SOLUTE_B = 4;
+const int ORDER_GAIN = 5;
+const int OP_CROSS = 1;
+const int OP_GIVE = 2;
+const int OP_RECV = 4;
+const int OP_HOLDER = 8;
+const int OP_UPPER = 16;
+const int OP_EVEN = 32;
+const int OP_PAY = 64;
+const int OP_SEAT = 128;
+const int OP_ORDERED = 7;
+const int OP_FLAGS = 255;
+const int OP_CLASS_SHIFT = 8;
+const int OP_CLASS_MASK = 255;
+const int OP_OUT = 65536;
+
+// The flat law's bounds (LiquidConstants): the most classes a pair holds
+// (the pair's arrays), the rounds of an exchange's two walks (S29), and a
+// sliver's amount, under which a crossing with change gives no change
+// (S28).
+const int SETTLE_CLASSES = 24;
+const int SETTLE_ROUNDS = 4;
+const int SIZE_MIN_Q = 16384;
+
+#ifdef LIQUID_SETTLE_WORDS
+
+// The particle's words as the settle stages read them (amendment 3's Task
+// F8: the plan and the apply of the flat law and the first law's stage
+// share one text, the guard shared_functions_one_text). Reads particles;
+// a stage that turns the section on declares that buffer.
+
+// LiqSettlePair's reads of a particle: word `word` of particle i.
+int word_of(int i, int word) {
+    return particles[i * PARTICLE_WORDS + word];
+}
+
+// The particle's amount (W_AMOUNT).
+int amount_of(int i) {
+    return word_of(i, W_AMOUNT);
+}
+
+#endif
+
+#ifdef LIQUID_SETTLE_CLASSES
+
+// The particle's class and viscosity, from the substance table. Reads
+// substance_density and substance_viscosity, and needs
+// LIQUID_SETTLE_WORDS.
+
+// LiqSettlePotential.class_of: the particle's class, its substance's density
+// shifted (S3; N8: 2 to 2^20 - 1).
+int class_of(int i) {
+    return substance_density[word_of(i, W_SUBSTANCE)] >> SETTLE_RHO_SHIFT;
+}
+
+// The particle's viscosity, its substance's (S12, S18).
+int viscosity_of(int i) {
+    return substance_viscosity[word_of(i, W_SUBSTANCE)];
+}
+
+#endif
+
+#ifdef LIQUID_SETTLE_LAW
+
+// The settle law's arithmetic on values (S5, S6, S12, S13, S15, S18; N4,
+// N5, N7, N9), shared by the first law's stage and the flat law's plan:
+// no buffer is read.
+
+// The quiet gate on a velocity word (S5), with no magnitude formed: a word
+// of QUIET_SPEED_Q or more either way speeds.
+bool speeds(int v) {
+    return v >= QUIET_SPEED_Q || v <= -QUIET_SPEED_Q;
+}
+
+// LiqSettlePotential.guard_open: N5's guard, ((rho_hi * x_hi >> 20) + 1) *
+// (FRAC_ONE + f_hi + x_hi) under 2^40, on the largest amount, the densest
+// class and the fuller cell's fill.
+bool guard_open(int x_hi, int rho_hi, int f_hi) {
+    int p_hi;
+    uint p_lo;
+    mul64(rho_hi, x_hi, p_hi, p_lo);
+    int q = int(shr64(uint(p_hi), p_lo, uint(GUARD_SHIFT))) + 1;
+    int m_hi;
+    uint m_lo;
+    add64(0, uint(FRAC_ONE + x_hi), 0, uint(f_hi), m_hi, m_lo);
+    int product_hi;
+    uint product_lo;
+    mul64_32(m_hi, m_lo, q, product_hi, product_lo);
+    return less64(product_hi, product_lo, GUARD_LIMIT_HI, 0u);
+}
+
+// S13's slope in two words: D = 2 * (rho_k * (hh + below + own) + lifted)
+// (LiqSettlePotential.slope's arithmetic; S6, N4).
+void slope_of(int hh, int below, int own, int lifted_hi, uint lifted_lo, int rho_k, out int r_hi, out uint r_lo) {
+    int factor_hi;
+    uint factor_lo;
+    add64(0, uint(hh), 0, uint(below), factor_hi, factor_lo);
+    add64(factor_hi, factor_lo, 0, uint(own), factor_hi, factor_lo);
+    int weighed_hi;
+    uint weighed_lo;
+    mul64_32(factor_hi, factor_lo, rho_k, weighed_hi, weighed_lo);
+    add64(weighed_hi, weighed_lo, lifted_hi, lifted_lo, weighed_hi, weighed_lo);
+    add64(weighed_hi, weighed_lo, weighed_hi, weighed_lo, r_hi, r_lo);
+}
+
+// A two-word value n held to [low, high], low first (clampi's law).
+void held_to(int n_hi, uint n_lo, int low_hi, uint low_lo, int high_hi, uint high_lo, out int r_hi, out uint r_lo) {
+    if (less64(n_hi, n_lo, low_hi, low_lo)) {
+        r_hi = low_hi;
+        r_lo = low_lo;
+        return;
+    }
+    if (less64(high_hi, high_lo, n_hi, n_lo)) {
+        r_hi = high_hi;
+        r_lo = high_lo;
+        return;
+    }
+    r_hi = n_hi;
+    r_lo = n_lo;
+}
+
+// LiqSettleShare.paces: whether a viscosity (at least 1) passes SHARE_PACE_Q (S12).
+bool paces(int viscosity_q) {
+    return max(1, viscosity_q) > SHARE_PACE_Q;
+}
+
+// LiqSettleShare.paced_amount: S12's pace, t * SHARE_PACE_Q / viscosity
+// toward zero, at least a quantum.
+int paced_amount(int t, int viscosity_q) {
+    if (!paces(viscosity_q) || t == 0) {
+        return t;
+    }
+    int q = max(1, int(mul_div_u(uint(abs(t)), uint(SHARE_PACE_Q), uint(viscosity_q))));
+    return (t < 0) ? -q : q;
+}
+
+// LiqSettleSink.gain: S18's gain of a holder a pair, SINK_Q * (rho_h -
+// rho_l) / rho_h, paced by a medium more viscous than SHARE_PACE_Q, at
+// least 1 (N9). Named sink_gain here: gain_of is the plan's, the medium
+// chosen.
+int sink_gain(int rho_h, int rho_l, int viscosity_q) {
+    int g = int(mul_div_u(uint(SINK_Q), uint(rho_h - rho_l), uint(rho_h)));
+    if (paces(viscosity_q)) {
+        g = int(mul_div_u(uint(g), uint(SHARE_PACE_Q), uint(viscosity_q)));
+    }
+    return max(1, g);
+}
+
+// LiqSettlePotential.xshare_amount (S15, S29; N7): the exchange's amount t
+// from S15's g (negated, so a fall is above 0) and h, held to t_max, the
+// comparison before the quotient; 0 when g is not negative.
+int xshare_amount(int g_hi, uint g_lo, int h, int t_max) {
+    if (g_hi >= 0) {
+        return 0;
+    }
+    int rise_hi;
+    uint rise_lo;
+    sub64(0, 0u, g_hi, g_lo, rise_hi, rise_lo);
+    int twice = h << 1;
+    int full_hi;
+    uint full_lo;
+    mul64(twice, t_max, full_hi, full_lo);
+    if (!less64(rise_hi, rise_lo, full_hi, full_lo)) {
+        return t_max;
+    }
+    return int(udiv64_32(uint(rise_hi), rise_lo, uint(twice)));
+}
+
+#endif

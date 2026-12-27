@@ -126,6 +126,23 @@ extends RefCounted
 ##                         apply is not dispatched: 0 and 0.
 ##               The readbacks are equal at every tick, and after the
 ##               eight ticks the hash, the state and the counts.
+##   lone_into_rest  (Task F8; S33 of settling amendment 3, 5.9, and its
+##               risk 56: a spawn into a sleeping pool is judged by the
+##               fields the last substep left) the calm pool, asleep from
+##               tick 1 on, takes at tick 4 (LONE_TICK) paints of every
+##               case of S33, read at every hash point through that
+##               tick's apply (5 ticks; the substeps of tick 4 are not
+##               run): mercury of 100_000 over the pool at (6, 8), alone
+##               of its key, which S33 halves to two of 50_000; mercury of
+##               30_000 at (10, 8), under two slivers; two waters of
+##               100_000 at (8, 8), each with a second of its key; mercury
+##               of 100_000 in the sky at (7, 3), in flight (its cell and
+##               the cell below typed AIR); sixteen waters of 20_000 and a
+##               mercury of 100_000 at (9, 8), a cell the merge brings to
+##               MERGE_ABOVE, which S33 leaves; and the bubble's steam in
+##               the well, a gas alone of its key. MUST_SEE holds each of
+##               the six outcomes, read off the twin's state at that hash
+##               point (lone_seen).
 ## Break: any stage of the apply that differs from the twin's by a word
 ## (the hash, the state or the next readback shows it), a wake lost or
 ## made (the verdict or the counts of substeps), a count of entries taken
@@ -149,7 +166,7 @@ const SCENES: Array[Array] = [
 	["golden", L.GOLDEN_TICKS, true], ["golden_unread", L.GOLDEN_TICKS, false], ["wash", 22, true], ["laid", 16, true],
 	["laid_unread", 16, false], ["bubble", 12, true], ["sky", 10, true], ["burner", 9, true], ["refusal", 6, true], ["tail", 8, true],
 	["mixed", 6, true], ["spigot_over_rest", 11, true], ["spigot_over_rest_unread", 11, false], ["calm_two_removes", 14, true],
-	["calm_two_removes_unread", 14, false], ["rest", 8, false],
+	["calm_two_removes_unread", 14, false], ["rest", 8, false], ["lone_into_rest", LONE_TICK + 1, true],
 ]
 ## The sky cell the sky scene paints: (8, 0) of the 16x12 cauldron.
 const SKY_CELL := 8
@@ -162,6 +179,19 @@ const SPIGOT_OFF_TICK := 8
 const REMOVE_TICK := 4
 const REMOVE_CELL := 152
 const REMOVE_AMOUNTS: Array[int] = [ONE / 2, 400_000]
+## lone_into_rest (Task F8; S33 of settling amendment 3, 5.9): the tick
+## at which the paints land on the calm pool asleep, and the cells of
+## the 16x12 cauldron they land in, each with what S33 makes of it at
+## that tick's apply (the header's paragraph).
+const LONE_TICK := 4
+const LONE_TAKEN := 134
+const LONE_SLIVERS := 138
+const LONE_SECOND := 136
+const LONE_FLIGHT := 55
+const LONE_CROWDED := 137
+const LONE_AMOUNT := 100_000
+const LONE_UNDER := 30_000
+const LONE_CROWD := 20_000
 ## What the scenes must show between them (seen), each at least once.
 const MUST_SEE: PackedStringArray = [
 	"a tick the spigot is on", "a tick the spigot is off after it was on", "an energy edit", "a remove among a tick's edits",
@@ -169,6 +199,8 @@ const MUST_SEE: PackedStringArray = [
 	"entries that wait in the bridge", "a readback that reports entries refused", "a tick whose apply merged or split and carried no edit",
 	"a spigot turned on over a pool asleep with nothing else handed", "a remove on a pool asleep", "a split refused at a full pool",
 	"splits that pass the groups of the cover before them",
+	"S33: a lone particle divided", "S33: a lone particle under two slivers left", "S33: a lone particle in a crowded cell left",
+	"S33: a particle of a kind not liquid left", "S33: a particle with a second of its key left", "S33: a lone particle in flight left",
 ]
 
 
@@ -224,6 +256,18 @@ static func scene_tick(scene_name: String) -> CellTick:
 			t.apply_inputs([L.pour(SPIGOT_ON_TICK, L.GOLDEN_NOZZLE_X, true), L.pour(SPIGOT_OFF_TICK, L.GOLDEN_NOZZLE_X, false)])
 		"calm_two_removes", "calm_two_removes_unread", "rest":
 			t = S.calm_pool(16)
+		"lone_into_rest":
+			t = S.calm_pool(16)
+			var events := [paint(LONE_TICK, LONE_TAKEN, H.MERCURY, LONE_AMOUNT, CellWorld.OWNER_LIQUID),
+				paint(LONE_TICK, LONE_SLIVERS, H.MERCURY, LONE_UNDER, CellWorld.OWNER_LIQUID),
+				paint(LONE_TICK, LONE_SECOND, H.WATER, LONE_AMOUNT, CellWorld.OWNER_LIQUID),
+				paint(LONE_TICK, LONE_SECOND, H.WATER, LONE_AMOUNT, CellWorld.OWNER_LIQUID),
+				paint(LONE_TICK, LONE_FLIGHT, H.MERCURY, LONE_AMOUNT, CellWorld.OWNER_LIQUID),
+				paint(LONE_TICK, S.WELL, H.STEAM, S.BUBBLE_AMOUNT, CellWorld.OWNER_GAS)]
+			for _k in range(LiquidConstants.MERGE_ABOVE):
+				events.append(paint(LONE_TICK, LONE_CROWDED, H.WATER, LONE_CROWD, CellWorld.OWNER_LIQUID))
+			events.append(paint(LONE_TICK, LONE_CROWDED, H.MERCURY, LONE_AMOUNT, CellWorld.OWNER_LIQUID))
+			t.apply_inputs(events)
 	return t
 
 
@@ -367,6 +411,42 @@ static func splits_pass_cover(t: CellTick, s: LiquidState) -> bool:
 	return s.live > reach
 
 
+static func held_in(s: LiquidState, cell: int) -> Array:
+	## [substance, kind, amount] of every live particle of the cell, in
+	## slot order.
+	var held: Array = []
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_AMOUNT) > 0 and s.cell_of_particle(i) == cell:
+			held.append([s.particle(i, LiquidConstants.W_SUBSTANCE), s.particle(i, LiquidConstants.W_KIND), s.particle(i, LiquidConstants.W_AMOUNT)])
+	return held
+
+
+static func lone_seen(twin: LiquidTwinSolver, seen: Dictionary) -> void:
+	## Counts in `seen` what S33 made of lone_into_rest's paints at the
+	## apply of LONE_TICK, read off the twin's state at that hash point
+	## (the header's paragraph): the twin asleep when they came (its
+	## verdict is the last substep's, before the apply), and in each cell
+	## the particles the twin's apply left.
+	var s := twin.state
+	if not bool(twin.get(LiquidParity.TWIN_ASLEEP)):
+		return
+	var mercury := H.MERCURY
+	var liquid := LiquidConstants.KIND_LIQUID
+	if held_in(s, LONE_TAKEN) == [[mercury, liquid, LONE_AMOUNT / 2], [mercury, liquid, LONE_AMOUNT / 2]]:
+		LiquidParity.count(seen, "S33: a lone particle divided")
+	if held_in(s, LONE_SLIVERS) == [[mercury, liquid, LONE_UNDER]]:
+		LiquidParity.count(seen, "S33: a lone particle under two slivers left")
+	var crowded := held_in(s, LONE_CROWDED)
+	if crowded.size() == LiquidConstants.MERGE_ABOVE and crowded.has([mercury, liquid, LONE_AMOUNT]):
+		LiquidParity.count(seen, "S33: a lone particle in a crowded cell left")
+	if held_in(s, S.WELL).has([H.STEAM, LiquidConstants.KIND_GAS, S.BUBBLE_AMOUNT]):
+		LiquidParity.count(seen, "S33: a particle of a kind not liquid left")
+	if held_in(s, LONE_SECOND) == [[H.WATER, liquid, LONE_AMOUNT], [H.WATER, liquid, LONE_AMOUNT]]:
+		LiquidParity.count(seen, "S33: a particle with a second of its key left")
+	if held_in(s, LONE_FLIGHT) == [[mercury, liquid, LONE_AMOUNT]]:
+		LiquidParity.count(seen, "S33: a lone particle in flight left")
+
+
 static func save_difference(twin: Dictionary, gpu: Dictionary) -> String:
 	## "equal" when the two saves hold the same keys and values, else the
 	## first key of the twin's save, in its order, that the device's lacks
@@ -446,6 +526,8 @@ static func run_scene(scene_name: String, ticks: int, read: bool, failures: Pack
 		step(t_gpu)
 		costs.append_array([gpu.dispatches_recorded() - recorded, gpu.device_reads() - reads])
 		seen_in(t_twin, twin, was, seen)
+		if scene_name == "lone_into_rest" and tick == LONE_TICK:
+			lone_seen(twin, seen)
 		if read:
 			compare_point(scene_name, tick, t_twin, t_gpu, twin, gpu, failures)
 			points += 1
@@ -474,11 +556,14 @@ static func check() -> Dictionary:
 	var released := true
 	var golden: Array[int] = []
 	var rest_costs: Array = []
+	var by_scene := PackedStringArray()
 	for row in SCENES:
 		var scene_name: String = row[0]
 		var ticks: int = row[1]
 		var read: bool = row[2]
+		var before := failures.size()
 		var result := run_scene(scene_name, ticks, read, failures, seen)
+		by_scene.append("%s %d" % [scene_name, failures.size() - before])
 		points += int(result["points"])
 		released = released and bool(result["released"])
 		if scene_name.begins_with("golden"):
@@ -515,8 +600,8 @@ static func check() -> Dictionary:
 	var msg := ("expected the %d scenes equal at their hash points (the hash, the readback, the state, the driver's words, the counts, what waits, "
 		+ "the messages and the save; %d points), the golden scene's hash %d on the twin and on the device, read at every tick and unread, the scene at rest to cost "
 		+ "[dispatches, reads] = %s over its eight ticks, every branch of MUST_SEE (%d) met, nothing logged and every solver released; got %d points, "
-		+ "the golden hashes %s, the costs %s, not met %s, logged %s, released %s; %d difference(s)%s%s") % [
+		+ "the golden hashes %s, the costs %s, not met %s, logged %s, released %s; %d difference(s) (by scene: %s)%s%s") % [
 			SCENES.size(), expected_points, S.GOLDEN_LIQUIDS, str(expected_costs), MUST_SEE.size(), points, str(golden), str(rest_costs),
-			str(unseen), str(logged.slice(0, LISTED)), str(released), failures.size(), "" if failures.is_empty() else ": ",
+			str(unseen), str(logged.slice(0, LISTED)), str(released), failures.size(), ", ".join(by_scene), "" if failures.is_empty() else ": ",
 			"; ".join(failures.slice(0, LISTED))]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

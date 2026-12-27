@@ -187,16 +187,20 @@ layout(set = 0, binding = 13, std430) restrict buffer SettleWork { int settle_wo
 #define LIQUID_GRID_SUPPORT
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_STORE
+#define LIQUID_GRID_FLIGHT
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc 902d1b850fc300ecc7566ed10faf4fe2
+// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
 #define LIQUID_READBACK_KEY
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 829fef3301019c080999753835cc2aaa
+// include-hash liquid_readback.glslinc 2947bc6c946e90bd8252f7d2f50b3443
 #define LIQUID_APPLY_RUNS
 #include "liquid_apply.glslinc"
 // include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+#define LIQUID_SETTLE_WORDS
+#define LIQUID_SETTLE_CLASSES
+#define LIQUID_SETTLE_LAW
 #include "liquid_settle.glslinc"
-// include-hash liquid_settle.glslinc c0743724c89bd3b1ce466cf2e39f07eb
+// include-hash liquid_settle.glslinc 9514a640daee1373444bd591344d71e2
 
 // The pair, read once at its start (the pack's member variables).
 int cell_a = 0;
@@ -289,27 +293,6 @@ ivec2 walk_next(ivec2 at) {
     return walk_in_a(at) ? ivec2(at.x + 1, at.y) : ivec2(at.x, at.y + 1);
 }
 
-// LiquidSettlePack.word_of
-int word_of(int i, int word) {
-    return particles[i * PARTICLE_WORDS + word];
-}
-
-// LiquidSettlePack.amount_of
-int amount_of(int i) {
-    return word_of(i, W_AMOUNT);
-}
-
-// LiquidSettlePack.class_of: the particle's class, its substance's density
-// shifted (S3; N8: 2 to 2^20 - 1).
-int class_of(int i) {
-    return substance_density[word_of(i, W_SUBSTANCE)] >> SETTLE_RHO_SHIFT;
-}
-
-// LiquidSettlePack.viscosity_of
-int viscosity_of(int i) {
-    return substance_viscosity[word_of(i, W_SUBSTANCE)];
-}
-
 // LiquidSettlePack.side_of: 0 when the particle of the pair is in cell a
 // now, 1 when in b.
 int side_of(int i) {
@@ -323,7 +306,7 @@ bool member_of(int i, int side) {
 }
 
 // LiquidSettlePack.takes_part
-bool takes_part(int i) {
+bool pass_takes_part(int i) {
     return (settle_work[i * WORK_WORDS + 1] & WORK_OUT) == 0;
 }
 
@@ -331,12 +314,6 @@ bool takes_part(int i) {
 // transfer from a to b.
 int toward_b(int side, int v) {
     return (side == 0) ? v : -v;
-}
-
-// LiquidSettlePack.speeds: the quiet gate on a velocity word (S5), with no
-// magnitude formed.
-bool speeds(int v) {
-    return v >= QUIET_SPEED_Q || v <= -QUIET_SPEED_Q;
 }
 
 // LiquidSettlePack.holds_live: whether either cell's run holds a live
@@ -351,16 +328,6 @@ bool holds_live() {
         }
     }
     return false;
-}
-
-// LiquidSettlePack.in_flight: S4's flight, in a cell typed AIR, not carried
-// from below, over a cell that is not FLUID.
-bool in_flight(int i) {
-    int cell = cell_of_particle(i);
-    if (type[cell] != TYPE_AIR || carried_below(i)) {
-        return false;
-    }
-    return type[cell + k.width] != TYPE_FLUID;
 }
 
 // LiquidSettlePack.begin_pair: the weights of the two pressures (S6), the
@@ -416,22 +383,6 @@ void begin_pair() {
         settle_work[i * WORK_WORDS] = 0;
         settle_work[i * WORK_WORDS + 1] = flags;
     }
-}
-
-// LiquidSettlePack.guard_open: N5's guard, ((rho_hi * x_hi >> 20) + 1) *
-// (FRAC_ONE + f_hi + x_hi) under 2^40.
-bool guard_open(int x_hi, int rho_hi, int f_hi) {
-    int p_hi;
-    uint p_lo;
-    mul64(rho_hi, x_hi, p_hi, p_lo);
-    int q = int(shr64(uint(p_hi), p_lo, uint(GUARD_SHIFT))) + 1;
-    int m_hi;
-    uint m_lo;
-    add64(0, uint(FRAC_ONE + x_hi), 0, uint(f_hi), m_hi, m_lo);
-    int product_hi;
-    uint product_lo;
-    mul64_32(m_hi, m_lo, q, product_hi, product_lo);
-    return less64(product_hi, product_lo, GUARD_LIMIT_HI, 0u);
 }
 
 // LiquidSettlePack.begin_pass: the two fills (N1), the guard on the
@@ -491,20 +442,6 @@ void compression(int t, out int r_hi, out uint r_lo) {
     uint of_b_lo;
     comp_change(fill_b, t, w_b_hi, w_b_lo, of_b_hi, of_b_lo);
     add64(of_a_hi, of_a_lo, of_b_hi, of_b_lo, r_hi, r_lo);
-}
-
-// LiquidSettlePack.slope_of: D = 2 * (rho_k * (hh + below + own) + lifted)
-// (S6, N4).
-void slope_of(int hh, int below, int own, int lifted_hi, uint lifted_lo, int rho_k, out int r_hi, out uint r_lo) {
-    int factor_hi;
-    uint factor_lo;
-    add64(0, uint(hh), 0, uint(below), factor_hi, factor_lo);
-    add64(factor_hi, factor_lo, 0, uint(own), factor_hi, factor_lo);
-    int weighed_hi;
-    uint weighed_lo;
-    mul64_32(factor_hi, factor_lo, rho_k, weighed_hi, weighed_lo);
-    add64(weighed_hi, weighed_lo, lifted_hi, lifted_lo, weighed_hi, weighed_lo);
-    add64(weighed_hi, weighed_lo, weighed_hi, weighed_lo, r_hi, r_lo);
 }
 
 // LiquidSettlePack.slopes_walk: the slopes of class rho_k in the two cells
@@ -662,27 +599,11 @@ bool offer(int kind, int d_hi, uint d_lo, int g_hi, uint g_lo) {
     return true;
 }
 
-// LiquidSettlePack.paces
-bool paces(int viscosity_q) {
-    return max(1, viscosity_q) > SHARE_PACE_Q;
-}
-
-// LiquidSettlePack.gain: S18's gain of a holder a pair, SINK_Q * (rho_h -
-// rho_l) / rho_h, paced by a medium more viscous than SHARE_PACE_Q, at
-// least 1 (N9). Named sink_gain here (the header).
-int sink_gain(int rho_h, int rho_l, int viscosity_q) {
-    int g = int(mul_div_u(uint(SINK_Q), uint(rho_h - rho_l), uint(rho_h)));
-    if (paces(viscosity_q)) {
-        g = int(mul_div_u(uint(g), uint(SHARE_PACE_Q), uint(viscosity_q)));
-    }
-    return max(1, g);
-}
-
 // LiquidSettlePack.gain_of: the gain between two classes of the pair; the
 // medium is the class of the larger amount over the two cells, the more
 // viscous of the two at equal amounts (S18), a class's viscosity its live
 // particles' largest; the amounts over two cells compared in two words.
-int gain_of(int rho_1, int rho_2) {
+int pass_gain_of(int rho_1, int rho_2) {
     int rho_h = max(rho_1, rho_2);
     int rho_l = min(rho_1, rho_2);
     int in_a_h = 0;
@@ -732,7 +653,7 @@ int gain_of(int rho_1, int rho_2) {
 // LiquidSettlePack.share_cap: the most an exchange share of the two
 // classes passes under the pace (S18), FRAC_ONE * g / POS_ONE, g * 16.
 int share_cap(int rho_1, int rho_2) {
-    return gain_of(rho_1, rho_2) << CAP_SHIFT;
+    return pass_gain_of(rho_1, rho_2) << CAP_SHIFT;
 }
 
 // LiquidSettlePack.due: whether the holder's credit lets its candidate
@@ -740,7 +661,7 @@ int share_cap(int rho_1, int rho_2) {
 // by the gain of that candidate's two classes, and the gain is kept.
 bool due(int holder, int rho_1, int rho_2) {
     if ((settle_work[holder * WORK_WORDS + 1] & WORK_GAIN_MASK) == 0) {
-        int g = gain_of(rho_1, rho_2);
+        int g = pass_gain_of(rho_1, rho_2);
         settle_work[holder * WORK_WORDS] = word_of(holder, W_SINK_CREDIT) + g;
         settle_work[holder * WORK_WORDS + 1] = settle_work[holder * WORK_WORDS + 1] | g;
     }
@@ -754,7 +675,7 @@ void moves_from(int side) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at); turn++) {
         int i = walk_head(at);
         at = walk_next(at);
-        if (!member_of(i, side) || !takes_part(i)) {
+        if (!member_of(i, side) || !pass_takes_part(i)) {
             continue;
         }
         int t = toward_b(side, amount_of(i));
@@ -794,14 +715,14 @@ void swaps() {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at); turn++) {
         int i = walk_head(at);
         at = walk_next(at);
-        if (!member_of(i, 0) || !takes_part(i)) {
+        if (!member_of(i, 0) || !pass_takes_part(i)) {
             continue;
         }
         ivec2 at_b = walk_start();
         for (int turn_b = 0; turn_b < 2 * k.capacity && walk_more(at_b); turn_b++) {
             int j = walk_head(at_b);
             at_b = walk_next(at_b);
-            if (!member_of(j, 1) || !takes_part(j) || class_of(j) == class_of(i)) {
+            if (!member_of(j, 1) || !pass_takes_part(j) || class_of(j) == class_of(i)) {
                 continue;
             }
             int d_hi;
@@ -893,7 +814,7 @@ int change_receiver(int side, int giver, int need, int rho_c, int crossing) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at); turn++) {
         int x = walk_head(at);
         at = walk_next(at);
-        if (!member_of(x, side) || !takes_part(x) || !same_key(x, giver)) {
+        if (!member_of(x, side) || !pass_takes_part(x) || !same_key(x, giver)) {
             continue;
         }
         if (amount_of(x) <= SHARE_CEIL_Q - need && (found < 0 || amount_of(x) < least)) {
@@ -906,7 +827,7 @@ int change_receiver(int side, int giver, int need, int rho_c, int crossing) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at) && counted < crossing; turn++) {
         int x = walk_head(at);
         at = walk_next(at);
-        if (!member_of(x, 1 - side) || !takes_part(x) || class_of(x) != rho_c) {
+        if (!member_of(x, 1 - side) || !pass_takes_part(x) || class_of(x) != rho_c) {
             continue;
         }
         counted += 1;
@@ -964,7 +885,7 @@ void exchange_with(int side, int i, int rho_c) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at) && reached < amount; turn++) {
         int j = walk_head(at);
         at = walk_next(at);
-        if (!member_of(j, 1 - side) || !takes_part(j) || class_of(j) != rho_c) {
+        if (!member_of(j, 1 - side) || !pass_takes_part(j) || class_of(j) != rho_c) {
             continue;
         }
         before = reached;
@@ -1000,7 +921,7 @@ void exchanges_from(int side) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at); turn++) {
         int i = walk_head(at);
         at = walk_next(at);
-        if (!member_of(i, side) || !takes_part(i)) {
+        if (!member_of(i, side) || !pass_takes_part(i)) {
             continue;
         }
         int rho_c = next_class(RHO_END);
@@ -1062,7 +983,7 @@ ivec3 read_key(int side, int of) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at); turn++) {
         int i = walk_head(at);
         at = walk_next(at);
-        if (!member_of(i, side) || !takes_part(i) || !same_key(i, of)) {
+        if (!member_of(i, side) || !pass_takes_part(i) || !same_key(i, of)) {
             continue;
         }
         if (amount_of(i) > most) {
@@ -1087,27 +1008,10 @@ int share_limit(int giver, int receiver) {
     return min(amount_of(giver), SHARE_CEIL_Q - amount_of(receiver));
 }
 
-// LiquidSettlePack.held_to: a two-word value held to [low, high], low
-// first (clampi's law).
-void held_to(int n_hi, uint n_lo, int low_hi, uint low_lo, int high_hi, uint high_lo, out int r_hi, out uint r_lo) {
-    if (less64(n_hi, n_lo, low_hi, low_lo)) {
-        r_hi = low_hi;
-        r_lo = low_lo;
-        return;
-    }
-    if (less64(high_hi, high_lo, n_hi, n_lo)) {
-        r_hi = high_hi;
-        r_lo = high_lo;
-        return;
-    }
-    r_hi = n_hi;
-    r_lo = n_lo;
-}
-
 // LiquidSettlePack.optimum: S13's optimum of a share of class rho_k from a
 // to b, the compression's range or point (N3), then the gravity optimum
 // held to it (N4).
-int optimum(int rho_k) {
+int pass_optimum(int rho_k) {
     int low = fill_a - FRAC_ONE;
     int high = FRAC_ONE - fill_b;
     if (low > high) {
@@ -1141,16 +1045,6 @@ int optimum(int rho_k) {
     return clamp(div_oriented64(n_g_hi, n_g_lo, by), low, high);
 }
 
-// LiquidSettlePack.paced_amount: S12's pace, t * SHARE_PACE_Q / viscosity
-// toward zero, at least a quantum.
-int paced_amount(int t, int viscosity_q) {
-    if (!paces(viscosity_q) || t == 0) {
-        return t;
-    }
-    int q = max(1, int(mul_div_u(uint(abs(t)), uint(SHARE_PACE_Q), uint(viscosity_q))));
-    return (t < 0) ? -q : q;
-}
-
 // LiquidSettlePack.shares: the shares, a key at a time in the order of a's
 // particles (S10 to S14).
 void shares() {
@@ -1171,7 +1065,7 @@ void shares() {
         if (t_hi == 0 && t_lo == 0) {
             continue;
         }
-        int t_star = optimum(class_of(first));
+        int t_star = pass_optimum(class_of(first));
         int least_a = relief_only ? FRAC_ONE + 1 : of_a.z;
         int least_b = relief_only ? FRAC_ONE + 1 : of_b.z;
         if ((t_star > 0 && t_star >= least_a) || (t_star < 0 && -t_star >= least_b)) {
@@ -1221,26 +1115,6 @@ void xshare_g(int rho_1, int rho_2, out int r_hi, out uint r_lo) {
     uint of_2_lo;
     sub64(b_2_hi, b_2_lo, a_2_hi, a_2_lo, of_2_hi, of_2_lo);
     sub64(of_1_hi, of_1_lo, of_2_hi, of_2_lo, r_hi, r_lo);
-}
-
-// LiquidSettlePack.xshare_amount: S15's amount, 0 when g is not negative;
-// else -g / (2 * h), at most t_max, the comparison before the quotient
-// (N7).
-int xshare_amount(int g_hi, uint g_lo, int h, int t_max) {
-    if (g_hi >= 0) {
-        return 0;
-    }
-    int rise_hi;
-    uint rise_lo;
-    sub64(0, 0u, g_hi, g_lo, rise_hi, rise_lo);
-    int twice = h << 1;
-    int full_hi;
-    uint full_lo;
-    mul64(twice, t_max, full_hi, full_lo);
-    if (!less64(rise_hi, rise_lo, full_hi, full_lo)) {
-        return t_max;
-    }
-    return int(udiv64_32(uint(rise_hi), rise_lo, uint(twice)));
 }
 
 // LiquidSettlePack.exchange_shares: a share of one key from a to b against
@@ -1359,7 +1233,7 @@ void cross_group(int side, int rho_c, int m) {
     for (int turn = 0; turn < 2 * k.capacity && walk_more(at) && crossed < m; turn++) {
         int j = walk_head(at);
         at = walk_next(at);
-        if (member_of(j, side) && takes_part(j) && class_of(j) == rho_c) {
+        if (member_of(j, side) && pass_takes_part(j) && class_of(j) == rho_c) {
             cross_over(j);
             crossed += 1;
         }
@@ -1473,7 +1347,7 @@ void settle_pair() {
 
 // LiquidSettlePack.invocation: the pair of the phase whose a is `cell`, or
 // nothing (S2).
-void invocation(int cell, int phase) {
+void pass_invocation(int cell, int phase) {
     int parity = phase & 1;
     if (phase < VERTICAL_FROM) {
         int x = cell % k.width;
@@ -1509,5 +1383,5 @@ void main() {
     if (x >= k.width || y >= k.height) {
         return;
     }
-    invocation(y * k.width + x, k.part);
+    pass_invocation(y * k.width + x, k.part);
 }

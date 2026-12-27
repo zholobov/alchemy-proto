@@ -108,11 +108,11 @@ extends RefCounted
 ## particle behind the clause's answer, and a particle halved earlier in
 ## the run keeps its key, so the walk for another of the key reads the
 ## same in part 0 and in part 2 (a half lands in a slot outside the
-## run). The stage text is MS_LONE's branch in the spike; Task F8 ports
-## it into the tree's liq_merge_split.glsl, which until then holds the
-## two clauses alone: the windowed apply parity is expected unequal on
-## a state in which S33 acts (split_axes's cell 35 among the fixture's)
-## until that task. The reads the clause adds (type, fill_all, dominant,
+## run). The stage text was MS_LONE's branch in spike 8; Task F8 put
+## it into the tree's liq_merge_split.glsl (split_clause, lone_divides,
+## in_flight), which until then held the two clauses alone and was
+## unequal on a state in which S33 acts (split_axes's cell 35 among the
+## fixture's). The reads the clause adds (type, fill_all, dominant,
 ## obstacle, the density table) are of the particle's own cell and the
 ## cell below it and no stage of the apply writes them, so the cells
 ## may still be taken in any order.
@@ -753,7 +753,7 @@ static func carried_below(s: LiquidState, i: int) -> bool:
 	## word bare, as the twin does: the clamp is the shader include's,
 	## for a stage run alone on an uploaded state, and on a state whose
 	## word is an id the two read the same. Neither side is to be
-	## "corrected" to the other (Task F8 ports the stage text with the
+	## "corrected" to the other (Task F8 ported the stage text with the
 	## include's carried_below as it stands). The line is held by
 	## LiquidApplyStates.laid_lone_over's two states.
 	var below := s.cell_of_particle(i) + s.width
