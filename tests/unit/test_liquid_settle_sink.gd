@@ -1,35 +1,61 @@
 class_name TestLiquidSettleSink
 extends RefCounted
 ## Unit tests for the sink pace's rate, S18 (settling design 2026-11-23,
-## 6.9; LiqSettleSink.gain, the table of the registry's rates), and for
-## a pool with a passage pending staying awake (6.9 and 6.1: the credit
-## is a motion word), each figure derived by hand in the test's comment
-## (exact T1). The holders, the due passage, who pays and the stored
-## range under the flat law are held in test_liquid_settle_pace.gd.
+## 6.9; LiqSettleSink.gain, the table of the registry's rates), for its
+## medium (the call C9; LiqSettleSink's _init and gain_of, which the flat
+## law's plan reads for a paced pair's gain and cap), for the range row
+## of its products (7.3's N9) and for a pool with a passage pending
+## staying awake (6.9 and 6.1: the credit is a motion word), each figure
+## derived by hand in the test's comment (exact T1). The holders, the due
+## passage, who pays and the stored range under the flat law are held in
+## test_liquid_settle_pace.gd.
 ##
 ## The stage's first law (S7's pass loop over valued candidates: the
 ## whole moves, swaps, exchanges, shares, exchange shares and exchanges
 ## with change) left with settling amendment 3 (2026-12-26, Task F6), and
 ## its tests left this suite with it; the flat law that stands in its
 ## place is held in test_liquid_settle_plan.gd, _deliver, _exchange,
-## _apply, _phase, _pace and _loud.
+## _apply, _phase, _pace and _loud. The medium's test and the range row
+## left with them and came back (Task F6's review): the code they hold
+## stands and the flat law calls it. What each lost is what walked the
+## first law: the medium's test its pair through a pass applied, the
+## range row the accrued credit's predicate.
+##
+## The figures the suite leans on: mercury's class is 221_184, sand's
+## 40_960 and water's 16_384; mercury's viscosity_q is 157_286 (not
+## paced), water's 314_572 = 2 * 157_286 (half) and sand's 0. So mercury
+## through water gains 10_922 * 204_800 / 221_184 = 10_112 (221_184 *
+## 10_112 = 2_236_612_608, 212_992 short of 2_236_825_600) and then half,
+## 5056, a substep; through mercury itself 10_112; sand through water in
+## sand 10_922 * 24_576 / 40_960 = 6553 (40_960 * 6553 = 268_410_880,
+## 8192 short of 268_419_072); mercury through sand 10_922 * 180_224 /
+## 221_184 = 8899 (221_184 * 8899 = 1_968_316_416, 90_112 short of
+## 1_968_406_528). An eighth of a cell is m = 131_072.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 
+const SOURCE := "res://src/liquids/twin/settle_sink.gd"
+const FRAC_ONE := FixedMath.FRAC_ONE
 ## An eighth of a cell, the spawned particle's amount, 131_072.
 const EIGHTH := LiquidConstants.SPAWN_AMOUNT_Q
 const LIQUID := LiquidConstants.KIND_LIQUID
+const SEDIMENT := LiquidConstants.KIND_SEDIMENT
 const W_SINK_CREDIT := LiquidConstants.W_SINK_CREDIT
 ## The gains of the header: mercury through water, through mercury, sand
 ## through water in sand, mercury through sand.
 const G_WATER := 5056
+const G_MERCURY := 10_112
+const G_SAND_WATER := 6553
+const G_MERCURY_SAND := 8899
 
 
 static func run_tests() -> Array:
 	return [
 		_test_gain_table(),
+		_test_medium_by_amount_and_tie(),
 		_test_waiting_pool_is_awake(),
+		_test_range_products(),
 	]
 
 
@@ -41,6 +67,11 @@ static func _a(s: LiquidState) -> int:
 static func _b(s: LiquidState, horizontal: bool) -> int:
 	## Cell b of the fixture's pair: a's right neighbour or its lower one.
 	return _a(s) + (1 if horizontal else s.width)
+
+
+static func _pair(s: LiquidState, horizontal: bool) -> LiqSettlePair:
+	## The fixture's pair over the state as it stands (the lists current).
+	return LiqSettlePair.new(s, _a(s), _b(s, horizontal), horizontal)
 
 
 static func _eighths(n: int, last: int = EIGHTH) -> Array[int]:
@@ -56,6 +87,12 @@ static func _eighths(n: int, last: int = EIGHTH) -> Array[int]:
 static func _liquid(sub: int, amounts: Array[int]) -> Array:
 	## One row of _stand: liquid particles of sub with the given amounts.
 	return [sub, LIQUID, amounts]
+
+
+static func _sand(amounts: Array[int]) -> Array:
+	## One row of _stand: sediment particles of the fixture's sand (class
+	## 40_960, viscosity_q 0) with the given amounts.
+	return [H.SAND, SEDIMENT, amounts]
 
 
 static func _form(s: LiquidState) -> void:
@@ -112,6 +149,14 @@ static func _registry_props() -> CellProps:
 	for path: String in registry.SUBSTANCE_PATHS:
 		defs.append(load(path) as SubstanceDef)
 	return CellProps.from_substances(defs)
+
+
+static func _lines(head: String, pattern: String) -> int:
+	## The number of code lines of the function `head` of the pace's
+	## source that match the pattern, read with the static guards' scanner
+	## (comments and messages left out).
+	var text := FileAccess.get_file_as_string(SOURCE)
+	return TestStaticGuards.findings(L.body_of(text, head), PackedStringArray([pattern]), head).size()
 
 
 static func _tracer_rows() -> Array:
@@ -190,6 +235,191 @@ static func _test_gain_table() -> Dictionary:
 	var msg := "expected [the classes of the registry's mercury, acid, water and oil, the fixture's sand, the four viscosities] %s, the gains of [mercury in water, in acid, in oil, sand in water, water rising in mercury, oil rising in water] %s and [gain(3, 2, 0), gain(1_048_575, 1_048_574, 0), mercury in water at v = 157_287, at v = 0, SINK_Q] %s; got %s, %s, %s" % [
 		str(read_expected), str(table_expected), str(edges_expected), str(read), str(table), str(edges)]
 	return H.result("sink_gain_table", ok, msg)
+
+
+static func _syrup_pair() -> LiquidState:
+	## The vertical fixture's shape (3x4, walled, a = 4 over b = 7) over
+	## the fixture's table and two substances more, both liquids of
+	## viscosity 1_000_000 ppm, viscosity_q 1_048_576: Syrup (id 9), of
+	## water's density, 1_000_000 ppm, so of water's class, 16_384; and
+	## Tar (id 10), of density 2_000_000 ppm, density_q 2_097_152, class
+	## 32_768. No particle.
+	var p := L.props()
+	p.add_ppm("Syrup", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 1_000_000)
+	p.add_ppm("Tar", SubstanceDef.Phase.LIQUID, 2_000_000, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 1_000_000)
+	var s := LiquidState.new(3, 4, p.size())
+	s.set_substance_table(p)
+	for y in range(s.height):
+		for x in range(s.width):
+			if x == 0 or y == 0 or x == s.width - 1 or y == s.height - 1:
+				s.obstacle[y * s.width + x] = 1
+	return s
+
+
+static func _gains(s: LiquidState, pairs: Array) -> Array:
+	## gain_of of the vertical fixture's pair over the state, for each
+	## [k1, k2] of pairs, asked of the pair's sink: the LiqSettleSink the
+	## pair makes at its start (LiqSettleSink.new(pair, s)), which is the
+	## one the flat law's plan asks (LiqSettlePlan: pair.sink.gain_of,
+	## share_cap).
+	var pair := _pair(s, false)
+	var got: Array = []
+	for row: Array in pairs:
+		var k1: int = row[0]
+		var k2: int = row[1]
+		got.append(pair.sink.gain_of(k1, k2))
+	return got
+
+
+static func _test_medium_by_amount_and_tie() -> Dictionary:
+	## S18's medium (design 6.9; the call C9): of the two classes of an
+	## exchange the one with the larger amount in the pair's two cells, a
+	## tie going to the more viscous, and v the largest viscosity_q among
+	## the substances of the medium's live particles in the pair.
+	## LiqSettleSink.gain_of(k1, k2) on vertical pairs, the classes named
+	## by their index into the pair's, in either order:
+	##   - a mercury eighth and seven of water over eight of water: water
+	##     has 15 eighths to mercury's 1, so the medium is water: 5056;
+	##   - a water eighth and seven of mercury over eight of mercury:
+	##     mercury, which is not paced: 10_112;
+	##   - a cell of mercury over a cell of water, equal amounts: the more
+	##     viscous, water: 5056 (a tie never speeds a passage);
+	##   - the same with the water one quantum short: mercury, 10_112;
+	##     with the mercury one quantum short: water, 5056.
+	## The medium's viscosity is its thickest live particle's: with Syrup,
+	## a liquid of water's class and viscosity_q 1_048_576, for the last
+	## of the upper cell's waters (eight particles of the class follow it
+	## in the lower cell) or for the last of the lower cell's (the medium
+	## is read over both cells, and here every other particle of the class
+	## comes before it) the pair still holds two classes and the gain is
+	## 10_112 * 157_286 / 1_048_576 = 1_590_476_032 / 1_048_576 = 1516
+	## (1_048_576 * 1516 = 1_589_641_216, 834_816 short); with the Syrup
+	## particle dead (amount 0) it is absent and the gain is 5056 again.
+	## A tie goes to the more viscous whichever of the two it is: Tar
+	## (class 32_768, viscosity_q 1_048_576) over water, a cell of each:
+	## the denser is the thicker, and the gain is 10_922 * 16_384 / 32_768
+	## = 5461, then 5461 * 157_286 / 1_048_576 = 858_938_846 / 1_048_576 =
+	## 819 (1_048_576 * 819 = 858_783_744, 155_102 short); with the Tar
+	## one quantum short water is the medium, 858_938_846 / 314_572 =
+	## 2730 (314_572 * 2730 = 858_781_560, 157_286 short); with the water
+	## one quantum short, Tar, 819.
+	## Only the two classes asked are weighed: a mercury eighth and two of
+	## water over a cell of sand, rho = [221_184, 40_960, 16_384]: mercury
+	## through water reads water (two eighths to one), 5056, though the
+	## sand outweighs both; mercury through sand reads sand, viscosity_q
+	## 0, 8899; sand through water reads sand, 6553.
+	## The amounts are read at the pair's start, which under the flat law
+	## is the pair as it stands for the whole of its plan: the pair
+	## applies nothing. (Under the first law this test also walked a pair
+	## through a pass applied and read the gain again; that part left
+	## with the law.)
+	## Break: take the denser class or the upper cell's particle for the
+	## medium, send a tie to the faster liquid, to the lighter or to the
+	## denser, weigh a third class, read the viscosity of the medium's
+	## first particle, of its last or of a dead one, or read the amounts
+	## of one cell.
+	var both: Array = [[0, 1], [1, 0]]
+	var tracer := _tracer_rows()
+	var short := _eighths(8, EIGHTH - 1)
+	var two: Array = [
+		_gains(_stand(false, tracer[0], tracer[1]), both),
+		_gains(_stand(false, [_liquid(H.WATER, [EIGHTH]), _liquid(H.MERCURY, _eighths(7))], [_liquid(H.MERCURY, _eighths(8))]), both),
+		_gains(_stand(false, [_liquid(H.MERCURY, _eighths(8))], [_liquid(H.WATER, _eighths(8))]), both),
+		_gains(_stand(false, [_liquid(H.MERCURY, _eighths(8))], [_liquid(H.WATER, short)]), both),
+		_gains(_stand(false, [_liquid(H.MERCURY, short)], [_liquid(H.WATER, _eighths(8))]), both),
+	]
+	var two_expected: Array = [[G_WATER, G_WATER], [G_MERCURY, G_MERCURY], [G_WATER, G_WATER], [G_MERCURY, G_MERCURY], [G_WATER, G_WATER]]
+	var syrup := 9
+	var above := _syrup_pair()
+	_laid(above, 4, 7, [_liquid(H.MERCURY, [EIGHTH]), _liquid(H.WATER, _eighths(6)), _liquid(syrup, [EIGHTH])], [_liquid(H.WATER, _eighths(8))])
+	var below := _syrup_pair()
+	_laid(below, 4, 7, tracer[0], [_liquid(H.WATER, _eighths(7)), _liquid(syrup, [EIGHTH])])
+	var dead := _syrup_pair()
+	_laid(dead, 4, 7, [_liquid(H.MERCURY, [EIGHTH]), _liquid(H.WATER, _eighths(7)), _liquid(syrup, [0])], [_liquid(H.WATER, _eighths(8))])
+	var tar := 10
+	var tied := _syrup_pair()
+	_laid(tied, 4, 7, [_liquid(tar, _eighths(8))], [_liquid(H.WATER, _eighths(8))])
+	var tar_short := _syrup_pair()
+	_laid(tar_short, 4, 7, [_liquid(tar, short)], [_liquid(H.WATER, _eighths(8))])
+	var water_short := _syrup_pair()
+	_laid(water_short, 4, 7, [_liquid(tar, _eighths(8))], [_liquid(H.WATER, short)])
+	var thick: Array = [
+		Array(_pair(above, false).rho), above.substance_viscosity[syrup], _gains(above, both), _gains(below, both), _gains(dead, both),
+		Array(_pair(tied, false).rho), tied.substance_viscosity[tar], _gains(tied, both), _gains(tar_short, both), _gains(water_short, both),
+	]
+	var thick_expected: Array = [
+		[221_184, 16_384], 1_048_576, [1516, 1516], [1516, 1516], [G_WATER, G_WATER], [32_768, 16_384], 1_048_576, [819, 819], [2730, 2730], [819, 819],
+	]
+	var three := _stand(false, [_liquid(H.MERCURY, [EIGHTH]), _liquid(H.WATER, _eighths(2))], [_sand(_eighths(8))])
+	var third: Array = [Array(_pair(three, false).rho), _gains(three, [[0, 2], [2, 0], [0, 1], [1, 2]])]
+	var third_expected: Array = [[221_184, 40_960, 16_384], [G_WATER, G_WATER, G_MERCURY_SAND, G_SAND_WATER]]
+	var ok := two == two_expected and thick == thick_expected and third == third_expected
+	var msg := "expected gain_of both ways for [a mercury eighth in water, a water eighth in mercury, a cell of mercury over a cell of water, the water a quantum short, the mercury a quantum short] %s, with Syrup [rho, its viscosity_q, the gains with it above, below, dead] and Tar over water [rho, its viscosity_q, the gains at a tie, with the Tar a quantum short, with the water a quantum short] %s, and over a cell of sand [rho, the gains of mercury and water both ways, mercury and sand, sand and water] %s; got %s, %s, %s" % [
+		str(two_expected), str(thick_expected), str(third_expected), str(two), str(thick), str(third)]
+	return H.result("sink_medium_by_amount_and_tie", ok, msg)
+
+
+static func _test_range_products() -> Dictionary:
+	## The range row of N9 (design 7.3; exact T3), each bound a named
+	## predicate of LiqSettleSink asserted where its value is formed (the
+	## plan's decision 4), called here at the edge and one past.
+	##   - SINK_Q * (rho_h - rho_l) is under 2^34 = 17_179_869_184: a
+	##     class is 2 to 1_048_575 (N8), so the difference is at most
+	##     1_048_573 and the product 10_922 * 1_048_573 = 11_452_514_306
+	##     (2^33.4); divided by a class density, the quotient is at most
+	##     SINK_Q. contrast_fits: 0, that product and 2^34 - 1 fit, 2^34
+	##     and -1 do not. At that edge gain(1_048_575, 2, 0) =
+	##     11_452_514_306 / 1_048_575 = 10_921 (1_048_575 * 10_921 =
+	##     11_451_487_575, 1_026_731 short).
+	##   - g * SHARE_PACE_Q is under 2^32 = 4_294_967_296: g is at most
+	##     10_922 and the product 10_922 * 157_286 = 1_717_877_692;
+	##     divided by a positive word. rate_fits: 0, that product and
+	##     2^32 - 1 fit, 2^32 and -1 do not. With the divisor at the
+	##     word's top, gain(1_048_575, 2, 2^31 - 1) = 10_921 * 157_286 /
+	##     2_147_483_647 = 0, held to 1.
+	##   - FRAC_ONE * g is under 2^34: at most 1_048_576 * 10_922 =
+	##     11_452_547_072. cap_fits: 0, that product and 2^34 - 1 fit,
+	##     2^34 and -1 do not.
+	## The stored credit's range is the state's predicate and is held in
+	## test_liquid_settle_pace.gd; the accrued credit's (a stored credit
+	## and one gain, under 2 * POS_ONE in magnitude) was the first law's
+	## accrual in the pair and left with it (accrued_fits).
+	## Break: let a predicate take its bound, form a product without its
+	## assert, or divide by the viscosity before the product is formed.
+	var edge_contrast := LiquidConstants.SINK_Q * 1_048_573
+	var edge_rate := LiquidConstants.SINK_Q * LiquidConstants.SHARE_PACE_Q
+	var edge_cap := FRAC_ONE * LiquidConstants.SINK_Q
+	var fits: Array = [
+		[
+			LiqSettleSink.contrast_fits(0), LiqSettleSink.contrast_fits(edge_contrast), LiqSettleSink.contrast_fits((1 << 34) - 1),
+			LiqSettleSink.contrast_fits(1 << 34), LiqSettleSink.contrast_fits(-1),
+		],
+		[
+			LiqSettleSink.rate_fits(0), LiqSettleSink.rate_fits(edge_rate), LiqSettleSink.rate_fits((1 << 32) - 1), LiqSettleSink.rate_fits(1 << 32),
+			LiqSettleSink.rate_fits(-1),
+		],
+		[
+			LiqSettleSink.cap_fits(0), LiqSettleSink.cap_fits(edge_cap), LiqSettleSink.cap_fits((1 << 34) - 1), LiqSettleSink.cap_fits(1 << 34),
+			LiqSettleSink.cap_fits(-1),
+		],
+	]
+	var row: Array = [true, true, true, false, false]
+	var fits_expected: Array = [row, row, row]
+	var edges: Array = [
+		edge_contrast, edge_rate, edge_cap, LiqSettleSink.gain(1_048_575, 2, 0), LiqSettleSink.gain(1_048_575, 2, 2_147_483_647),
+	]
+	var edges_expected: Array = [11_452_514_306, 1_717_877_692, 11_452_547_072, 10_921, 1]
+	var asserting: Array = [
+		_lines("static func gain(", "\\bassert\\(contrast_fits\\(contrast\\)"), _lines("static func gain(", "\\bassert\\(rate_fits\\(product\\)"),
+		_lines("func share_cap(", "\\bassert\\(cap_fits\\(product\\)"),
+		_lines("static func gain(", "\\bassert\\(LiqSettlePotential\\.class_fits\\(rho_h\\) and LiqSettlePotential\\.class_fits\\(rho_l\\) and rho_h > rho_l\\b"),
+		_lines("static func gain(", "\\bassert\\(LiquidMath\\.fits_i32\\(viscosity_q\\) and viscosity_q >= 0\\b"),
+	]
+	var asserting_expected: Array = [1, 1, 1, 1, 1]
+	var ok := fits == fits_expected and edges == edges_expected and asserting == asserting_expected
+	var msg := "expected contrast_fits, rate_fits and cap_fits of [0, the edge's product, the bound less 1, the bound, -1] %s, [the three edges' products, gain(1_048_575, 2, 0), gain(1_048_575, 2, 2^31 - 1)] %s, and one line each asserting [the contrast's product, the rate's, the cap's, the two classes, the viscosity's word] %s; got %s, %s, %s" % [
+		str(fits_expected), str(edges_expected), str(asserting_expected), str(fits), str(edges), str(asserting)]
+	return H.result("sink_range_products", ok, msg)
 
 
 static func _test_waiting_pool_is_awake() -> Dictionary:

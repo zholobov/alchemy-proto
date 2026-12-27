@@ -664,6 +664,13 @@ static func _test_clause_in_force_counts_after_the_mend() -> Dictionary:
 	##     The mend leaves index 4 at 135_000 and energy 21 and index 5
 	##     dead: four are left, which is not under SPLIT_BELOW, and
 	##     135_000 is not above the size. Nothing splits: the control.
+	## The lone clause of amendment 3 (S33) is silent on B for its flight
+	## test alone: the mended water of 135_000 is liquid, alone of its key
+	## and of two slivers or more, but no stage 3 ran on the state, so its
+	## fields read every cell AIR and empty, and row 1 stands over an open
+	## cell: S4's test reads the particle in flight and S33 refuses it
+	## (size_rule_lone_refused_in_flight; with the flight test dropped
+	## index 4 is halved and live reads 11).
 	## run returns true; live 10; the buffer is as derived, word
 	## for word. The count after the merge
 	## cannot part from the count before it for this clause, and no cell
@@ -1107,7 +1114,14 @@ static func _test_walk_in_force_departs() -> Dictionary:
 	## live after the compaction; reshaped, live, the candidate's amount,
 	## its half's, the half's cell] and index 0's energy: [1, 256, 19,
 	## 40_000, 300_000, 237, 1, 238, 150_000, 150_000, 9] and 400. Ruling
-	## R108's claim stands.
+	## R108's claim stands. The lone clause of amendment 3 (S33) is
+	## silent in the next walk for its flight test alone: cell 5's mended
+	## water of 40_000 is liquid, alone of its key and of two slivers or
+	## more, and a slot is free by then, but no stage 3 ran on the state,
+	## so its fields read every cell AIR and empty, and cell 5 stands
+	## over cell 9, an open cell: S4's test reads it in flight and S33
+	## refuses it (with the flight test dropped that walk leaves 239
+	## live).
 	##
 	## 3. pool_split_once_each's states (R123), one walk at tick 3 with
 	## run seed 42: a cell of one, two and three waters of 300_000 at
@@ -1165,7 +1179,13 @@ static func _test_returns_reshaped() -> Dictionary:
 	## 1 at tick 2, the flag cleared before the walk:
 	##   - a mend alone: waters of 10_000 and 50_000. The sliver joins:
 	##     60_000, within the spawn amount, so nothing splits. true, flag
-	##     1.
+	##     1. The lone clause of amendment 3 (S33) is silent for its
+	##     flight test alone: the mended water is liquid, alone of its key
+	##     and of two slivers or more, but no stage 3 ran on the state, so
+	##     its fields read every cell AIR and empty, and cell (1, 1)
+	##     stands over an open cell: S4's test reads it in flight and S33
+	##     refuses it (with the flight test dropped it is halved and live
+	##     reads 3).
 	##   - a division alone: waters of 300_000 and three of 70_000: four
 	##     in the cell, one above the size. true, flag 1, live 5.
 	##   - neither, at both edges: waters of 16_384 (no sliver), 262_144

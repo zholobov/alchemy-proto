@@ -2694,6 +2694,13 @@ static func _test_credit_range_merge_products() -> Dictionary:
 	##     gives -65_536).
 	##   (3, 1) = 9, 65_536 and 65_536: 65_536 * 262_144 / 262_144 =
 	##     65_536, the range's top, stored.
+	## The lone clause of amendment 3 (S33) is silent on the three cells
+	## for its flight test alone: each mended water of 262_144 is liquid,
+	## alone of its key and of two slivers or more, in a cell of four,
+	## but no stage 3 ran on the state, so its fields read every cell AIR
+	## and empty, and row 1 stands over an open row: S4's test reads the
+	## three in flight and S33 refuses them (with the flight test dropped
+	## each is halved to 131_072 and live reads 18).
 	## Break: let the predicate take its bound, form a product without
 	## its assert, read a credit without its range, or form the mean in
 	## fewer bits than the two products need.

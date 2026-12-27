@@ -680,7 +680,17 @@ static func _drive(solver: LiquidTwinSolver, pour: bool, first: int, count: int)
 	return rest
 
 
-static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: int, pin_above: int, pin_row: int, pin_live: int) -> Dictionary:
+static func _water_in_row(s: LiquidState, y: int) -> int:
+	## The amount of water over the live particles of row y.
+	var total := 0
+	for i in range(s.live):
+		if s.particle(i, LiquidConstants.W_SUBSTANCE) == H.WATER and _row(s, i) == y:
+			total += s.particle(i, W_AMOUNT)
+	return total
+
+
+static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: int, pin_above: int, pin_row: int, pin_live: int,
+		pin_rise: int = -1) -> Dictionary:
 	## The scene run one substep at a time to rest or SCENE_LIMIT with the
 	## skip on, then a tick with the skip (skipped whole), then a skip-off
 	## twin driven rest + 12 substeps (the fixed point, exact P5); the
@@ -688,7 +698,9 @@ static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: 
 	## total at rest is the start's plus, for the pour, the tick's rate
 	## (the spigot spawned it and the boundary's merges conserve it, R3),
 	## with the live count at rest pin_live (and, for the sink, the
-	## tracer's row at rest pin_row, the floor).
+	## tracer's row at rest pin_row, the floor, and the water's rise
+	## pin_rise: the water of the surface row TOP_ROW at rest less its
+	## water at the start; -1 asks no rise).
 	var pour := scene == SCENE_POUR
 	var built := _scene(scene, true)
 	var cold: LiquidTwinSolver = built["solver"]
@@ -696,6 +708,7 @@ static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: 
 	var s := cold.state
 	var start := s.particles.duplicate()
 	var amount_start := _amount_total(s)
+	var water_start := _water_in_row(s, TOP_ROW)
 	var rest := -1
 	for k in range(SCENE_LIMIT):
 		rest = _drive(cold, pour, k, 1)
@@ -704,6 +717,7 @@ static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: 
 	var cold_hash := cold.state_hash()
 	var displaced := _displaced(s, start)
 	var above := _above(s)
+	var rise := _water_in_row(s, TOP_ROW) - water_start
 	var cold_counts: Array[int] = [-1, -1]
 	var held_hash := 0
 	var held_counts: Array[int] = [-1, -1]
@@ -718,11 +732,12 @@ static func _scene_test(test_name: String, scene: int, pin_rest: int, pin_hash: 
 	var amount_expected := amount_start + (POUR_RATE if pour else 0)
 	var conserved := _amount_total(s) == amount_expected and s.live == pin_live
 	var row := _row(s, tracer) if tracer >= 0 else -1
-	var ok := (rest == pin_rest and cold_hash == pin_hash and displaced > 0 and conserved and above == pin_above and row == pin_row
+	var risen := pin_rise < 0 or rise == pin_rise
+	var ok := (rest == pin_rest and cold_hash == pin_hash and displaced > 0 and conserved and above == pin_above and row == pin_row and risen
 		and cold_counts == [pin_rest, SUBSTEPS] and held_hash == pin_hash and held_counts == [pin_rest + SUBSTEPS, 0])
-	var msg := "expected rest at substep %d with hash %d, particles displaced, the amount total %d with %d live, %d above row %d, the tracer's row %d, then counts [%d, 12]; the skip-off twin at the same hash with counts [%d, 0]; got rest %d, hash %d, displaced %d, amount %d, live %d, above %d, row %d, counts %s; held hash %d, counts %s" % [
-		pin_rest, pin_hash, amount_expected, pin_live, pin_above, TOP_ROW, pin_row, pin_rest, pin_rest + SUBSTEPS,
-		rest, cold_hash, displaced, _amount_total(s), s.live, above, row, str(cold_counts), held_hash, str(held_counts)]
+	var msg := "expected rest at substep %d with hash %d, particles displaced, the amount total %d with %d live, %d above row %d, the tracer's row %d, the surface row's water risen by %d (-1: not asked), then counts [%d, 12]; the skip-off twin at the same hash with counts [%d, 0]; got rest %d, hash %d, displaced %d, amount %d, live %d, above %d, row %d, risen by %d, counts %s; held hash %d, counts %s" % [
+		pin_rest, pin_hash, amount_expected, pin_live, pin_above, TOP_ROW, pin_row, pin_rise, pin_rest, pin_rest + SUBSTEPS,
+		rest, cold_hash, displaced, _amount_total(s), s.live, above, row, rise, str(cold_counts), held_hash, str(held_counts)]
 	return H.result(test_name, ok, msg)
 
 
@@ -882,7 +897,14 @@ static func _test_twin_lone_tracer_pool_rests() -> Dictionary:
 	## under the water, in five of the pool's six columns. The water
 	## comes up by the exchanges' shares, amounts and not particles: the
 	## one particle of the start's that changed place is the mercury's
-	## own. The pool rests at substep TRACER_REST = 80 (the verdict clear
+	## own, so the guard that particles were displaced is met by the
+	## tracer alone and says nothing of the water. The water's rise is
+	## held by its amount: the surface row starts with 47 eighths of
+	## water beside the mercury's eighth and at rest it holds 48, the
+	## whole row (the pool is 42 full cells and every drop of mercury is
+	## in the floor row, so each row above is water): risen by one
+	## eighth, SPAWN = 131_072 q, counted and not replayed.
+	## The pool rests at substep TRACER_REST = 80 (the verdict clear
 	## and every velocity 0) with the hash TRACER_HASH, TRACER_ABOVE = 0
 	## particles above the original surface row and TRACER_LIVE = 340
 	## particles live, the amount total the start's; the next tick is
@@ -899,7 +921,7 @@ static func _test_twin_lone_tracer_pool_rests() -> Dictionary:
 	## reads now). Break: change any stage's law (the hash moves), or
 	## leave the lone clause out of the boundary's walk (the mercury
 	## arrives whole: 336 live).
-	return _scene_test("twin_lone_tracer_pool_rests", SCENE_SINK, TRACER_REST, TRACER_HASH, TRACER_ABOVE, BOTTOM_ROW, TRACER_LIVE)
+	return _scene_test("twin_lone_tracer_pool_rests", SCENE_SINK, TRACER_REST, TRACER_HASH, TRACER_ABOVE, BOTTOM_ROW, TRACER_LIVE, SPAWN)
 
 
 static func _solve_from(s: LiquidState, p: PackedInt32Array, scratch: PackedInt32Array, sweeps: int) -> Dictionary:

@@ -44,10 +44,11 @@ const WIDTH_CAPS := {16: 400, 33: 400, 64: 800, 90: 1600}
 ## The sliver's row of eight with a 50 q sliver (rulings R185 and R197:
 ## the short row), run by the stage alone to SLIVER_SUBSTEPS, and its
 ## figures under the flat settle law, pinned by replay in amendment 3's
-## Task F6 (2026-12-26; the test's comment, which derives them from the
-## sliver's route): each walk's ran, taking, last_take, transfers,
-## exchanges_made, passes_closed, waits, books_bad and fixed
-## (SettlingMeasure.settle_walk's keys). Under the stage's first law
+## Task F6 (2026-12-26; the test's comment, which counts them from the
+## sliver's route as a trace of the replay shows it): each walk's ran,
+## taking, last_take, transfers, exchanges_made, passes_closed, waits,
+## books_bad and fixed (SettlingMeasure.settle_walk's keys). Under the
+## stage's first law
 ## (the settling plan's Task 12) the walk's dictionary had that law's
 ## keys and read ran 6, taking 6, last_take 6, taken by kind [0, 0, 0,
 ## 0, 0, 0, 17, 116], pairs_capped 1, valuations_most 672, passes_closed
@@ -58,7 +59,7 @@ const SLIVER_WALK := {"ran": 312, "taking": 312, "last_take": 312, "transfers": 
 	"books_bad": 0, "fixed": 1}
 const SLIVER_PIN := {"walk": SLIVER_WALK, "plain": SLIVER_WALK, "equal": true}
 ## The row's mercury by cell when the stage stops, and the sliver's cell:
-## the test's comment derives them.
+## the test's comment counts them from the traced route.
 const SLIVER_END_MERCURY: Array[int] = [501_950, 502_000, 504_000, 506_000, 508_000, 510_000, 512_000, 512_050]
 const SLIVER_END_CELL := 0
 ## The ticks the fixed point's rested pool is given to fall asleep.
@@ -1211,9 +1212,12 @@ static func _test_settle_sliver_row_of_eight() -> Dictionary:
 	## then back (after each call it is in cell 1, 3, 5, 7, 6, 4, 2, 0,
 	## and again), each step an exchange of its 50 q of sand for 50 q of
 	## the next cell's mercury, so the cell it stands in holds 50 q of
-	## mercury less and the cell it left has its own again. A round of
-	## eight calls and fourteen exchanges leaves the row as it was but
-	## for 50 q of mercury carried from the last cell to the first. The
+	## mercury less and the cell it left has its own again. The route is
+	## traced, not derived: it is read off a replay of the row call by
+	## call, and S29 is not worked through here to give it. What follows
+	## is arithmetic on that route. A round of eight calls and fourteen
+	## exchanges leaves the row as it was but for 50 q of mercury carried
+	## from the last cell to the first. The
 	## staircase's inner steps are not touched; its two end steps fall
 	## by 50 q a round, from 2000, and the going round ends when they
 	## are down to the sliver's own 50 q: (2000 - 50) / 50 = 39 rounds,
@@ -1252,9 +1256,12 @@ static func _test_settle_sliver_row_of_eight() -> Dictionary:
 	for x in range(8):
 		if fills[s.width + 1 + x] != ONE:
 			off_full += 1
-	var derived := (int(SLIVER_WALK["ran"]) == 39 * 8 and int(SLIVER_WALK["exchanges_made"]) == 39 * 14
+	## The pins against the comment's arithmetic on the traced route: a
+	## check of the constants, which no change of the law fails by itself
+	## (the replay's equality with the pins is what holds the law).
+	var counted := (int(SLIVER_WALK["ran"]) == 39 * 8 and int(SLIVER_WALK["exchanges_made"]) == 39 * 14
 		and SLIVER_END_MERCURY[0] == 500_000 + 39 * 50 and SLIVER_END_MERCURY[7] == 514_000 - 39 * 50)
-	var ok: bool = (got == SLIVER_PIN and derived and mercury == PackedInt64Array(SLIVER_END_MERCURY)
+	var ok: bool = (got == SLIVER_PIN and counted and mercury == PackedInt64Array(SLIVER_END_MERCURY)
 		and sand == PackedInt32Array([SLIVER_END_CELL]) and off_full == 0)
 	return H.result("settle_sliver_row_of_eight", ok, "pinned by replay %s, the mercury by cell at the end %s, the sliver in cell %d and every cell exactly full; got %s, mercury %s, the sliver in %s, %d cells off a cell" % [
 		str(SLIVER_PIN), str(SLIVER_END_MERCURY), SLIVER_END_CELL, str(got), str(mercury), str(sand), off_full])

@@ -31,17 +31,19 @@ extends RefCounted
 ## (class_of), and class densities and class sums are PackedInt64Arrays
 ## indexed by class, densest first.
 ##
-## The potential is compared by its change and never formed whole (6.4).
-## A candidate is one or two transfers of one class's amount across the
-## face. When class k's amount in a cell changes by x (negative: it
+## The potential is never formed whole (6.4): the flat law reads its
+## slope. When class k's amount in a cell changes by x (negative: it
 ## leaves) the cell's grav2 changes by exactly
 ##
 ##   x * (D + rho_k * x),  D = rho_k * (2 * hh + 2 * b_k + 2 * s_k) + 2 * L_k
 ##
 ## with L_k the sum of rho_j * s_j over the lighter classes j > k (grav2
 ## is quadratic in s_k with second derivative 2 * rho_k, and raising s_k
-## lifts every lighter class): slope is D. A cell's compression changes
-## by (e' - e) * (e' + e + w), e' its excess after the transfer.
+## lifts every lighter class): slope is D, which the optimum and the
+## exchange's closed form read. The first law valued a candidate, one or
+## two transfers of one class's amount across the face, by that change
+## and by the compression's, (e' - e) * (e' + e + w), e' a cell's excess
+## after the transfer; no function forms either change now.
 ##
 ## The optimum (S13) is the amount of one class a share would pass,
 ## signed, a to b positive: with A = F_a - FRAC_ONE and B = F_b -
@@ -152,15 +154,17 @@ static func weight(p: int) -> int:
 
 
 static func net_fits(net: int) -> bool:
-	## The guard of N2's first factor: a candidate changes a cell's excess
-	## by at most the net amount it carries across the face, and that is
-	## at most a particle, FRAC_ONE (R75), either way.
+	## The guard of a net amount carried across the face (N2): at most a
+	## particle, FRAC_ONE (R75), either way. LiqSettleShare.paced_amount
+	## asserts it of a share. (The first law's valuation read it as the
+	## first factor of a compression change, and left with that law.)
 	return net >= -FRAC_ONE and net <= FRAC_ONE
 
 
 static func fits_40(v: int) -> bool:
-	## The guard of N2's second factor and of N3's numerator: a magnitude
-	## under 2^40.
+	## The guard of N3's numerator, which optimum asserts: a magnitude
+	## under 2^40. (It was the guard of the second factor of the first
+	## law's compression change as well, N2, until that law left.)
 	return v > -TWO_40 and v < TWO_40
 
 
@@ -220,16 +224,16 @@ static func optimum(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: Pac
 
 
 static func guard_open(x_hi: int, rho_hi: int, f_hi: int) -> bool:
-	## N5's gravity guard, formed by the stage at the start of each pass
-	## from the largest live amount in the pair, x_hi, the pair's densest
-	## class, rho_hi, and the larger of the two fills, f_hi: with P =
-	## rho_hi * x_hi (one product, under 2^40) and m = FRAC_ONE + f_hi +
-	## x_hi, the pass forms gravity only when ((P >> 20) + 1) * m < 2^40
-	## (one more product, under 2^53). Then P * m is under 2^60, and a
-	## transfer being at most 2 * x_hi into a fill of at most f_hi + x_hi,
-	## every gravity change is under 4 * P * m, under 2^62. Where it
-	## closes: a whole cell's particle of mercury from a fill of 2.74
-	## cells, a quarter-cell one from 17.7.
+	## N5's gravity guard, formed once a pair, when its plan begins
+	## (LiqSettle.gravity_open), from the largest live amount in the
+	## pair, x_hi, the pair's densest class, rho_hi, and the larger of
+	## the two fills, f_hi: with P = rho_hi * x_hi (one product, under
+	## 2^40) and m = FRAC_ONE + f_hi + x_hi, the plan forms gravity only
+	## when ((P >> 20) + 1) * m < 2^40 (one more product, under 2^53).
+	## Then P * m is under 2^60, and a transfer being at most 2 * x_hi
+	## into a fill of at most f_hi + x_hi, every gravity change is under
+	## 4 * P * m, under 2^62. Where it closes: a whole cell's particle of
+	## mercury from a fill of 2.74 cells, a quarter-cell one from 17.7.
 	assert(x_hi >= 0 and x_hi <= FRAC_ONE, "LiqSettlePotential.guard_open: the largest amount is not 0 to FRAC_ONE")
 	assert(class_fits(rho_hi), "LiqSettlePotential.guard_open: the class density is not 2 to 2^20 - 1 (N8)")
 	assert(fill_fits(f_hi), "LiqSettlePotential.guard_open: the fill is not a positive signed word (N1)")
@@ -255,7 +259,9 @@ static func pace_product_fits(product: int) -> bool:
 static func xshare_gh_closed(rho: PackedInt64Array, sums_a: PackedInt64Array, sums_b: PackedInt64Array, k1: int, k2: int,
 		hh_a: int) -> PackedInt64Array:
 	## S15's [g, h] in closed form, the form the device takes (the plan's
-	## decision 3; a unit test holds the two forms equal): with D the
+	## decision 3; a unit test holds it equal to the change of the
+	## potential formed whole: xshare_gh_two_forms in
+	## tests/unit/test_liquid_settle_potential.gd): with D the
 	## slopes as the pair stands, g = (D_b(k1) - D_a(k1)) - (D_b(k2) -
 	## D_a(k2)) and h = 2 * |rho(k1) - rho(k2)|, positive whenever the
 	## classes differ (asserted). Why: td(k, t) = t * (D_b(k) - D_a(k)) + 2
@@ -292,8 +298,9 @@ static func xshare_amount(g: int, h: int, t_max: int) -> int:
 
 
 static func fits_55(v: int) -> bool:
-	## The guard of an exchange share's gravity figures, E(1), E(2) and g
-	## (N7): a magnitude under 2^55.
+	## The guard of an exchange's gravity figure g (N7): a magnitude
+	## under 2^55. (The first law's measured form asserted it of the
+	## changes at one and two quanta, E(1) and E(2), as well.)
 	return v > -TWO_55 and v < TWO_55
 
 

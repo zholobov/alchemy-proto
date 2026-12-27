@@ -65,11 +65,17 @@ static func _open(w: int, h: int) -> LiquidState:
 
 
 static func _tally_row(t: LiqSettleTally) -> Array:
-	## The counts of a tally this suite read before the flat law and the
-	## tally still holds: [passes_closed, waits, books_bad] (the first
-	## law's counts by kind, pairs_capped, no_receiver and
-	## valuations_most left with it: Task F6).
-	return [t.passes_closed, t.waits, t.books_bad]
+	## Every count of a tally, in the order LiqSettleTally declares them:
+	## [passes_closed, waits, books_bad, then the flat law's steps,
+	## steps_most, transfers, exchanges_wanted, exchanges_made, round4,
+	## seats, fall_pairs, way_skips, then the boundary's lone_splits and
+	## lone_flight, which the stage alone leaves 0]. (The first law's
+	## counts by kind, pairs_capped, no_receiver and valuations_most left
+	## with it: Task F6.)
+	return [
+		t.passes_closed, t.waits, t.books_bad, t.steps, t.steps_most, t.transfers, t.exchanges_wanted, t.exchanges_made, t.round4, t.seats,
+		t.fall_pairs, t.way_skips, t.lone_splits, t.lone_flight,
+	]
 
 
 static func _fold(s: LiquidState) -> int:
@@ -176,8 +182,12 @@ static func _test_reversed_walk_every_kind() -> Dictionary:
 	## every phase's pairs in the opposite order, the particle buffer
 	## hashes alike and is word for word the same, the sink credits among
 	## its words (a holder's gain, its payment and the reset are its
-	## pair's own), and so is every count of the tally. The flag is not
-	## idle: the two walks of each of the four phases differ on the scene.
+	## pair's own), and so is every count of the tally (_tally_row: the
+	## flat law's steps, transfers, exchanges and seats among them;
+	## ruling R412: the order changes no state and no count). The flag is
+	## not idle: the two walks of each of the four phases differ on the
+	## scene. Nor are the counts: the forward walk's steps, transfers,
+	## exchanges made and seats are each above 0.
 	## An equality with no pinned figure. Since amendment 3's Task F6 the
 	## stage under it is the flat law, whose order test over threads is
 	## phase_threads_in_any_order (test_liquid_settle_phase.gd); that the
@@ -195,10 +205,12 @@ static func _test_reversed_walk_every_kind() -> Dictionary:
 		differ.append(LiqSettle.pairs_of(scene, phase, false) != LiqSettle.pairs_of(scene, phase, true))
 	var forward_buffer: PackedInt32Array = forward[1]
 	var backward_buffer: PackedInt32Array = backward[1]
-	var got: Array = [forward[0] == backward[0], forward_buffer == backward_buffer, forward[2] == backward[2], differ]
-	var expected: Array = [true, true, true, [true, true, true, true]]
+	var counts: Array = forward[2]
+	var counted: bool = counts[3] > 0 and counts[5] > 0 and counts[7] > 0 and counts[9] > 0
+	var got: Array = [forward[0] == backward[0], forward_buffer == backward_buffer, forward[2] == backward[2], differ, counted]
+	var expected: Array = [true, true, true, [true, true, true, true], true]
 	var ok := got == expected
-	var msg := "expected [the hash equal under REVERSED, the particle words equal, the tally equal, the two walks of each phase different] %s; got %s (hashes %d and %d, tallies %s and %s)" % [
+	var msg := "expected [the hash equal under REVERSED, the particle words equal, every count of the tally equal, the two walks of each phase different, the forward tally's steps, transfers, exchanges made and seats each above 0] %s; got %s (hashes %d and %d, tallies %s and %s)" % [
 		str(expected), str(got), forward[0], backward[0], str(forward[2]), str(backward[2])]
 	return H.result("settle_reversed_walk_every_kind", ok, msg)
 

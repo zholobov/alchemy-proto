@@ -61,6 +61,11 @@ const PER_CELL := LiquidApplyLayout.SPLITS_PER_CELL
 ## (apply_sized_states_run_on_the_twin, where it is derived): [amounts of
 ## the indices 0, 1, 6, 7, 12, 13, 18, 19; their energies; live; woken].
 const CEILING: Array = [[262_144, 0, 10_000, 252_145, 262_144, 0, 252_145, 10_000], [3, 0, 1, 2, 3, 0, 2, 1], 24, true]
+## What the twin makes of the two states of the majority below a lone
+## particle (LiquidApplyStates.laid_lone_over; apply_sized_states_run_
+## on_the_twin's comment), the lighter majority and then the denser:
+## [the particle in flight before the walk, the amounts after it, woken].
+const LONE_OVER: Array = [[true, [40_000], false], [false, [20_000, 20_000], true]]
 ## The particles of the cover's state the test's comment places, the
 ## crowd apart (apply_pack_sized_cover).
 const COVER_LAID := 33
@@ -819,7 +824,7 @@ static func _test_tail_in_the_bridges_order() -> Dictionary:
 static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## The size rule's fixture proves itself (LiquidApplyStates.
 	## sized_cases; the vacuity guard of the two tests below and of the
-	## windowed parity that runs the stage on them): sixty-three cases
+	## windowed parity that runs the stage on them): sixty-five cases
 	## with distinct names, every one of the stage MERGE_SPLIT; each state is
 	## one the solver takes (LiquidGpuFrame.upload_refusal reads "" on a
 	## frame of its shape) with every word a stage indexes by in range
@@ -844,7 +849,9 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## typed FLUID 1 and the drops 1, the cell
 	## at MERGE_ABOVE 1, the cap's three boundaries 3, the full pool 1
 	## and the pool with one slot 1, the halves and their next boundary
-	## 2, the counts' cells 1: 18, 63 in all. Forty-seven
+	## 2, the counts' cells 1: 18; and the two of the majority below a
+	## lone particle (Task F6's review), laid in the fixture: 2, 65 in
+	## all. Forty-eight
 	## of them wake the solver, by their tests' own returns: 1; 1 of 2
 	## (the edge's next boundary is at rest); 2 of 3 and 2 of 3 (each
 	## third walk is at rest); 1; 1; 1; of the eighteen the twelve its
@@ -856,10 +863,25 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	## eighteen: 1 of 2 and 1 of 2 (each next boundary is at rest), 1, 1,
 	## 1, 1 and 1 (the flight scene's later state divides the particle
 	## the first walk left), 1, 2 of 3 (the cap's third walk is at rest), 0
-	## (the full pool) and 1, 1 of 2, 1: 13, 47 in all. What each leaves is its own
+	## (the full pool) and 1, 1 of 2, 1: 13; and of the two of the
+	## majority below the denser one: 1, 48 in all. What each leaves is its own
 	## test's, by hand there (TestLiquidSizeRule, TestLiquidBoundary): no
-	## figure of a law is pinned again here, but the last case's, which
-	## is laid for the device's form (LiquidApplyStates.laid_ceiling: a
+	## figure of a law is pinned again here, but those of the three
+	## states laid in the fixture for the device's form. The two of the
+	## majority below (LiquidApplyStates.laid_lone_over, whose comment
+	## derives them): a lone water of 40_000 in a cell typed AIR over a
+	## cell it does not fit by one quantum and that is not typed FLUID.
+	## With steam the majority below, lighter than water, the cell below
+	## does not carry it: the twin reads it in flight
+	## (LiqSettlePair.in_flight) and the walk leaves one particle of
+	## 40_000 and does not wake; with mercury it is carried, not in
+	## flight, and the walk leaves two of 20_000 and wakes: [in flight
+	## before, the amounts after, woken] = LONE_OVER. They are the
+	## fixture's only states on the lighter side of carried_below's
+	## density test: a device form that read "carried" wherever the
+	## particle does not fit divides the first, and
+	## apply_pack_sized_equals_twin reads it unequal. The ceiling's
+	## (LiquidApplyStates.laid_ceiling: a
 	## sliver of 10_000 with energy 1, a particle of its key with energy
 	## 2 and four mercuries that keep the cell at SPLIT_BELOW or more, in
 	## four cells). The twin's sized walk at tick 2, seed 1, leaves of
@@ -887,6 +909,7 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 	var seen := {}
 	var woken := 0
 	var ceiling: Array = []
+	var lone_over: Array = []
 	for row in rows:
 		var case_name: String = row["name"]
 		var s: LiquidState = row["state"]
@@ -913,17 +936,22 @@ static func _test_sized_states_run_on_the_twin() -> Dictionary:
 				amounts.append(after.particle(i, LiquidConstants.W_AMOUNT))
 				energies.append(after.particle(i, LiquidConstants.W_ENERGY))
 			ceiling = [amounts, energies, after.live, result["woken"]]
+		if case_name == "sized_lone_over_a_lighter_majority" or case_name == "sized_lone_over_a_denser_majority":
+			var left: Array[int] = []
+			for i in range(after.live):
+				left.append(after.particle(i, LiquidConstants.W_AMOUNT))
+			lone_over.append([LiqSettlePair.in_flight(s, 0), left, result["woken"]])
 	var logged := counter.logged()
 	OS.remove_logger(counter)
 	var unmet := PackedStringArray()
 	for what in LiquidApplyStates.SIZED_MUST_SEE:
 		if int(seen.get(what, 0)) == 0:
 			unmet.append(what)
-	var ok := (rows.size() == 63 and names.size() == 63 and faults.is_empty() and unmet.is_empty() and woken == 47 and ceiling == CEILING
-		and logged.is_empty())
-	var msg := "expected 63 cases of the sized walk with distinct names, none refused, 47 of them waking the solver, everything SIZED_MUST_SEE names (%d) shown, the ceiling's [amounts, energies, live, woken] = %s and nothing logged; got %d cases (%d names), refused %s, %d waking, not met %s, the ceiling's %s, logged %s" % [
-		LiquidApplyStates.SIZED_MUST_SEE.size(), str(CEILING), rows.size(), names.size(), str(faults), woken, str(unmet), str(ceiling),
-		str(logged.slice(0, 3))]
+	var ok := (rows.size() == 65 and names.size() == 65 and faults.is_empty() and unmet.is_empty() and woken == 48 and ceiling == CEILING
+		and lone_over == LONE_OVER and logged.is_empty())
+	var msg := "expected 65 cases of the sized walk with distinct names, none refused, 48 of them waking the solver, everything SIZED_MUST_SEE names (%d) shown, the ceiling's [amounts, energies, live, woken] = %s, of the lone water over a lighter majority and over a denser one [in flight before, the amounts after, woken] = %s and nothing logged; got %d cases (%d names), refused %s, %d waking, not met %s, the ceiling's %s, the lone water's %s, logged %s" % [
+		LiquidApplyStates.SIZED_MUST_SEE.size(), str(CEILING), str(LONE_OVER), rows.size(), names.size(), str(faults), woken, str(unmet), str(ceiling),
+		str(lone_over), str(logged.slice(0, 3))]
 	return H.result("apply_sized_states_run_on_the_twin", ok, msg)
 
 
@@ -1003,17 +1031,20 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 	## held to leave the words LiqMergeSplit.run leaves, array for
 	## array and scalar for scalar (LiquidParity.compare), and to wake
 	## when the twin wakes, the cells taken ascending and descending:
-	##   - on every state of the fixture (_sized_rows): the sixty-three
-	##     of the size rule, each but one from the builder of the
+	##   - on every state of the fixture (_sized_rows): the sixty-five
+	##     of the size rule, each but three from the builder of the
 	##     unit test that derives its figures by hand (the cell of four
 	##     that the mend takes to three and the clause in force then
 	##     halves, ruling R190's, among them; the ceiling on
 	##     either side of a sliver, an edge of each of the form's two
 	##     scans; and the eighteen states of the lone clause's ten tests,
 	##     which hold each condition of S33 on both its sides, the
-	##     flight test's with their fields laid by hand), and the states
-	##     of the thirty-four cases of cases(), lists built: 97 states,
-	##     194 comparisons;
+	##     flight test's with their fields laid by hand; and the two of
+	##     the majority below a lone particle that does not fit the cell
+	##     under it, lighter and denser, which hold the density test of
+	##     the form's carried_below), and the states
+	##     of the thirty-four cases of cases(), lists built: 99 states,
+	##     198 comparisons;
 	##   - on SIZED_DRAWN = 400 states drawn by a seeded integer
 	##     generator (LiquidApplyStates.drawn_sized: slivers, particles
 	##     above SIZE_MAX_Q,
@@ -1077,8 +1108,8 @@ static func _test_pack_sized_equals_twin() -> Dictionary:
 		shown.append(times)
 		if times < 50:
 			thin.append(what)
-	var ok := wrong.is_empty() and laid == 97 and rows.size() == 97 + SIZED_DRAWN and thin.is_empty() and logged.is_empty()
-	var msg := "expected the device's form of the sized walk to leave the twin's state and wake on the fixture's 97 states and on %d drawn ones, cells ascending and descending, each thing SIZED_MUST_SEE names shown at least 50 times by the draws, nothing logged; got %d laid states, %d wrong%s%s, shown %s (thin: %s), logged %s" % [
+	var ok := wrong.is_empty() and laid == 99 and rows.size() == 99 + SIZED_DRAWN and thin.is_empty() and logged.is_empty()
+	var msg := "expected the device's form of the sized walk to leave the twin's state and wake on the fixture's 99 states and on %d drawn ones, cells ascending and descending, each thing SIZED_MUST_SEE names shown at least 50 times by the draws, nothing logged; got %d laid states, %d wrong%s%s, shown %s (thin: %s), logged %s" % [
 		SIZED_DRAWN, laid, wrong.size(), "" if wrong.is_empty() else ": ", "; ".join(wrong.slice(0, 4)), str(shown), str(thin),
 		str(logged.slice(0, 3))]
 	return H.result("apply_pack_sized_equals_twin", ok, msg)

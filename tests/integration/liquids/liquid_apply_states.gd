@@ -238,7 +238,21 @@ extends RefCounted
 ##                                        boundaries; the full pool and
 ##                                        the pool with one slot; the
 ##                                        halves at the next boundary;
-##                                        and the counts' cells.
+##                                        and the counts' cells;
+##   sized_lone_over_a_lighter_majority and
+##   sized_lone_over_a_denser_majority (amendment 3, S33; Task F6's
+##   review)                              a lone water in a cell typed
+##                                        AIR over a cell it does not
+##                                        fit by one quantum, which is
+##                                        not typed FLUID: the majority
+##                                        below steam (lighter: not
+##                                        carried, in flight, left) and
+##                                        mercury (denser: carried,
+##                                        divided). Laid here
+##                                        (laid_lone_over): the one
+##                                        place the fixture reaches the
+##                                        density test of carried_below
+##                                        on its lighter side.
 ## What they must show between them is SIZED_MUST_SEE (tally_sized and
 ## tally_lone).
 ##
@@ -486,9 +500,11 @@ static func _keys_apart(count: int) -> LiquidState:
 
 
 static func sized_cases() -> Array[Dictionary]:
-	## The size rule's cases in the header's order, sixty-three: each
-	## state but the ceiling's from its test's own builder, at that
-	## test's ticks and seed; the lone clause's eighteen last.
+	## The size rule's cases in the header's order, sixty-five: each
+	## state but the ceiling's and the last two from its test's own
+	## builder, at that test's ticks and seed; the lone clause's eighteen
+	## behind the ceiling, and last the two of the majority below a lone
+	## particle (laid_lone_over).
 	var rows: Array[Dictionary] = []
 	_walks(rows, "size_mend_partner_and_ceiling", TestLiquidSizeRule.laid_mend(), [0], 1)
 	_walks(rows, "size_division_edge", TestLiquidSizeRule.laid_edge(), [2, 3], 1)
@@ -523,7 +539,47 @@ static func sized_cases() -> Array[Dictionary]:
 	_walks(rows, "size_rule_lone_refused_without_a_free_slot: one slot", TestLiquidSizeRule.laid_lone_pool(253), [3], 42)
 	_walks(rows, "size_rule_lone_halves_not_joined_at_the_same_boundary", TestLiquidSizeRule.laid_lone_halves(), [2, 3], 1)
 	_walks(rows, "size_rule_lone_counts", TestLiquidSizeRule.laid_lone_counts(), [2], 1)
+	_walks(rows, "sized_lone_over_a_lighter_majority", laid_lone_over(H.STEAM), [2], 1)
+	_walks(rows, "sized_lone_over_a_denser_majority", laid_lone_over(H.MERCURY), [2], 1)
 	return rows
+
+
+static func laid_lone_over(majority: int) -> LiquidState:
+	## The state of sized_lone_over_a_lighter_majority (majority STEAM)
+	## and of sized_lone_over_a_denser_majority (majority MERCURY), the
+	## lists built: a 4x4 state with no obstacle and one particle, a
+	## water of 40_000 at energy 2 in cell 5 = (1, 1). The stage 3 fields
+	## are set by hand, as TestLiquidSizeRule.laid_lone_flight's are:
+	## every one 0 (each cell typed AIR, TYPE_AIR being 0) but two of the
+	## cell below, 9 = (1, 2): fill_all[9] = FRAC_ONE - 40_000 + 1 =
+	## 1_008_577, and dominant[9] = majority.
+	## The water is liquid, alone in its cell and so alone of its key,
+	## of two slivers or more (40_000 >= 32_768) and not above the spawn
+	## amount, so neither clause of the size rule divides it, and its
+	## cell holds one, under MERGE_ABOVE: the lone clause (S33) comes to
+	## its flight test. The particle's cell is typed AIR. The cell below
+	## is on the grid and no obstacle, and the particle does not fit it
+	## by one quantum (1_008_577 > 1_048_576 - 40_000 = 1_008_576), so
+	## carried_below comes to its last line, the majority's density
+	## against the particle's:
+	##   - steam, density_q 629, is lighter than water, 1_048_576: the
+	##     cell below does not carry the particle; it is not typed FLUID
+	##     either, so the particle is in flight and S33 leaves it. The
+	##     walk changes nothing and returns false.
+	##   - mercury, density_q 14_155_776, is not lighter: carried, not in
+	##     flight, and S33 halves it: 20_000 at energy 1 in index 0 and
+	##     20_000 at energy 1 in index 1, both in cell 5; live 2; the
+	##     walk returns true.
+	## The side on which the densities are equal (water over water) is
+	## laid_lone_flight's index 3. Without the lighter state a form that
+	## read "carried" wherever the particle does not fit passed every
+	## state of the fixture (the review's mutant of LiquidApplyPack.
+	## carried_below, its last line `return true`).
+	var s := blank(4, 4)
+	put(s, 5, H.WATER, LIQUID, 40_000, 2)
+	s.fill_all[9] = ONE - 40_000 + 1
+	s.dominant[9] = majority
+	return _listed(s)
 
 
 static func laid_ceiling() -> LiquidState:

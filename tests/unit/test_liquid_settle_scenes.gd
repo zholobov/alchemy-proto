@@ -1391,11 +1391,15 @@ static func _test_width_box_with_boundary_levels_to_wall() -> Dictionary:
 	## flat law the bare box reaches the wall too
 	## (width_box_bare_keeps_lump_at_front), so the pin that says what
 	## the boundary is for is the count above SIZE_MAX_Q: 0 here, 4 bare.
-	## Break: the boundary's call removed, or the walk's division
-	## switched off (every pin becomes the bare test's). The mutants
-	## measured under the first law (diagnosis/pump/pincheck/
-	## pin_check_mutant_a.log and _b.log) were not run again under the
-	## flat law.
+	## Break: the boundary's call removed (the replay is then
+	## front_box(false), the bare test's, with its pins), or the walk's
+	## division switched off, the mend and the merge left (run under the
+	## flat law in a scratch copy for Task F6's review, 2026-12-26: asleep
+	## at tick 70, the film at 15 of 16 columns with the column at the far
+	## wall dry, the largest particle 414 627 q, 4 above SIZE_MAX_Q, 165
+	## live: neither this test's pins nor the bare test's). The mutants'
+	## logs under diagnosis/pump/pincheck/ (pin_check_mutant_a.log and
+	## _b.log) are the first law's.
 	var row := front_box(true)
 	var figures: Array[int] = row["figures"]
 	var film_row: PackedInt64Array = row["film"]

@@ -42,12 +42,11 @@ extends RefCounted
 ## the pair (on a tie, the larger of the two classes' such figures).
 ## Both are read once, at the pair's start, the out particles among the
 ## live (they stand in the fills). The design reads the amounts "as the
-## pair stands"; they are the same figures: every way of applying passes
-## an amount between the pair's two cells or between two particles of
-## one key, so of one class, and a class's amount over the two cells
-## does not change in a pair's life (LiqSettlePair asserts it wherever
-## it forms the sums: totals_stand). A device that forms them anew by
-## scans at any pass reads what was read here.
+## pair stands"; they are the same figures: the pair applies nothing
+## (the flat law applies by order words once every pair of the phase
+## is planned), so a class's amount over the two cells is what the pair
+## read at its start for the whole of its plan. A device that forms
+## them by scans over the phase's state reads what was read here.
 ##
 ## The credit is the particle's word 14, W_SINK_CREDIT, in POS_ONE
 ## quanta, from -POS_ONE to POS_ONE. Every cell above the grid's last

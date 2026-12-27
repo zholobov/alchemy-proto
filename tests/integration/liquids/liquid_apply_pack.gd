@@ -748,6 +748,14 @@ static func carried_below(s: LiquidState, i: int) -> bool:
 	## particle i's is off the grid or an obstacle, or the particle does
 	## not fit it, fill_all[below] > FRAC_ONE - amount, and its majority
 	## is not lighter than the particle.
+	## The include reads the majority through its clamp, dominant_of
+	## (dominant[c] held to 0 .. sub_cap - 1), and this form reads the
+	## word bare, as the twin does: the clamp is the shader include's,
+	## for a stage run alone on an uploaded state, and on a state whose
+	## word is an id the two read the same. Neither side is to be
+	## "corrected" to the other (Task F8 ports the stage text with the
+	## include's carried_below as it stands). The line is held by
+	## LiquidApplyStates.laid_lone_over's two states.
 	var below := s.cell_of_particle(i) + s.width
 	if below >= s.width * s.height or s.obstacle[below] == 1:
 		return true
