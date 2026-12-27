@@ -1,0 +1,16 @@
+diff --git a/src/shaders/liquids/liquid_math.glslinc b/src/shaders/liquids/liquid_math.glslinc
+index ca09901..c25c9b6 100644
+--- a/src/shaders/liquids/liquid_math.glslinc
++++ b/src/shaders/liquids/liquid_math.glslinc
+@@ -194,8 +194,9 @@ void mul64(int a, int b, out int hi, out uint lo) {
+ }
+ 
+ // Whether the two-word signed value (hi_a, lo_a) is under (hi_b, lo_b)
+-// (the settle stage's compare of its candidates' values, liquid settling
+-// design S7; LiquidMath.less64): the high words compare signed, and where
++// (LiquidMath.less64 is its reference; the flat law's plan stage reads it in
++// liquid_settle.glslinc: N5's guard, the optimum's clamp and the exchange
++// share's cap): the high words compare signed, and where
+ // they are equal the low words compare unsigned (a low word is the value's
+ // low 32 bits whatever its sign: -1 is (-1, 0xFFFFFFFF) and -2^32 is (-1,
+ // 0)). Nothing is formed, so nothing can wrap.
