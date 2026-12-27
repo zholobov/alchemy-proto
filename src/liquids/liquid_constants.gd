@@ -220,9 +220,9 @@ const EROSION_RATE_TICK_Q := 52_428
 ## The settle stage, stage 14b (settling design 2026-11-23, sections 6 and
 ## 7.1): nine constants, each with whose it is. The tenth, the passes a
 ## pair made in a phase under the stage's first law (SETTLE_PASS_CAP, 32),
-## left with that law (amendment 3 of 2026-12-26: the flat law has no
-## pass loop); the device's stage keeps its own constant of that name
-## until its shader is the flat law's.
+## left with that law (amendment 3 of 2026-12-26, Task F6: the flat law
+## has no pass loop), and the device's constant of that name left with
+## liq_settle.glsl in Task F9 (2026-12-27).
 ##
 ## A particle's class is its substance's density_q >> SETTLE_RHO_SHIFT (S3;
 ## as built, spike 1): mercury 14_155_776 >> 6 = 221_184, water 1_048_576

@@ -25,7 +25,7 @@ static func _test_pinned() -> Dictionary:
 	## probes (plan Tasks 9, 8 and 14) re-pin here when they change, and the
 	## settle stage's nine constants of the settling design 7.1 (ten
 	## until its pass cap, SETTLE_PASS_CAP, left with the stage's first
-	## law in amendment 3's Task F6), whose derivations
+	## law in amendment 3's Task F6, 2026-12-26), whose derivations
 	## settle_constants_derived holds. And the density
 	## correction's stiffness is gone (settling design 6.1 and 7.1): the
 	## class holds no constant DENSITY_STIFFNESS_Q since the settling plan's

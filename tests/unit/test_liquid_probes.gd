@@ -231,7 +231,7 @@ static func run_tests() -> Array:
 		_test_twin_splash_rests(),
 		_test_twin_pour_rests(),
 		_test_twin_lone_tracer_pool_rests(),
-		_test_twin_tracer_pool_solve_alternates_at_rest(),
+		_test_twin_tracer_pool_solve_converged_at_rest(),
 	]
 
 
@@ -917,7 +917,7 @@ static func _test_twin_lone_tracer_pool_rests() -> Dictionary:
 	## row (seven particles displaced, 336 live), and the pool rested on
 	## a pressure solve that alternated between two fields; under the
 	## flat law the solve at rest is converged
-	## (twin_tracer_pool_solve_alternates_at_rest, which says what it
+	## (twin_tracer_pool_solve_converged_at_rest, which says what it
 	## reads now). Break: change any stage's law (the hash moves), or
 	## leave the lone clause out of the boundary's walk (the mercury
 	## arrives whole: 336 live).
@@ -935,9 +935,11 @@ static func _solve_from(s: LiquidState, p: PackedInt32Array, scratch: PackedInt3
 	return {"p": s.p.duplicate(), "flag": s.changed[s.flag]}
 
 
-static func _test_twin_tracer_pool_solve_alternates_at_rest() -> Dictionary:
+static func _test_twin_tracer_pool_solve_converged_at_rest() -> Dictionary:
 	## What the pressure solve does on the rest state of
-	## twin_lone_tracer_pool_rests. The test's name is the first law's:
+	## twin_lone_tracer_pool_rests. The test was named
+	## twin_tracer_pool_solve_alternates_at_rest until 2026-12-27, after
+	## the first law (amendment 3's Task F10 renamed it: ruling R427):
 	## under the stage's first law that pool rested on a solve that
 	## alternated between two pressure fields, not on a converged one
 	## (one sweep from the rest pressure changed 30 cells by up to 11
@@ -993,4 +995,4 @@ static func _test_twin_tracer_pool_solve_alternates_at_rest() -> Dictionary:
 	var msg := "expected rest at substep %d with hash %d; one sweep from the rest pressure changing %d cells by up to %d quanta, its field the one the last substep's solve passed through; two sweeps and 40 sweeps giving the rest pressure back; the flags [0, 0, 0]; got rest %d, hash %d; one sweep: %d cells, up to %d quanta, the solve's field %s; two sweeps: the rest pressure %s; 40 sweeps: the rest pressure %s; the flags %s" % [
 		TRACER_REST, TRACER_HASH, TRACER_SWING_CELLS, TRACER_SWING_Q,
 		rest, rest_hash, cells, swing, str(one_p == passed), str(two_p == rest_p), str(full_p == rest_p), str(flags)]
-	return H.result("twin_tracer_pool_solve_alternates_at_rest", ok, msg)
+	return H.result("twin_tracer_pool_solve_converged_at_rest", ok, msg)

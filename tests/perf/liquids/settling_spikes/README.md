@@ -87,6 +87,8 @@ Task F1 of amendment 3's plan (`docs/superpowers/plans/2026-12-26-liquid-settlin
 
 **The flat law, spike 7's LZ, is the tree's settle law on the twin from Task F6's commit `2e12d47`** (amendment 3 of the design, `docs/superpowers/specs/2026-12-26-liquid-settling-amendment-3-design.md`): written as the tree's own classes, not behind switches, and held to the spike's end hashes by gate H9 (`GATE H9: PASS (214 scenes, 0 differ, 0 missing)`, `tests/perf/liquids/settling/logs/amendment3/h9/`). The device runs the first law until the plan's Tasks F8 and F9. The settling probe's record under the flat law is the section "Amendment 3 (2026-12-26): the flat law" of `tests/perf/liquids/settling/REPORT.md`.
 
+Amended 2026-12-27 (Task F10): the device runs the flat law from Task F9's commit `969507b` (its two stages `liq_settle_plan` and `liq_settle_apply`; `liq_settle.glsl` left): the windowed runner 11 run, 11 passed on Vulkan and on Metal, and K11 met on both drivers, the settle stage 1.45 ms on Vulkan and 1.40 ms on Metal for 3.0 (`tests/perf/liquids/settling/logs/device/taskF9.md`).
+
 ## Re-running
 
 The scripts in each `tools/` hard-code the worktree and workspace paths of the session that ran them. To re-run one of spikes 1 to 4:

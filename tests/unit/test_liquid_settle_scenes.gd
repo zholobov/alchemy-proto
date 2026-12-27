@@ -16,7 +16,7 @@ extends RefCounted
 ## tick i - 1 owed, then the boundary with the T2 identity read
 ## (LiquidTestHelpers.tick_booked); the others are a bare twin's. The
 ## pair of the film's front (amendment 2 of the design, 2026-12-21, C27:
-## width_box_bare_keeps_lump_at_front and
+## width_box_bare_reaches_wall and
 ## width_box_with_boundary_levels_to_wall, front_box) runs the settling
 ## probe's FORM_TWIN order, a tick's twelve substeps and then, in the
 ## second, the boundary.
@@ -205,9 +205,9 @@ static func run_tests() -> Array:
 		_test_settle_deep_column_creep_sleeps(),
 		_test_settle_half_cell_row_sleeps(),
 		_test_settle_mixed_row_sleeps_level(),
-		_test_settle_quarter_drop_sleeps_where_it_lies(),
+		_test_settle_quarter_drop_levels_along_floor(),
 		_test_settle_dry_edge_film_sleeps(),
-		_test_width_box_bare_keeps_lump_at_front(),
+		_test_width_box_bare_reaches_wall(),
 		_test_width_box_with_boundary_levels_to_wall(),
 	]
 
@@ -1107,13 +1107,15 @@ static func _test_settle_mixed_row_sleeps_level() -> Dictionary:
 	return H.result("settle_mixed_row_sleeps_level", ok, msg)
 
 
-static func _test_settle_quarter_drop_sleeps_where_it_lies() -> Dictionary:
+static func _test_settle_quarter_drop_levels_along_floor() -> Dictionary:
 	## A guard of S25 (the settling design's amendment 1, 5.5's "the
 	## square", 5.7's lone drop, G10 and 8.9's reduced scenes): a lone
 	## drop of mercury that the floor holds comes to rest and the box
-	## sleeps. (The name is the stage's first law's, under which the
+	## sleeps. (It was named settle_quarter_drop_sleeps_where_it_lies
+	## until 2026-12-27, after the stage's first law, under which the
 	## drop slept where it lay; under the flat law of amendment 3 it is
-	## divided and levels along the floor, below.) It
+	## divided and levels along the floor, below, and amendment 3's Task
+	## F10 renamed it so: ruling R427.) It
 	## passes as built and under S25; the law it is kept against is
 	## candidate 3 of the round on the two-liquid pressure (amendment
 	## 3.5), which failed it. The probe's rows:drop:floor in a box of
@@ -1209,7 +1211,7 @@ static func _test_settle_quarter_drop_sleeps_where_it_lies() -> Dictionary:
 		+ "ticks and to the end, [asleep from, substeps run] = %s; got laid %s, %s, %s, %s, the fastest at the end %d, the mercury's "
 		+ "particles at the end [x, y, amount] %s") % [str(want), str(want_floor), str(want_parts), DROP_TICKS, str(pins), str(laid), str(facts),
 			str(floor_row), str(figures), m["top_speed"], str(end_places)]
-	return H.result("settle_quarter_drop_sleeps_where_it_lies", ok, msg)
+	return H.result("settle_quarter_drop_levels_along_floor", ok, msg)
 
 
 static func _test_settle_dry_edge_film_sleeps() -> Dictionary:
@@ -1325,7 +1327,7 @@ static func front_box(with_boundary: bool) -> Dictionary:
 	return {"laid": laid, "total": _total(amounts), "film": film_row, "figures": figures}
 
 
-static func _test_width_box_bare_keeps_lump_at_front() -> Dictionary:
+static func _test_width_box_bare_reaches_wall() -> Dictionary:
 	## The film's front of a bare twin (amendment 2 of the design,
 	## 2026-12-21, C27; the settling design's 6.11): the settling probe's
 	## box width:16:Oil (SettlingScenes' width boxes, amendment 1, C16), an
@@ -1340,8 +1342,10 @@ static func _test_width_box_bare_keeps_lump_at_front() -> Dictionary:
 	## and no boundary): nothing merges or divides, so the live count
 	## stays 176 as laid. This is the form the game never runs:
 	## LiquidBridge.apply gives every tick its boundary.
-	## Under the stage's first law (the name is that law's, and the
-	## amendment's records cite the test by it) the film stopped one
+	## Under the stage's first law (the test's name until 2026-12-27,
+	## width_box_bare_keeps_lump_at_front, was that law's, and amendment
+	## 2's records cite the test by it; amendment 3's Task F10 renamed it
+	## for what the flat law does: ruling R427) the film stopped one
 	## column short of the far wall (15 of 16 columns, (16, 3) dry) and
 	## the box slept so at tick 63, a lone particle of 406 517 q at the
 	## front and the largest, 410 258 q, two columns back, the two above
@@ -1369,13 +1373,13 @@ static func _test_width_box_bare_keeps_lump_at_front() -> Dictionary:
 	var msg := ("expected %d q laid and kept, [first tick asleep, hash, film columns reached, largest particle, above SIZE_MAX_Q, live] = %s "
 		+ "and liquid in the column at the far wall; got laid %d, kept %d, %s, the film's row %s") % [FRONT_TOTAL, str(FRONT_BARE), row["laid"],
 		row["total"], str(figures), str(film_row)]
-	return H.result("width_box_bare_keeps_lump_at_front", ok, msg)
+	return H.result("width_box_bare_reaches_wall", ok, msg)
 
 
 static func _test_width_box_with_boundary_levels_to_wall() -> Dictionary:
 	## The film's front as the game runs a tick (amendment 2 of the
 	## design, 2026-12-21, C27; the settling design's 6.11): the box of
-	## width_box_bare_keeps_lump_at_front, the same 22 cells, 23 068 672 q
+	## width_box_bare_reaches_wall, the same 22 cells, 23 068 672 q
 	## in 176 eighths at rest, with the tick's boundary after every twelfth
 	## substep (front_box(true): the twin's apply, whose walk divides a
 	## particle above SIZE_MAX_Q, and one above an eighth in a cell that
@@ -1389,7 +1393,7 @@ static func _test_width_box_with_boundary_levels_to_wall() -> Dictionary:
 	## 69, the largest 155 238 q, 190 live (14 more than were laid); under
 	## the stage's first law tick 67, 131 072 q and 199 live. Under the
 	## flat law the bare box reaches the wall too
-	## (width_box_bare_keeps_lump_at_front), so the pin that says what
+	## (width_box_bare_reaches_wall), so the pin that says what
 	## the boundary is for is the count above SIZE_MAX_Q: 0 here, 4 bare.
 	## Break: the boundary's call removed (the replay is then
 	## front_box(false), the bare test's, with its pins), or the walk's

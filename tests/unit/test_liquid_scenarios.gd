@@ -1634,7 +1634,8 @@ static func _test_scenario_figures(figures: Dictionary) -> Dictionary:
 	## the merge mends them to 16). No law caps what advection carries
 	## into a cell, and the flat law's four bounded phases a substep
 	## relieve it over the next substeps where the first law's pass loop
-	## ran to its end in the same substep; amendment 3's design 8.3
+	## (until amendment 3, 2026-12-26) ran to its end in the same
+	## substep; amendment 3's design 8.3
 	## (C33) bounds it while a scene moves by FRAC_ONE + SIZE_MAX_Q +
 	## 256 = 1_310_976 and names it among its known limits (50, 51).
 	## Under the stage's first law no cell of the six passed a cell at a

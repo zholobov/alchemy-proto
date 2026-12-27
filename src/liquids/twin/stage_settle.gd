@@ -21,7 +21,8 @@ extends RefCounted
 ## (S28), the apply LiqSettleApply (S26, S32), the order words
 ## LiqSettleOrders. The tree's first law of this stage (S7's pass loop
 ## over valued candidates, with its whole moves, swaps, exchanges,
-## shares and exchange shares) left with amendment 3.
+## shares and exchange shares) left with amendment 3 (2026-12-26, Task
+## F6).
 ##
 ## What it reads and writes (S1). It reads the particles as advection
 ## left them, this substep's stage 3 fields (type, fill_all, dominant,
