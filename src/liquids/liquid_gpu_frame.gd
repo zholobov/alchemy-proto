@@ -115,19 +115,19 @@ extends RefCounted
 ## header with the driver's words, the merge's slots, the velocity field
 ## and the two lists), which the solver reads with one call a tick
 ## (read_bytes; ruling R88: a read call costs about as much whatever its
-## size). And `settle_work`, the settle stage's scratch (the settling
-## plan's decision 7 and Task 19: two words a particle slot, a holder's
-## accrued credit and its gain with two flags; the stage writes both words
-## of every particle of a pair before it reads either, so the buffer is
-## never cleared, never written by the CPU and never read back). And
-## `settle_orders`, the flat settle law's order words (settling amendment
-## 3, S26; its Task F8): SETTLE_ORDER_WORDS a particle slot, which the
-## plan stage writes and the apply stage carries out and clears, so that
-## every word is 0 whenever no phase is running; a fresh buffer is all 0,
-## and the CPU never writes or reads it. It is the one of these whose name
-## a LiquidState array has: LiquidState.STAGE_WORK names the twin's array
-## of the same words, a stage's working memory and no state (ruling R406),
-## which buffer_rows leaves out. And the five of the boundary's apply
+## size). And `settle_orders`, the flat settle law's order words (settling
+## amendment 3, S26; its Task F8): SETTLE_ORDER_WORDS a particle slot,
+## which the plan stage writes and the apply stage carries out and clears.
+## The plan clears the six words of every particle of the cell lists
+## before it reads any (liq_settle_plan.glsl, the order words a plan
+## finds; Task F9), as the twin's phase clears its array, so no word left
+## from elsewhere reaches a plan or an apply; behind a phase's apply every
+## word of the slots in use is 0. A fresh buffer is all 0, and the CPU
+## writes and reads it only in the parity harness. (The first law's
+## scratch, `settle_work`, left with its stage at Task F9.) It is the one
+## of these whose name a LiquidState array has: LiquidState.STAGE_WORK
+## names the twin's array of the same words, a stage's working memory and
+## no state (ruling R406), which buffer_rows leaves out. And the five of the boundary's apply
 ## (LiquidApplyLayout, plan Task 21b): `edits` and `spawns`, which the
 ## apply writes before it records, and `compaction`, `moved` and
 ## `splits`, the scratch of its stages. No LiquidState array but a stage
@@ -315,10 +315,6 @@ const DRIVER := "driver"
 ## call (LiquidReadbackLayout; ruling R88), under the name a stage declares
 ## it by.
 const READBACK := "readback"
-## The first law's settle stage's scratch (non_state_rows) and its words a
-## particle slot (liquid_settle.glslinc's WORK_WORDS).
-const SETTLE_WORK := "settle_work"
-const SETTLE_WORK_WORDS := 2
 ## The flat law's order words (non_state_rows; LiquidState.STAGE_WORK's
 ## array of the same name and words, SETTLE_ORDER_WORDS a slot).
 const SETTLE_ORDERS := "settle_orders"
@@ -537,12 +533,10 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 	## them writes every word of first; the substep driver's words
 	## (LiquidSubstepDriver.WORDS), which the solver writes and reads; and
 	## the readback buffer (LiquidReadbackLayout.buffer_words), which the
-	## boundary's stages pack and the solver reads once a tick; the settle
-	## stage's scratch, two words a particle slot (SETTLE_WORK_WORDS times
-	## capacity_of), which the stage writes before it reads; the flat
-	## settle law's order words, SETTLE_ORDER_WORDS a particle slot, the
-	## words of LiquidState.settle_orders (a stage work array, no state),
-	## all 0 whenever no phase runs; and the
+	## boundary's stages pack and the solver reads once a tick; the flat
+	## settle law's order words, SETTLE_ORDER_WORDS a particle slot (times
+	## capacity_of), the words of LiquidState.settle_orders (a stage work
+	## array, no state), cleared by the plan before it reads them; and the
 	## five buffers of the boundary's apply (LiquidApplyLayout.rows: the
 	## edits and the spawn entries the CPU hands, and the scratch of the
 	## compaction and of the splits). Never part of a state going up or
@@ -552,7 +546,6 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 		["v_src", width * (height + 1)],
 		[DRIVER, LiquidSubstepDriver.WORDS],
 		[READBACK, LiquidReadbackLayout.buffer_words(width, height)],
-		[SETTLE_WORK, SETTLE_WORK_WORDS * capacity_of(width, height)],
 		[SETTLE_ORDERS, LiquidConstants.SETTLE_ORDER_WORDS * capacity_of(width, height)],
 	]
 	rows.append_array(LiquidApplyLayout.rows(width, height))

@@ -171,8 +171,8 @@ extends RefCounted
 ##    (tests/unit/test_liquid_particle_states.gd derives the values and
 ##    shows that each end of the clamp decides).
 ## 12. The flat settle law's stages alone (amendment 3's Task F8; the
-##    first law's stage, liq_settle, stays the substep's until Task F9,
-##    which clause 1 runs in its place). On every state of
+##    substep's settle stage since Task F9, which clause 1 runs whole as
+##    liq_settle_flat). On every state of
 ##    LiquidSettleStates (the generated sweep pairs of its SWEEP_SEEDS
 ##    among them) and on every scene of LiquidParityScenes after the
 ##    twin's stages 1 to 14 (the advection; the cell lists rebuilt by
@@ -193,13 +193,22 @@ extends RefCounted
 ##    against LiqSettle.run. Each phase whole and the stage whole again
 ##    over slots that hold words past `live` (LiquidParity.stale_fill
 ##    uploaded first, the premise read back after the upload,
-##    LiquidParity.stale_words). The state exchange_tries_tie is among
-##    those compared. Not vacuous: the clause prints the twin's counts
+##    LiquidParity.stale_words). And each phase's plan and apply again
+##    over order words that are not 0 (Task F9's context, item 1; the
+##    device form of the twin's phase_stale_orders_change_nothing): after
+##    the upload every word of the order buffer, under `live` and past it,
+##    holds rubbish (stale_orders, read back whole as the premise), and the
+##    plan's order words and the apply's state must be the clean run's
+##    (the twin clears its array before a phase; the device's plan clears
+##    the words of every slot it owns), every word under `live` 0 behind
+##    the apply; the buffer is then cleared whole for the runs after it.
+##    The state exchange_tries_tie is among those compared. Not vacuous: the clause prints the twin's counts
 ##    over the phases' plans (FLAT_COUNTS: decision 5's tally and what
 ##    the pairs' plans and order words show) and fails on a count at 0,
 ##    on fewer runs than the cases' (a phase's plan and apply one run, a
 ##    phase whole and the stage whole one each, and as many over stale
-##    slots), on no more cases than the fixture holds, on a state or an
+##    slots, and a phase's runs over stale order words one each), on no
+##    more cases than the fixture holds, on a state or an
 ##    order read the device did not hand back, and on a stage name the
 ##    dispatch plan does not know (then nothing runs on the device). A
 ##    solver serves every case of one shape and one substance table; the
@@ -230,15 +239,13 @@ extends RefCounted
 ## one word, forms the spigot's total signed, or holds the dominant
 ## substance to another range than the table's.
 ##
-## EXPECTED UNEQUAL since settling amendment 3's Task F6 (2026-12-26;
-## ruling R401), wherever the settle stage acts in a substep: the twin's
-## settle stage is the flat law, and the substep's on the device,
-## liq_settle.glsl, is the stage's first law until Task F9 puts the flat
-## law's stages (liq_settle_plan and liq_settle_apply, which clause 12
-## holds to the twin standalone since Task F8) into the substep. Until
-## then clause 1 runs the settle stage of the substep, compares the
-## device's old stage with the twin's new one, and fails by that
-## difference.
+## From settling amendment 3's Task F6 (2026-12-26; ruling R401) to its
+## Task F9 this test was expected unequal wherever the settle stage acts
+## in a substep: the twin's settle stage was the flat law and the
+## device's substep ran the first law's liq_settle.glsl. Since Task F9 the
+## substep's settle stage is the flat law's (liq_settle_flat: the plan and
+## the apply of each phase behind its cell lists), and clause 1 holds it
+## to the twin's LiqSettle.run on every scene.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -1363,6 +1370,35 @@ static func settle_orders_of(gpu: LiquidGpuSolver, live: int) -> PackedInt32Arra
 	return frame.read(SETTLE_ORDERS, count)
 
 
+static func stale_orders(s: LiquidState) -> PackedInt32Array:
+	## Rubbish for every word of the device's order buffer, the slots under
+	## `live` and past it to the capacity (Task F9's context, item 1; the
+	## twin's phase_stale_orders_change_nothing writes the same): word k
+	## holds 1 + (k * 7919 + 13) % 250, 1 to 250 and never 0, so every slot
+	## holds op bits no plan wrote (crossings, shares, holders, payers), an
+	## amount, an energy, two solute parts and a gain.
+	var words := PackedInt32Array()
+	words.resize(LiquidConstants.SETTLE_ORDER_WORDS * LiquidGpuFrame.capacity_of(s.width, s.height))
+	for k in range(words.size()):
+		words[k] = 1 + (k * 7919 + 13) % 250
+	return words
+
+
+static func write_stale_orders(gpu: LiquidGpuSolver, s: LiquidState) -> String:
+	## Writes stale_orders(s) into the device's order buffer and reads it
+	## back whole: "" when every word is there, else what the read found
+	## (the case's premise: a plan that met clear words would prove
+	## nothing).
+	var frame: LiquidGpuFrame = gpu.get(LiquidParity.SOLVER_FRAME)
+	var words := stale_orders(s)
+	if not frame.write(SETTLE_ORDERS, words):
+		return "the write of the stale order words was refused"
+	var back := frame.read(SETTLE_ORDERS, words.size())
+	if back != words:
+		return "the order buffer does not hold the stale words after the write (%d words read of %d)" % [back.size(), words.size()]
+	return ""
+
+
 static func orders_difference(twin: LiquidState, device: PackedInt32Array) -> String:
 	## "equal" when the device's order words of the slots under live are
 	## the twin plan's: the op word's low eight bits (LiqSettleOrders'
@@ -1496,6 +1532,7 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 	var released := true
 	var compared := 0
 	var stale_checks := 0
+	var stale_orders_checks := 0
 	var tie := false
 	var times := {}
 	var runs := {}
@@ -1559,6 +1596,36 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 			if ms > slowest_ms:
 				slowest_ms = ms
 				slowest = "%s, %s and %s" % [case_name, plan_stage, apply_stage]
+			# The same over stale order words (Task F9's context, item 1): rubbish in every word of the order buffer
+			# before the plan; the twin's run_phase clears its array, so its plans and its state are the clean run's.
+			gpu.upload_state(LiquidParity.copy_of(s))
+			var premise := write_stale_orders(gpu, s)
+			if premise != "":
+				failures.append("case %s, phase %d over stale order words: %s" % [case_name, phase, premise])
+			gpu.run_stage(plan_stage)
+			var stale_plan := orders_difference(planned[phase], settle_orders_of(gpu, s.live))
+			if stale_plan != "equal":
+				failures.append("case %s, stage %s over stale order words, the order words: %s" % [case_name, plan_stage, stale_plan])
+			gpu.run_stage(apply_stage)
+			var stale_back := gpu.download_state()
+			stale_orders_checks += 1
+			if stale_back == null:
+				failures.append("case %s, stage %s over stale order words: the device handed no state back" % [case_name, apply_stage])
+			else:
+				var stale_difference := LiquidParity.compare(twin, stale_back)
+				if stale_difference != "equal":
+					failures.append("case %s, stage %s over stale order words: %s" % [case_name, apply_stage, stale_difference])
+			var stale_left := settle_orders_of(gpu, s.live)
+			if stale_left.size() != s.live * LiquidConstants.SETTLE_ORDER_WORDS or stale_left.count(0) != stale_left.size():
+				failures.append("case %s, stage %s over stale order words: %d of the %d order words of the slots under `live` left not 0 (or the read failed: %d words)" % [
+					case_name, apply_stage, stale_left.size() - stale_left.count(0), s.live * LiquidConstants.SETTLE_ORDER_WORDS, stale_left.size()])
+			# The words past `live` keep the rubbish (no stage reads them in a phase): the buffer is cleared whole again, so that
+			# the clean runs after this one start from clear words as before.
+			var zeros := PackedInt32Array()
+			zeros.resize(LiquidConstants.SETTLE_ORDER_WORDS * LiquidGpuFrame.capacity_of(s.width, s.height))
+			var frame: LiquidGpuFrame = gpu.get(LiquidParity.SOLVER_FRAME)
+			if not frame.write(SETTLE_ORDERS, zeros):
+				failures.append("case %s, phase %d: the order buffer could not be cleared after the stale run" % [case_name, phase])
 		# A phase whole (the cell lists, the plan, the apply) and the stage
 		# whole, each plainly and over stale slots.
 		for stage in whole_stages():
@@ -1610,13 +1677,14 @@ static func compare_settle(scenes: Array[Dictionary], failures: PackedStringArra
 		var listed: PackedStringArray = runs.get(case_name, PackedStringArray())
 		named.append("%s %.1f ms over its runs (%s)" % [case_name, float(times.get(case_name, -1.0)), ", ".join(listed)])
 	var per_case := LiqSettle.PHASES + whole_stages().size()
-	var line := ("clause 12 compared %d settle cases (%d states and scenes, of them %d of the fixture, on %d solvers; %d runs, %d over stale slots) in %d ms; "
+	var line := ("clause 12 compared %d settle cases (%d states and scenes, of them %d of the fixture, on %d solvers; %d runs, %d over stale slots, %d phases over stale order words) in %d ms; "
 		+ "%s compiled in %.1f ms and %s in %.1f ms; the twin's counts over the phases' plans: %s; %s; the slowest run %s, %.1f ms") % [
 		0 if per_case == 0 else compared / per_case, cases.size(), LiquidSettleStates.cases().size(), solvers.size(), compared, stale_checks,
-		Time.get_ticks_msec() - start, SETTLE_PLAN_FILE, compile_ms[0], SETTLE_APPLY_FILE, compile_ms[1], ", ".join(shown), "; ".join(named),
+		stale_orders_checks, Time.get_ticks_msec() - start, SETTLE_PLAN_FILE, compile_ms[0], SETTLE_APPLY_FILE, compile_ms[1], ", ".join(shown), "; ".join(named),
 		slowest, slowest_ms]
 	print("liquid_parity_stages: " + line)
 	return {"compared": compared, "stale": stale_checks, "expected": cases.size() * per_case, "expected_stale": cases.size() * whole_stages().size(),
+		"stale_orders": stale_orders_checks, "expected_stale_orders": cases.size() * LiqSettle.PHASES,
 		"cases": cases.size(), "fixture": LiquidSettleStates.cases().size(), "unmet": unmet, "tie": tie, "released": released, "line": line}
 
 
@@ -1747,6 +1815,8 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var settle_stale: int = settled["stale"]
 	var settle_expected: int = settled["expected"]
 	var settle_expected_stale: int = settled["expected_stale"]
+	var settle_stale_orders: int = settled["stale_orders"]
+	var settle_expected_stale_orders: int = settled["expected_stale_orders"]
 	var settle_case_count: int = settled["cases"]
 	var settle_fixture: int = settled["fixture"]
 	var settle_unmet: PackedStringArray = settled["unmet"]
@@ -1771,6 +1841,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		and whole_checks == STALE_KEPT.size() and whole_counts == [2, 0, 1, 1]
 		and dominant_checks == LiquidParticleStates.DOMINANT_STAGES.size() and dominant_checks > 0 and dominant_outside > 0
 		and settle_checks == settle_expected and settle_checks > 0 and settle_stale == settle_expected_stale and settle_stale > 0
+		and settle_stale_orders == settle_expected_stale_orders and settle_stale_orders > 0
 		and settle_case_count > settle_fixture and settle_fixture > 0 and settle_unmet.is_empty() and settle_tie)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected the solver's stages %s to be the twin's in the driver's order, every scene to show what it was chosen for, "
@@ -1782,7 +1853,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "alone to equal its twin class on the %d states laid for them with every one of their %d branches met, each of stages 13 to 15 to leave the state alone over the case's stale slots and the spigot's to append the twin's particles over slots that hold words, "
 		+ "two substeps over the stale pool's particles past `live` to leave the twin's state with %s of its 60 kept, the twin's [run, skipped] [2, 0] and then [1, 1], "
 		+ "each of the %d stages that read a cell's dominant substance to equal its twin class, the words held to the table, on a state whose words lie outside it, "
-		+ "the flat settle law's stages to equal the twin's on every settle state (more cases than the fixture's, none of them skipped) and every scene after stage 14: each phase's plan in its order words and its apply in the state with every order word cleared, each phase whole and the stage whole, the last two again over slots that hold words past `live`, every count of the twin's plans above 0, exchange_tries_tie among the states, nothing logged and every "
+		+ "the flat settle law's stages to equal the twin's on every settle state (more cases than the fixture's, none of them skipped) and every scene after stage 14: each phase's plan in its order words and its apply in the state with every order word cleared, each phase whole and the stage whole, the last two again over slots that hold words past `live`, each phase's plan and apply again over order words that are not 0, every count of the twin's plans above 0, exchange_tries_tie among the states, nothing logged and every "
 		+ "solver released; got the twin's stages listed %s, scene gaps %s, driver %s, not met %s, %d difference(s) (by step: %s)%s%s, %d stage "
 		+ "comparisons, %d solves at other counts, %d solves on the two typed states (premises not held %s), %d edge cases (off their edge or unchanged by the twin %s), %d particle-stage cases "
 		+ "(wrongly changed or unchanged %s; branches not met on them %s; %d of the %d met on the states' first inputs as well; %d run again over stale slots, %d of the spigot's over slots that hold words), "

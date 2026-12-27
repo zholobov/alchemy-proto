@@ -1,0 +1,9 @@
+smoke check, not a take: load { 24.06 19.23 18.11 } Sun Dec 27 08:11:12 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+Loaded 19 substances
+CALL_TIMING calm: 11 ticks, the longest call of 12 (record, submit and wait) 42.8 ms at tick 1, the mean 5.8 ms over 10 calls, calls at or over 100 ms 0, at or over 500 ms 0 [], the longest whole tick with its boundary 111.5 ms; [run, skipped] [2, 118]; hash -3305144201358942931; load before 24.06 19.23 18.11, after 24.06 19.23 18.11
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+end: load { 26.62 19.84 18.33 } Sun Dec 27 08:11:16 PST 2026

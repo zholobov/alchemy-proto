@@ -1,0 +1,55 @@
+Sun Dec 27 06:47:34 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+SCENES_TWIN fill: 80 ticks in 1054684 ms, hash 4452960484574539233 against the pin 4452960484574539233, run [948, 0, 80], asleep from -1, first at rest -1
+SCENES_TWIN fill: the rest clauses unmet ["rest: at rest from hash point -1, against 79 (the spigot\'s last tick 29 + 50); moving at the end 0"]
+SCENES_TWIN fill: device-only, not the twin's to give: fill: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN fill: FAILING fill: the rest clauses not met (LiquidScenarios96.rest_clauses): expected [], got ["rest: at rest from hash point -1, against 79 (the spigot\'s last tick 29 + 50); moving at the end 0"]
+SCENES_TWIN fill: FAILING fill: [the tick from which every substep is skipped, substeps run, skipped]: expected [69, 805, 143], got [-1, 948, 0]
+SCENES_TWIN fill_10: 75 ticks in 341898 ms, hash 1985780144133065405 against the pin 1985780144133065405, run [888, 0, 75], asleep from -1, first at rest -1
+SCENES_TWIN fill_10: the rest clauses unmet ["rest: at rest from hash point -1, against 59 (the spigot\'s last tick 9 + 50); moving at the end 0"]
+SCENES_TWIN fill_10: device-only, not the twin's to give: fill_10: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN fill_10: FAILING fill_10: the rest clauses not met (LiquidScenarios96.rest_clauses): expected [], got ["rest: at rest from hash point -1, against 59 (the spigot\'s last tick 9 + 50); moving at the end 0"]
+SCENES_TWIN fill_10: FAILING fill_10: [the first tick at rest, asleep from, the substeps before the first tick at rest as run and skipped]: expected [46, 47, [7, 5]], got [46, -1, [12, 0]]
+SCENES_TWIN laid: 70 ticks in 368917 ms, hash 304710817385528841 against the pin 304710817385528841, run [828, 0, 70], asleep from -1, first at rest -1
+SCENES_TWIN laid: device-only, not the twin's to give: laid: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN laid: FAILING laid: [columns with water under mercury, cells holding both, asleep from, particles moving at the end]: expected [0, 0, 62, 0], got [0, 0, -1, 0]
+SCENES_TWIN laid_scaled: 130 ticks in 351494 ms, hash 5206497204118154441 against the pin 5206497204118154441, run [1548, 0, 130], asleep from -1, first at rest -1
+SCENES_TWIN laid_scaled: the rest clauses unmet ["rest: at rest from hash point -1, against 110 (the last input 10 + 100); moving at the end 0"]
+SCENES_TWIN laid_scaled: device-only, not the twin's to give: laid_scaled: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN laid_scaled: FAILING laid_scaled: the rest clauses not met (LiquidScenarios96.rest_clauses): expected [], got ["rest: at rest from hash point -1, against 110 (the last input 10 + 100); moving at the end 0"]
+SCENES_TWIN laid_scaled: FAILING laid_scaled: [the tick from which every substep is skipped, particles moving at the end, the largest speed at the end]: expected [95, 0, 0], got [-1, 0, 0]
+SCENES_TWIN level: 24 ticks in 60027 ms, hash 1545591180102074579 against the pin 1545591180102074579, run [276, 0, 24], asleep from -1, first at rest -1
+SCENES_TWIN level: device-only, not the twin's to give: level: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN level: FAILING level: [columns with water under mercury, cells holding both, asleep from, particles moving at the end]: expected [0, 0, 13, 0], got [0, 0, -1, 0]
+SCENES_TWIN poured: 160 ticks in 808612 ms, hash 4488589862486720545 against the pin 4488589862486720545, run [1908, 0, 160], asleep from -1, first at rest -1
+SCENES_TWIN poured: the rest clauses unmet ["rest: at rest from hash point -1, against 139 (the last input 39 + 100); moving at the end 0"]
+SCENES_TWIN poured: device-only, not the twin's to give: poured: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN poured: FAILING poured: the rest clauses not met (LiquidScenarios96.rest_clauses): expected [], got ["rest: at rest from hash point -1, against 139 (the last input 39 + 100); moving at the end 0"]
+SCENES_TWIN poured: FAILING poured: [the tick from which every substep is skipped, particles moving at the end, the largest speed at the end]: expected [77, 0, 0], got [-1, 0, 0]
+SCENES_TWIN calm: 11 ticks in 33213 ms, hash -3305144201358942931 against the pin -3305144201358942931, run [120, 0, 11], asleep from -1, first at rest -1
+SCENES_TWIN calm: device-only, not the twin's to give: calm: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN calm: FAILING calm: the rows [substeps run, skipped] of the ticks: expected [[0, 0], [2, 10], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]], got [[0, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0]]
+SCENES_TWIN calm: FAILING calm: [substeps run, skipped, readbacks built] in all: expected [2, 118, 2], got [120, 0, 11]
+SCENES_TWIN calm_fixed: 8 ticks in 157942 ms, hash 6659860000161495991 against the pin 6659860000161495991, run [84, 0, 8], asleep from -1, first at rest -1
+SCENES_TWIN calm_fixed: device-only, not the twin's to give: calm_fixed: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN calm_fixed: FAILING calm_fixed: the rows [substeps run, skipped] of the ticks: expected [[0, 0], [1, 11], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12]], got [[0, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0], [12, 0]]
+SCENES_TWIN calm_fixed: FAILING calm_fixed: [substeps run, skipped, readbacks built] in all: expected [1, 83, 2], got [84, 0, 8]
+SCENES_TWIN bubble: 34 ticks in 106721 ms, hash 7954557432066216324 against the pin 7954557432066216324, run [396, 0, 34], asleep from -1, first at rest -1
+SCENES_TWIN bubble: device-only, not the twin's to give: bubble: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN bubble: FAILING bubble: [the first tick past the paint's with a substep slept through before its hash point, the substeps before it as run and skipped, asleep from]: expected [10, 3, 9, 11], got [-1, 0, 0, -1]
+SCENES_TWIN wash: 60 ticks in 190277 ms, hash 782238095601321121 against the pin 782238095601321121, run [708, 0, 60], asleep from -1, first at rest -1
+SCENES_TWIN wash: device-only, not the twin's to give: wash: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN drop: 40 ticks in 94050 ms, hash 5284935650632611803 against the pin 5284935650632611803, run [468, 0, 40], asleep from -1, first at rest -1
+SCENES_TWIN drop: device-only, not the twin's to give: drop: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN drop: FAILING drop: [the first tick past the paint's with a substep slept through before its hash point, the substeps before it as run and skipped, asleep from, moving at the end]: expected [21, 3, 9, 22, 0], got [-1, 0, 0, -1, 0]
+SCENES_TWIN ledge: 32 ticks in 85285 ms, hash -3208279467927922879 against the pin -3208279467927922879, run [372, 0, 32], asleep from -1, first at rest -1
+SCENES_TWIN ledge: device-only, not the twin's to give: ledge: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN ledge: FAILING ledge: every substep of ticks 1 to 11 was skipped (the rows of ticks 2 to 12): expected true, got false
+SCENES_TWIN ledge: FAILING ledge: [the substeps of tick 12 as run and skipped, asleep from, particles moving at the end]: expected [[12, 0], 26, 0], got [[12, 0], -1, 0]
+SCENES_TWIN 12 scene(s) judged; 18 failing clause(s) other than the device-only one; 12 device-only line(s)
+SCENES_TWIN skip off: 0 hash(es) of 12 differ from the pins
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+Sun Dec 27 07:48:39 PST 2026

@@ -1,0 +1,55 @@
+extends SceneTree
+## Task F9 (scratch): the sweep states of clause 12 (LiquidSettleStates as
+## laid; the hand-laid states hold words outside a whole substep's range), one whole substep stage by stage on the device and the twin's
+## stages beside it; prints each case whose state differs after the substep.
+## Run in the scratch copy with the plan's round bound mutated (rounds3), to
+## see whether a fourth round survives the substep's stages before the
+## settle stage on any of them.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var none: Array[Dictionary] = []
+	var cases := TestLiquidParityStages.settle_cases(none)
+	var differ := PackedStringArray()
+	var ran := 0
+	var solvers := {}
+	for row in cases:
+		if not String(row["name"]).begins_with("sweep "):
+			continue
+		var s: LiquidState = row["state"]
+		var props: CellProps = row["props"]
+		var key := TestLiquidParityStages.settle_key(s, props)
+		if not solvers.has(key):
+			var made := LiquidGpuSolver.new()
+			made.setup(s.width, s.height, props, 0)
+			solvers[key] = made
+		var gpu: LiquidGpuSolver = solvers[key]
+		if not gpu.available():
+			print("PROBE no device")
+			break
+		var twin := LiquidParity.copy_of(s)
+		for st: Array in LiquidParityScenes.twin_stages():
+			var call: Callable = st[1]
+			call.call(twin)
+		gpu.upload_state(LiquidParity.copy_of(s))
+		for stage in LiquidDispatchPlan.SUBSTEP_STAGES:
+			gpu.run_stage(stage, 0)
+		var back := gpu.download_state()
+		ran += 1
+		var d := LiquidParity.compare(twin, back) if back != null else "no state"
+		if d != "equal":
+			differ.append("%s: %s" % [String(row["name"]), d])
+	for g: LiquidGpuSolver in solvers.values():
+		g.cleanup()
+	print("PROBE %d cases, %d differ: %s" % [ran, differ.size(), "; ".join(differ.slice(0, 12))])
+	quit(0)
+	return false

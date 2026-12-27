@@ -439,17 +439,17 @@ layout(set = 0, binding = 11, std430) restrict readonly buffer SubstanceDensity 
 #define LIQUID_GRID_STORE
 #define LIQUID_GRID_FLIGHT
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
+// include-hash liquid_grid.glslinc e3e230612a0b823dd402c30c37ef8f86
 // same_key, LiqMergeSplit._same_key, is the readback include's
 // (LIQUID_READBACK_KEY; since the settling plan's Task 19, whose settle
 // stage asks it too).
 #define LIQUID_READBACK_KEY
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 2947bc6c946e90bd8252f7d2f50b3443
+// include-hash liquid_readback.glslinc c3e029dec45552827e4088557ebe06a3
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "liquid_apply.glslinc"
-// include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+// include-hash liquid_apply.glslinc 9164ee20e5d7f4694990514428326916
 
 
 // The size rule's three figures (LiquidConstants.SIZE_MAX_Q and

@@ -32,13 +32,25 @@
 // (each thread writes its own pair's words alone), not evidence of this
 // stage; the parity holds the device to the twin's plain walk.
 //
-// The order words a plan finds: every word 0, the apply of the phase before
-// having cleared each slot's six (liq_settle_apply), and a fresh buffer
-// all 0. Its gather writes the op word of each particle of the pair's runs
-// first, before anything reads it: 0 for a dead particle, else the
-// particle's class index (bits OP_CLASS_SHIFT on) and OP_OUT when it takes
-// no part (S4: a gas beside a particle that is no gas, or a particle in
-// flight). These two marks stand for the twin pair's arrays of the class
+// The order words a plan finds. The twin clears its whole array before a
+// phase's plans (LiqSettle.run_phase); here every invocation clears the six
+// words of each particle of the runs it owns before anything reads them
+// (Task F9; that task's context, item 1): a pair's thread those of its two
+// runs (in its gather's second walk, or both runs whole when S2 skips the
+// pair), and the invocation of a cell that is in no pair of the phase (the
+// first or the last column or row, by the phase's parity) its own run.
+// Every slot in use is in one run of the cell lists, and the pairs and the
+// cells alone share none, so the clears run in any order and every slot
+// under `live` is clear before its own plan reads it: words that are not 0
+// before a plan (a slot that came under `live` by a spawn or a division at
+// the boundary, a state uploaded or a call halted where it left them)
+// plan and apply as clear ones do, which the windowed stage parity holds
+// (its stale orders case). The apply of the phase before clears each slot's
+// six too (liq_settle_apply), and a fresh buffer is all 0. The gather
+// writes the op word of each particle of the pair's runs: 0 for a dead
+// particle, else the particle's class index (bits OP_CLASS_SHIFT on) and
+// OP_OUT when it takes no part (S4: a gas beside a particle that is no gas,
+// or a particle in flight). These two marks stand for the twin pair's arrays of the class
 // and the out mark (LiqSettlePair), which the device has no room to keep
 // per particle in a thread; they lie above the twin's eight bits, which
 // the apply reads alone (OP_FLAGS), and the apply clears the whole word.
@@ -125,18 +137,18 @@ layout(set = 0, binding = 12, std430) restrict buffer SettleOrders { int settle_
 #define LIQUID_GRID_DRIVER
 #define LIQUID_GRID_FLIGHT
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
+// include-hash liquid_grid.glslinc e3e230612a0b823dd402c30c37ef8f86
 #define LIQUID_READBACK_KEY
 #include "liquid_readback.glslinc"
-// include-hash liquid_readback.glslinc 2947bc6c946e90bd8252f7d2f50b3443
+// include-hash liquid_readback.glslinc c3e029dec45552827e4088557ebe06a3
 #define LIQUID_APPLY_RUNS
 #include "liquid_apply.glslinc"
-// include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+// include-hash liquid_apply.glslinc 9164ee20e5d7f4694990514428326916
 #define LIQUID_SETTLE_WORDS
 #define LIQUID_SETTLE_CLASSES
 #define LIQUID_SETTLE_LAW
 #include "liquid_settle.glslinc"
-// include-hash liquid_settle.glslinc 9514a640daee1373444bd591344d71e2
+// include-hash liquid_settle.glslinc 007d0b1d185461cb5bff62272739a5cd
 
 // One side of a transfer (LiqSettleDelivery): what crossed whole (whole),
 // the giver and the receiver of a share or of a crossing's change, the
@@ -184,6 +196,24 @@ bool loud_pair = false;
 
 int op_of(int i) {
     return settle_orders[i * SETTLE_ORDER_WORDS];
+}
+
+// Slot i's six order words set to 0 (the twin's LiqSettle.run_phase clears
+// its whole array before a phase's plans: the header's order words a plan
+// finds).
+void clear_orders(int i) {
+    for (int w = 0; w < SETTLE_ORDER_WORDS; w++) {
+        settle_orders[i * SETTLE_ORDER_WORDS + w] = 0;
+    }
+}
+
+// The order words of every particle of cell's run set to 0.
+void clear_run_orders(int cell) {
+    int first = run_first(cell);
+    int end = first + run_count(cell);
+    for (int at = first; at < end; at++) {
+        clear_orders(run_particle(at));
+    }
 }
 
 void op_or(int i, int bits) {
@@ -297,6 +327,9 @@ bool eligible(Delivery d, int i) {
 
 // Whether live particle i of the delivery's giving cell is one of its
 // crossers, as the walk of deliver found them (stopper: the walk's).
+// `i < stopper` is "before the stopper in the walk" because the walk takes
+// the run in its order and liq_cell_sort leaves every run ascending (the
+// twin's LiqCellLists sorts each run, _all.sort()).
 bool is_crosser(Delivery d, int i, int stopper) {
     if (!takes_part(i) || class_at(i) != d.klass || passed(i) || !eligible(d, i)) {
         return false;
@@ -639,6 +672,8 @@ void exchanges() {
 // once, the upper marks, the single transfers, the exchanges.
 void plan_pair() {
     if (obstacle[cell_a] == 1 || obstacle[cell_b] == 1) {
+        clear_run_orders(cell_a);
+        clear_run_orders(cell_b);
         return;
     }
     // The gather, walk 1: who is live, the classes densest first, gas
@@ -689,6 +724,8 @@ void plan_pair() {
         }
     }
     if (!any_live) {
+        clear_run_orders(cell_a);
+        clear_run_orders(cell_b);
         return;
     }
     bool loud = fast || gas_alone;
@@ -708,16 +745,17 @@ void plan_pair() {
     // (the twin walks both lists again, LiqSettlePlan.classes_no_gas; the
     // device takes the count in the walk it makes anyway).
     uint no_gas = 0u;
-    // Walk 2: each particle's op word written (its class and out mark),
-    // the class sums, the fills and each class's greatest viscosity.
+    // Walk 2: each particle's six order words cleared and its op word
+    // written (its class and out mark), the class sums, the fills and each
+    // class's greatest viscosity.
     for (int side = 0; side < 2; side++) {
         int cell = (side == 0) ? cell_a : cell_b;
         int first = run_first(cell);
         int end = first + run_count(cell);
         for (int at = first; at < end; at++) {
             int i = run_particle(at);
+            clear_orders(i);
             if (amount_of(i) <= 0) {
-                settle_orders[i * SETTLE_ORDER_WORDS] = 0;
                 continue;
             }
             int c = class_of(i);
@@ -796,11 +834,18 @@ void plan_pair() {
     }
 }
 
+// The invocation of cell in a phase: the pair whose a it is planned; a cell
+// that is a pair's b returns (its pair's thread owns its run); a cell in no
+// pair of the phase (the first column or row when the phase pairs the odd
+// ones, the last when it has no partner) clears its run's order words.
 void invocation(int cell, int phase) {
     int parity = phase & 1;
     if (phase < VERTICAL_FROM) {
         int x = cell % k.width;
         if ((x & 1) != parity || x + 1 >= k.width) {
+            if (((x & 1) != parity && x == 0) || ((x & 1) == parity && x + 1 >= k.width)) {
+                clear_run_orders(cell);
+            }
             return;
         }
         horizontal = true;
@@ -808,6 +853,9 @@ void invocation(int cell, int phase) {
     } else {
         int y = cell / k.width;
         if ((y & 1) != parity || y + 1 >= k.height) {
+            if (((y & 1) != parity && y == 0) || ((y & 1) == parity && y + 1 >= k.height)) {
+                clear_run_orders(cell);
+            }
             return;
         }
         horizontal = false;

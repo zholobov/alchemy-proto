@@ -904,6 +904,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 			unmet.append(fact)
 	var slow_wanted := PackedStringArray(LiquidReadbackStates.NOT_WHOLE)
 	var ok := (failures.is_empty() and unmet.is_empty() and scene_checks == AFTER.size() * scenes.size() and case_checks == 2 * cases.size()
+		and scene_checks > 0 and case_checks > 0
 		and held_checks == 23 * LiquidParityScenes.AT_REST.size() and held.size() == LiquidParityScenes.AT_REST.size() and slow == slow_wanted
 		and quiet.is_empty() and short == [0, 1, 11, 0, 1, 11, 0, 0, 11, 0, 1, 11, 1] and faulted == [0, 1, 1, 2, 0, 0, 11, 0, 0, 0, 1, 1]
 		and across == [1, 0, 0, 1, 70, 1] and loud == 5 and after == 0 and times.size() == 3 and released

@@ -49,10 +49,11 @@ extends RefCounted
 ##    1), at rest: the substep moves it, to (98_304, 98_577) with vel_y
 ##    3276, the verdict is awake (changed[0] reads 1 behind the turned
 ##    flag), and run_substeps(1, 1) runs (2, 0).
-## 4. What a call costs. A call of n substeps records 1 + n * 89
-##    dispatches with the spigot off and 1 + n * 90 with it on (the
+## 4. What a call costs. A call of n substeps records 1 + n * 93
+##    dispatches with the spigot off and 1 + n * 94 with it on (the
 ##    opening check and LiquidDispatchPlan.substep_rows, the settle
-##    stage's 24 among a substep's 89), whether the
+##    stage's 28 among a substep's 93 since settling amendment 3's Task
+##    F9; the first law's 24 among 89 before it), whether the
 ##    device then runs the substeps or sleeps through them; a call the
 ##    solver knows asleep records none.
 ## 5. The live count's law (the review of Task 18's M2). A 6x5 state with
@@ -971,11 +972,16 @@ static func check() -> Dictionary:
 	]
 	var expected := PackedStringArray()
 	var got := PackedStringArray()
+	# A clause whose figures are empty compared nothing (Task F9's context, item 8): the clauses compared are counted, and the
+	# test fails unless every clause compared figures.
+	var compared := 0
 	for clause in clauses:
 		var clause_name: String = clause[0]
 		var what: String = clause[1]
 		var figures: Array = clause[2]
 		var wanted: Array = clause[3]
+		if not figures.is_empty():
+			compared += 1
 		expected.append("%s, %s = %s" % [clause_name, what, str(wanted)])
 		got.append(str(figures))
 		if figures != wanted:
@@ -984,14 +990,16 @@ static func check() -> Dictionary:
 		failures.append("the quiet part logged %s" % str(quiet.slice(0, 4)))
 	if loud != 6 or after != 0:
 		failures.append("the faults logged %d line(s), not 6, and the cleanups %d, not 0" % [loud, after])
-	if rows != 89 or rows_on != 90:
-		failures.append("a substep is %d dispatches, or %d with the spigot's stage, not 89 and 90" % [rows, rows_on])
-	var ok := failures.is_empty() and released
+	if rows != 93 or rows_on != 94:
+		failures.append("a substep is %d dispatches, or %d with the spigot's stage, not 93 and 94" % [rows, rows_on])
+	if compared != clauses.size() or compared == 0:
+		failures.append("%d of the %d clauses compared figures" % [compared, clauses.size()])
+	var ok := failures.is_empty() and released and compared == clauses.size() and compared > 0
 	var msg := ("expected %s; the device's hashes the twin's in the exact skip, equal within each pair and different between them; the "
 		+ "solver's live count the device's and the twin's through the pouring tick; the device's words the twin's in every case of "
 		+ "the store's rule; nothing logged in the quiet part, six lines by the faults, none by the cleanups, and every solver "
-		+ "released; got %s; logged in the quiet part %s, %d line(s) by the faults, %d by the cleanups, released %s; %d "
-		+ "difference(s)%s%s") % [
-			"; ".join(expected), "; ".join(got), str(quiet.slice(0, 4)), loud, after, str(released), failures.size(),
+		+ "released; got %s; logged in the quiet part %s, %d line(s) by the faults, %d by the cleanups, released %s; %d of %d "
+		+ "clauses compared; %d difference(s)%s%s") % [
+			"; ".join(expected), "; ".join(got), str(quiet.slice(0, 4)), loud, after, str(released), compared, clauses.size(), failures.size(),
 			"" if failures.is_empty() else ": ", "; ".join(failures.slice(0, 8))]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}

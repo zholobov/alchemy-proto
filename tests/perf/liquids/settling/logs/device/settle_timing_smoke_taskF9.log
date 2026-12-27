@@ -1,0 +1,14 @@
+smoke check, not a take: load { 24.09 19.07 18.04 } Sun Dec 27 08:11:01 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+Loaded 19 substances
+SETTLE_TIMING poured at the hash point of tick 57 after 7947 ms; live 404; load 24.06 19.23 18.11
+SETTLE_TIMING poured tick 57 take 0: settle phases 1.54 ms (plan 0.91, apply 0.62; by phase 0.26+0.17, 0.25+0.14, 0.24+0.15, 0.16+0.17), lists before them 2.21 ms, the stage whole as one submission (liq_settle_flat) 2.08 ms; the substep's other stages: before the settle stage 4.36 ms, liq_surface 0.15 ms, sum 4.51 ms; load 24.06 19.23 18.11
+SETTLE_TIMING poured tick 57 take 1: settle phases 1.42 ms (plan 0.86, apply 0.56; by phase 0.23+0.14, 0.23+0.14, 0.25+0.14, 0.15+0.14), lists before them 2.13 ms, the stage whole as one submission (liq_settle_flat) 2.08 ms; the substep's other stages: before the settle stage 4.35 ms, liq_surface 0.13 ms, sum 4.48 ms; load 24.06 19.23 18.11
+SETTLE_TIMING poured tick 57 take 2: settle phases 1.55 ms (plan 0.92, apply 0.63; by phase 0.23+0.17, 0.22+0.18, 0.26+0.15, 0.21+0.14), lists before them 2.18 ms, the stage whole as one submission (liq_settle_flat) 2.08 ms; the substep's other stages: before the settle stage 3.56 ms, liq_surface 0.15 ms, sum 3.71 ms; load 24.06 19.23 18.11
+SETTLE_TIMING_SUM poured tick 57 over 3 takes: phases least 1.42 middle 1.54; plan least 0.86 middle 0.91; apply least 0.56 middle 0.62; lists least 2.13 middle 2.18; whole least 2.08 middle 2.08; rest least 3.71 middle 4.48
+SETTLE_TIMING done (load 24.06 19.23 18.11)
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+end: load { 24.06 19.23 18.11 } Sun Dec 27 08:11:12 PST 2026

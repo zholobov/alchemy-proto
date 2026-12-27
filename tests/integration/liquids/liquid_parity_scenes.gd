@@ -224,7 +224,9 @@ static func twin_stages() -> Array[Array]:
 	## The twin's stages of a substep in the driver's order
 	## (LiquidTwinSolver._run_substep, after the spigot's), [the stage's
 	## name on the GPU solver, the twin's call] each. Stage 12 is stage 4's
-	## pass again and carries its name.
+	## pass again and carries its name. The settle stage, 14b, is the flat
+	## law's stage whole on the device, liq_settle_flat (settling amendment
+	## 3's Task F9; the first law's liq_settle until then).
 	return [
 		["liq_clear", func(s: LiquidState) -> void: LiqClear.run(s)],
 		["liq_cell_lists", func(s: LiquidState) -> void: LiqCellLists.run(s)],
@@ -244,7 +246,7 @@ static func twin_stages() -> Array[Array]:
 		["liq_g2p", func(s: LiquidState) -> void: LiqG2p.run(s)],
 		["liq_buoyancy", func(s: LiquidState) -> void: LiqBuoyancy.run(s)],
 		["liq_advect", func(s: LiquidState) -> void: LiqAdvect.run(s)],
-		["liq_settle", func(s: LiquidState) -> void: LiqSettle.run(s)],
+		["liq_settle_flat", func(s: LiquidState) -> void: LiqSettle.run(s)],
 		["liq_surface", func(s: LiquidState) -> void: LiqSurface.run(s)],
 	]
 

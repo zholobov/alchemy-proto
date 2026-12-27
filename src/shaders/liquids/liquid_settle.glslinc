@@ -1,21 +1,20 @@
-// liquid_settle.glslinc: the settle stage's constants (liquid settling
-// design 2026-11-23, sections 6.1 to 6.9, 7.3 and 9.1; the settling plan's
-// decision 7 and Tasks 18 and 19; amendment 3's Task F8). Two laws read
-// them until amendment 3's Task F9: the first law's stage, liq_settle.glsl,
-// the substep's until then, whose figures were those of the device form it
-// was written from (the GDScript pack of the first law, which left with
-// that law in amendment 3's Task F6), and the flat law's two stages,
-// liq_settle_plan.glsl and liq_settle_apply.glsl (amendment 3, sections 5
-// and 7), which read the order words' layout and bits beside the figures
-// they share with the first. The unit suite holds every line
+// liquid_settle.glslinc: the settle stage's constants and shared functions
+// (liquid settling design 2026-11-23, sections 6.1 to 6.9, 7.3 and 9.1;
+// the settling plan's Tasks 18 and 19; settling amendment 3, sections 5
+// and 7, and its Tasks F8 and F9), read by the flat law's two stages,
+// liq_settle_plan.glsl and liq_settle_apply.glsl: the order words' layout
+// and bits, the law's figures and bounds. The first law's stage,
+// liq_settle.glsl, read it too until it left with amendment 3's Task F9,
+// and with it its constants (the pass cap, the candidates' kinds, the
+// marked keys, the memo, the scratch's words, the class end and the
+// phases' count, which no stage reads). The unit suite holds every line
 // (shaders_settle_constants_agree, tests/unit/test_liquid_shaders.gd):
 // every constant of its map (SETTLE_DEVICE_CONSTANTS) is declared once
-// among the includes liq_settle.glsl names, this file declares none that
-// is not in the map, and the figures are the twin's where the twin has
-// them (LiqSettlePotential's guard and class end, LiqSettle's phases,
-// LiqSettleOrders' words and bits, LiquidConstants' rounds, classes and
-// sliver). The first law's kinds and memo stand at the figures they had.
-// The others the stages read come from the includes beside this one:
+// among the includes liq_settle_plan.glsl names, this file declares none
+// that is not in the map, and the figures are the twin's (LiquidConstants'
+// laws, rounds, classes and sliver, LiqSettlePotential's guard, LiqSettle's
+// first vertical phase, LiqSettleOrders' words and bits, LiqSettleSink's
+// cap). The others the stages read come from the includes beside this one:
 // FRAC_ONE from the shared routines, the particle words, the scales, the
 // kinds of liquid and gas and the two cell types from the grid's, the
 // solute words from the readback buffer's.
@@ -37,12 +36,10 @@
 // condensed particle beside the liquids in the loud test (S5).
 const int KIND_SEDIMENT = 2;
 
-// The settling laws (LiquidConstants): the most passes of a pair, the
-// shift from a substance's density to its class (S3), the weight of a
-// cell's pressure in the compression (S6), the quiet gate on a velocity
-// word (S5), the share's ceiling, dead band and pace (S11, S12) and the
-// sink's gain (S18).
-const int SETTLE_PASS_CAP = 32;
+// The settling laws (LiquidConstants): the shift from a substance's
+// density to its class (S3), the weight of a cell's pressure in the
+// compression (S6), the quiet gate on a velocity word (S5), the share's
+// ceiling, dead band and pace (S11, S12) and the sink's gain (S18).
 const int SETTLE_RHO_SHIFT = 6;
 const int SETTLE_PV_W = 256;
 const int QUIET_SPEED_Q = 16384;
@@ -51,13 +48,8 @@ const int SHARE_MIN_Q = 1024;
 const int SHARE_PACE_Q = 157286;
 const int SINK_Q = 10922;
 
-// The phases of the stage and the first of the two vertical ones (S2;
-// LiqSettle's).
-const int PHASES = 4;
+// The first of the stage's two vertical phases (S2; LiqSettle's).
 const int VERTICAL_FROM = 2;
-
-// One past the largest class density (N8; LiqSettlePotential.RHO_END).
-const int RHO_END = 1048576;
 
 // N5's guard: the shift of the product of the densest class by the largest
 // amount (LiqSettlePotential.GUARD_SHIFT) and the limit 2^40
@@ -69,37 +61,6 @@ const int GUARD_LIMIT_HI = 256;
 // The exchange share's cap under the pace as a shift: FRAC_ONE * g /
 // POS_ONE is g * 16 exactly (S18; FRAC_SHIFT - POS_SHIFT).
 const int CAP_SHIFT = 4;
-
-// The candidates' kinds (LiqSettleChoice's).
-const int NONE = 0;
-const int MOVE_AB = 1;
-const int MOVE_BA = 2;
-const int SWAP = 3;
-const int EXCHANGE = 4;
-const int SHARE = 5;
-const int XSHARE = 6;
-const int CHANGE = 7;
-
-// The keys that can be marked in a pair: a pass marks at most two, a
-// marked key shares no more in its pair, and a pair has at most
-// SETTLE_PASS_CAP = 32 passes: 64 (the pack asserts the bound).
-const int PACED_KEYS = 64;
-
-// The pass's memo: the classes whose slopes a pass keeps, and the askings
-// of next_class it keeps (RHO_END and eight classes, so that a pair of
-// eight classes is whole in both memos). A class or an asking past a
-// memo's room is served by its walk.
-const int CLASS_MEMO = 8;
-const int UNDER_MEMO = 9;
-
-// The scratch, settle_work (decision 7): words a particle slot; in word 1
-// the holder's gain in the low 16 bits and two flags read once at the
-// pair's start, WORK_OUT (the particle takes no part, S4) and WORK_UPPER
-// (it was a live particle of the upper cell, S18).
-const int WORK_WORDS = 2;
-const int WORK_GAIN_MASK = 65535;
-const int WORK_OUT = 65536;
-const int WORK_UPPER = 131072;
 
 // The flat law's order words (amendment 3, 5.2's S26; LiquidState.
 // settle_orders and LiqSettleOrders): SETTLE_ORDER_WORDS words a particle
@@ -144,9 +105,10 @@ const int SIZE_MIN_Q = 16384;
 #ifdef LIQUID_SETTLE_WORDS
 
 // The particle's words as the settle stages read them (amendment 3's Task
-// F8: the plan and the apply of the flat law and the first law's stage
-// share one text, the guard shared_functions_one_text). Reads particles;
-// a stage that turns the section on declares that buffer.
+// F8: the plan and the apply of the flat law share one text, the guard
+// shared_functions_one_text; the first law's stage shared it too until
+// Task F9). Reads particles; a stage that turns the section on declares
+// that buffer.
 
 // LiqSettlePair's reads of a particle: word `word` of particle i.
 int word_of(int i, int word) {
@@ -182,8 +144,8 @@ int viscosity_of(int i) {
 #ifdef LIQUID_SETTLE_LAW
 
 // The settle law's arithmetic on values (S5, S6, S12, S13, S15, S18; N4,
-// N5, N7, N9), shared by the first law's stage and the flat law's plan:
-// no buffer is read.
+// N5, N7, N9), the flat law's plan's (shared with the first law's stage
+// until amendment 3's Task F9): no buffer is read.
 
 // The quiet gate on a velocity word (S5), with no magnitude formed: a word
 // of QUIET_SPEED_Q or more either way speeds.

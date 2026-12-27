@@ -58,7 +58,7 @@ layout(set = 0, binding = 4, std430) restrict readonly buffer Driver { int drive
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
+// include-hash liquid_grid.glslinc e3e230612a0b823dd402c30c37ef8f86
 
 // LiqExtrapolate.candidate: whether a face between cells of types a and b
 // is one the passes may fill, not kept by stage 4 and with no wall side.

@@ -61,3 +61,14 @@ Task F8 put the flat law's two stages on the device standalone and S33 into `liq
 - Turned equal: `liquid_parity_apply` (508 cases, 0 differences).
 - Newly unequal: `liquid_scenarios_gpu`. Its twelve scenes hold the device's own committed hashes, of the first law and of a boundary without S33; with S33 on the device's boundary they move (the record's mutant `nolone`, S33 turned off and nothing else, shows the cause). Task F9 re-pins them from the twin.
 - Still unequal, for Task F9: `liquid_parity_stages` (6 differences, clause 1 alone: the substep's `liq_settle` on the scenes; clause 12, the flat stages alone, 0), `liquid_parity_tick` (479), `liquid_gpu_driver`, `liquid_parity_readback`, `liquid_parity_boundary` (350; `lone_into_rest`, the new S33 scene, 0), `liquid_lost_read` (the base's line).
+
+## After Task F9 (2026-12-27): the window is closed
+
+Task F9 put the flat law's stages into the device's substep (`liq_settle_flat`, 28 dispatches; `liq_settle.glsl` left the tree) and re-pinned the twelve 96 by 72 scenes from the twin's replay. The same two commands, one window at a time, on the task's final text (`../../device/windowed_vulkan_taskF9.log`, `../../device/windowed_metal_taskF9.log`; the full record is `../../device/taskF9.md`):
+
+| | driver line (the log's line 2) | script errors | totals |
+|---|---|---|---|
+| `windowed_vulkan_taskF9.log` | `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max` | 0 (`godot_safe: no script error`) | 11 run, 11 passed, 0 failed |
+| `windowed_metal_taskF9.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | 0 (`godot_safe: no script error`) | 11 run, 11 passed, 0 failed |
+
+The seven lines the window held unequal are equal on both drivers: `liquid_parity_stages`, `liquid_parity_tick`, `liquid_gpu_driver`, `liquid_parity_readback`, `liquid_parity_boundary`, `liquid_lost_read` (its clause 20 re-pinned to the twin's [1, 42, 6]) and `liquid_scenarios_gpu` (its scenes re-pinned from the twin). The window that opened at Task F6 is closed.

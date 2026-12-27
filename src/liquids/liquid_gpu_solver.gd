@@ -38,7 +38,12 @@ extends LiquidSolver
 ## the bound that would not weigh inside a word; a density-capacity
 ## product at or past 2^42, at which the device's fine thermal mass
 ## wraps) is refused with an error that names the substance and the
-## figure. The solver is then unavailable: no device is made and no table
+## figure; and so is a table whose carried substances are of more than
+## LiquidConstants.SETTLE_CLASSES distinct settle classes, by the twin's
+## one line for the table (settling amendment 3's N17: a pair's thread of
+## liq_settle_plan holds SETTLE_CLASSES classes; LiquidTableRange.
+## class_fault, asked through LiquidTableRange.fault with the rows'). The
+## solver is then unavailable: no device is made and no table
 ## goes up, table_fault says why, and each of its methods that would run
 ## or read the state is an error that names the method and the fault and
 ## does nothing, as the twin's is (_not_set_up; ruling R140 of
@@ -106,9 +111,10 @@ extends LiquidSolver
 ## plan's SUBSTEP_STAGES, the driver's three (the spigot's stage, the
 ## turn, the opening check), two parts of the cell lists the harness
 ## tells apart, liq_cell_scatter and liq_cell_sort, and the settle stage's
-## (the settling plan's Task 19; stage 14b of the substep since Task 20):
-## liq_settle_0 to liq_settle_3, a phase alone, and liq_settle, the
-## stage whole with the cell lists before each phase. A stage run alone
+## (stage 14b, the flat law's: settling amendment 3's Tasks F8 and F9):
+## liq_settle_plan_<phase> and liq_settle_apply_<phase>, a phase's plan
+## and its apply alone, liq_settle_flat_<phase>, a phase whole with its
+## cell lists, and liq_settle_flat, the stage whole. A stage run alone
 ## never sleeps (its block's skip_enabled is 0): the harness judges a
 ## stage on the state it uploaded; a fault the device holds halts it all
 ## the same, as it halts every stage. run_jacobi(iterations), for

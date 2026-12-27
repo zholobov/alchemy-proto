@@ -11,13 +11,12 @@ extends RefCounted
 ## and skipped. Headless there is no device and the test is skipped with a
 ## counted SKIP line (LiquidParity.device_or_skip), never a silent pass.
 ##
-## EXPECTED UNEQUAL since settling amendment 3's Task F6 (2026-12-26;
-## ruling R401), wherever the settle stage acts in a substep: the twin's
-## settle stage is the flat law, and the device's, liq_settle.glsl, is
-## the stage's first law until the amendment's device tasks give the
-## device the flat law. Until then this test compiles and runs, compares
-## the device's old stage with the twin's new one, and fails by that
-## difference.
+## From settling amendment 3's Task F6 (2026-12-26; ruling R401) to its
+## Task F9 this test was expected unequal wherever the settle stage acts
+## in a substep: the twin's settle stage was the flat law and the
+## device's the first law's liq_settle.glsl. Since Task F9 the device's
+## substep runs the flat law (liq_settle_flat), and the test holds it to
+## the twin's again.
 ## No hash and no figure of any scene is pinned: every comparison is with
 ## the twin driven beside the device, but for the fixed point, which reads
 ## the device's state against the state it was given, the skip's
@@ -209,6 +208,18 @@ extends RefCounted
 ##    by nine of the boundaries, on both sides, the device's hash the
 ##    twin's (under the stage's first law tick 67, 1433972325552695852,
 ##    199 and twelve).
+## 12. A fourth round in a substep (settling amendment 3's Task F9, its
+##    context's item 9): the settle state FOURTH_ROUND_STATE of
+##    LiquidSettleStates (a sweep pair), one whole substep, the device's
+##    stages one by one (LiquidDispatchPlan.SUBSTEP_STAGES by run_stage)
+##    against the twin's (LiquidParityScenes.twin_stages), the state
+##    compared after the substep. Its premise, read on the twin: the
+##    settle stage, on the state the stages before it leave, has a pair
+##    whose two deliveries come equal only in the fourth round
+##    (LiqSettleTally.round4 above 0), so a plan whose round bound is
+##    short of SETTLE_ROUNDS differs here; none of the scenes above
+##    reaches a fourth round (the task's mutant rounds3 left them all
+##    equal).
 ## Break: record one substep of a call of two, drop the turn, turn the
 ## flag in a skipped substep, read the verdict from a word of the state,
 ## skip on the device without the wake or with the spigot on, count a
@@ -221,6 +232,8 @@ extends RefCounted
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const TEST_NAME := "liquid_parity_tick"
+## Clause 12's settle state (LiquidSettleStates' sweep pair of seed 7710).
+const FOURTH_ROUND_STATE := "sweep 7710"
 
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 ## The most differences a message lists.
@@ -843,6 +856,49 @@ static func compare_passage(failures: PackedStringArray) -> Array[int]:
 	return got
 
 
+static func compare_fourth_round(failures: PackedStringArray) -> Array[int]:
+	## Clause 12. Returns [the twin's round4 count over the settle stage of
+	## the substep, the device's stages run, 1 when the device's state
+	## after them is the twin's]; empty when the state is not found or the
+	## solver has no device.
+	var row: Dictionary = {}
+	for each: Dictionary in LiquidSettleStates.cases():
+		if String(each["name"]) == FOURTH_ROUND_STATE:
+			row = each
+	if row.is_empty():
+		failures.append("the fourth round: no settle state %s" % FOURTH_ROUND_STATE)
+		return []
+	var s: LiquidState = row["state"]
+	var props: CellProps = row["props"]
+	var before_settle := LiquidParity.copy_of(s)
+	var stages := LiquidParityScenes.twin_stages()
+	var settle_at := -1
+	for k in range(stages.size()):
+		if String(stages[k][0]) == LiquidDispatchPlan.SETTLE_FLAT:
+			settle_at = k
+	LiquidParityScenes.run_twin_stages(before_settle, settle_at)
+	var tally := LiqSettleTally.new()
+	LiqSettle.run(before_settle, 0, tally)
+	var twin := LiquidParity.copy_of(s)
+	LiquidParityScenes.run_twin_stages(twin, stages.size())
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(s.width, s.height, props, 0)
+	if not gpu.available():
+		failures.append("the fourth round: the solver has no device after setup")
+		return []
+	gpu.upload_state(LiquidParity.copy_of(s))
+	var ran := 0
+	for stage in LiquidDispatchPlan.SUBSTEP_STAGES:
+		gpu.run_stage(stage, 0)
+		ran += 1
+	var back := gpu.download_state()
+	gpu.cleanup()
+	var difference := "no state handed back" if back == null else LiquidParity.compare(twin, back)
+	if difference != "equal":
+		failures.append("the fourth round, %s after a substep: %s" % [FOURTH_ROUND_STATE, difference])
+	return [tally.round4, ran, 1 if difference == "equal" else 0]
+
+
 static func compare_width_box(failures: PackedStringArray) -> Array[int]:
 	## Clause 11. Returns [the tick after which the twin's twelve
 	## substeps were first all skipped (-1 for none), its hash there, the
@@ -890,7 +946,7 @@ static func compare_width_box(failures: PackedStringArray) -> Array[int]:
 
 
 static func check(prepared: Dictionary) -> Dictionary:
-	## The eleven clauses against what prepare built. The result carries,
+	## The twelve clauses against what prepare built. The result carries,
 	## beside the name, the verdict and the message the runner prints
 	## (which lists the first differences), every difference found, under
 	## "differences", for a tool that looks for one of them.
@@ -998,6 +1054,9 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var box := compare_width_box(failures)
 	var front := TestLiquidSettleScenes.FRONT_BOUNDARY
 	var box_wanted: Array[int] = [front[0], front[1], front[1], front[5], front[5], 9, 9]
+	# 12: a fourth round in a substep.
+	var fourth := compare_fourth_round(failures)
+	var fourth_shown := fourth.size() == 3 and fourth[0] > 0 and fourth[1] == LiquidDispatchPlan.SUBSTEP_STAGES.size() and fourth[2] == 1
 
 	# 7: the sandbox's size, and the frame's times there.
 	var big := LiquidGpuSolver.new()
@@ -1018,10 +1077,11 @@ static func check(prepared: Dictionary) -> Dictionary:
 	var stale_shown := stale_awake == [SUBSTEPS, 0] and stale_asleep == [0, SUBSTEPS]
 	var ok := (failures.is_empty() and scene_gaps.is_empty() and drivers.is_empty() and untold.is_empty() and not tellers.is_empty()
 		and substep_checks == SUBSTEPS * scenes.size() and pattern_checks == PATTERNS.size() * scenes.size() and staged_checks > 0
+		and not scenes.is_empty() and substep_checks > 0 and pattern_checks > 0
 		and rest.size() == LiquidParityScenes.AT_REST.size() and stale_shown and not skipped_in_call.is_empty()
 		and not skipped_by_cpu.is_empty() and times.size() == 4 and logged.is_empty() and released
 		and edge_figures == EDGE_FIGURES and edge_checks == edge_wanted and edges.size() == EDGE_FIGURES.size()
-		and passage_shown and box == box_wanted)
+		and passage_shown and box == box_wanted and fourth_shown)
 	var shown := failures.slice(0, LISTED)
 	var msg := ("expected every scene to show what it was chosen for and the twin's stage list to give the driver's states; no difference "
 		+ "after the spigot's stage, the stages one by one and the turn of a substep, after any substep of the tick, or after the tick in "
@@ -1037,15 +1097,16 @@ static func check(prepared: Dictionary) -> Dictionary:
 		+ "%s's pool equal to the twin's after each substep of %d ticks by calls of one and after %d calls of twelve, with substeps that wait "
 		+ "(only the tracer's credit stored), each followed by one that runs, and a sleep with the tracer in the floor row, its credit left "
 		+ "over, substeps skipped by both drives, the passage's figures %s; the width box equal to the twin's after every tick's substeps and boundary, ending on [tick, "
-		+ "the twin's hash, the device's, the twin's live, the device's, the twin's rises, the device's] = %s; nothing "
-		+ "logged and every solver released; got the passage's [waiting, followed by a substep run, the substep after which it slept, the "
+		+ "the twin's hash, the device's, the twin's live, the device's, the twin's rises, the device's] = %s; %s after a whole substep stage by stage "
+		+ "equal to the twin's, with a pair of its settle stage equal only in the fourth round; nothing "
+		+ "logged and every solver released; got [the twin's fourth rounds, the device's stages run, equal] %s, got the passage's [waiting, followed by a substep run, the substep after which it slept, the "
 		+ "tracer's row, its credit, skipped by calls of one, the twin's run and skipped by calls of twelve] %s, the width box %s, the edge's figures %s and %d comparisons, scene gaps %s, driver %s, %d difference(s)%s%s, %d staged, %d substep and %d pattern "
 		+ "comparisons; a second substep tells by the particle words in %s; it cannot in: %s; it should and does not in %s; skipped on "
 		+ "the device within a dispatched call in %s, by the CPU with no dispatch in %s; at rest %s; the twin's [run, skipped] under "
 		+ "stale words %s; logged %s, released %s; the two-substep frame at 96x72 with %d particles, %d frames each: %s") % [
 			PATTERNS.size(), str(PATTERNS.map(func(p: Array) -> String: return p[0])), scenes.size(), LiquidParityScenes.AT_REST.size(),
 			STALE_AWAKE, SUBSTEPS, STALE_ASLEEP, SUBSTEPS, sandbox_start.state.live,
-			str(EDGE_FIGURES), edge_wanted, PASSAGE_SCENE, PASSAGE_TICKS, PASSAGE_TICKS, str(passage_figures), str(box_wanted), str(passage), str(box),
+			str(EDGE_FIGURES), edge_wanted, PASSAGE_SCENE, PASSAGE_TICKS, PASSAGE_TICKS, str(passage_figures), str(box_wanted), FOURTH_ROUND_STATE, str(fourth), str(passage), str(box),
 			str(edge_figures), edge_checks,
 			str(scene_gaps), str(drivers), failures.size(), "" if failures.is_empty() else ", the first: ", "; ".join(shown),
 			staged_checks, substep_checks, pattern_checks, str(tellers), "; ".join(silent), str(untold), str(skipped_in_call),

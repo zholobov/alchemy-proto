@@ -77,10 +77,10 @@ layout(set = 0, binding = 3, std430) restrict buffer Compaction { int compaction
 #include "liquid_math.glslinc"
 // include-hash liquid_math.glslinc e98ede74040ed6c3d97666578acc8672
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
+// include-hash liquid_grid.glslinc e3e230612a0b823dd402c30c37ef8f86
 #define LIQUID_APPLY_HALT
 #include "liquid_apply.glslinc"
-// include-hash liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+// include-hash liquid_apply.glslinc 9164ee20e5d7f4694990514428326916
 
 // The blocks' counts turned into the counts before each block, and the
 // live count moved to the survivors' (LiqCompact.run's n and its last two

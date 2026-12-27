@@ -53,22 +53,22 @@ layout(set = 0, binding = 15, std430) restrict readonly buffer SubstanceViscosit
 #define LIQUID_GRID_STORE
 #define LIQUID_GRID_FLIGHT
 #include "res://src/shaders/liquids/liquid_grid.glslinc"
-// include-hash res://src/shaders/liquids/liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
+// include-hash res://src/shaders/liquids/liquid_grid.glslinc e3e230612a0b823dd402c30c37ef8f86
 #define LIQUID_READBACK_PARTICLES
 #define LIQUID_READBACK_CLAIMS
 #define LIQUID_READBACK_BUFFER
 #define LIQUID_READBACK_KEY
 #include "res://src/shaders/liquids/liquid_readback.glslinc"
-// include-hash res://src/shaders/liquids/liquid_readback.glslinc 2947bc6c946e90bd8252f7d2f50b3443
+// include-hash res://src/shaders/liquids/liquid_readback.glslinc c3e029dec45552827e4088557ebe06a3
 #define LIQUID_APPLY_HALT
 #define LIQUID_APPLY_RUNS
 #include "res://src/shaders/liquids/liquid_apply.glslinc"
-// include-hash res://src/shaders/liquids/liquid_apply.glslinc 02a37c3eb270ff084e839fbc1a78e161
+// include-hash res://src/shaders/liquids/liquid_apply.glslinc 9164ee20e5d7f4694990514428326916
 #define LIQUID_SETTLE_WORDS
 #define LIQUID_SETTLE_CLASSES
 #define LIQUID_SETTLE_LAW
 #include "res://src/shaders/liquids/liquid_settle.glslinc"
-// include-hash res://src/shaders/liquids/liquid_settle.glslinc 9514a640daee1373444bd591344d71e2
+// include-hash res://src/shaders/liquids/liquid_settle.glslinc 007d0b1d185461cb5bff62272739a5cd
 
 void main() {
     uint low = uint(rows[1]);
@@ -88,7 +88,7 @@ void main() {
     uint wide_lo;
     mul64_32(rows[2], uint(rows[3]), rows[4], wide_hi, wide_lo);
     int settle = (less64(rows[2], uint(rows[3]), rows[4], uint(rows[5])) ? 1 : 0) + diff_hi + int(diff_lo) + wide_hi + int(wide_lo)
-            + (same_key(rows[2], rows[3]) ? 1 : 0) + PACED_KEYS;
+            + (same_key(rows[2], rows[3]) ? 1 : 0) + SETTLE_CLASSES;
     int slope_hi;
     uint slope_lo;
     slope_of(rows[2], rows[3], rows[4], rows[5], low, rows[2], slope_hi, slope_lo);

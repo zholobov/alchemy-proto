@@ -1,0 +1,11 @@
+Sun Dec 27 07:47:03 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+WARNING: The local variable "call" is shadowing an already-declared method in the base class "Object".
+     at: GDScript::reload (/private/tmp/claude-501/s/920716249564/scratchpad/f9/tools/substep_round4_probe.gd:41)
+Loaded 19 substances
+PROBE 19 cases, 1 differ: sweep 7710: particles[16]: twin 147526, gpu 114617
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+Sun Dec 27 07:47:08 PST 2026

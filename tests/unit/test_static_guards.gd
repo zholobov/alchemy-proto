@@ -840,8 +840,10 @@ static func _test_liquids_shaders_integer_only() -> Dictionary:
 	## forms, a matrix or a double vector, a float helper or a bit cast to
 	## or from a float; no stage (.glsl) and no include (.glslinc) is
 	## skipped (no allowlist) and liquid_math.glslinc is among those
-	## scanned, as are the settle stage's two files (the settling plan's
-	## Task 19: liq_settle.glsl and liquid_settle.glslinc). The patterns are the early failure that names a line; the
+	## scanned, as are the settle stage's plan and include (the flat law's
+	## liq_settle_plan.glsl, amendment 3's Task F8, and liquid_settle.glslinc;
+	## the first law's liq_settle.glsl from the settling plan's Task 19 until
+	## Task F9). The patterns are the early failure that names a line; the
 	## exact check is guard_liquids_spirv_no_float_type. The scanner proves
 	## itself
 	## pattern by pattern: each line of GLSL_REJECTED is found once by the
@@ -882,9 +884,9 @@ static func _test_liquids_shaders_integer_only() -> Dictionary:
 	var numbered := glsl_findings("/* a comment of\n   two lines */\nfloat x;\n", GLSL_PATTERNS, "fixture")
 	var line_kept := numbered.size() == 1 and numbered[0].begins_with("fixture:3: ")
 	var ok := (found.is_empty() and missed.is_empty() and unproven.is_empty() and clean.is_empty() and line_kept
-		and scanned.has("liquid_math.glslinc") and scanned.has("liq_settle.glsl") and scanned.has("liquid_settle.glslinc")
+		and scanned.has("liquid_math.glslinc") and scanned.has("liq_settle_plan.glsl") and scanned.has("liquid_settle.glslinc")
 		and GLSL_HELPER_NAMES.size() == 26)
-	var msg := "expected no finding in the %d stage and include file(s) of %s (liquid_math.glslinc among them, and the settle stage's liq_settle.glsl and liquid_settle.glslinc, the settling plan's Task 19), every rejected line found by its own pattern (%d lines and 26 helpers) with no pattern left unproven, the clean fixture passed and the finding of the numbered fixture on line 3; got %d finding(s): %s; missed %s; unproven patterns %s; clean fixture findings %s; numbered %s" % [
+	var msg := "expected no finding in the %d stage and include file(s) of %s (liquid_math.glslinc among them, and the settle stage's liq_settle_plan.glsl and liquid_settle.glslinc), every rejected line found by its own pattern (%d lines and 26 helpers) with no pattern left unproven, the clean fixture passed and the finding of the numbered fixture on line 3; got %d finding(s): %s; missed %s; unproven patterns %s; clean fixture findings %s; numbered %s" % [
 		scanned.size(), SHADER_DIR, GLSL_REJECTED.size(), found.size(), "; ".join(found), str(missed), str(unproven), str(clean), str(numbered)]
 	return H.result("guard_liquids_shaders_integer_only", ok, msg)
 
@@ -1144,9 +1146,9 @@ static func _test_liquids_spirv_no_float_type() -> Dictionary:
 	var found: PackedStringArray = scan["found"]
 	var checked: PackedStringArray = scan["scanned"]
 	var ok := (counts == expected_counts and wrong.is_empty() and text_passes == FLOAT_FIXTURES and FLOAT_FIXTURES.size() == 4
-		and routines_read and found.is_empty() and checked == _files(SHADER_DIR, STAGE_EXTENSION) and checked.has("liq_settle.glsl")
+		and routines_read and found.is_empty() and checked == _files(SHADER_DIR, STAGE_EXTENSION) and checked.has("liq_settle_plan.glsl")
 		and directory_includes.has(SHADER_DIR + "liquid_settle.glslinc"))
-	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, include_stamp, staleness, glsl_functions, uncalled and stage_findings as written (the two integer fixtures with no finding, the fixture whose line names another text than its include holds told the line to write, the four float fixtures each rejected for one float type and passed by every text pattern, every function of every include of the directory called by the routines' fixture, which names each of them, an include that includes refused, no file time read by the guard), at least eleven routines read from the shared routines and ten from the grid's include, and no finding in the %d stage(s) of %s, every .glsl of it checked (liq_settle.glsl among them, and liquid_settle.glslinc among the includes the fixture names: the settling plan's Task 19); got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
+	var msg := "expected the float type counts %s of the twelve modules by hand, the %d cases of module_findings, includes_of, include_stamp, staleness, glsl_functions, uncalled and stage_findings as written (the two integer fixtures with no finding, the fixture whose line names another text than its include holds told the line to write, the four float fixtures each rejected for one float type and passed by every text pattern, every function of every include of the directory called by the routines' fixture, which names each of them, an include that includes refused, no file time read by the guard), at least eleven routines read from the shared routines and ten from the grid's include, and no finding in the %d stage(s) of %s, every .glsl of it checked (liq_settle_plan.glsl among them, and liquid_settle.glslinc among the includes the fixture names: the settling plan's Task 19, amendment 3's Task F9); got counts %s, %d wrong: %s; fixtures the text patterns pass %s; routines %s; %d finding(s): %s; checked %s" % [
 		str(expected_counts), cases.size(), checked.size(), SHADER_DIR, str(counts), wrong.size(), "; ".join(wrong), str(text_passes),
 		str(routines), found.size(), "; ".join(found), str(checked)]
 	return H.result("guard_liquids_spirv_no_float_type", ok, msg)

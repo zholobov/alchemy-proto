@@ -99,6 +99,27 @@ extends RefCounted
 ##      fault and unusable() the words a tick repeats. And a fresh GPU
 ##      solver on that table is refused the same way before its frame is
 ##      set up (no push constant block: no device was asked for).
+##  12. N17 on both solvers (settling amendment 3, 6.2; its Task F9): a
+##      table whose carried substances are of more distinct settle classes
+##      (density_q >> SETTLE_RHO_SHIFT) than SETTLE_CLASSES = 24, the
+##      classes a pair's thread of the device's liq_settle_plan holds.
+##      The table is the unit test's (table_range_classes_over_cap_
+##      refused): the fixture's seven carried classes and seventeen more
+##      at the classes 100_000 to 100_016 make 24, the cap itself, which
+##      both solvers take silently (the GPU solver with a device exactly
+##      when the run can make one, and that device takes a call of
+##      twelve substeps, run or skipped, and hands its state back); Last (id 26), a liquid at
+##      the class 100_017, makes 25. Set up on that table, each solver
+##      logs one error that names its setup and the table's one line,
+##      "the table: 25 distinct settle classes (density_q >> 6) among the
+##      substances a solver carries, past SETTLE_CLASSES = 24 (a pair's
+##      thread of the settle stage holds no more, N17)", which is the
+##      twin's table_fault() word for word and the GPU solver's too; the
+##      twin holds no state, the GPU solver is not available, its frame
+##      was never set up (no push constant block) and its unusable() is
+##      the twin's. The GPU solver that held the cap's table is refused
+##      the same way when set up again on the one past it, and keeps no
+##      device.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -114,12 +135,33 @@ const HARNESS_METHODS: PackedStringArray = ["upload_state", "download_state", "r
 ## unusable), and what a tick then says.
 const UNUSABLE := "the solver is not set up: its substance table was refused: " + FAULT
 const TICK_LINE := "tick 0 did not run: " + UNUSABLE
+## Clause 12's line for the table of 25 distinct settle classes
+## (LiquidTableRange.class_fault; the unit test's figure).
+const CLASSES_FAULT := "the table: 25 distinct settle classes (density_q >> 6) among the substances a solver carries, past SETTLE_CLASSES = 24 (a pair's thread of the settle stage holds no more, N17)"
 
 
 static func bad_props() -> CellProps:
 	## The fixture's substances and Void, a liquid of density 0 (id 9).
 	var p := L.props()
 	p.add_ppm("Void", SubstanceDef.Phase.LIQUID, 0, 1_000_000, 600_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+	return p
+
+
+static func classes_props(past_cap: bool) -> CellProps:
+	## Clause 12's table: the fixture's seven carried classes and seventeen
+	## more (ids 9 to 25: a powder, a gas and fifteen liquids at the
+	## classes 100_000 to 100_016, each in range by every row term), 24
+	## distinct classes; with `past_cap` Last (id 26), a liquid at the class
+	## 100_017, the 25th.
+	var p := L.props()
+	for k in range(17):
+		var phase: int = SubstanceDef.Phase.POWDER if k == 0 else (SubstanceDef.Phase.GAS if k == 1 else SubstanceDef.Phase.LIQUID)
+		var id := p.add_ppm("Extra%d" % k, phase, 6_000_000, 33_000, 300_000, 1_000_000, Color.WHITE, 1_000_000,
+			300_000 if phase == SubstanceDef.Phase.LIQUID else 0)
+		p.density_q[id] = (100_000 + k) << LiquidConstants.SETTLE_RHO_SHIFT
+	if past_cap:
+		var last := p.add_ppm("Last", SubstanceDef.Phase.LIQUID, 6_000_000, 33_000, 300_000, 1_000_000, Color.WHITE, 1_000_000, 300_000)
+		p.density_q[last] = 100_017 << LiquidConstants.SETTLE_RHO_SHIFT
 	return p
 
 
@@ -350,9 +392,56 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 	if counter.script_errors() != 0:
 		failures.append("11: expected no script error, got %d" % counter.script_errors())
 
+	# 12: N17, a table of more distinct settle classes than a pair's thread holds, on both solvers.
+	var at_cap_props := classes_props(false)
+	var past_cap_props := classes_props(true)
+	var class_counts: Array[int] = [LiquidTableRange.classes(at_cap_props).size(), LiquidTableRange.classes(past_cap_props).size()]
+	before = counter.count()
+	var twin_cap := LiquidTwinSolver.new()
+	twin_cap.setup(4, 4, at_cap_props, 42)
+	var gpu_cap := LiquidGpuSolver.new()
+	gpu_cap.setup(4, 4, at_cap_props, 42)
+	var cap_ran := -1
+	if gpu_cap.available():
+		gpu_cap.run_substeps(0, LiquidConstants.SUBSTEPS_PER_TICK)
+		var cap_state := gpu_cap.download_state()
+		cap_ran = gpu_cap.substeps_run() + gpu_cap.substeps_skipped() if cap_state != null else -2
+	var cap_taken: Array = [counter.count() - before, twin_cap.table_fault(), twin_cap.state != null, gpu_cap.table_fault(), gpu_cap.available(),
+		gpu_cap.push_constants().is_empty()]
+	if cap_taken != [0, "", true, "", can_make, false] or (can_make and cap_ran != LiquidConstants.SUBSTEPS_PER_TICK) or class_counts != [24, 25]:
+		failures.append("12: expected both solvers to take the table of 24 distinct settle classes silently ([errors, the twin's fault, a state, the GPU solver's fault, a device, no block] = [0, \"\", true, \"\", %s, false]) and a device to take a call of %d substeps on it (run or skipped) and hand its state back, the tables of %s classes; got %s, %d substeps run, classes %s" % [
+			str(can_make), LiquidConstants.SUBSTEPS_PER_TICK, str([24, 25]), str(cap_taken), cap_ran, str(class_counts)])
+	before = counter.count()
+	var twin_past := LiquidTwinSolver.new()
+	twin_past.setup(4, 4, past_cap_props, 42)
+	var twin_lines := counter.logged(before)
+	before = counter.count()
+	var gpu_past := LiquidGpuSolver.new()
+	gpu_past.setup(4, 4, past_cap_props, 42)
+	var gpu_lines := counter.logged(before)
+	var class_line := twin_past.table_fault()
+	if (class_line != CLASSES_FAULT or twin_lines.size() != 1 or not twin_lines[0].contains("LiquidTwinSolver.setup") or not twin_lines[0].contains(class_line)
+			or twin_past.state != null or twin_past.unusable() != "the solver is not set up: its substance table was refused: " + class_line):
+		failures.append("12: expected the twin's setup on 25 distinct settle classes to log one error naming LiquidTwinSolver.setup and `%s`, to hold no state and to say so; got the fault `%s`, %s, a state %s, `%s`" % [
+			CLASSES_FAULT, class_line, str(twin_lines), str(twin_past.state != null), twin_past.unusable()])
+	if (gpu_past.table_fault() != class_line or gpu_lines.size() != 1 or not gpu_lines[0].contains("LiquidGpuSolver.setup") or not gpu_lines[0].contains(class_line)
+			or gpu_past.available() or not gpu_past.push_constants().is_empty() or gpu_past.unusable() != twin_past.unusable()):
+		failures.append("12: expected the GPU solver's setup on 25 distinct settle classes to log one error naming LiquidGpuSolver.setup and the twin's line `%s` word for word, keep no device and no frame, and say what the twin says; got the fault `%s`, %s, available %s, a block of %d bytes, `%s`" % [
+			class_line, gpu_past.table_fault(), str(gpu_lines), str(gpu_past.available()), gpu_past.push_constants().size(), gpu_past.unusable()])
+	before = counter.count()
+	gpu_cap.setup(4, 4, past_cap_props, 42)
+	var again := counter.logged(before)
+	if again.size() != 1 or not again[0].contains("LiquidGpuSolver.setup") or not again[0].contains(class_line) or gpu_cap.available() or gpu_cap.table_fault() != class_line:
+		failures.append("12: expected the GPU solver that held the cap's table to be refused on the one past it by one error naming LiquidGpuSolver.setup and the line, keeping no device; got %s, available %s, `%s`" % [
+			str(again), str(gpu_cap.available()), gpu_cap.table_fault()])
+	gpu_cap.cleanup()
+	gpu_past.cleanup()
+	if counter.script_errors() != 0:
+		failures.append("12: expected no script error, got %d" % counter.script_errors())
+
 	OS.remove_logger(counter)
 	var ok := failures.is_empty()
-	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity, a solid past a word and a viscosity past the stability edge, a tick with either refused solver not to run, and the GPU solver to take a liquid at the viscosity's edge and to be refused one quantum past it, keeping no device (this run can make a device: %s); %d failure(s): %s" % [
+	var msg := "expected both solvers to refuse the table with Void loudly (`%s`), the methods of both to refuse aloud after it, both to take the fixture's table silently, both to be refused again at a later setup on the table with Void, a twin never set up and the base's table_fault, lost and unusable to say so, the twin's setup to refuse a density of 130, a negative viscosity, a solid past a word and a viscosity past the stability edge, a tick with either refused solver not to run, the GPU solver to take a liquid at the viscosity's edge and to be refused one quantum past it, keeping no device, and both solvers to take a table of 24 distinct settle classes and to refuse one of 25 by the twin's line (N17) (this run can make a device: %s); %d failure(s): %s" % [
 		FAULT, str(can_make), failures.size(), "; ".join(failures)]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg, "differences": failures}
 

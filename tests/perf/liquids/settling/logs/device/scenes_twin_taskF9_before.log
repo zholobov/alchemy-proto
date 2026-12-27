@@ -1,0 +1,61 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+SCENES_TWIN fill: 80 ticks in 243019 ms, hash 4452960484574539233 against the pin -607841409693636938, run [805, 143, 78], asleep from 69, first at rest 68
+SCENES_TWIN fill: the rest clauses unmet []
+SCENES_TWIN fill: device-only, not the twin's to give: fill: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN fill: FAILING fill: [the tick from which every substep is skipped, substeps run, skipped]: expected [68, 796, 152], got [69, 805, 143]
+SCENES_TWIN fill: FAILING fill: the hash at the last hash point is 4452960484574539233, not the pin -607841409693636938
+SCENES_TWIN fill_10: 75 ticks in 161531 ms, hash 1985780144133065405 against the pin -3352230652952975550, run [547, 341, 57], asleep from 47, first at rest 46
+SCENES_TWIN fill_10: the rest clauses unmet []
+SCENES_TWIN fill_10: device-only, not the twin's to give: fill_10: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN fill_10: FAILING fill_10: [the first tick at rest, asleep from, the substeps before the first tick at rest as run and skipped]: expected [44, 45, [12, 0]], got [46, 47, [7, 5]]
+SCENES_TWIN fill_10: FAILING fill_10: the hash at the last hash point is 1985780144133065405, not the pin -3352230652952975550
+SCENES_TWIN laid: 70 ticks in 213150 ms, hash 304710817385528841 against the pin -7634901640062891814, run [604, 224, 54], asleep from 62, first at rest 61
+SCENES_TWIN laid: device-only, not the twin's to give: laid: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN laid: FAILING laid: [columns with water under mercury, cells holding both, asleep from, particles moving at the end]: expected [0, 0, 61, 0], got [0, 0, 62, 0]
+SCENES_TWIN laid: FAILING laid: [hash points with a particle moving, the most moving at one]: expected [4, 8], got [2, 4]
+SCENES_TWIN laid: FAILING laid: the hash at the last hash point is 304710817385528841, not the pin -7634901640062891814
+SCENES_TWIN laid_scaled: 130 ticks in 338409 ms, hash 5206497204118154441 against the pin 4544914863940141912, run [1000, 548, 97], asleep from 95, first at rest 94
+SCENES_TWIN laid_scaled: the rest clauses unmet []
+SCENES_TWIN laid_scaled: device-only, not the twin's to give: laid_scaled: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN laid_scaled: FAILING laid_scaled: [the largest speed at the hash points of ticks 10 to 87, at tick 88]: expected [5096, 0], got [3795, 0]
+SCENES_TWIN laid_scaled: FAILING laid_scaled: the hash at the last hash point is 5206497204118154441, not the pin 4544914863940141912
+SCENES_TWIN level: 24 ticks in 3536 ms, hash 1545591180102074579 against the pin 1545591180102074579, run [6, 270, 5], asleep from 13, first at rest 12
+SCENES_TWIN level: device-only, not the twin's to give: level: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN poured: 160 ticks in 176003 ms, hash 4488589862486720545 against the pin -4206206308385234683, run [785, 1123, 72], asleep from 77, first at rest 76
+SCENES_TWIN poured: the rest clauses unmet []
+SCENES_TWIN poured: device-only, not the twin's to give: poured: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN poured: FAILING poured: [the tick from which every substep is skipped, particles moving at the end, the largest speed at the end]: expected [117, 0, 0], got [77, 0, 0]
+SCENES_TWIN poured: FAILING poured: the layering at the end: [columns with water under mercury, cells holding both]: expected [0, 20], got [0, 33]
+SCENES_TWIN poured: FAILING poured: the hash at the last hash point is 4488589862486720545, not the pin -4206206308385234683
+SCENES_TWIN calm: 11 ticks in 1436 ms, hash -3305144201358942931 against the pin -3305144201358942931, run [2, 118, 2], asleep from 2, first at rest 1
+SCENES_TWIN calm: device-only, not the twin's to give: calm: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN calm_fixed: 8 ticks in 3660 ms, hash 6659860000161495991 against the pin 6659860000161495991, run [1, 83, 2], asleep from 2, first at rest 1
+SCENES_TWIN calm_fixed: device-only, not the twin's to give: calm_fixed: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN bubble: 34 ticks in 17496 ms, hash 7954557432066216324 against the pin -5107289595792772519, run [77, 319, 11], asleep from 11, first at rest 10
+SCENES_TWIN bubble: device-only, not the twin's to give: bubble: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN bubble: FAILING bubble: [the edits of ticks 3 to 6 by tick, the SET_ENERGY rows among them, the band of their distance from the ambient energy of the cell's liquid]: expected [[0, 17, 3, 3], 23, [-6, 7]], got [[0, 1, 2, 12], 15, [-19, 4]]
+SCENES_TWIN bubble: FAILING bubble: [the first tick past the paint's with a substep slept through before its hash point, the substeps before it as run and skipped, asleep from]: expected [9, 7, 5, 10], got [10, 3, 9, 11]
+SCENES_TWIN bubble: FAILING bubble: the hash at the last hash point is 7954557432066216324, not the pin -5107289595792772519
+SCENES_TWIN wash: 60 ticks in 152195 ms, hash 782238095601321121 against the pin 10458800410092856, run [708, 0, 60], asleep from -1, first at rest -1
+SCENES_TWIN wash: device-only, not the twin's to give: wash: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN wash: FAILING wash: the sediment requests [tick, cell, substance, amount, energy]: expected [[21, 6681, 2, 14995, 34324], [35, 6681, 2, 19813, 45352]], got [[16, 6681, 2, 44521, 101910], [20, 6681, 2, 40427, 92538], [20, 6681, 2, 40427, 92539], [22, 6679, 2, 4094, 9371], [24, 6679, 2, 2735, 6260], [25, 6679, 2, 369, 844], [31, 6681, 2, 280, 640], [31, 6681, 2, 280, 640], [34, 6679, 2, 710, 1625], [35, 6681, 2, 14652, 33538]]
+SCENES_TWIN wash: FAILING wash: hash points with a request (the erosions' and no other): expected 2, got 8
+SCENES_TWIN wash: FAILING wash: [each request into the landing cell is the rate law's figure, the landing cell's speed at the first]: expected [true, 82576], got [true, 118737]
+SCENES_TWIN wash: FAILING wash: [sand as powder, sand in all, the edge cell's powder, the back cell's] at the end: expected [2097152, 2097152, 907989, 1048576], got [2097152, 2097152, 948696, 1048576]
+SCENES_TWIN wash: FAILING wash: [the most sediment particles at a hash point, counted left of column 57, the removes sent, all sand powder from tick]: expected [2, 30, 2, 47], got [4, 49, 8, 45]
+SCENES_TWIN wash: FAILING wash: the hash at the last hash point is 782238095601321121, not the pin 10458800410092856
+SCENES_TWIN drop: 40 ticks in 43563 ms, hash 5284935650632611803 against the pin -3779104518951670680, run [185, 283, 31], asleep from 22, first at rest 21
+SCENES_TWIN drop: device-only, not the twin's to give: drop: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN drop: FAILING drop: the live count at the hash points of ticks 5 to 10: expected [194, 196, 200, 204, 204, 204], got [194, 196, 200, 204, 208, 212]
+SCENES_TWIN drop: FAILING drop: [the first tick past the paint's with a substep slept through before its hash point, the substeps before it as run and skipped, asleep from, moving at the end]: expected [10, 7, 5, 11, 0], got [21, 3, 9, 22, 0]
+SCENES_TWIN drop: FAILING drop: the hash at the last hash point is 5284935650632611803, not the pin -3779104518951670680
+SCENES_TWIN ledge: 32 ticks in 37237 ms, hash -3208279467927922879 against the pin -4447452997344143391, run [153, 219, 21], asleep from 26, first at rest 25
+SCENES_TWIN ledge: device-only, not the twin's to give: ledge: the readbacks that took the slow road: expected 0, got -1
+SCENES_TWIN ledge: FAILING ledge: the particles in the cell above the painted one at the hash point of tick 13: expected 1, got 2
+SCENES_TWIN ledge: FAILING ledge: [the substeps of tick 12 as run and skipped, asleep from, particles moving at the end]: expected [[12, 0], 21, 0], got [[12, 0], 26, 0]
+SCENES_TWIN ledge: FAILING ledge: the hash at the last hash point is -3208279467927922879, not the pin -4447452997344143391
+SCENES_TWIN 12 scene(s) judged; 27 failing clause(s) other than the device-only one; 12 device-only line(s)
+godot_safe: no script error (Godot's exit status 1).
+exit 1

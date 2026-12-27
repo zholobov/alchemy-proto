@@ -32,8 +32,10 @@
 //   LIQUID_READBACK_KEY        `particles`: same_key, the key of the merge
 //                              (substance, kind and the two solutes),
 //                              which the merge and split
-//                              (liq_merge_split) and the settle stage
-//                              (liq_settle, the settling plan's Task 19)
+//                              (liq_merge_split) and the settle stage's
+//                              plan (liq_settle_plan, settling amendment
+//                              3's Task F8; the first law's liq_settle of
+//                              the settling plan's Task 19 until Task F9)
 //                              ask of two particles; it stood in
 //                              liq_merge_split until the second stage
 //                              needed it, and no function is defined by

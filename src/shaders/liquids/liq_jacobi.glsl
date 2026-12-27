@@ -121,7 +121,7 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer PAir { int p_air[]
 #define LIQUID_GRID_TYPE
 #define LIQUID_GRID_DRIVER
 #include "liquid_grid.glslinc"
-// include-hash liquid_grid.glslinc d3634fd7758421b3683b16246e70270a
+// include-hash liquid_grid.glslinc e3e230612a0b823dd402c30c37ef8f86
 
 // LiqJacobi.terms for one neighbour (nx, ny) of the TYPE_FLUID cell in row
 // y whose inv_rho is inv_c: a TYPE_WALL neighbour, or one outside the

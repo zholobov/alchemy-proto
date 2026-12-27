@@ -171,28 +171,32 @@ const SAVE_TICK := 7
 ## The committed hashes (design T4: "committed golden hashes ... windowed,
 ## for the 96x72 scenarios"), each the scene's CellTick.state_hash at its
 ## last hash point. Re-taken at the settling plan's Task 20 (the settle
-## stage in the substep): each is the twin's, run headless through these
-## functions, and the device holds it on Metal and under
-## --rendering-driver vulkan (the hashes of fill, fill_10, laid_scaled
-## and poured are those of the settling probe's game run on the same
-## tree). A change means a law changed between the scene's inputs and the
-## hash: the commit that changes a pin says which rule and why.
-const GOLDEN_96_FILL := -607841409693636938
-const GOLDEN_96_FILL_10 := -3352230652952975550
-const GOLDEN_96_LAID := -7634901640062891814
-const GOLDEN_96_LAID_SCALED := 4544914863940141912
+## stage in the substep), and again at settling amendment 3's Task F9 (the
+## flat settle law in the device's substep, S33 at its boundary since
+## Task F8): each is the twin's, run headless through these functions
+## (tests/perf/liquids/scenarios_96_twin.gd, with the twin's skip on and
+## off: the same hash), and the device holds it on Metal and under
+## --rendering-driver vulkan. Of the twelve, level, calm and calm_fixed
+## kept their hashes at F9, the nine others moved. A change means a law
+## changed between the scene's inputs and the hash: the commit that
+## changes a pin says which rule and why.
+const GOLDEN_96_FILL := 4452960484574539233
+const GOLDEN_96_FILL_10 := 1985780144133065405
+const GOLDEN_96_LAID := 304710817385528841
+const GOLDEN_96_LAID_SCALED := 5206497204118154441
 const GOLDEN_96_LEVEL := 1545591180102074579
-const GOLDEN_96_POURED := -4206206308385234683
+const GOLDEN_96_POURED := 4488589862486720545
 const GOLDEN_96_CALM := -3305144201358942931
 const GOLDEN_96_CALM_FIXED := 6659860000161495991
-const GOLDEN_96_BUBBLE := -5107289595792772519
-const GOLDEN_96_WASH := 10458800410092856
-const GOLDEN_96_DROP := -3779104518951670680
-const GOLDEN_96_LEDGE := -4447452997344143391
+const GOLDEN_96_BUBBLE := 7954557432066216324
+const GOLDEN_96_WASH := 782238095601321121
+const GOLDEN_96_DROP := 5284935650632611803
+const GOLDEN_96_LEDGE := -3208279467927922879
 ## Every figure below is pinned by replay, re-taken with the hashes at the
-## settling plan's Task 20 from the twin's run of these functions and
-## held on the device (the record: tests/perf/liquids/settling/logs/
-## device/task20.md).
+## settling plan's Task 20 and again at settling amendment 3's Task F9
+## from the twin's run of these functions and held on the device (the
+## records: tests/perf/liquids/settling/logs/device/task20.md and
+## taskF9.md).
 ##
 ## fill (judge_fill), at the hash point of tick 79: the particles moving
 ## and the largest speed; [the tick from which every substep is skipped
@@ -200,13 +204,13 @@ const GOLDEN_96_LEDGE := -4447452997344143391
 ## liquid row, its FLUID cells of 23, FLUID cells in all].
 const FILL_MOVING := 0
 const FILL_SPEED := 0
-const FILL_SLEEP: Array = [68, 796, 152]
+const FILL_SLEEP: Array = [69, 805, 143]
 const FILL_FLAT: Array = [69, 23, 24]
 ## fill_10 (judge_fill_10): the tick whose hash point first finds every
 ## velocity 0, the substeps before it as [run, skipped], and [the top
 ## liquid row, its FLUID cells of 23, FLUID cells in all].
-const FILL_10_STILL := 44
-const FILL_10_REST: Array = [12, 0]
+const FILL_10_STILL := 46
+const FILL_10_REST: Array = [7, 5]
 const FILL_10_FLAT: Array = [69, 0, 1]
 ## laid (judge_laid): the tick from which every substep is skipped, [the
 ## hash points at which a particle moved, the most at one], and the gas
@@ -214,8 +218,8 @@ const FILL_10_FLAT: Array = [69, 0, 1]
 ## closes over no air). The hash points at which a request stood are
 ## derived from them: the two paints' (the mercury's at tick 0, the
 ## water's at tick 10) and one for each trap, each at a tick of its own.
-const LAID_ASLEEP := 61
-const LAID_MOVED: Array[int] = [4, 8]
+const LAID_ASLEEP := 62
+const LAID_MOVED: Array[int] = [2, 4]
 const LAID_TRAPS: Array = []
 ## laid_scaled (judge_laid_scaled): [the tick from which every substep is
 ## skipped, particles moving, the largest speed] at the last hash point;
@@ -223,7 +227,7 @@ const LAID_TRAPS: Array = []
 ## (0: no burst at tick 88, where the old law erupted); the gas requests; the bridge's sky figures summed over the run; and
 ## [columns with water under mercury, cells holding both] at the end.
 const LAID_SCALED_END: Array = [95, 0, 0]
-const LAID_SCALED_BEFORE := 5096
+const LAID_SCALED_BEFORE := 3795
 const LAID_SCALED_BURST := 0
 const LAID_SCALED_TRAPS: Array = []
 const LAID_SCALED_SKY := 0
@@ -233,8 +237,8 @@ const LEVEL_ASLEEP := 13
 ## poured (judge_poured): [the tick from which every substep is skipped,
 ## particles moving, the largest speed] at the last hash point, and
 ## [columns with water under mercury, cells holding both] there.
-const POURED_END: Array = [117, 0, 0]
-const POURED_LAYERS: Array = [0, 20]
+const POURED_END: Array = [77, 0, 0]
+const POURED_LAYERS: Array = [0, 33]
 ## calm: the substeps the pool laid with its pressure at 0 runs before it
 ## sleeps (the first stores the hydrostatic pressure, the next finds
 ## nothing to store).
@@ -246,24 +250,30 @@ const CALM_SUBSTEPS := 2
 ## band [least, most] of their distance from the ambient energy of the
 ## cell's liquid, in ENERGY quanta.
 const BUBBLE_CELLS: Array[int] = [WELL, OVER_WELL, OVER_WELL]
-const BUBBLE_REST: Array[int] = [9, 7, 5]
-const BUBBLE_SET_ENERGIES: Array[int] = [0, 17, 3, 3]
-const BUBBLE_AMBIENT_BAND: Array[int] = [-6, 7]
+const BUBBLE_REST: Array[int] = [10, 3, 9]
+const BUBBLE_SET_ENERGIES: Array[int] = [0, 1, 2, 12]
+const BUBBLE_AMBIENT_BAND: Array[int] = [-19, 4]
 ## wash (judge_wash): the sediment requests [tick, cell, substance,
 ## amount, energy]; the landing cell's readback speed at the first; and
 ## [the most sediment particles at a hash point, those counted left of
 ## column 57 over the hash points, the removes sent, the tick from which
 ## all the sand is powder].
-const WASH_REQUESTS: Array = [[21, 6681, 2, 14_995, 34_324], [35, 6681, 2, 19_813, 45_352]]
-const WASH_FIRST_SPEED := 82_576
-const WASH_SEDIMENT: Array = [2, 30, 2, 47]
+const WASH_REQUESTS: Array = [[16, 6681, 2, 44_521, 101_910], [20, 6681, 2, 40_427, 92_538], [20, 6681, 2, 40_427, 92_539],
+	[22, 6679, 2, 4094, 9371], [24, 6679, 2, 2735, 6260], [25, 6679, 2, 369, 844], [31, 6681, 2, 280, 640], [31, 6681, 2, 280, 640],
+	[34, 6679, 2, 710, 1625], [35, 6681, 2, 14_652, 33_538]]
+const WASH_FIRST_SPEED := 118_737
+const WASH_SEDIMENT: Array = [4, 49, 8, 45]
+## wash: the edge cell's powder at the end, pinned by replay at settling
+## amendment 3's Task F9 (until then derived, ONE less the landing
+## cell's requests: judge_wash says why it is no longer).
+const WASH_EDGE_POWDER := 948_696
 ## drop (judge_drop): the live count at the hash points of ticks 5 to 10;
 ## [the hash points at which a particle moved, the most at one]; and [the
 ## tick before whose hash point the pool came to rest, the substeps run
 ## before it, skipped].
-const DROP_LIVE: Array = [194, 196, 200, 204, 204, 204]
+const DROP_LIVE: Array = [194, 196, 200, 204, 208, 212]
 const DROP_MOVED: Array[int] = [3, 9]
-const DROP_REST: Array[int] = [10, 7, 5]
+const DROP_REST: Array[int] = [21, 3, 9]
 ## ledge (judge_ledge): the substeps of tick 12, the mask's tick, as [run,
 ## skipped]; the tick from which the pool is asleep again; the particles
 ## in the cell above the painted one at the hash point of tick 13
@@ -275,8 +285,8 @@ const DROP_REST: Array[int] = [10, 7, 5]
 ## 524_287), fine(ONE) = 536_870_400 and fine(524_288) = 268_435_200, half
 ## of it: floor(2_400_251 / 2) = 1_200_125.
 const LEDGE_WOKEN: Array = [12, 0]
-const LEDGE_ASLEEP := 21
-const LEDGE_ABOVE := 1
+const LEDGE_ASLEEP := 26
+const LEDGE_ABOVE := 2
 const LEDGE_SAND_ENERGY := 1_200_125
 ## The save (save_load): the live particles at the hash point with
 ## tick_index 7, derived: the substeps of ticks 0 to 5 have run, twelve
@@ -1036,8 +1046,13 @@ static func judge_wash(f: Dictionary, failures: PackedStringArray) -> void:
 	## Derived. Erosion is core 6.3's rate (HandoffPass): every sediment
 	## request into the landing cell is EROSION_RATE_TICK_Q * (v - v_crit)
 	## / v_crit on the readback of its tick (erosion_offer, an equality a
-	## request). The edge cell loses exactly what those requests took and
-	## the cell behind it, which no liquid touches, keeps its ONE. The sand
+	## request). The cell behind the edge, which no liquid touches, keeps
+	## its ONE. Until settling amendment 3's Task F9 the edge cell was
+	## derived to lose exactly what the landing cell's requests took; under
+	## the flat settle law the twin's run does not keep that (it ends at
+	## 948_696 for ONE less the landing cell's 140_587, 907_989, with
+	## requests at a second cell, (55, 69), and 8 removes for 2), so the
+	## edge cell's powder is pinned by replay (WASH_EDGE_POWDER). The sand
 	## is conserved at every tick: the world's sand plus the sand handed is
 	## 2 * ONE at each of the 60 hash points, and at the end all of it is
 	## powder again. The nozzle's cell is open air, so no tick is cut and
@@ -1046,8 +1061,9 @@ static func judge_wash(f: Dictionary, failures: PackedStringArray) -> void:
 	##
 	## Pinned by replay: the sediment requests WASH_REQUESTS as [tick,
 	## cell, substance, amount, energy], whose hash points are the run's
-	## only ones with a request (a count of hash points: a gas trapped at
-	## another tick would be one more), the landing cell's readback speed
+	## only ones with a request (a count of hash points, the ticks of
+	## WASH_REQUESTS, two of which hold two requests each under the flat
+	## settle law: a gas trapped at another tick would be one more), the landing cell's readback speed
 	## at the first, the most sediment particles alive at a hash point,
 	## the sediment particles counted left of the stream's column summed
 	## over the hash points (downstream), the removes the applies sent
@@ -1061,12 +1077,15 @@ static func judge_wash(f: Dictionary, failures: PackedStringArray) -> void:
 	var own: Dictionary = f["own"]
 	expect(failures, "wash", "the pile settled and masked at tick 0 (two flags and two mask words)", own["settled"], 4)
 	expect(failures, "wash", "the sediment requests [tick, cell, substance, amount, energy]", requests_of(f, KIND_SEDIMENT), WASH_REQUESTS)
-	expect(failures, "wash", "hash points with a request (the erosions' and no other)", request_ticks(f), WASH_REQUESTS.size())
+	var erosion_ticks := {}
+	for r: Array in WASH_REQUESTS:
+		erosion_ticks[r[0]] = true
+	expect(failures, "wash", "hash points with a request (the erosions' and no other)", request_ticks(f), erosion_ticks.size())
 	expect(failures, "wash", "[each request into the landing cell is the rate law's figure, the landing cell's speed at the first]",
 		[own["offers_agree"], own["first_speed"]], [true, WASH_FIRST_SPEED])
 	expect(failures, "wash", "the hash points at which the world's sand and the sand handed are two cells", own["conserved"], end + 1)
 	expect(failures, "wash", "[sand as powder, sand in all, the edge cell's powder, the back cell's] at the end", own["sand"],
-		[2 * ONE, 2 * ONE, ONE - int(own["eroded"]), ONE])
+		[2 * ONE, 2 * ONE, WASH_EDGE_POWDER, ONE])
 	expect(failures, "wash", "[the world's water, the solver's]", f["water"], [30 * RATE, 30 * RATE])
 	var peak := 0
 	for count: int in f["sediment"]:
@@ -1333,14 +1352,15 @@ static func rest_costs(scene_name: String, rests_in: int, failures: PackedString
 	## pays what the small scene pays:
 	##   tick 0  the readback built (8 dispatches and the one read) and
 	##           the apply (21): 29 and 1;
-	##   tick 1  the substeps of tick 0 recorded (1 + 12 * 89 = 1069, a
-	##           substep's 89 with the settle stage's 24; the device runs
-	##           one or two and sleeps through the rest), the readback (8,
-	##           1) and the apply (21): 1098 and 1;
+	##   tick 1  the substeps of tick 0 recorded (1 + 12 * 93 = 1117, a
+	##           substep's 93 with the settle stage's 28 since settling
+	##           amendment 3's Task F9; the device runs one or two and
+	##           sleeps through the rest), the readback (8, 1) and the
+	##           apply (21): 1146 and 1;
 	##   tick 2  the substeps of tick 1, recorded again, the apply having
 	##           left the verdict unknown, and slept through; the readback,
 	##           handed back after its read (8, 1); and no apply: the read
-	##           showed the pool at rest on the last apply: 1077 and 1;
+	##           showed the pool at rest on the last apply: 1125 and 1;
 	##   every later tick  nothing: 0 dispatches and 0 reads.
 	## The hash at the last hash point is the scene's committed hash.
 	## Returns the costs.
@@ -1374,7 +1394,7 @@ static func rest_costs(scene_name: String, rests_in: int, failures: PackedString
 	while want.size() < 2 * ticks:
 		want.append_array([0, 0])
 	expect(failures, "%s at rest" % scene_name, "[dispatches, reads] of each tick's own calls", costs, want)
-	expect(failures, "%s at rest" % scene_name, "[a substep's dispatches, a readback's, an apply's with no edit]", [rows, readback, apply], [89, 8, 21])
+	expect(failures, "%s at rest" % scene_name, "[a substep's dispatches, a readback's, an apply's with no edit]", [rows, readback, apply], [93, 8, 21])
 	expect(failures, "%s at rest" % scene_name, "the hash at the last hash point", h, golden_of(scene_name))
 	if gpu.available():
 		failures.append("%s at rest: the solver was not released" % scene_name)
@@ -1410,7 +1430,7 @@ static func check() -> Dictionary:
 	var msg := ("expected the %d scenes at 96x72 to hold their clauses at every hash point (the books, the mirror law and the scene's own, met and unmet as "
 		+ "pinned) and each scene's committed hash on the run read at every hash point, on the run unread in six calls of two and, where a substep was "
 		+ "skipped, with the skip off; a save at tick %d loaded onto a new device to end at the scene's hash; the two pools at rest to cost [dispatches, "
-		+ "reads] = [29, 1], [1098, 1], [1077, 1] and then nothing; nothing logged and every solver released; got %d hashes, the save and load %s with "
+		+ "reads] = [29, 1], [1146, 1], [1125, 1] and then nothing; nothing logged and every solver released; got %d hashes, the save and load %s with "
 		+ "%s in flight, the costs at rest %s and %s, logged %s, released %s; %d clause(s) failed%s%s. The scenes, with the figures %s: %s") % [
 			SCENES.size(), SAVE_TICK, hashes, str(saved["hashes"]), str(saved["in_flight"]), str(calm), str(fixed), str(logged.slice(0, LISTED)),
 			str(released), failures.size(), "" if failures.is_empty() else ": ", "; ".join(failures.slice(0, LISTED)), str(C.FIGURES),

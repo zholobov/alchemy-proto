@@ -273,11 +273,10 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## stage 11 takes before it writes a face (the twin's local duplicates
 	## in LiqViscosity.run), driver, the substep driver's words, readback,
 	## the buffer the boundary's readback is packed into (plan Task 21a),
-	## settle_work, the settle stage's scratch (the settling plan's Task 19,
-	## decision 7: two words a particle slot, never cleared and never
-	## read back), settle_orders, the flat settle law's order words
+	## settle_orders, the flat settle law's order words
 	## (amendment 3's Task F8: six words a particle slot, the words of the
-	## stage work array LiquidState.settle_orders), and the five of the
+	## stage work array LiquidState.settle_orders; the first law's scratch,
+	## settle_work, left with its stage at Task F9), and the five of the
 	## boundary's apply (plan Task 21b;
 	## LiquidApplyLayout.rows, whose sizes apply_layout_places derives).
 	## For a 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u face, and
@@ -286,8 +285,7 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## whatever the grid; readback 508, the layout's words for six cells
 	## with two more for the rows (LiquidReadbackLayout.buffer_words:
 	## readback_layout_places derives it); with 6 cells and 96 slots
-	## (capacity_of), settle_work 2 * 96 = 192 and settle_orders 6 * 96 =
-	## 576; and edits 4 + 3 * 6 + 5 *
+	## (capacity_of), settle_orders 6 * 96 = 576; and edits 4 + 3 * 6 + 5 *
 	## 24 = 142, spawns 4 + 6 * 96 = 580, compaction 4 + 2 blocks = 6,
 	## moved 96 * 16 = 1536 and splits 4 + 6 = 10. They are no state: no
 	## member of LiquidState has any of the names but a stage work array
@@ -297,7 +295,8 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## them and nothing compares them) and none is the scalars' buffer's
 	## name; no name is listed twice. Break: size a copy by the cells (the
 	## last column of u faces has no word), name one after an array of the
-	## state (the upload would take it for that array's buffer), or leave
+	## state (the upload would take it for that array's buffer), keep the
+	## first law's scratch (no stage declares it since Task F9), or leave
 	## the driver's buffer out of the list (the frame would make no buffer
 	## for the words every stage reads first).
 	var s := LiquidState.new(3, 2, 2)
@@ -310,12 +309,12 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 		if state_rows.has(other_name) or (s.get(other_name) != null and not work) or other_name == LiquidGpuFrame.SCALARS_BUFFER:
 			clash.append(other_name)
 	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8, "readback": 508, "edits": 142, "spawns": 580, "compaction": 6, "moved": 1536,
-		"splits": 10, "settle_work": 192, "settle_orders": 576} and rows.size() == 11 and clash.is_empty()
+		"splits": 10, "settle_orders": 576} and rows.size() == 10 and clash.is_empty()
 		and LiquidGpuFrame.capacity_of(3, 2) == 96
 		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8
 		and LiquidGpuFrame.READBACK == "readback" and LiquidReadbackLayout.buffer_words(3, 2) == 508)
-	# Eleven rows: the nine the boundary's plan Tasks left (u_src, v_src, driver, readback and the apply's five), settle_work and settle_orders.
-	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10, settle_work: 192, settle_orders: 576} of a 3x2 grid (eleven rows: the nine of the boundary's tasks, settle_work and settle_orders), the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state but a stage work array, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+	# Ten rows: the nine the boundary's plan Tasks left (u_src, v_src, driver, readback and the apply's five) and settle_orders.
+	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10, settle_orders: 576} of a 3x2 grid (ten rows: the nine of the boundary's tasks and settle_orders), the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state but a stage work array, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
 		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
 	return H.result("gpu_non_state_rows_no_state", ok, msg)
 

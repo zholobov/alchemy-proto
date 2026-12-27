@@ -911,9 +911,11 @@ static func _both_ends() -> CellProps:
 
 static func memo_props() -> CellProps:
 	## The fixture's table with ten liquids of ten classes, "Memo0" (the
-	## densest) to "Memo9" (the lightest), for the pairs of more classes
-	## than the settle stage's device form keeps the slopes of in a pass
-	## (LiquidSettlePack.CLASS_MEMO = 8, UNDER_MEMO = 9): heat capacity
+	## densest) to "Memo9" (the lightest), for a pair of ten classes, more
+	## than any other state here holds (laid at the settling plan's Task
+	## 20b for the first law's device form, whose slopes' memo held eight;
+	## the flat law's plan keeps SETTLE_CLASSES = 24 classes a pair, and
+	## the pair stands as a state of many classes): heat capacity
 	## 100_000 ppm (the densest's product with its density_q, 13_631_488 *
 	## 104_857, is under 2^42), viscosity 100_000 ppm (104_857, under SHARE_PACE_Q: unpaced).
 	var p := L.props()
@@ -948,10 +950,10 @@ static func memo_state(sort: String) -> LiquidState:
 
 
 static func _memo_cases(rows: Array[Dictionary]) -> void:
-	## More classes than the memo holds (the settling plan's Task 20b): the
-	## device form keeps the slopes of CLASS_MEMO = 8 classes a pass and
-	## UNDER_MEMO = 9 askings of the next class, and serves a class past
-	## that room by its walk.
+	## A pair of ten classes, upright and side by side (the settling plan's
+	## Task 20b, laid then for the first law's device form, whose memo held
+	## eight classes a pass; that form left with its stage at amendment 3's
+	## Task F9): the flat law's plan walks its class loops over ten.
 	var props := memo_props()
 	_case(rows, "memo_ten_classes_upright", props, memo_state("v"))
 	_case(rows, "memo_ten_classes_side_by_side", props, memo_state("h"))

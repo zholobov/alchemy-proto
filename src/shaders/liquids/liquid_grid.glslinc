@@ -277,7 +277,7 @@ bool rests_in_medium(int i) {
 #ifdef LIQUID_GRID_FLIGHT
 
 // LiqSettlePair.in_flight, S4's flight test (the settling design; amendment
-// 3's S33 and the flat law's plan read it, the first law's stage too):
+// 3's S33 and the flat law's plan read it, as the first law's did to F9):
 // the particle's cell is typed AIR, the cell below does not carry it
 // (carried_below, the fit test), and the cell below is not typed FLUID.
 // Read on stage 3's buffers as the last substep left them. Needs
