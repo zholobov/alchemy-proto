@@ -1,0 +1,16 @@
+H9 b:column: EQUAL
+H9 deep:Mercury: EQUAL
+H9 deep:Water: EQUAL
+H9 g:fill: EQUAL
+H9 heap:Acid: EQUAL
+H9 heap:Mercury: EQUAL
+H9 heap:Oil: EQUAL
+H9 heap:Water: EQUAL
+H9 odd:pile: EQUAL
+H9 odd:pocket: EQUAL
+H9 odd:sealed: EQUAL
+H9 odd:three: EQUAL
+H9 pour:Mercury: EQUAL
+H9 pour:Water: EQUAL
+GATE H9: PASS (14 scenes, 0 differ, 0 missing)
+Loaded 19 substances

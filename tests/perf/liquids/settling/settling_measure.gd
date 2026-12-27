@@ -45,6 +45,9 @@ extends RefCounted
 ## measuring's "size rule in motion": what a mend does to a cell's live
 ## count and to the particles' momentum).
 ##
+## Amended by amendment 3's plan (Task F5): _copy leaves the arrays of
+## LiquidState.STAGE_WORK clear.
+##
 ## measure and fixed_point take the scene as the probe builds it: a
 ## CellTick (its twin's state and its twin), and measure_state and
 ## fixed_point_of the state or the bare twin of the sets that have no
@@ -426,13 +429,19 @@ static func _sum(a: PackedInt64Array) -> int:
 
 
 static func _copy(s: LiquidState) -> LiquidState:
-	## A copy of the state: every script variable, arrays duplicated.
+	## A copy of the state: every script variable, arrays duplicated, but
+	## the arrays LiquidState.STAGE_WORK names (a stage's working memory,
+	## all zero whenever no stage runs: the settle stage's order words), which
+	## the copy keeps as LiquidState.new made them, clear (amendment 3's
+	## plan, decision 1 and ruling R406: a copy starts clear).
 	var c := LiquidState.new(s.width, s.height, s.sub_cap)
 	for prop in s.get_property_list():
 		var usage: int = prop["usage"]
 		if usage & PROPERTY_USAGE_SCRIPT_VARIABLE == 0:
 			continue
 		var member: String = prop["name"]
+		if LiquidState.STAGE_WORK.has(member):
+			continue
 		var value: Variant = s.get(member)
 		if value is Dictionary:
 			c.set(member, (value as Dictionary).duplicate(true))

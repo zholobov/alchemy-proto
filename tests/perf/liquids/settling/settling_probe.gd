@@ -12,7 +12,8 @@ extends SceneTree
 ##   timeout 3600 godot --path . --headless --script
 ##     tests/perf/liquids/settling/settling_probe.gd -- --set=<name>
 ##     [--scene=<name>] [--ticks=<n>] [--boundary=on|off]
-##     [--trace=flips|push|fills] < /dev/null > logs/<run>/<set>.log
+##     [--trace=flips|push|fills] [--past=<n>] [--shift=<n>]
+##     < /dev/null > logs/<run>/<set>.log
 ##   ... -- --gates=<dir>   the gates over every ROW line of the logs in
 ##     <dir> (a path under the project), K3 among them when the family's
 ##     or the outside's log is there (FAIL, incomplete, without the
@@ -21,6 +22,17 @@ extends SceneTree
 ##     assert half: an assert of 7.3 that fires is a script error).
 ## A gate passes only over its sets seen whole (SettlingGates, ruling
 ## R199): a --scene run's gate lines read FAIL, "incomplete".
+##   ... -- --compare=<dir> --against=<dir>   H9 (amendment 3, 8.4): the
+##     rows of the build's logs in the first held to the reference's in
+##     the second (SettlingGates.compare_dirs): a line a reference scene,
+##     "H9 <scene>: EQUAL" or "... DIFFERS <field>: <build> for
+##     <reference>", a line for each reference scene the build lacks and
+##     for each scene met twice with unequal rows, and "GATE H9: PASS|FAIL
+##     (<n> scenes, <m> differ, <k> missing)"; exit status 0 on PASS, 1 on
+##     FAIL.
+## --gates and --compare read no log above SettlingGates.LOG_MOST_BYTES
+## (200 MB; ruling R352): such a log is refused by its length, before it
+## is opened, with one line and exit status 2, and nothing is judged.
 ## A set or a scene that is not SettlingScenes' is refused with one line
 ## and exit status 2. --ticks cuts every scene to that many ticks (a
 ## trace's or a smoke run's; a run of record leaves it off). A set that
@@ -157,6 +169,31 @@ extends SceneTree
 ##          row's fill by column (every live particle, in q).
 ## Any other value is refused with one line and exit status 2.
 ##
+## The run rule, the picture and the course (amendment 3 of the design,
+## 2026-12-26, C31 and C38; decision 7 of its plan; taken from spike 7's
+## probe, tests/perf/liquids/settling_spikes/spike-7/spike-4.diff):
+##   --past=<n>   a FORM_TICK or FORM_TWIN scene that comes to a held rest
+##                runs on until n ticks past the rest's first tick (default
+##                100; 0 gives the form of the records before amendment 3:
+##                the run ends at the held rest); a scene that runs whole
+##                (the game set, rows) or ends on its own rule (sink) is as
+##                it was;
+##   --shift=<n>  every queued input of a FORM_TICK scene n ticks later
+##                (default 0; the spike's yardstick);
+##   the picture  SettlingSeen, at every tick's end of a FORM_TICK or
+##                FORM_TWIN scene: the row's "still_from" (the tick of the
+##                last drawn change, the stop when none follows it) and
+##                "motion0_from" (the first tick from which no live particle
+##                has a velocity word not 0 to the run's end, -1 when one
+##                has at the end), C31's readings;
+##   the course   SettlingCourse's lines, a CRS line at every tick's end of
+##                those scenes (after CRSH), CRSW and CRSE at the run's end,
+##                and a CRSR line for every scene of every form after its
+##                run: spike 7's form, which its tools read;
+##   C33          a FORM_TICK row's "fill_most_tick": [the fullest open
+##                cell's fill at any tick's end, from the start, its tick].
+## The 96 by 72 scenes are settling_run96.gd's, beside this file.
+##
 ## The set pockets (SettlingScenes: ruling R152's fixtures; the design's
 ## risk 9): a pocket made at rest is made once its pool has run
 ## SettlingScenes.POCKET_REST_SUBSTEPS substeps; the substeps are
@@ -212,6 +249,9 @@ const KIND_NAMES: PackedStringArray = ["NONE", "MOVE_AB", "MOVE_BA", "SWAP", "EX
 var _boundary_mode := ""
 ## --trace (the header): "" unset, "flips", "push" or "fills".
 var _trace := ""
+## --past and --shift (the header; decision 7 of amendment 3's plan).
+var _past := 100
+var _shift := 0
 
 
 func _init() -> void:
@@ -223,6 +263,16 @@ func _init() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--") and arg.contains("="):
 			opts[arg.substr(2, arg.find("=") - 2)] = arg.substr(arg.find("=") + 1)
+	if opts.has("compare") or opts.has("against"):
+		if not (opts.has("compare") and opts.has("against")):
+			print("settling_probe: --compare=<the build's logs> and --against=<the reference's> go together")
+			quit(2)
+			return
+		var compared := SettlingGates.compare_dirs(str(opts["compare"]), str(opts["against"]))
+		for text in compared["lines"]:
+			print(text)
+		quit(int(compared["status"]))
+		return
 	if opts.has("gates"):
 		quit(_gates_of_logs(str(opts["gates"])))
 		return
@@ -250,9 +300,18 @@ func _init() -> void:
 		print("settling_probe: --trace takes flips, push or fills, not '%s'" % _trace)
 		quit(2)
 		return
+	for key in ["past", "shift"]:
+		var text := str(opts.get(key, "0"))
+		if not text.is_valid_int() or text.begins_with("-") or text.begins_with("+"):
+			print("settling_probe: --%s takes a count of ticks, 0 or more, not '%s'" % [key, text])
+			quit(2)
+			return
+	_past = int(opts.get("past", "100"))
+	_shift = int(opts.get("shift", "0"))
 	var mode_said := {"": "", "on": ", a boundary a tick", "off": ", no boundary"}
-	print("=== settling probe: set %s, %d scenes%s%s%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
-		mode_said[_boundary_mode], (", traced: " + _trace) if not _trace.is_empty() else ""])
+	print("=== settling probe: set %s, %d scenes%s%s%s, past %d ticks%s ===" % [set_name, scenes.size(), (", cut to %d ticks" % cut) if cut > 0 else "",
+		mode_said[_boundary_mode], (", traced: " + _trace) if not _trace.is_empty() else "", _past,
+		(", inputs %d ticks later" % _shift) if _shift > 0 else ""])
 	var began := Time.get_ticks_msec()
 	var rows := []
 	for scene in scenes:
@@ -272,19 +331,17 @@ func _init() -> void:
 
 
 func _gates_of_logs(dir_path: String) -> int:
-	## The gates over every ROW line of the .log files in dir_path.
-	var path := dir_path if dir_path.begins_with("res://") else "res://" + dir_path.trim_prefix("./")
-	var dir := DirAccess.open(path)
-	if dir == null:
-		print("settling_probe: no directory %s" % path)
+	## The gates over every ROW line of the .log files in dir_path, read by
+	## SettlingGates.read_logs (none above LOG_MOST_BYTES: refused, status
+	## 2).
+	var read := SettlingGates.read_logs(dir_path)
+	var path: String = read["path"]
+	if not str(read["refused"]).is_empty():
+		print(read["refused"])
 		return 2
-	var files := dir.get_files()
-	files.sort()
 	var rows := []
-	for file_name in files:
-		if not file_name.ends_with(".log"):
-			continue
-		var text := FileAccess.get_file_as_string(path.path_join(file_name))
+	for entry: Array in read["logs"]:
+		var text: String = entry[1]
 		var errors := 0
 		for text_line in text.split("\n"):
 			if text_line.begins_with("SCRIPT ERROR"):
@@ -319,6 +376,7 @@ func _run(set_name: String, scene: String, cut: int) -> Dictionary:
 			row = _run_row(scene)
 	row["set"] = set_name
 	row["scene"] = scene
+	SettlingCourse.result(row)
 	return row
 
 
@@ -365,6 +423,8 @@ func _abs_momentum(s: LiquidState) -> int:
 func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 	## A FORM_TICK scene (the header).
 	var t := SettlingScenes.build(scene)
+	if _shift > 0:
+		SettlingCourse.shift_inputs(t, _shift)
 	var twin := t.solver as LiquidTwinSolver
 	var tally := LiqSettleTally.new()
 	_hand_in(twin, tally, flags)
@@ -384,6 +444,12 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 	var point := L.scene_point(t)
 	var asleep: Array[bool] = [false]
 	var first := SettlingMeasure.measure(t)
+	var seen := SettlingSeen.new()
+	seen.tick(twin.state, first["nonzero"])
+	var course := SettlingCourse.new(scene)
+	course.header(twin.state, t.props)
+	course.tick(0, twin.state, first)
+	var fill_most_tick := [int(first["fill_most"]), 0]
 	var unsorted := PackedInt64Array([first["unsorted_q"]])
 	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
 	var over_ticks := 0
@@ -416,6 +482,10 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 			ran = twin.substeps_run() - run0
 			sk = twin.substeps_skipped() - skip0
 			var m := SettlingMeasure.measure(t)
+			seen.tick(twin.state, m["nonzero"])
+			course.tick(tick, twin.state, m)
+			if m["fill_most"] > fill_most_tick[0]:
+				fill_most_tick = [int(m["fill_most"]), tick]
 			unsorted.append(m["unsorted_q"])
 			flat.append(m["spread_q"] <= m["top_largest_q"])
 			if m["over"] > 0:
@@ -475,16 +545,20 @@ func _run_tick(scene: String, ticks: int, flags: int) -> Dictionary:
 				credit = tick
 			if scene == "motion:wash" and reading > 0 and landing == 0:
 				landing = reading
-		if not game and SettlingMeasure.rest_tick(asleep) >= 0:
+		var held := SettlingMeasure.rest_tick(asleep)
+		if not game and held >= 0 and tick >= held + _past:
 			break
 	var rest := SettlingMeasure.rest_tick(asleep)
+	course.walls_of_world(t.world)
+	course.end(twin.state)
 	var row := _counts(tally, flags)
 	row.merge({"live_falls": live_falls, "live_fall_most": live_fall_most, "cell_fall_most": cell_fall_most, "live_moves_asleep": live_moves_asleep,
 		"after_mend": after_mend, "momentum_lost": momentum_lost, "last_wake": last_wake, "interface": SettlingMeasure.interface_row(twin.state)})
 	row.merge({"form": SettlingScenes.FORM_TICK, "stop": _stop(scene, run), "ticks_run": ran_ticks, "rest": rest,
 		"sorted_from": SettlingMeasure.sorted_from(unsorted), "flat_from": _from(flat), "m": SettlingMeasure.measure(t),
 		"hash": t.state_hash(), "twin_hash": twin.state_hash(), "fixed": (1 if SettlingMeasure.fixed_point(t) else 0) if rest >= 0 else -1, "books": books.size(),
-		"over_ticks": over_ticks, "wakes": wakes, "first_sleep": first_sleep, "pit": _pit(twin.state)})
+		"over_ticks": over_ticks, "wakes": wakes, "first_sleep": first_sleep, "pit": _pit(twin.state), "fill_most_tick": fill_most_tick})
+	row.merge(seen.row(int(row["stop"])))
 	if not books.is_empty():
 		row["books_first"] = books[0]
 	if scene.begins_with("pour2:"):
@@ -716,6 +790,11 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 	var escaped := 0
 	var asleep: Array[bool] = [false]
 	var first := SettlingMeasure.measure_state(s)
+	var seen := SettlingSeen.new()
+	seen.tick(s, first["nonzero"])
+	var course := SettlingCourse.new(scene)
+	course.header(s, null)
+	course.tick(0, s, first)
 	var unsorted := PackedInt64Array([first["unsorted_q"]])
 	var flat: Array[bool] = [first["spread_q"] <= first["top_largest_q"]]
 	var first_sleep := -1
@@ -794,6 +873,8 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 					L.amounts_by_substance(s)[off], carried[off], books_start[off]]
 			books += 1
 		var m := SettlingMeasure.measure_state(s)
+		seen.tick(s, m["nonzero"])
+		course.tick(tick, s, m)
 		unsorted.append(m["unsorted_q"])
 		flat.append(m["spread_q"] <= m["top_largest_q"])
 		var slept := sk == SUBSTEPS
@@ -828,9 +909,11 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 				done_ticks += 1
 				if n >= SettlingScenes.SINK_DETAIL and (done_ticks >= 6 or ran == 0):
 					break
-		elif not whole_run and SettlingMeasure.rest_tick(asleep) >= 0:
+		elif not whole_run and SettlingMeasure.rest_tick(asleep) >= 0 and tick >= SettlingMeasure.rest_tick(asleep) + _past:
 			break
 	var rest := SettlingMeasure.rest_tick(asleep)
+	course.walls_of_state(s)
+	course.end(s)
 	var row := _counts(tally, 0)
 	row.merge({"last_wake": last_wake, "interface": SettlingMeasure.interface_row(s)})
 	if bounded:
@@ -839,6 +922,7 @@ func _run_twin(scene: String, ticks: int) -> Dictionary:
 		"flat_from": _from(flat), "m": SettlingMeasure.measure_state(s), "hash": solver.state_hash(),
 		"fixed": (1 if SettlingMeasure.fixed_point_of(solver) else 0) if rest >= 0 else -1, "books": books, "books_checked": true,
 		"wakes": wakes, "first_sleep": first_sleep})
+	row.merge(seen.row(0))
 	if not books_first.is_empty():
 		row["books_first"] = books_first
 	if scene == "trap":
@@ -1038,7 +1122,8 @@ func _line(row: Dictionary) -> String:
 			"mercury_steps_changed", "mercury_steps_end", "pairs_capped", "taken", "watch", "first_sleep", "last_wake", "live_falls", "live_rises", "live_fall_most",
 			"cell_fall_most", "live_moves_asleep", "after_mend", "momentum_lost", "interface", "boundary", "last_nonzero", "corridor_most_q",
 			"sealed_spreads", "sealed_least_q", "asleep_from", "above_q", "interface_laid", "record", "pocket_made", "rest_p_most", "rest_errors",
-			"p_most", "face_most", "stopped", "error_lines", "stop_line", "flips", "flips_most", "push", "push_kept", "push_late"]:
+			"p_most", "face_most", "stopped", "error_lines", "stop_line", "flips", "flips_most", "push", "push_kept", "push_late", "still_from",
+			"motion0_from", "fill_most_tick"]:
 		if row.has(key):
 			extra.append("%s %s" % [key, str(row[key])])
 	return head + body + tail + ((" | " + " | ".join(extra)) if not extra.is_empty() else "")

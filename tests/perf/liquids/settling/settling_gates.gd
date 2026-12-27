@@ -18,6 +18,18 @@ extends RefCounted
 ## is added over the set `rows` (C20). H8's clauses (C12, C13) are
 ## LiquidScenarios96.rest_clauses'.
 ##
+## Amendment 3 of the design (2026-12-26, 8.1 to 8.4; the plan's Task F5):
+## a clause that names the tick of a sleep (K1's 50 and the slack probe's
+## 60, K8's 100 of C22, K6's 50 and K10's 100) is met when the scene is
+## still by that tick (C31: still_by, the picture and the velocities read
+## to the run's end), the sleep printed beside it, "met by C31" where the
+## sleep alone is late; at rest by the run's end is a record (_end_record),
+## a scene that ends its run not still a FAIL; K5's pit reads the dead band
+## (C32); H4 at every tick's end of the pours reads the size rule's largest
+## particle (C33). And H9, the law built held to the law measured: the
+## comparer of a build's logs against a reference's (compare_dirs), over
+## the gate reader (read_logs), which refuses a log above LOG_MOST_BYTES.
+##
 ## A row is the Dictionary the probe makes of one scene's run (its keys,
 ## each read here with a default where a set has no such figure):
 ##   set, scene      the set's and the scene's names;
@@ -47,6 +59,13 @@ extends RefCounted
 ##   over_ticks      the pours: the ticks whose end held a cell over;
 ##   pit             the pours: [the pit cell's fill, 1 when the cell
 ##                   above it is a hole];
+##   fill_most_tick  the pours: [the fullest open cell's fill at any tick's
+##                   end, the tick] (amendment 3, C33);
+##   still_from, motion0_from  the tick of the last drawn change (the stop
+##                   when none follows it) and the first tick from which no
+##                   live particle has a velocity word not 0 to the run's
+##                   end, -1 when one has at the end (amendment 3, C31;
+##                   SettlingSeen);
 ##   flat_from       the heap: the first tick from which the spread is at
 ##                   most the top rows' largest particle to the run's end;
 ##   hash, hash_reversed  the order set: the state hash at the end with the
@@ -75,7 +94,9 @@ extends RefCounted
 ##                   or the cell's all in the floor row).
 ## "At rest" is rest >= 0: H3 to H5 read the scenes at rest (a scene never
 ## at rest is K1's), and the counted gates count a scene not at rest as
-## not met.
+## not met, but where C31 reads it (amendment 3): there a scene not at rest
+## by the run's end that ends still is met and named, and one that ends
+## not still fails.
 ##
 ## No gate passes on a set it did not see whole (ruling R199 (2)): each
 ## reads the scenes of its sets (SettlingScenes.names) and FAILs when a
@@ -89,14 +110,12 @@ const SIXTEENTH_Q := FixedMath.FRAC_ONE / 16
 const SIXTY_FOURTH_Q := FixedMath.FRAC_ONE / 64
 ## N, the liquids design's window for scenario 1 and the spikes' count.
 const N_TICKS := 50
-## K1 Asleep: the family at rest by the run's end, and within N ticks of
-## the stop; the eight outside at rest; the slack probe's ticks; the
-## playtest pours' ticks from the stop. The counts are the record's: the
-## family at rest 58 of 58 (the design's floor 58), within 50 ticks 58
-## (the design's 53); the outside at rest 8 of 8 (the design's 8).
-const K1_FAMILY_AT_REST := 58
+## K1 Asleep, read by C31 (amendment 3, 8.1): the family still within N
+## ticks of the stop; the slack probe's ticks; the playtest pours' ticks
+## from the stop. The count is the record's: the family within 50 ticks 58
+## (the design's 53). The family's and the outside's "at rest by the run's
+## end" (the record's 58 of 58 and 8 of 8) is a record since amendment 3.
 const K1_FAMILY_WITHIN_50 := 58
-const K1_OUTSIDE_AT_REST := 8
 const K1_SLACK_TICKS := 60
 const K1_POUR_TICKS := 50
 ## K2 Flat, one liquid: the step of the level law, 2 * SHARE_MIN_Q - 1 =
@@ -113,8 +132,27 @@ const K3_SCENES := 66
 ## floors 58 and 8).
 const K4_FAMILY_SORTED := 58
 const K4_OUTSIDE_SORTED := 8
-## K6 Viscosity: the heap's ticks to asleep, and its order.
+## K6 Viscosity: the heap's ticks to still (C31), and its order on the
+## ticks to flat and to asleep.
 const K6_TICKS := 50
+## K6's order: a scene never asleep is later than any tick.
+const NEVER := 1 << 40
+## K5 (amendment 3, C32): the pit cell holds less than a cell and the dead
+## band, 1_049_600 q.
+const K5_PIT_BELOW_Q := FixedMath.FRAC_ONE + LiquidConstants.SHARE_MIN_Q
+## H4 at every tick's end of the pours (amendment 3, C33): no cell's fill
+## above a cell, the size rule's largest particle at a boundary (a quarter
+## of a cell) and the over measure's 256 q of slack, 1_310_976 q.
+const H4_POUR_MOST_Q := FixedMath.FRAC_ONE + LiquidConstants.SIZE_MAX_Q + SettlingMeasure.OVER_Q
+## C31's two readings: a row without either is not still.
+const C31_READINGS: Array[String] = ["still_from", "motion0_from"]
+## The gate reader (amendment 3, C38; ruling R352): no log above this many
+## bytes is read; the reader refuses it by its length, before it is
+## opened.
+const LOG_MOST_BYTES := 200 * 1048576
+## H9's fields (amendment 3, 8.4), each compared where the reference has
+## it.
+const H9_FIELDS: Array[String] = ["stop", "rest", "first_sleep", "ticks_run", "hash", "twin_hash"]
 const HEAP_ORDER: PackedStringArray = ["heap:Mercury", "heap:Water", "heap:Acid", "heap:Oil"]
 ## K7 Motion kept: the bubble's credit tick under the laws in force, and
 ## the critical landing speed of sand in water.
@@ -129,7 +167,8 @@ const K8_ASLEEP_TICKS := 100
 ## The readings K8 needs of a row (fix round 1 of Task A2): a row without
 ## one is not met; "m.<name>" is a figure of the end measure (a missing
 ## figure is not a 0).
-const K8_READINGS: Array[String] = ["stop", "sorted_from", "rest", "last_nonzero", "m.nonzero", "m.unsorted_q", "m.unsorted_columns"]
+const K8_READINGS: Array[String] = ["stop", "sorted_from", "rest", "last_nonzero", "m.nonzero", "m.unsorted_q", "m.unsorted_columns", "still_from",
+	"motion0_from"]
 ## K9 The sink scenes: the pace's derived counts, ceil(R * POS_ONE / g)
 ## substeps for R rows (design 10.3): mercury in water 532, in acid 733,
 ## in oil 1221; sand, the eighth and the grain, 821; water rising in
@@ -171,6 +210,86 @@ static func measure(row: Dictionary, key: String) -> int:
 	## A figure of the row's end measure, 0 when absent.
 	var m: Dictionary = row.get("m", {})
 	return int(m.get(key, 0))
+
+
+static func still_by(row: Dictionary, ticks: int) -> bool:
+	## Amendment 3, C31 (8.1): still by the stop + ticks, both of: the
+	## picture still from a tick at or before it (still_from - stop <=
+	## ticks) and no velocity from a tick at or before it (motion0_from -
+	## stop <= ticks, motion0_from a tick, not -1). Both are read to the
+	## run's end, so a scene that went still and changed again carries the
+	## later tick. A row without either reading is not still.
+	if not _unread(row, C31_READINGS).is_empty():
+		return false
+	var stop := int(row.get("stop", 0))
+	var motion := int(row["motion0_from"])
+	return int(row["still_from"]) - stop <= ticks and motion >= 0 and motion - stop <= ticks
+
+
+static func ends_still(row: Dictionary) -> bool:
+	## C31's "ends its run still": both readings carried and no velocity at
+	## the run's end (motion0_from a tick, not -1). The picture's own
+	## reading is still by the run's last tick by its definition (the tick
+	## of the last drawn change is at most the last tick).
+	return _unread(row, C31_READINGS).is_empty() and int(row["motion0_from"]) >= 0
+
+
+static func _times(row: Dictionary, sleep_key: String) -> String:
+	## C31's three times of a row against its stop: "still +a, no velocity
+	## +b, asleep +c" ("never" for -1, "not read" for a row without it).
+	var out := PackedStringArray()
+	for pair: Array in [["still", "still_from"], ["no velocity", "motion0_from"], ["asleep", sleep_key]]:
+		out.append("%s %s" % [pair[0], _from_stop(row, pair[1]) if row.has(pair[1]) else "not read"])
+	return ", ".join(out)
+
+
+static func _late(row: Dictionary, sleep_key: String, ticks: int) -> bool:
+	## Whether the sleep alone misses the clause's ticks: never asleep (-1,
+	## or no reading), or asleep later than stop + ticks.
+	var tick := int(row.get(sleep_key, -1))
+	return tick < 0 or tick - int(row.get("stop", 0)) > ticks
+
+
+static func _c31(rows: Array, ticks: int, sleep_key: String) -> Dictionary:
+	## C31 over rows: "met", the rows still by stop + ticks; "late", the
+	## rest; "text", each row's three times where the rows are few (four
+	## or fewer), else those of the rows met by C31 alone and not met, with
+	## "met by C31" on each row met whose sleep alone is late.
+	var met := []
+	var late := []
+	var texts := PackedStringArray()
+	for row: Dictionary in rows:
+		var ok := still_by(row, ticks)
+		var by_c31 := ok and _late(row, sleep_key, ticks)
+		if ok:
+			met.append(row)
+		else:
+			late.append(row)
+		if rows.size() <= 4 or by_c31 or not ok:
+			var gone := _unread(row, C31_READINGS)
+			texts.append("%s: %s%s%s" % [row.get("scene", "?"), _times(row, sleep_key), ", met by C31" if by_c31 else "",
+				(" (without %s)" % ", ".join(gone)) if not gone.is_empty() else ""])
+	return {"met": met, "late": late, "text": "; ".join(texts) if not texts.is_empty() else "none to name"}
+
+
+static func _end_record(rows: Array, sleep_key: String) -> Dictionary:
+	## C31's counts (amendment 3, 8.1): at rest by the run's end is a record
+	## ("ok" true), the scenes that end their run still (ends_still) and not
+	## asleep (the row's sleep_key below 0) named with their times; a scene
+	## that ends its run not still makes "ok" false and is named.
+	var asleep := 0
+	var awake := PackedStringArray()
+	var moving := []
+	for row: Dictionary in rows:
+		if int(row.get(sleep_key, -1)) >= 0:
+			asleep += 1
+		if not ends_still(row):
+			moving.append(row)
+		elif int(row.get(sleep_key, -1)) < 0:
+			awake.append("%s (%s)" % [row.get("scene", "?"), _times(row, sleep_key)])
+	var text := "at rest by the run's end %d of %d (a record); still and not asleep: %s; not still at the end: %s" % [asleep, rows.size(),
+		", ".join(awake) if not awake.is_empty() else "none", _all_names(moving)]
+	return {"ok": moving.is_empty(), "text": text}
 
 
 static func _names(rows: Array) -> String:
@@ -353,6 +472,8 @@ static func _sealed_wrong(row: Dictionary) -> bool:
 const H4_READINGS := {
 	"trap": ["corridor_most_q", "escaped", "gas_start", "gas_end"],
 	"odd:sealed": ["sealed_spreads", "sealed_least_q"],
+	"pour:Water": ["fill_most_tick"],
+	"pour:Mercury": ["fill_most_tick"],
 }
 
 
@@ -364,6 +485,7 @@ static func _h4(set_name: String, rows: Array) -> Array:
 	var bad := []
 	var checked := 0
 	var unread := PackedStringArray()
+	var fullest := PackedStringArray()
 	for row: Dictionary in rows:
 		var scene := str(row.get("scene", ""))
 		var gone := _unread(row, H4_READINGS.get(scene, []))
@@ -378,8 +500,11 @@ static func _h4(set_name: String, rows: Array) -> Array:
 			wrong = not at_rest(row) or int(row["corridor_most_q"]) > ONE or int(row["escaped"]) != 0 or int(row["gas_end"]) != int(row["gas_start"])
 		elif at_rest(row):
 			wrong = measure(row, "over") != 0
-		if set_name == "pours" and int(row.get("over_ticks", 0)) != 0:
-			wrong = true
+		if set_name == "pours" and gone.is_empty() and row.has("fill_most_tick"):
+			var most: Array = row["fill_most_tick"]
+			fullest.append("%s %d q at tick %d" % [scene, int(most[0]), int(most[1])])
+			if int(most[0]) > H4_POUR_MOST_Q:
+				wrong = true
 		if wrong:
 			bad.append(row)
 	var what := "over in"
@@ -388,6 +513,9 @@ static func _h4(set_name: String, rows: Array) -> Array:
 	elif set_name == "odd":
 		what = "over (odd:sealed: not at rest, a cell under a cell or a row's spread over (n - 1) * %d) in" % K2_STEP_Q
 	var detail := "%d at rest, %s: %s" % [checked, what, _names(bad)]
+	if set_name == "pours":
+		detail += "; at every tick's end no cell above %d q (C33), the fullest cell at a tick's end: %s" % [H4_POUR_MOST_Q,
+			", ".join(fullest) if not fullest.is_empty() else "none read"]
 	if not unread.is_empty():
 		detail += "; a reading missing: %s" % "; ".join(unread)
 	return [bad.is_empty(), detail]
@@ -395,7 +523,10 @@ static func _h4(set_name: String, rows: Array) -> Array:
 
 static func h4(set_name: String, rows: Array) -> String:
 	## H4 Over: at rest no cell over a cell and a particle; in the pours at
-	## every tick's end as well; in the trap at rest the fullest corridor
+	## every tick's end as well, read by C33 (amendment 3, 8.3): no cell's
+	## fill above H4_POUR_MOST_Q (fill_most_tick, a row of the pours without
+	## it failing, the key named), the fullest cell recorded with its tick;
+	## in the trap at rest the fullest corridor
 	## cell at most a cell (corridor_most_q, amendment 1's C15; the
 	## measure's over not read), and at its end no gas escaped and the gas
 	## conserved (ruling R196; a trap not at rest cannot show the clause and
@@ -468,31 +599,27 @@ static func h8(rows: Array) -> String:
 
 
 static func k1(set_name: String, rows: Array) -> String:
-	## K1 Asleep: the pours each at rest within K1_POUR_TICKS of the stop;
-	## the family at rest in K1_FAMILY_AT_REST and within N_TICKS of the
-	## stop in K1_FAMILY_WITHIN_50; the eight outside at rest in
-	## K1_OUTSIDE_AT_REST; the slack probe at rest within K1_SLACK_TICKS.
-	var resting := 0
-	var within := 0
+	## K1 Asleep, read by C31 (amendment 3, 8.1): the pours each still
+	## within K1_POUR_TICKS of the stop; the family still within N_TICKS of
+	## the stop in K1_FAMILY_WITHIN_50; the slack probe still within
+	## K1_SLACK_TICKS; the outside's clause is its sleep by the run's end
+	## alone. In every set at rest by the run's end is a record and a scene
+	## that ends its run not still fails (_end_record).
 	var limit := K1_SLACK_TICKS if set_name == "slack" else (K1_POUR_TICKS if set_name == "pours" else N_TICKS)
-	var late := []
-	for row: Dictionary in rows:
-		if at_rest(row):
-			resting += 1
-		var waited := after_stop(row, "rest")
-		if waited >= 0 and waited <= limit:
-			within += 1
-		else:
-			late.append(row)
+	var c := _c31(rows, limit, "rest")
+	var within: int = (c["met"] as Array).size()
+	var record := _end_record(rows, "rest")
 	var ok := false
 	match set_name:
 		"family":
-			ok = resting >= K1_FAMILY_AT_REST and within >= K1_FAMILY_WITHIN_50
+			ok = within >= K1_FAMILY_WITHIN_50
 		"outside":
-			ok = resting >= K1_OUTSIDE_AT_REST
+			ok = true
 		_:
 			ok = not rows.is_empty() and within == rows.size()
-	return _covered("K1", set_name, [set_name], rows, ok, "at rest %d of %d, within %d ticks of the stop %d; not within: %s" % [resting, rows.size(), limit, within, _names(late)])
+	ok = ok and bool(record["ok"])
+	return _covered("K1", set_name, [set_name], rows, ok, "still within %d ticks of the stop %d of %d (C31): %s; not within: %s; %s" % [limit, within,
+		rows.size(), c["text"], _names(c["late"]), record["text"]])
 
 
 static func k2(set_name: String, rows: Array) -> String:
@@ -559,41 +686,56 @@ static func k4(set_name: String, rows: Array) -> String:
 
 static func k5(rows: Array) -> String:
 	## K5 The playtest's own words: in both pours at rest the pit cell
-	## holds at most a cell and the cell above it is not a hole.
+	## holds less than a cell and the dead band, K5_PIT_BELOW_Q (amendment
+	## 3, C32), and the cell above it is not a hole.
 	var bad := []
+	var pits := PackedStringArray()
 	for row: Dictionary in rows:
-		var pit: Array = row.get("pit", [ONE + 1, 1])
-		if not at_rest(row) or int(pit[0]) > ONE or int(pit[1]) != 0:
+		var pit: Array = row.get("pit", [K5_PIT_BELOW_Q, 1])
+		pits.append("%s %d q" % [row.get("scene", "?"), int(pit[0])])
+		if not at_rest(row) or int(pit[0]) >= K5_PIT_BELOW_Q or int(pit[1]) != 0:
 			bad.append(row)
-	return _covered("K5", "pours", ["pours"], rows, bad.is_empty() and not rows.is_empty(), "not met in: %s" % _names(bad))
+	return _covered("K5", "pours", ["pours"], rows, bad.is_empty() and not rows.is_empty(), "the pit under %d q (C32): %s; not met in: %s" % [
+		K5_PIT_BELOW_Q, ", ".join(pits), _names(bad)])
 
 
 static func k6(rows: Array) -> String:
-	## K6 Viscosity: each of the heap's four asleep within K6_TICKS of its
-	## stop, and neither the ticks to flat within a particle nor the ticks
-	## to asleep falling from mercury to water to acid to oil.
+	## K6 Viscosity: each of the heap's four still within K6_TICKS of its
+	## stop (C31, amendment 3, 8.1), and neither the ticks to flat within a
+	## particle nor the ticks to asleep falling from mercury to water to
+	## acid to oil (the order clause stays on those two, G6's: a scene
+	## never asleep is later than any tick, NEVER); at rest by the run's
+	## end a record, a scene that ends its run not still failing.
 	var by_scene := {}
 	for row: Dictionary in rows:
 		by_scene[str(row.get("scene", ""))] = row
 	var ok := true
 	var rests := []
 	var flats := []
+	var order := []
 	for scene in HEAP_ORDER:
 		if not by_scene.has(scene):
 			ok = false
 			rests.append(-1)
 			flats.append(-1)
+			order.append(-1)
 			continue
 		var row: Dictionary = by_scene[scene]
 		var waited := after_stop(row, "rest")
 		var flat := after_stop(row, "flat_from")
-		if waited < 0 or waited > K6_TICKS or flat < 0:
+		var by_order := waited if waited >= 0 else NEVER
+		if not still_by(row, K6_TICKS) or flat < 0:
 			ok = false
-		if not rests.is_empty() and (waited < int(rests[-1]) or flat < int(flats[-1])):
+		if not rests.is_empty() and (by_order < int(order[-1]) or flat < int(flats[-1])):
 			ok = false
 		rests.append(waited)
 		flats.append(flat)
-	return _covered("K6", "heap", ["heap"], rows, ok, "ticks to asleep %s and to flat within a particle %s, mercury to oil" % [str(rests), str(flats)])
+		order.append(by_order)
+	var c := _c31(rows, K6_TICKS, "rest")
+	var record := _end_record(rows, "rest")
+	ok = ok and bool(record["ok"])
+	return _covered("K6", "heap", ["heap"], rows, ok, "ticks to asleep %s and to flat within a particle %s, mercury to oil; still within %d ticks (C31): %s; %s" % [
+		str(rests), str(flats), K6_TICKS, c["text"], record["text"]])
 
 
 static func k7(rows: Array) -> String:
@@ -648,9 +790,13 @@ static func k8(rows: Array) -> String:
 	## K8_STILL_TICKS - 1 (-1, no such tick, is met) and, at the run's end,
 	## the end measure's nonzero 0 (fix round 1 of Task A2: a run cut at a
 	## held rest before stop + K8_STILL_TICKS, its velocities frozen by the
-	## skip, is not met); (c) asleep by the run's end (a rest tick exists);
-	## (d) the ticks from the stop to the sleep against K8_ASLEEP_TICKS, in
-	## the line with no verdict (risk 2's measure). As in force, nothing
+	## skip, is not met); (c) asleep by the run's end, read by C31
+	## (amendment 3, 8.1) as a record: a pour still and not asleep is named,
+	## one that ends its run not still fails; (d) the ticks from the stop to
+	## the sleep against K8_ASLEEP_TICKS, read by C31: met when the pour is
+	## still by stop + K8_ASLEEP_TICKS (still_by), the sleep's own ticks in
+	## the line beside it (risk 2's measure) and "met by C31" where the
+	## sleep alone is late. As in force, nothing
 	## unsorted at the end and H1 to H5 on its row. A row without a reading
 	## of K8_READINGS is not met, the key named in the line.
 	var bad := []
@@ -661,18 +807,22 @@ static func k8(rows: Array) -> String:
 		var waited := after_stop(row, "rest")
 		var sleep := "not asleep" if waited < 0 else ("over" if waited > K8_ASLEEP_TICKS else "within")
 		var gone := _unread(row, K8_READINGS)
-		var text := "%s sorted %s, last velocity %s, at the end %s moving, asleep %s (the design's %d: %s), unsorted %d q in %d" % [row.get("scene", "?"),
+		var by_sleep := still_by(row, K8_ASLEEP_TICKS)
+		var text := "%s sorted %s, last velocity %s, at the end %s moving, asleep %s (the design's %d: %s), unsorted %d q in %d, %s%s" % [row.get("scene", "?"),
 			_from_stop(row, "sorted_from"), _still(row), str(measure(row, "nonzero")) if gone.find("m.nonzero") < 0 else "not read",
-			_from_stop(row, "rest"), K8_ASLEEP_TICKS, sleep, measure(row, "unsorted_q"), measure(row, "unsorted_columns")]
+			_from_stop(row, "rest"), K8_ASLEEP_TICKS, sleep, measure(row, "unsorted_q"), measure(row, "unsorted_columns"), _times(row, "rest"),
+			", met by C31" if by_sleep and _late(row, "rest", K8_ASLEEP_TICKS) else ""]
 		if not gone.is_empty():
 			text += " (without %s)" % ", ".join(gone)
 		read.append(text)
 		var still := gone.is_empty() and int(row["last_nonzero"]) < stop + K8_STILL_TICKS and measure(row, "nonzero") == 0
-		var ok := sorted_tick >= 0 and sorted_tick <= stop + K8_SORTED_TICKS and still and at_rest(row)
+		var ok := sorted_tick >= 0 and sorted_tick <= stop + K8_SORTED_TICKS and still and by_sleep and ends_still(row)
 		ok = ok and measure(row, "unsorted_q") == 0 and measure(row, "unsorted_columns") == 0 and _hard(row)
 		if not ok:
 			bad.append(row)
-	return _covered("K8", "pours2", ["pours2"], rows, bad.is_empty() and not rows.is_empty(), "%s; not met: %s" % ["; ".join(read), _names(bad)])
+	var record := _end_record(rows, "rest")
+	return _covered("K8", "pours2", ["pours2"], rows, bad.is_empty() and not rows.is_empty() and bool(record["ok"]), "%s; %s; not met: %s" % [
+		"; ".join(read), record["text"], _names(bad)])
 
 
 static func k9_within(met: int, derived: int) -> bool:
@@ -714,32 +864,40 @@ static func k10(rows: Array) -> String:
 	## K10 The set rows (amendment 1, 8.7, C20): every scene but the two
 	## records (known by the scene's name, SettlingScenes.rows_record, never
 	## by a row's own "record": fix round 1 of Task A2) asleep from a tick
-	## at or before K10_ASLEEP_BY through the run's end (asleep_from: the
-	## last unbroken sleep reaching the end, so a scene that sleeps and
-	## wakes inside the run does not pass; -1, never, fails) and holding
-	## not one quantum of its lower substance above its interface row at
-	## the end (above_q 0). A row without either reading fails. The records
-	## are read in the line, with no verdict; the line names every scene
-	## not met.
+	## at or before K10_ASLEEP_BY, read by C31 (amendment 3, 8.1): still by
+	## K10_ASLEEP_BY (still_by, the stop 0), the sleep (asleep_from: the
+	## last unbroken sleep reaching the end, -1 for none) printed beside it
+	## and "met by C31" where it alone is late; asleep at the run's end a
+	## record, a scene that ends its run not still failing; and holding not
+	## one quantum of its lower substance above its interface row at the
+	## end (above_q 0). A row without a reading of asleep_from, above_q,
+	## still_from or motion0_from fails. The records are read in the line,
+	## with no verdict; the line names every scene not met.
 	var bad := []
 	var read := PackedStringArray()
 	var records := PackedStringArray()
+	var judged := []
 	for row: Dictionary in rows:
 		var from := int(row.get("asleep_from", -1))
 		var above := int(row.get("above_q", -1))
 		var scene := str(row.get("scene", "?"))
-		var gone := _unread(row, ["asleep_from", "above_q"])
-		var text := "%s from %d above %d q" % [scene, from, above]
+		var gone := _unread(row, ["asleep_from", "above_q", "still_from", "motion0_from"])
+		var by_sleep := still_by(row, K10_ASLEEP_BY)
+		var text := "%s from %d above %d q, %s" % [scene, from, above, _times(row, "asleep_from")]
+		if SettlingScenes.rows_record(scene):
+			records.append(text + ((" (without %s)" % ", ".join(gone)) if not gone.is_empty() else ""))
+			continue
+		if by_sleep and _late(row, "asleep_from", K10_ASLEEP_BY):
+			text += ", met by C31"
 		if not gone.is_empty():
 			text += " (without %s)" % ", ".join(gone)
-		if SettlingScenes.rows_record(scene):
-			records.append(text)
-			continue
 		read.append(text)
-		if not gone.is_empty() or from < 0 or from > K10_ASLEEP_BY or above != 0:
+		judged.append(row)
+		if not gone.is_empty() or not by_sleep or not ends_still(row) or above != 0:
 			bad.append(row)
-	return _covered("K10", "rows", ["rows"], rows, bad.is_empty() and not read.is_empty(), "asleep by %d with nothing above: %s; records, no verdict: %s; not met: %s" % [
-		K10_ASLEEP_BY, "; ".join(read), "; ".join(records) if not records.is_empty() else "none", _all_names(bad)])
+	var record := _end_record(judged, "asleep_from")
+	return _covered("K10", "rows", ["rows"], rows, bad.is_empty() and not read.is_empty(), "still by %d with nothing above: %s; records, no verdict: %s; %s; not met: %s" % [
+		K10_ASLEEP_BY, "; ".join(read), "; ".join(records) if not records.is_empty() else "none", record["text"], _all_names(bad)])
 
 
 static func gates_of(set_name: String, rows: Array) -> PackedStringArray:
@@ -792,3 +950,166 @@ static func gates_of_run(rows: Array) -> PackedStringArray:
 	if sets.has("family") or sets.has("outside"):
 		out.append(k3(rows))
 	return out
+
+
+static func _path_of(dir_path: String) -> String:
+	## A directory as the reader takes it: as it stands when it is a
+	## Godot path or absolute (res://, user://, /), else under the project.
+	if dir_path.begins_with("res://") or dir_path.begins_with("user://") or dir_path.begins_with("/"):
+		return dir_path
+	return "res://" + dir_path.trim_prefix("./")
+
+
+static func read_logs(dir_path: String, most: int = LOG_MOST_BYTES) -> Dictionary:
+	## The gate reader (amendment 3, C38; ruling R352): "logs", the .log
+	## files of the directory by sorted name, each [name, text]; "path",
+	## the directory read; "refused", "" or the one line that refuses the
+	## whole directory: one that does not open, or one holding a .log
+	## longer than `most` bytes (by default LOG_MOST_BYTES, 200 MB), read
+	## by its length (FileAccess.get_size) before any file is opened. A
+	## refused directory reads no log.
+	var path := _path_of(dir_path)
+	var out := {"path": path, "refused": "", "logs": []}
+	var dir := DirAccess.open(path)
+	if dir == null:
+		out["refused"] = "settling_probe: no directory %s" % path
+		return out
+	var files := dir.get_files()
+	files.sort()
+	var names := PackedStringArray()
+	for file_name in files:
+		if file_name.ends_with(".log"):
+			names.append(file_name)
+	for file_name in names:
+		var size := FileAccess.get_size(path.path_join(file_name))
+		if size > most:
+			out["refused"] = "settling_probe: %s is %d bytes, above the %d bytes a log read here may hold (ruling R352): refused, no log read" % [
+				path.path_join(file_name), size, most]
+			return out
+	var logs: Array = out["logs"]
+	for file_name in names:
+		logs.append([file_name, FileAccess.get_file_as_string(path.path_join(file_name))])
+	return out
+
+
+static func h9_records(logs: Array) -> Dictionary:
+	## H9's reading of logs ([name, text] each, read_logs'): by scene, the
+	## records of its ROW lines (the row's "scene") and CRSR lines (the
+	## line's first field), each {"file": the log's name, "fields": the
+	## H9_FIELDS the line holds, as integers}, in the order met.
+	var by := {}
+	for entry: Array in logs:
+		for text_line in str(entry[1]).split("\n"):
+			var scene := ""
+			var fields := {}
+			if text_line.begins_with("ROW "):
+				var row: Variant = str_to_var(text_line.substr(4))
+				if not (row is Dictionary):
+					continue
+				scene = str((row as Dictionary).get("scene", ""))
+				for key in H9_FIELDS:
+					if (row as Dictionary).has(key):
+						fields[key] = int(row[key])
+			elif text_line.begins_with("CRSR "):
+				var parts := text_line.substr(5).split(" | ")
+				scene = parts[0].strip_edges()
+				for k in range(1, parts.size()):
+					var key := parts[k].get_slice(" ", 0)
+					if H9_FIELDS.has(key):
+						fields[key] = int(parts[k].get_slice(" ", 1))
+			else:
+				continue
+			if scene.is_empty():
+				continue
+			if not by.has(scene):
+				by[scene] = []
+			(by[scene] as Array).append({"file": entry[0], "fields": fields})
+	return by
+
+
+static func _merged(records: Array) -> Dictionary:
+	## A scene's records as one: "fields", every field any of them holds;
+	## "unequal", "" or the first field two of them hold with different
+	## values, named with both and their logs (a scene met twice with
+	## unequal rows).
+	var fields := {}
+	var seen_in := {}
+	for record: Dictionary in records:
+		var own: Dictionary = record["fields"]
+		for key: String in own:
+			if fields.has(key) and int(fields[key]) != int(own[key]):
+				return {"fields": fields, "unequal": "%s %d in %s, %d in %s" % [key, int(fields[key]), seen_in[key], int(own[key]), record["file"]]}
+			fields[key] = own[key]
+			seen_in[key] = record["file"]
+	return {"fields": fields, "unequal": ""}
+
+
+static func h9(build_logs: Array, reference_logs: Array) -> Dictionary:
+	## H9 The law built is the law measured (amendment 3, 8.4, C34): every
+	## scene of the reference's logs held to the build's, in H9_FIELDS,
+	## each field where the reference has it. "lines": a line a reference
+	## scene by sorted name, "H9 <scene>: EQUAL", "H9 <scene>: DIFFERS
+	## <field>: <build> for <reference>[; ...]" ("none" for a field the
+	## build lacks), "H9 <scene>: MISSING from the build's logs", or, for a
+	## scene met twice with unequal rows, "H9 <scene>: TWICE IN THE
+	## REFERENCE|BUILD with unequal rows: ..." (a scene of the build alone
+	## so too, the build's other scenes not judged); then "GATE H9:
+	## PASS|FAIL (<n> scenes, <m> differ, <k> missing)", PASS only when n
+	## is above 0 and m and k are 0; "status" 0 on PASS, 1 on FAIL.
+	var built := h9_records(build_logs)
+	var refs := h9_records(reference_logs)
+	var lines := PackedStringArray()
+	var differ := 0
+	var gone := 0
+	var scenes: Array = refs.keys()
+	scenes.sort()
+	for scene: String in scenes:
+		var ref := _merged(refs[scene])
+		if not str(ref["unequal"]).is_empty():
+			lines.append("H9 %s: TWICE IN THE REFERENCE with unequal rows: %s" % [scene, ref["unequal"]])
+			differ += 1
+			continue
+		if not built.has(scene):
+			lines.append("H9 %s: MISSING from the build's logs" % scene)
+			gone += 1
+			continue
+		var got := _merged(built[scene])
+		if not str(got["unequal"]).is_empty():
+			lines.append("H9 %s: TWICE IN THE BUILD with unequal rows: %s" % [scene, got["unequal"]])
+			differ += 1
+			continue
+		var want: Dictionary = ref["fields"]
+		var have: Dictionary = got["fields"]
+		var diffs := PackedStringArray()
+		for key in H9_FIELDS:
+			if want.has(key) and (not have.has(key) or int(have[key]) != int(want[key])):
+				diffs.append("%s: %s for %d" % [key, str(int(have[key])) if have.has(key) else "none", int(want[key])])
+		if diffs.is_empty():
+			lines.append("H9 %s: EQUAL" % scene)
+		else:
+			lines.append("H9 %s: DIFFERS %s" % [scene, "; ".join(diffs)])
+			differ += 1
+	var extra: Array = built.keys()
+	extra.sort()
+	for scene: String in extra:
+		if refs.has(scene):
+			continue
+		var got := _merged(built[scene])
+		if not str(got["unequal"]).is_empty():
+			lines.append("H9 %s: TWICE IN THE BUILD with unequal rows: %s" % [scene, got["unequal"]])
+			differ += 1
+	var ok := differ == 0 and gone == 0 and not scenes.is_empty()
+	lines.append("GATE H9: %s (%d scenes, %d differ, %d missing)" % ["PASS" if ok else "FAIL", scenes.size(), differ, gone])
+	return {"lines": lines, "status": 0 if ok else 1}
+
+
+static func compare_dirs(build_dir: String, reference_dir: String, most: int = LOG_MOST_BYTES) -> Dictionary:
+	## H9 over two directories of logs (the probe's --compare and
+	## --against), each read by read_logs: a refused one gives its line
+	## alone and "status" 2, nothing compared; else h9's lines and status.
+	var against := read_logs(reference_dir, most)
+	var build := read_logs(build_dir, most)
+	for read: Dictionary in [build, against]:
+		if not str(read["refused"]).is_empty():
+			return {"lines": PackedStringArray([read["refused"]]), "status": 2}
+	return h9(build["logs"], against["logs"])

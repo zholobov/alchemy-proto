@@ -85,6 +85,9 @@ static func run_tests() -> Array:
 		_test_sliver_row_readings(),
 		_test_substance_books(),
 		_test_eruption_books(),
+		_test_measure_copy_leaves_stage_work_clear(),
+		_test_seen_still_from_and_motion0(),
+		_test_seen_draws_as_the_layer(),
 	]
 
 
@@ -1302,3 +1305,85 @@ static func _test_eruption_books() -> Dictionary:
 	var ok := bool(r.get("books_checked", false)) and int(r.get("books_ticks", -1)) == EruptionScene.REST_TICKS + 1 and int(r.get("books", -1)) == 0
 	return H.result("eruption_books", ok, "expected books_checked true, books_ticks %d, books 0; got %s, %s, %s" % [EruptionScene.REST_TICKS + 1,
 		str(r.get("books_checked")), str(r.get("books_ticks")), str(r.get("books"))])
+
+
+static func _test_measure_copy_leaves_stage_work_clear() -> Dictionary:
+	## SettlingMeasure._copy (the fixed point's and settle_alone's copy of a
+	## state) leaves out the arrays LiquidState.STAGE_WORK names: a copy
+	## starts clear (settle_orders, the settle stage's order words, is a
+	## stage's working memory, all zero whenever no stage runs; decision 1
+	## of amendment 3's plan and ruling R406). A state laid by hand, half a
+	## cell of water in cell 6, p[6] = 17, settle_orders[3] = 5 and its last
+	## word 7: the copy's settle_orders is of the same size and all zero,
+	## its particles, live count and p equal to the state's. Break:
+	## STAGE_WORK copied, the copy's array left unsized, another array left
+	## out with it.
+	var s := _grid({6: [[H.WATER, LIQUID, ONE / 2]]})
+	s.p[6] = 17
+	s.settle_orders[3] = 5
+	s.settle_orders[s.settle_orders.size() - 1] = 7
+	var c := SettlingMeasure._copy(s)
+	var clear := c.settle_orders.size() == s.settle_orders.size() and c.settle_orders.count(0) == c.settle_orders.size()
+	var ok := clear and c.particles == s.particles and c.live == s.live and c.p == s.p and LiquidState.STAGE_WORK.has("settle_orders") and s.settle_orders[3] == 5
+	return H.result("measure_copy_leaves_stage_work_clear", ok, "expected the copy's settle_orders %d words all zero (got %d words, %d zero) and its particles, live and p the state's (got %s, %s, %s)" % [
+		s.settle_orders.size(), c.settle_orders.size(), c.settle_orders.count(0), str(c.particles == s.particles), str(c.live == s.live), str(c.p == s.p)])
+
+
+static func _test_seen_still_from_and_motion0() -> Dictionary:
+	## The drawn picture's two readings of a run (amendment 3, C31: spike
+	## 7's judge's still_from and motion0, tools/verdict.py), over series
+	## indexed by tick from 0. SettlingSeen.still_from(changed, stop): the
+	## tick of the last drawn change, the stop when none follows it (a stop
+	## below 0 read as 0, as the judge reads it). Changes [0, 3, 0, 0, 2,
+	## 0, 0] (still at 2, changed again at 4): stop 1 gives 4, the later
+	## tick; stop 5 gives 5; no change and stop 0 gives 0; stop -1 gives 0.
+	## SettlingSeen.motion0_from(nonzero): the first tick from which the
+	## count of live particles with a velocity word not 0 is 0 to the
+	## series' end, -1 when the last is not 0: [2, 0, 1, 0, 0] gives 3, [0,
+	## 0, 0] gives 0, [0, 0, 1] gives -1, [] gives -1. Break: the first tick
+	## without a change taken (one later), the first quiet tick taken
+	## rather than the last change, the stop not read, -1 read as 0.
+	var changes: Array[int] = [0, 3, 0, 0, 2, 0, 0]
+	var none: Array[int] = [0, 0, 0]
+	var got := [SettlingSeen.still_from(changes, 1), SettlingSeen.still_from(changes, 5), SettlingSeen.still_from(none, 0), SettlingSeen.still_from(none, -1)]
+	var moving: Array[Array] = [[2, 0, 1, 0, 0], [0, 0, 0], [0, 0, 1], []]
+	for series: Array in moving:
+		var typed: Array[int] = []
+		typed.assign(series)
+		got.append(SettlingSeen.motion0_from(typed))
+	var want := [4, 5, 0, 0, 3, 0, -1, -1]
+	return H.result("seen_still_from_and_motion0", got == want, "expected %s; got %s" % [str(want), str(got)])
+
+
+static func _test_seen_draws_as_the_layer() -> Dictionary:
+	## SettlingSeen.codes(s)[0], a cell's drawn state by the layer's own
+	## rule (LiquidLayer.sums_of and encode, the compose shader's liquid
+	## branch; spike 5's spk_seen.gd, amendment 3's C38): 0 when the cell's
+	## fill (every live particle) is under FRAC_ONE / 16; else 2 *
+	## dominant + partial, the dominant the substance of the largest summed
+	## amount (the lower id on a tie), partial 1 when min(255, fill * 255 /
+	## FRAC_ONE) <= 191. Cells of the 5x6 grid (water 4, mercury 8): (a) 6,
+	## 65_535 q of water: 0; (b) 7, 65_536 q: 2 * 4 + 1 = 9; (c) 8, the
+	## largest fill whose byte is 191, (192 * FRAC_ONE - 1) / 255 =
+	## 789_516 q: 9; (d) 11, one quantum more: 8; (e) 12, half a cell of
+	## each, a tie: water's, 8; (f) 13, 600_000 of mercury over 400_000 of
+	## water: 16. And a run's series (tick): a first tick changes nothing;
+	## half a cell of water more in cell 6 at the second (0 to 8) gives
+	## changed [0, 1] and with the nonzero counts given, 0 and 3, row(1)
+	## {still_from 1, motion0_from -1}. Break: <= for < at the sixteenth,
+	## < for <= at 191, the higher id on a tie, the first tick counted as a
+	## change.
+	var top := (192 * ONE - 1) / 255
+	var s := _grid({6: [[H.WATER, LIQUID, ONE / 16 - 1]], 7: [[H.WATER, LIQUID, ONE / 16]], 8: [[H.WATER, LIQUID, top]], 11: [[H.WATER, LIQUID, top + 1]],
+		12: [[H.MERCURY, LIQUID, ONE / 2], [H.WATER, LIQUID, ONE / 2]], 13: [[H.MERCURY, LIQUID, 600_000], [H.WATER, LIQUID, 400_000]]})
+	var code: PackedInt32Array = SettlingSeen.codes(s)[0]
+	var got := [code[6], code[7], code[8], code[11], code[12], code[13], top]
+	var want := [0, 9, 9, 8, 8, 16, 789_516]
+	var seen := SettlingSeen.new()
+	seen.tick(s, 0)
+	L.lay(s, 6, H.WATER, LIQUID, [ONE / 2])
+	seen.tick(s, 3)
+	var row := seen.row(1)
+	var ok: bool = got == want and str(seen.changed) == "[0, 1]" and str(seen.nonzero) == "[0, 3]" and row == {"still_from": 1, "motion0_from": -1}
+	return H.result("seen_draws_as_the_layer", ok, "expected the codes and the byte's top fill %s, changed [0, 1], nonzero [0, 3], row {still_from 1, motion0_from -1}; got %s, %s, %s, %s" % [
+		str(want), str(got), str(seen.changed), str(seen.nonzero), str(row)])

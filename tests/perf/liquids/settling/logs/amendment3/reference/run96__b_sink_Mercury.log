@@ -1,0 +1,1 @@
+CRSR b:sink:Mercury | stop 0 | rest -9 | sorted_from -9 | books 0 | first_sleep 26 | ticks_run 300 | hash 8013463457173895005 | over 0 | holes 0 | short 0 | spread 0 | unsorted 0 | live 920

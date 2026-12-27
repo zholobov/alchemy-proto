@@ -97,10 +97,11 @@ static func _test_entry_points_refuse_a_bare_debugger() -> Dictionary:
 	var proves := (is_entry(guarded_fixture) and is_guarded(guarded_fixture)
 		and is_entry(late_fixture) and not is_guarded(late_fixture)
 		and not is_entry(suite_fixture))
-	var ok := (bare.is_empty() and proves and entries.size() >= 16
+	var ok := (bare.is_empty() and proves and entries.size() >= 19
 		and entries.has("res://tests/unit/run_unit_tests.gd")
-		and entries.has("res://tests/integration/run_integration_tests.gd"))
-	var msg := "expected every entry point of at least 16 guarded, the two gate runners among them, and the checker proved on its fixtures (true); got %d entry point(s), %d bare: %s; proved %s" % [
+		and entries.has("res://tests/integration/run_integration_tests.gd")
+		and entries.has("res://tests/perf/liquids/settling/settling_run96.gd"))
+	var msg := "expected every entry point of at least 19 guarded, the two gate runners and the settling probe's 96 by 72 runner among them, and the checker proved on its fixtures (true); got %d entry point(s), %d bare: %s; proved %s" % [
 		entries.size(), bare.size(), "; ".join(bare), str(proves)]
 	return {"name": "guard_entry_points_refuse_a_bare_debugger", "pass": ok, "msg": msg}
 

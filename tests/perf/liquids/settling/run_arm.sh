@@ -7,10 +7,17 @@
 # Usage:
 #   tests/perf/liquids/settling/run_arm.sh <arm> [--key=value ...] [job ...]
 # <arm> names the log directory (m1, record, ...). Every --key=value is
-# handed to the probe as it stands (a probe mode such as --boundary=on).
+# handed to the probe as it stands (a probe mode such as --boundary=on);
+# the run rule's two, --past=<n> and --shift=<n> (decision 7 of amendment
+# 3's plan), go to the 96 by 72 runner as well, and no other does.
 # A job is a set
 # (`family`) or one scene of a set, written set@scene
-# (`pours2@pour2:wm`); with no job named the whole list below is run: a
+# (`pours2@pour2:wm`), or a scene of the 96 by 72 runner beside this file
+# (settling_run96.gd: a job that begins g:, w: or b:, such as g:fill,
+# w:bowl:96:72 or b:column), its log run96__<scene>.log with every : and /
+# of the scene read _, whole when it holds the runner's CRSR line and the
+# runner ended with status 0 (as spike 7's compare_arm.sh named and kept
+# them); with no job named the whole list below is run: a
 # set a process, and pours2, sink and width a scene a process (on the
 # laws before the settle stage a pours2 scene took half an hour); the
 # list holds the width boxes at half a cell and the set rows (amendment 1
@@ -53,9 +60,11 @@ out="${SETTLING_DIR:-$root/tests/perf/liquids/settling/logs}/$arm"
 mkdir -p "$out"
 
 switches=""
+run96_switches=""
 jobs=()
 for arg in "$@"; do
 	case "$arg" in
+		--past=*|--shift=*) switches="$switches $arg"; run96_switches="$run96_switches $arg" ;;
 		--*) switches="$switches $arg" ;;
 		*) jobs+=("$arg") ;;
 	esac
@@ -79,6 +88,12 @@ fi
 
 run_job() {
 	local job="$1"
+	case "$job" in
+		g:*|w:*|b:*)
+			run96_job "$job"
+			return $?
+			;;
+	esac
 	local set_name="${job%%@*}"
 	local scene=""
 	if [ "$job" != "$set_name" ]; then
@@ -120,10 +135,45 @@ run_job() {
 	fi
 	echo "$(date '+%Y-%m-%d %H:%M:%S') $name status $status seconds $took switches [$SETTLING_SWITCHES ]" >> "$SETTLING_OUT/queue.txt"
 }
+run96_job() {
+	# A scene of the 96 by 72 runner (the header): one log, whole when it
+	# holds the CRSR line and the runner ended with status 0.
+	local scene="$1"
+	local name="run96__$(printf '%s' "$scene" | tr ':/' '__')"
+	local log="$SETTLING_OUT/$name.log"
+	if [ -f "$log" ] && grep -q '^CRSR ' "$log"; then
+		echo "kept     $name"
+		return 0
+	fi
+	if [ -n "${SETTLING_LOCK:-}" ]; then
+		local waited=0
+		while [ -e "$SETTLING_LOCK" ] && [ "$waited" -lt 900 ]; do
+			sleep 5
+			waited=$((waited + 5))
+		done
+	fi
+	local began=$SECONDS
+	# shellcheck disable=SC2086
+	timeout "${SETTLING_TIMEOUT:-7200}" "${GODOT:-godot}" --path "$SETTLING_ROOT" --headless \
+		--script tests/perf/liquids/settling/settling_run96.gd -- "--scene=$scene" $SETTLING_RUN96_SWITCHES < /dev/null > "$log.part" 2>&1
+	local status=$?
+	local took=$((SECONDS - began))
+	if [ "$status" -eq 0 ] && grep -q '^CRSR ' "$log.part"; then
+		mv "$log.part" "$log"
+		rm -f "$SETTLING_OUT/$name.cut.txt"
+		echo "done     $name in $took s"
+	else
+		mv "$log.part" "$SETTLING_OUT/$name.cut.txt"
+		echo "CUT      $name status $status after $took s (its output is $name.cut.txt, no log)"
+	fi
+	echo "$(date '+%Y-%m-%d %H:%M:%S') $name status $status seconds $took switches [$SETTLING_RUN96_SWITCHES ]" >> "$SETTLING_OUT/queue.txt"
+}
 export -f run_job
+export -f run96_job
 export SETTLING_OUT="$out"
 export SETTLING_ROOT="$root"
 export SETTLING_SWITCHES="$switches"
+export SETTLING_RUN96_SWITCHES="$run96_switches"
 
 echo "arm $arm: ${#jobs[@]} jobs, ${SETTLING_JOBS:-4} at once, switches [$switches ]"
 printf '%s\n' "${jobs[@]}" | xargs -P "${SETTLING_JOBS:-4}" -I{} bash -c 'run_job "$1"' _ {}

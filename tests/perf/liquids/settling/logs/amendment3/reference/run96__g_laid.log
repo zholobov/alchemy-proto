@@ -1,0 +1,1 @@
+CRSR g:laid | stop 10 | rest -9 | sorted_from -9 | books 0 | first_sleep 3 | ticks_run 170 | hash 304710817385528841 | over 0 | holes 0 | short 0 | spread 60713 | unsorted 0 | live 228
