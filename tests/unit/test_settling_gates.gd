@@ -55,6 +55,7 @@ static func run_tests() -> Array:
 		_test_gates_h4_sealed_reads_its_rows(),
 		_test_gates_h4_trap_reads_a_cell(),
 		_test_gates_h4_pours_read_a_quarter(),
+		_test_gates_h4_pours2_read_the_accepted_figure(),
 		_test_gates_c31_still_by(),
 		_test_gates_c31_ends_quiet(),
 		_test_gates_k6_prints_never(),
@@ -519,8 +520,11 @@ static func _test_gates_k8_four_readings() -> Dictionary:
 	## never asleep with a velocity at the end (FAIL, "not still at the
 	## end"); no still_from read (FAIL, the key named). Break: < for <= at
 	## 100, the sleep still the verdict, (d) left without a verdict (221
-	## passes), a pour that ends moving passed.
-	var good := {"stop": 120, "sorted_from": 150, "last_nonzero": 169, "rest": 220, "still_from": 200, "motion0_from": 170}
+	## passes), a pour that ends moving passed. Each row carries its
+	## fullest cell at a tick's end at a cell (fill_most_tick), since H4,
+	## which K8 reads on each row, reads the two-liquid pours at tick ends
+	## (2026-12-27, ruling R444: gates_h4_pours2_read_the_accepted_figure).
+	var good := {"stop": 120, "sorted_from": 150, "last_nonzero": 169, "rest": 220, "still_from": 200, "motion0_from": 170, "fill_most_tick": [ONE, 40]}
 	var cut := {"sorted_from": 130, "rest": 120, "ticks_run": 141, "still_from": 130}
 	var lines := []
 	for change: Dictionary in [{}, {"sorted_from": 100}, {"sorted_from": 151}, {"sorted_from": -1}, {"last_nonzero": 170}, {"last_nonzero": -1},
@@ -793,6 +797,54 @@ static func _test_gates_h4_pours_read_a_quarter() -> Dictionary:
 		bound, str(lines)])
 
 
+static func _test_gates_h4_pours2_read_the_accepted_figure() -> Dictionary:
+	## H4 reads the two-liquid pours at every tick's end too (the owner's
+	## decision of 2026-12-27, ruling R444; amendment 3's C33 and its limit
+	## 51 as amended that day): the row's fill_most_tick, [the fullest open
+	## cell at any tick's end, its tick]. pour2:mw is held to C33's bound,
+	## FRAC_ONE + SIZE_MAX_Q + 256 = 1_048_576 + 262_144 + 256 = 1_310_976
+	## q; pour2:wm, water poured onto mercury, is the accepted exception and
+	## is held to its record figure, SettlingGates.H4_POUR2_WM_MOST_Q =
+	## 1_580_945 q (logs/amendment3/h9/pours2__pour2_wm.log, at tick 128).
+	## Rows, the set at rest with the other scene's fullest cell at a cell:
+	## (0) pour2:wm at 1_580_945 at tick 128 and pour2:mw at 1_310_976 at
+	## tick 71 (PASS, the line recording both, "pour2:wm 1580945 q at tick
+	## 128" and "pour2:mw 1310976 q at tick 71"); (1) pour2:wm at 1_580_946
+	## (FAIL); (2) pour2:mw at 1_310_977 (FAIL); (3) pour2:wm without
+	## fill_most_tick (FAIL, the key named); (4) pour2:mw without it (FAIL,
+	## named); the set pours as before: (5) at 1_310_976 (PASS, its line
+	## with C33's words and no word of the exception) and (6) pour:Water at
+	## 1_580_945 (FAIL: the exception is pour2:wm's alone). And the
+	## constant's figure, read from the script's constant map. Break: the
+	## two-liquid pours not read at tick ends (1 and 2 pass), the
+	## exception's figure read for pour2:mw (2 passes) or for the pours (6
+	## passes), C33's bound read for pour2:wm (0 fails), < for <= at either
+	## figure (0 fails), a row without the reading passed (3 or 4 passes).
+	var wm := 1_580_945
+	var bound := ONE + LiquidConstants.SIZE_MAX_Q + 256
+	var pours2 := _put(_put(_set_rows("pours2", {"fill_most_tick": [ONE, 40]}), "pour2:wm", {"fill_most_tick": [wm, 128]}), "pour2:mw",
+		{"fill_most_tick": [bound, 71]})
+	var pours := _set_rows("pours", {"fill_most_tick": [bound, 56]})
+	var lines := [
+		G.h4("pours2", pours2),
+		G.h4("pours2", _put(pours2, "pour2:wm", {"fill_most_tick": [wm + 1, 128]})),
+		G.h4("pours2", _put(pours2, "pour2:mw", {"fill_most_tick": [bound + 1, 71]})),
+		G.h4("pours2", _erased(pours2, "pour2:wm", "fill_most_tick")),
+		G.h4("pours2", _erased(pours2, "pour2:mw", "fill_most_tick")),
+		G.h4("pours", pours),
+		G.h4("pours", _put(pours, "pour:Water", {"fill_most_tick": [wm, 56]})),
+	]
+	var want := ["PASS", "FAIL", "FAIL", "FAIL", "FAIL", "PASS", "FAIL"]
+	var script: Script = G
+	var named: int = script.get_script_constant_map().get("H4_POUR2_WM_MOST_Q", -1)
+	var ok: bool = (bound == 1_310_976 and named == wm and _verdicts(lines) == want and lines[0].contains("pour2:wm 1580945 q at tick 128")
+		and lines[0].contains("pour2:mw 1310976 q at tick 71") and lines[3].contains("pour2:wm without fill_most_tick")
+		and lines[4].contains("pour2:mw without fill_most_tick") and lines[5].contains("at every tick's end no cell above 1310976 q (C33)")
+		and not lines[5].contains("1580945") and not lines[5].contains("pour2"))
+	return H.result("gates_h4_pours2_read_the_accepted_figure", ok, "expected the constant 1580945 (got %d), %s, the first recording both figures, the fourth and fifth naming the key, the pours' line without the exception; got %s" % [
+		named, str(want), str(lines)])
+
+
 static func _test_gates_c31_still_by() -> Dictionary:
 	## C31's reading itself (amendment 3, 8.1), SettlingGates.still_by(row,
 	## ticks): still by stop + ticks when still_from - stop and
@@ -907,7 +959,8 @@ static func _floors() -> Array:
 	var both := _set_rows("family")
 	both.append_array(_set_rows("outside"))
 	var motion := [_row("motion", "motion:bubble", {"credit_tick": 7}), _row("motion", "motion:wash", {"landing_speed": 64_211})]
-	var pours2 := _set_rows("pours2", {"stop": 120, "sorted_from": 150, "last_nonzero": 169, "rest": 220, "still_from": 200, "motion0_from": 170})
+	var pours2 := _set_rows("pours2", {"stop": 120, "sorted_from": 150, "last_nonzero": 169, "rest": 220, "still_from": 200, "motion0_from": 170,
+		"fill_most_tick": [ONE, 40]})
 	return [
 		["H1", func(r: Array) -> String: return G.h1("family", r), family],
 		["H2", func(r: Array) -> String: return G.h2("family", r), family],

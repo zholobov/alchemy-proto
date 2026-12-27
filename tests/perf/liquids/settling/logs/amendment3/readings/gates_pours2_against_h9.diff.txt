@@ -1,0 +1,6 @@
+$ diff <(sed 1,3d tests/perf/liquids/settling/logs/amendment3/h9/gates.txt) <(sed 1,4d tests/perf/liquids/settling/logs/amendment3/readings/gates_pours2.txt)   (the gate lines of Task F6's record against these; the lines before each file's first gate line left out)
+78c78
+< GATE H4 pours2: PASS (2 at rest, over in: none)
+---
+> GATE H4 pours2: PASS (2 at rest, over in: none; at every tick's end no cell above 1310976 q (C33), pour2:wm none above 1580945 q (its record, accepted by the owner on 2026-12-27), the fullest cell at a tick's end: pour2:mw 1226629 q at tick 71, pour2:wm 1580945 q at tick 128)
+(diff exit 1)

@@ -27,7 +27,9 @@ extends RefCounted
 ## a scene that ends its run not still a FAIL; K5's pit reads the dead band
 ## (C32); H4 at every tick's end of the pours reads the size rule's largest
 ## particle (C33). H9, the law built held to the law measured, and the
-## log reader are SettlingCompare's (settling_compare.gd).
+## log reader are SettlingCompare's (settling_compare.gd). On 2026-12-27
+## (the owner's decision, ruling R444; Task F10) H4 reads the two-liquid
+## pours at every tick's end too, pour2:wm held to its record figure.
 ##
 ## A row is the Dictionary the probe makes of one scene's run (its keys,
 ## each read here with a default where a set has no such figure):
@@ -59,8 +61,9 @@ extends RefCounted
 ##   over_ticks      the pours: the ticks whose end held a cell over;
 ##   pit             the pours: [the pit cell's fill, 1 when the cell
 ##                   above it is a hole];
-##   fill_most_tick  the pours: [the fullest open cell's fill at any tick's
-##                   end, the tick] (amendment 3, C33);
+##   fill_most_tick  the pours and the two-liquid pours: [the fullest open
+##                   cell's fill at any tick's end, the tick] (amendment 3,
+##                   C33; ruling R444);
 ##   still_from, motion0_from  the tick of the last drawn change (the stop
 ##                   when none follows it) and the first tick from which no
 ##                   live particle has a velocity word not 0 to the run's
@@ -144,6 +147,21 @@ const K5_PIT_BELOW_Q := FixedMath.FRAC_ONE + LiquidConstants.SHARE_MIN_Q
 ## above a cell, the size rule's largest particle at a boundary (a quarter
 ## of a cell) and the over measure's 256 q of slack, 1_310_976 q.
 const H4_POUR_MOST_Q := FixedMath.FRAC_ONE + LiquidConstants.SIZE_MAX_Q + SettlingMeasure.OVER_Q
+## H4 at every tick's end of the two-liquid pours (the owner's decision of
+## 2026-12-27, ruling R444; amendment 3's C33 and its limit 51, as amended
+## that day): pour2:mw is held to C33's bound, H4_POUR_MOST_Q; pour2:wm,
+## water poured onto mercury, is the accepted exception, held to its record
+## figure. 1_580_945 q is the record's row's fill_most_tick, the fullest
+## open cell at any tick's end, at tick 128, 50.8 % over a cell
+## (logs/amendment3/h9/pours2__pour2_wm.log; readings/fullest.txt): above
+## C33's bound because the settle law's single transfer goes to S13's
+## compression point, whose pressure part hands a cell's whole excess to
+## the lower-pressure neighbour, so an excess stacks at a dip of the
+## pressure (logs/amendment3/pour2_trace/README.md). The owner accepted it
+## on 2026-12-27 as a known limit of amendment 3, with this gate so that it
+## cannot grow unnoticed. A later change of the law takes this figure again
+## by a run, and may only lower it without a new decision of the owner's.
+const H4_POUR2_WM_MOST_Q := 1_580_945
 ## C31's two readings: a row without either is not still.
 const C31_READINGS: Array[String] = ["still_from", "motion0_from"]
 ## C31's "ends its run still", its picture half (ruling R417, on Task F5's
@@ -508,7 +526,19 @@ const H4_READINGS := {
 	"odd:sealed": ["sealed_spreads", "sealed_least_q"],
 	"pour:Water": ["fill_most_tick"],
 	"pour:Mercury": ["fill_most_tick"],
+	"pour2:wm": ["fill_most_tick"],
+	"pour2:mw": ["fill_most_tick"],
 }
+## The sets whose H4 reads every tick's end (C33; the two-liquid pours from
+## 2026-12-27, ruling R444).
+const H4_TICK_END_SETS: Array[String] = ["pours", "pours2"]
+
+
+static func h4_tick_end_most(scene: String) -> int:
+	## The fullest open cell a tick's end may hold in a scene of
+	## H4_TICK_END_SETS: H4_POUR2_WM_MOST_Q in pour2:wm, the accepted
+	## exception, H4_POUR_MOST_Q (C33) in every other.
+	return H4_POUR2_WM_MOST_Q if scene == "pour2:wm" else H4_POUR_MOST_Q
 
 
 static func _h4(set_name: String, rows: Array) -> Array:
@@ -534,10 +564,10 @@ static func _h4(set_name: String, rows: Array) -> Array:
 			wrong = not at_rest(row) or int(row["corridor_most_q"]) > ONE or int(row["escaped"]) != 0 or int(row["gas_end"]) != int(row["gas_start"])
 		elif at_rest(row):
 			wrong = measure(row, "over") != 0
-		if set_name == "pours" and gone.is_empty() and row.has("fill_most_tick"):
+		if H4_TICK_END_SETS.has(set_name) and gone.is_empty() and row.has("fill_most_tick"):
 			var most: Array = row["fill_most_tick"]
 			fullest.append("%s %d q at tick %d" % [scene, int(most[0]), int(most[1])])
-			if int(most[0]) > H4_POUR_MOST_Q:
+			if int(most[0]) > h4_tick_end_most(scene):
 				wrong = true
 		if wrong:
 			bad.append(row)
@@ -550,6 +580,9 @@ static func _h4(set_name: String, rows: Array) -> Array:
 	if set_name == "pours":
 		detail += "; at every tick's end no cell above %d q (C33), the fullest cell at a tick's end: %s" % [H4_POUR_MOST_Q,
 			", ".join(fullest) if not fullest.is_empty() else "none read"]
+	elif set_name == "pours2":
+		detail += "; at every tick's end no cell above %d q (C33), pour2:wm none above %d q (its record, accepted by the owner on 2026-12-27), the fullest cell at a tick's end: %s" % [
+			H4_POUR_MOST_Q, H4_POUR2_WM_MOST_Q, ", ".join(fullest) if not fullest.is_empty() else "none read"]
 	if not unread.is_empty():
 		detail += "; a reading missing: %s" % "; ".join(unread)
 	return [bad.is_empty(), detail]
@@ -560,6 +593,8 @@ static func h4(set_name: String, rows: Array) -> String:
 	## every tick's end as well, read by C33 (amendment 3, 8.3): no cell's
 	## fill above H4_POUR_MOST_Q (fill_most_tick, a row of the pours without
 	## it failing, the key named), the fullest cell recorded with its tick;
+	## and so in the two-liquid pours since 2026-12-27 (ruling R444), but
+	## pour2:wm against H4_POUR2_WM_MOST_Q (h4_tick_end_most);
 	## in the trap at rest the fullest corridor
 	## cell at most a cell (corridor_most_q, amendment 1's C15; the
 	## measure's over not read), and at its end no gas escaped and the gas
