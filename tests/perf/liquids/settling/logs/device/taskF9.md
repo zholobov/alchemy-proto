@@ -106,3 +106,5 @@ The tools, in the tree beside `stall_probe.gd`: `tests/perf/liquids/device_stall
 
 The smoke check (Metal, 08:11, **not a take: load 24.1**): `settle_timing.gd -- poured 57 3`: live 404 at tick 57; the settle phases' plan and apply 1.42, 1.54, 1.55 ms (middle 1.54; plan 0.91, apply 0.62), the lists 2.18 ms, the stage whole as one submission 2.08 ms. `call_timing.gd -- calm`: 11 ticks, longest call 42.8 ms, mean 5.8 ms, none at 100 ms. These are no K11 figures.
 
+K11's takes (Part B) were **not taken**. After the commit of Part A (`969507b`, 08:12) the one-minute load was 24.5; a bounded wait for a load under 4 (one check a minute, at most 60, spike 6's `wait_quiet.sh` form) read loads of 22.5 to 44.8 from 08:12 to 09:11 and gave up (`k11_wait_taskF9.log`; its least 22.50). The probe lock was never taken. The takes' script is ready in the scratch folder (`f9/tools/k11_takes.sh`: the lock, then `settle_timing.gd -- poured 57 3` and `call_timing.gd -- poured wash fill`, Vulkan then Metal, the load at each start and end).
+
