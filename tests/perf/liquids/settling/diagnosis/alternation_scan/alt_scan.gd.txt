@@ -3,6 +3,13 @@ extends SceneTree
 ## settling probe's sets to their held rest as the probe does, then runs
 ## stage 8 alone for one sweep and for two from the rest pressure and
 ## counts the cells one sweep changes. Prints one ALT line a scene.
+## T22_SETS names sets, T22_SCENES single scenes (fix round 1: the game's,
+## odd's and width's sets hold scenes that do not rest in their runs or
+## are not tick-form). The two-liquid pours' stop is read as the probe's
+## _stop reads it, once the second pour is queued (fix round 1; no scene
+## of the first run is a two-liquid pour, so alt.log is this script's
+## too). Run by the wrapper: T22_SETS=... GODOT_SAFE_TIMEOUT=2400
+## tests/godot_safe.sh --path . --headless -d --script <a copy as .gd>.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const SUB := LiquidConstants.SUBSTEPS_PER_TICK
@@ -13,13 +20,18 @@ func _init() -> void:
 		print("REFUSED: run this through tests/godot_safe.sh.")
 		quit(2)
 		return
-	var sets := OS.get_environment("T22_SETS").split(",")
-	for set_name in sets:
+	# Fix round 1: T22_SCENES, a comma list of scenes, beside T22_SETS.
+	var scenes: Array[String] = []
+	for set_name in OS.get_environment("T22_SETS").split(",", false):
 		for scene in SettlingScenes.names(set_name):
-			if SettlingScenes.form(scene) != SettlingScenes.FORM_TICK:
-				print("ALT %s skipped (form %d)" % [scene, SettlingScenes.form(scene)])
-				continue
-			_scan(scene)
+			scenes.append(scene)
+	for scene in OS.get_environment("T22_SCENES").split(",", false):
+		scenes.append(scene)
+	for scene in scenes:
+		if SettlingScenes.form(scene) != SettlingScenes.FORM_TICK:
+			print("ALT %s skipped (form %d)" % [scene, SettlingScenes.form(scene)])
+			continue
+		_scan(scene)
 	print("ALT done")
 	quit(0)
 
@@ -40,6 +52,9 @@ func _scan(scene: String) -> void:
 			for k in range(SUB):
 				t.run_substeps(k, 1)
 			var sk := twin.substeps_skipped() - skip0
+			if stop < 0 and scene.begins_with("pour2:"):
+				# the two-liquid pours' stop is the second pour's, known once it is queued (the probe's _stop)
+				stop = int(run.get("second_stop", -1))
 			asleep.append(stop >= 0 and tick > stop and sk == SUB)
 		SettlingScenes.step(t, scene, tick, run)
 		point = L.tick_booked(t, point, books)

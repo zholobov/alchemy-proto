@@ -1,0 +1,45 @@
+# alt2.log, 2026-12-27: the alternation scan's second run (the settling plan's Task 22, fix round 1; ruling R429).
+# Script: alt_scan.gd.txt beside this log (the fix round's version), run as a .gd copy by tests/godot_safe.sh
+# --path . --headless -d, GODOT_SAFE_TIMEOUT=2400, stdin /dev/null, at most two runs at once; head e12d9f4.
+# Three runs, each log below whole as written, under its command:
+
+## run: T22_SETS=flips,heap,order,pours
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ALT gen:2:6:8:2 rest 30 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT gen:2:6:11:2 rest 31 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT gen:2:6:11:4 rest 41 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT fill:7/16 rest 29 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT heap:Mercury rest 5 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT heap:Water rest 12 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT heap:Acid rest 17 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT heap:Oil rest 32 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT order:a1 rest 27 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT order:gen:2:6:13:2 rest 29 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT order:a3:5 rest 32 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT order:fill:11/16 not at rest in 40 ticks
+ALT pour:Mercury rest 89 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT pour:Water rest 114 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT done
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+
+## run: T22_SETS=pours2
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ALT pour2:wm rest 207 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT pour2:mw rest 199 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT done
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).
+
+## run: T22_SCENES=game:fill_10,game:laid_scaled,game:poured,odd:three
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ALT game:fill_10 rest 47 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT game:laid_scaled rest 95 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT game:poured rest 77 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT odd:three rest 141 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT done
+Loaded 19 substances
+godot_safe: no script error (Godot's exit status 0).

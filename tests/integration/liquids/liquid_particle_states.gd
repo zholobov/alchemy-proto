@@ -92,6 +92,17 @@ const FIELD_OLD_V := -2993
 ## spigot with nothing to spawn and one that is off; it changes every
 ## other.
 const UNCHANGED: PackedStringArray = ["spigot_nothing", "spigot_off"]
+## Two branches of stage 13b are not in MUST_SEE: with this fixture's
+## table neither can be reached (the settling plan's Task 22 and its
+## review, M4). LiqBuoyancy.supported is reached only through
+## rests_in_medium after is_majority, so its rho_self == rho_amb needs
+## two substances of one density_q; run's term == 0 needs a gas particle
+## not of its cell's majority whose density is within 1/3276 of the
+## dominant's. The fixture's table holds eight distinct densities (the
+## closest pair, gravel and sand, 12 % apart) and the registry's carried
+## substances thirteen (the closest, sulfur and salt, about 4 % apart). A
+## table that carried a duplicate density would reach both, and they
+## would then belong here.
 ## What the particle stages must meet, each at least once (tally).
 const MUST_SEE: PackedStringArray = [
 	# stage 13
