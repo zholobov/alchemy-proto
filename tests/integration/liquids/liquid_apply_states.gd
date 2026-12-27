@@ -169,9 +169,12 @@ extends RefCounted
 ## credit tests of TestLiquidBoundary, and the states of the tests in
 ## force TestLiquidSizeRule walks, TestLiquidBoundary's and
 ## TestLiquidPool's): no state is laid twice and no figure of a law is
-## pinned again here. The last case alone is laid here (laid_ceiling):
-## the device's form of the mend finds a partner by two scans where the
-## twin has one search, and each scan has its own edge at the size. A
+## pinned again here. Three cases alone are laid here: the ceiling's
+## (laid_ceiling) and the last two (laid_lone_over, the lone clause's
+## majority below a lone particle, described in the list below). The
+## ceiling's is laid because the device's form of the mend finds a
+## partner by two scans where the twin has one search, and each scan has
+## its own edge at the size. A
 ## test of several walks gives a case a walk, the
 ## later ones' states being what the twin's walk, the compaction
 ## and the cell lists leave of the case before (_walks):

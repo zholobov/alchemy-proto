@@ -271,6 +271,8 @@ Amended 2026-12-27 (the settling plan's Task 21; rulings R249 and R250, after th
 - **The plan's GPU phase** has not begun. Its Task 16, which already changes stages 7, 13b, 3b and the support predicate on the device, takes these laws with them.
 - **The hash and the save**: unchanged in form. `rest_liquid`, `p_a` and the slab sums are derived each substep like `fill_all`; nothing new is stored between substeps. Every replay figure moves; Task 14 has not pinned any yet, so they are pinned once.
 
+As built, noted 2026-12-27 by the settling plan's final review (the two bullets above, "The plan's GPU phase has not begun" and "Task 14 has not pinned any yet", were true on 2026-12-14 and stay as the design was approved): the laws S19 to S22, S24 and S25 (S23 was withdrawn) are the twin's since the settling plan's Task 14 (`4aee27a`, "stage 14b settles the pool under amendment 1's laws: ... measured and re-pinned"; the replay figures are pinned) and the device's since its Tasks 16, 16b and 16c (`71c518d`, `4becf8c`, `3b54d38`: stages 7, 13, 13b and the fit test; the cell sums, the density and the pressing cell's pressure; stages 8 and 9 and the flag over the whole solve), and the windowed runner holds every device stage to the twin on both drivers. The settling design's 9.1 has the device's side in its paragraph of 2026-12-27. Amendment 3 replaced the settle law's pass loop (the settle stage), not S19 to S25.
+
 ## 8. Acceptance
 
 ### 8.1 C12 The layering clause reads the laws' grain (the design's 10.1 scenario 2 and H8)

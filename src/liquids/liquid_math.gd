@@ -219,8 +219,11 @@ static func less64(hi_a: int, lo_a: int, hi_b: int, lo_b: int) -> bool:
 	## bits whatever its sign: -1 is (-1, 0xFFFFFFFF) and -2^32 is (-1,
 	## 0), and 0xFFFFFFFF is above 0). Nothing is formed, so nothing can
 	## wrap; the high words must be signed words (asserted), the low
-	## words unsigned words in either reading. The settle stage orders
-	## its candidates' values through this (liquid settling design, S7).
+	## words unsigned words in either reading. At the head no twin routine
+	## calls this: the GDScript routine is the reference of the GLSL one,
+	## which the flat law's plan stage reads (liquid_settle.glslinc: N5's
+	## guard, the optimum's clamp and the exchange share's cap), held by
+	## test_liquid_math.gd and section (m) of the exactness probe.
 	assert(fits_i32(hi_a) and fits_i32(hi_b), "LiquidMath.less64: a high word is not a signed word")
 	if hi_a != hi_b:
 		return hi_a < hi_b

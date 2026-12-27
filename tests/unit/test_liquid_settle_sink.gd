@@ -198,9 +198,9 @@ static func _test_gain_table() -> Dictionary:
 	## medium one quantum past SHARE_PACE_Q is paced: 10_112 * 157_286 /
 	## 157_287 = 10_111 (157_287 * 10_111 = 1_590_328_857, 147_175 short).
 	## Break: divide by the lighter class, take the falling class's
-	## viscosity for the medium's, pace at >= (mercury would lose a
-	## quantum), or drop the floor of 1 (a pair of near classes would
-	## never sort).
+	## viscosity for the medium's, or drop the floor of 1 (a pair of near
+	## classes would never sort). (Pacing at >= is no break: at a medium
+	## of SHARE_PACE_Q the paced gain is g * K / K = g, exactly.)
 	var p := _registry_props()
 	var fixture := L.props()
 	var names: Array[String] = ["Mercury", "Acid", "Water", "Oil"]

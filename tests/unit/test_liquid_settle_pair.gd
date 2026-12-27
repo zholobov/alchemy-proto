@@ -374,8 +374,8 @@ static func _test_out_particles_count() -> Dictionary:
 	## held by deliver_out_particles_take_no_part; the pair's own ways of
 	## applying, each of which asserted it, left with the first law: Task
 	## F6.) Break: leave an out
-	## particle's amount out of the fill, drop either clause of
-	## takes_part, or read a particle's flight after it crossed.
+	## particle's amount out of the fill, or drop either clause of
+	## takes_part.
 	var s := L.settle_pair(false)
 	L.lay(s, 4, H.WATER, LIQUID, [EIGHTH])
 	L.lay(s, 4, H.STEAM, GAS, [1000])

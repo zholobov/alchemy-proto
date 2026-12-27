@@ -16,7 +16,10 @@ extends RefCounted
 ## plan's Task 20b), and since Task F9's review two more, the
 ## dead_pair_alone pairs (dead particles alone, for the device plan's
 ## clear in a pair of no live particle). They stand as states the solver
-## takes. What each met under the first law (MUST_MEET, NEVER_MET, a
+## takes. A comment at a state (pass counts, a closed guard, a move that
+## crosses) gives what the first law did on it, kept as the reason the
+## state was laid; the flat law's course on it, which is not that
+## course, is what the parity compares. What each met under the first law (MUST_MEET, NEVER_MET, a
 ## case's "meets" and "leaves") left with that law in Task F8 (amendment
 ## 3, Task F6's review A): what the flat law meets on them is counted by the parity itself,
 ## from the twin's tally (LiqSettleTally, decision 5) and the order

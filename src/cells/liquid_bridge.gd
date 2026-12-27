@@ -171,7 +171,7 @@ extends RefCounted
 ##    The settling probe's deep column of mercury held 3_315_788 at its
 ##    second tick, the fullest at a tick's end on the record of h9
 ##    (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
-##    All are under the bound; the two messages are how a run past it is
+##    All are under PORTION_MAX_Q; the two messages are how a run past it is
 ##    seen.
 ##    A merge portion of no amount (a slot in use or an overflow entry
 ##    that holds none; no solver hands one: BridgeReadback's header has
