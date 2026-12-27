@@ -82,3 +82,15 @@ Every mutant run ran the test files named, on Vulkan (driver line `Vulkan 1.2.35
 | `nolone`: S33 off (a check of `liquid_scenarios_gpu`'s cause, not a mutant of the brief) | `liq_merge_split.glsl`, `split_clause`: `|| lone_divides(...)` made `|| (false && lone_divides(...))` | 04:59:56 to 05:05:04 | scenarios | `liquid_scenarios_gpu` **passes**, 0 clauses failed, every committed hash read (the `fill` scene's `-607841409693636938` among them): its failure in the full runs is S33's on the device's boundary |
 
 After each run the copy's stages were restored from the pristine copy (`diff -r` empty after the last). The mutants touched the scratch copy alone; the checkout's shaders were never changed for them.
+
+## A seventh mutant, asked by the task's review and run by the controller (2026-12-27, 05:47 to 05:49 PST)
+
+The context's item 3 asked for a count of "an exchange capped" in the parity's count line; the task took none (the cap is inside the twin's delivery, and the twin does not change). The review counted on the twin instead (its own headless runs): the delivery's cap decides 10 of clause 12's 225 cases, and the pure exchange's cap (`liq_settle_plan.glsl:612`) none: under the law it cannot be reached, so no mutant of that line can be seen. The review asked for the device's side of the first:
+
+| mutant | the one change | tests | result |
+|---|---|---|---|
+| `nocap`: the delivery's cap not applied | `liq_settle_plan.glsl:383`, inside `if (cap > 0)`: `share = min(share, cap);` made `share = share;` | stages | red: **64 differences for the window's 6**, the 58 more all of clause 12: `liq_settle_plan_2`'s order words 7, `liq_settle_apply_2` 7, `liq_settle_flat_2` 7 and 7 over stale slots; `liq_settle_plan_3`'s order words 4, `liq_settle_apply_3` 4, `liq_settle_flat_3` 4 and 4 over stale slots; `liq_settle_flat` 7 and 7 over stale slots. The first of them: case `xshare_sorts_water`, `liq_settle_plan_3`, slot 0, word 1: twin 40448, gpu 80896 |
+
+Run in the controller's own copy of `6f0e79c` (`git archive`, imported headless with no ERROR line; `diff` against the commit's file shows line 383 alone), through that copy's `tests/godot_safe.sh` on Vulkan with the task's scratch runner: `GODOT_SAFE_TIMEOUT=1500 tests/godot_safe.sh --path . --rendering-driver vulkan -d --script <scratch>/run_some.gd -- res://tests/integration/liquids/test_liquid_parity_stages.gd`. Log `mutants_taskF8/mutant_nocap_vulkan.log`: line 2 `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max`, no ERROR line, "no script error", 225 cases compared (2025 runs). So the device parity sees the capped delivery.
+
+The controller's own gate on `6f0e79c` (05:09 to 05:46 PST, in the checkout): import clean; unit 1059 run, 1059 passed, no warning, no script error; headless integration 11 run, 1 passed, 10 skipped; the windowed runner on Vulkan and on Metal (the two driver lines as above) 11 run, 4 passed, 7 failed, no script error, each driver's eleven result lines equal to this record's logs word for word with the times masked, and the same 320 ERROR lines by kind and count.
