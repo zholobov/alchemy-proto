@@ -1,4 +1,4 @@
-# python3 readings/c31_times.py.txt h9 h9/rows_whole.py.txt family outside (Task F7, 2026-12-27)
+# from logs/amendment3/: python3 readings/c31_times.py.txt h9 h9/rows_whole.py.txt family outside (Task F7, 2026-12-27)
 family: 58 scenes
   still: median +7.5, latest +17 (gen:1:11:13:2)
   no velocity: median +12.0, latest +20 (gen:1:11:13:2)

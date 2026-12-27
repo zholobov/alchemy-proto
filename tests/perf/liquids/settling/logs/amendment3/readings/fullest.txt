@@ -1,4 +1,4 @@
-# python3 readings/fullest.py.txt h9 h9/rows_whole.py.txt (Task F7, 2026-12-27)
+# from logs/amendment3/: python3 readings/fullest.py.txt h9 h9/rows_whole.py.txt (Task F7, 2026-12-27)
 rows with the reading: 95; the bound 1310976 q
 fill q | tick | set | scene | stop | over a cell by
 3315788 | 2 | deep | deep:Mercury | 0 | 216.2 %  ABOVE THE BOUND

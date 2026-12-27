@@ -1,4 +1,4 @@
-# python3 rest_rows.py.txt h9 ../h9/rows_whole.py.txt (Task F7, 2026-12-27)
+# from logs/amendment3/: python3 readings/rest_rows.py.txt h9 h9/rows_whole.py.txt (Task F7, 2026-12-27)
 set | rows | at rest (rest >= 0) | a first sleep
 deep | 2 | 0 | 0
 eruption | 2 | 0 | 0

@@ -4,7 +4,7 @@ The tree's probe prints the settle tally's counts in its rows (`waits`, `passes_
 
 ## The scratch copy
 
-`git worktree add --detach <scratchpad>/f7s33 3ef76bf`, with Task F7's change to the probe, the runner and the new unit test applied, and one line more: the probe's `_counts` returns the two keys besides the others. `scratch_copy.diff.txt` is that copy's whole `git diff` against `3ef76bf` (the tree's diff of this commit plus the `_counts` hunk, marked "Task F7's scratch copy alone"). Imported headless, no error line.
+`git worktree add --detach <scratchpad>/f7s33 3ef76bf`, with Task F7's change to the probe, the runner and the new unit test applied, and one line more: the probe's `_counts` returns the two keys besides the others. `scratch_copy.diff.txt` is that copy's `git diff` against `3ef76bf`, the tracked files' alone: the tree's change to the probe and the runner in this commit plus the `_counts` hunk, marked "Task F7's scratch copy alone". It lacks the new unit test, which was untracked in the copy (`tests/unit/test_settling_args.gd`, the same file as commit `e48cb65`'s) and changes no run. Imported headless, no error line.
 
 ## What ran
 
@@ -12,5 +12,5 @@ In the scratch copy, `SETTLING_JOBS=<1 or 2> SETTLING_TIMEOUT=10800 timeout 1400
 
 ## What it shows
 
-- `rows_whole.txt` (`../h9/rows_whole.py.txt s33 h9`): the scratch copy's 200 rows against H9's record: no key differs in any row; the rows carry `lone_splits` and `lone_flight` besides (186 rows: the eruption's two and the sliver set's twelve carry no tally counts, the sliver set running the settle stage alone and the eruption its own form), and lack only `width:vessel`, not run. The two counts change nothing else.
-- `counts.txt` (`lone_counts.py.txt s33 ../h9/rows_whole.py.txt`): the two counts by set: 12 837 divisions in 97 rows, 33 213 refusals by the flight test in 77 rows. The most of each by scene: divisions 1 489 in `pour2:wm`, 1 165 in `odd:three`, 939 in `pour2:mw`, 468 in `game:poured`; refusals 8 891 in `pour2:mw`, 7 766 in `pour2:wm`, 4 013 in `odd:three`, 3 922 in `pour:Mercury`, 3 909 in `pour:Water` (the scenes with a stream falling through the air). No division and no refusal in `heap`, `pockets` (20 ticks), `rows`, `sink`, `slack`, `trap`.
+- `rows_whole.txt` (from `logs/amendment3/`: `python3 h9/rows_whole.py.txt s33 h9`): the scratch copy's 200 rows against H9's record: no key differs in any row; the rows carry `lone_splits` and `lone_flight` besides (186 rows: the eruption's two and the sliver set's twelve carry no tally counts, the sliver set running the settle stage alone and the eruption its own form), and lack only `width:vessel`, not run. The two counts change nothing else.
+- `counts.txt` (from `logs/amendment3/`: `python3 s33/lone_counts.py.txt s33 h9/rows_whole.py.txt`): the two counts by set: 12 837 divisions in 97 rows, 33 213 refusals by the flight test in 77 rows. The most of each by scene: divisions 1 489 in `pour2:wm`, 1 165 in `odd:three`, 939 in `pour2:mw`, 468 in `game:poured`; refusals 8 891 in `pour2:mw`, 7 766 in `pour2:wm`, 4 013 in `odd:three`, 3 922 in `pour:Mercury`, 3 909 in `pour:Water`. No division and no refusal in `heap`, `pockets` (20 ticks), `rows`, `sink`, `slack`, `trap`.

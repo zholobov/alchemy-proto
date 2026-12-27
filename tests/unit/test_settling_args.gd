@@ -33,9 +33,13 @@ static func _test_probe_shuffled_second_walk() -> Dictionary:
 	## "--shuffled=on", refused, the switch taking no value (a key the
 	## probe does not read would otherwise pass in silence). The row's key
 	## stays hash_reversed, so a shuffled run's row is compared with a
-	## plain run's key for key. Break: the switch read and not handed to
-	## the second walk, SHUFFLED without REVERSED (5 read as 4), the switch
-	## taken on a set it does nothing to, a value let through.
+	## plain run's key for key. The test holds the two static functions,
+	## second_walk_flags and shuffled_switch. Break: SHUFFLED without
+	## REVERSED (5 read as 4), the switch taken on a set it does nothing
+	## to, a value let through. The hand-over (_init setting _shuffled
+	## from shuffled_switch, _run passing second_walk_flags(_shuffled) to
+	## the second walk) is read, not tested: no row carries the second
+	## walk's flags, and H6's hashes are equal under either walk.
 	var flags := [PROBE.second_walk_flags(false), PROBE.second_walk_flags(true)]
 	var off: Dictionary = PROBE.shuffled_switch(PackedStringArray(["--set=order"]), "order")
 	var on: Dictionary = PROBE.shuffled_switch(PackedStringArray(["--set=order", "--shuffled"]), "order")

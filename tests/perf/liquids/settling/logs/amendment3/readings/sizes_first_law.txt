@@ -1,0 +1,20 @@
+# from logs/: python3 -I amendment3/readings/sizes.py.txt record   (the first law: the run of record of 2026-12-20, logs/record/; its rows carry no course lines, so the last three columns read none) (Task F7's fix round 1, 2026-12-27)
+| set | scenes | live at the end | least q | largest q | under SIZE_MIN_Q | above SIZE_MAX_Q | most live at a tick's end (scene, tick) | its capacity, free slots then | least free slots (scene) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| deep | 2 | 11566 | 157 | 260213 | 3 | 0 | no course | no course | no course |
+| eruption | 2 | 0 | - | - | 0 | 0 | no course | no course | no course |
+| family | 58 | 10216 | 507 | 262144 | 239 | 0 | no course | no course | no course |
+| game | 6 | 1479 | 11432 | 262144 | 12 | 0 | no course | no course | no course |
+| heap | 4 | 864 | 95148 | 190431 | 0 | 0 | no course | no course | no course |
+| motion | 2 | 141 | 12874 | 155624 | 1 | 0 | no course | no course | no course |
+| odd | 4 | 1520 | 3553 | 451118 | 16 | 9 | no course | no course | no course |
+| order | 4 | 625 | 2897 | 262144 | 13 | 0 | no course | no course | no course |
+| outside | 8 | 670 | 43690 | 262144 | 0 | 0 | no course | no course | no course |
+| pours | 2 | 1376 | 47560 | 250317 | 0 | 0 | no course | no course | no course |
+| pours2 | 2 | 2563 | 856 | 260868 | 4 | 0 | no course | no course | no course |
+| rows | 19 | 9341 | 624 | 549898 | 31 | 24 | no course | no course | no course |
+| sink | 9 | 13777 | 16573 | 226185 | 0 | 0 | no course | no course | no course |
+| slack | 1 | 2644 | 12253 | 194422 | 3 | 0 | no course | no course | no course |
+| sliver | 12 | 468 | 1 | 564600 | 12 | 456 | no course | no course | no course |
+| trap | 1 | 8 | 262144 | 1048576 | 0 | 7 | no course | no course | no course |
+| width | 21 | 30906 | 2055 | 508215 | 15 | 345 | no course | no course | no course |
