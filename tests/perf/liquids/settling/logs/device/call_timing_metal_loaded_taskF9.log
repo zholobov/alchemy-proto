@@ -1,0 +1,11 @@
+a take under load, not a quiet-machine take: load { 43.40 41.26 34.63 } Sun Dec 27 09:45:26 PST 2026
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+Loaded 19 substances
+CALL_TIMING fill: 80 ticks, the longest call of 12 (record, submit and wait) 75.7 ms at tick 48, the mean 42.6 ms over 79 calls, calls at or over 100 ms 0, at or over 500 ms 0 [], the longest whole tick with its boundary 191.4 ms; [run, skipped] [805, 143]; hash 4452960484574539233; load before 42.09 41.02 34.58, after 40.42 40.71 34.55
+CALL_TIMING poured: 160 ticks, the longest call of 12 (record, submit and wait) 52.5 ms at tick 56, the mean 19.8 ms over 159 calls, calls at or over 100 ms 0, at or over 500 ms 0 [], the longest whole tick with its boundary 152.1 ms; [run, skipped] [785, 1123]; hash 4488589862486720545; load before 40.42 40.71 34.55, after 39.12 40.42 34.52
+CALL_TIMING wash: 60 ticks, the longest call of 12 (record, submit and wait) 54.4 ms at tick 39, the mean 46.8 ms over 59 calls, calls at or over 100 ms 0, at or over 500 ms 0 [], the longest whole tick with its boundary 147.3 ms; [run, skipped] [708, 0]; hash 782238095601321121; load before 39.12 40.42 34.52, after 39.11 40.40 34.54
+godot_safe: no script error (Godot's exit status 0).
+exit 0
+end: load { 38.54 40.26 34.53 } Sun Dec 27 09:46:02 PST 2026

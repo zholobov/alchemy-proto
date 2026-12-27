@@ -1,0 +1,30 @@
+#!/bin/zsh
+# The controller's takes of K11's two procedures on Task F9's tree at
+# whatever load the machine has (NOT the plan's quiet-machine takes: a
+# record of whether the two upper bounds hold even under load). In the
+# scratch copy of the tree (git archive 95c515a), under the probe lock,
+# one window at a time, Vulkan then Metal. Every run carries a time limit.
+LOCK=/private/tmp/claude-501/-Users-zholobov-src-gd-alchemy-proto/e6fe5d56-2f23-429b-9707-b2c5bddbdd7b/scratchpad/PROBE_OF_RECORD.lock
+G=/private/tmp/claude-501/s/920716249564/scratchpad/ctl26/gate
+L=/private/tmp/claude-501/s/920716249564/scratchpad/ctl26/logs
+if [ -e $LOCK ]; then echo "the lock is taken: $(cat $LOCK)"; exit 2; fi
+echo "the controller's loaded takes on task F9's tree, from $(date)" > $LOCK
+cd $G || { rm -f $LOCK; exit 3; }
+take() {  # <log> <driver flag or empty> <script> <args...>
+  local log=$1 flag=$2 script=$3; shift 3
+  echo "a take under load, not a quiet-machine take: load $(sysctl -n vm.loadavg) $(date)" > $L/$log
+  if [ -n "$flag" ]; then
+    GODOT_SAFE_TIMEOUT=2400 tests/godot_safe.sh --path . --rendering-driver $flag -d --script $script -- "$@" < /dev/null >> $L/$log 2>&1
+  else
+    GODOT_SAFE_TIMEOUT=2400 tests/godot_safe.sh --path . -d --script $script -- "$@" < /dev/null >> $L/$log 2>&1
+  fi
+  echo "exit $?" >> $L/$log
+  echo "end: load $(sysctl -n vm.loadavg) $(date)" >> $L/$log
+  echo "$log done $(date '+%H:%M:%S')"
+}
+take settle_timing_vulkan_loaded.log vulkan tests/perf/liquids/device_stall/settle_timing.gd poured 57 3
+take settle_timing_metal_loaded.log "" tests/perf/liquids/device_stall/settle_timing.gd poured 57 3
+take call_timing_vulkan_loaded.log vulkan tests/perf/liquids/device_stall/call_timing.gd poured wash fill
+take call_timing_metal_loaded.log "" tests/perf/liquids/device_stall/call_timing.gd poured wash fill
+rm -f $LOCK
+echo "takes done $(date)"
