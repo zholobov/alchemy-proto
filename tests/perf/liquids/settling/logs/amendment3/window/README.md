@@ -31,3 +31,14 @@ tests/godot_safe.sh --path . -d --script tests/integration/run_integration_tests
 | `liquid_lost_read` | the solver's reads lost one at a time | 1 of 36 clause rows: the driver's three reads on a pool that ran and sleeps, `[verdict, run, skipped]` `[1, 44, 4]` on the device for the twin's `[1, 42, 6]` |
 
 Each is of the kind the plan expected (the settle stage's parities, the tick and boundary parities, the driver's pins); `liquid_parity_apply` and `liquid_lost_read` join them through S33 and through a pool's substeps to sleep. They close in Task F8 (the device's stages standalone, S33 in `liq_merge_split.glsl`) and Task F9 (the substep takes them; 11 of 11 again on both drivers).
+
+## The same run on the committed tree (2026-12-26, 22:16 to 22:52)
+
+The run above was made on the working tree after Part 2a, before the replay pins of Part 2b. It was made again on Task F6's commit (`2e12d47`), the same two commands, one window at a time (`final_vulkan.log`, `final_metal.log`):
+
+| | driver line (the log's line 2) | script errors | totals |
+|---|---|---|---|
+| `final_vulkan.log` | `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max` | 0 (`godot_safe: no script error`) | 11 run, 4 passed, 7 failed |
+| `final_metal.log` | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)` | 0 (`godot_safe: no script error`) | 11 run, 4 passed, 7 failed |
+
+The same four lines pass and the same seven are unequal on both drivers, each with the same first difference as in the first run and the same on the two drivers. This is the window's base for Tasks F8 and F9.
