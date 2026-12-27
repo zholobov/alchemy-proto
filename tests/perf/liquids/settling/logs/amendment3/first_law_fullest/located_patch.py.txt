@@ -1,0 +1,79 @@
+"""The controller's scratch patch (2026-12-27, ruling R435): in a scratch copy
+of the tree alone, the settling probe's measure also says which cell is the
+fullest, what it holds by substance and how full its four neighbours are, and
+the per-tick line gains a second line `TF` when the fullest cell is more
+than 10 % over a cell.
+
+usage: python3 -B patch_flatseen.py <scratch copy's root>
+"""
+import io
+import sys
+
+root = sys.argv[1].rstrip("/")
+
+p = root + "/tests/perf/liquids/settling/settling_measure.gd"
+s = io.open(p, encoding="utf-8").read()
+a = """	var over := 0
+	var fill_most := 0
+	for c in range(s.cell_count):
+		if s.obstacle[c] == 0:
+			fill_most = maxi(fill_most, fill[c])
+"""
+b = """	var over := 0
+	var fill_most := 0
+	var fill_most_cell := -1
+	for c in range(s.cell_count):
+		if s.obstacle[c] == 0:
+			if fill[c] > fill_most:
+				fill_most = fill[c]
+				fill_most_cell = c
+"""
+assert s.count(a) == 1
+s = s.replace(a, b)
+a2 = """	m["over"] = over
+	m["fill_most"] = fill_most
+"""
+b2 = """	m["over"] = over
+	m["fill_most"] = fill_most
+	var seen_parts := {}
+	var seen_count := 0
+	var seen_speed := 0
+	if fill_most_cell >= 0:
+		for i in range(s.live):
+			var seen_a := s.particle(i, LiquidConstants.W_AMOUNT)
+			if seen_a > 0 and s.cell_of_particle(i) == fill_most_cell:
+				var seen_sub := s.particle(i, LiquidConstants.W_SUBSTANCE)
+				seen_parts[seen_sub] = int(seen_parts.get(seen_sub, 0)) + seen_a
+				seen_count += 1
+				seen_speed = maxi(seen_speed, maxi(absi(s.particle(i, LiquidConstants.W_VEL_X)), absi(s.particle(i, LiquidConstants.W_VEL_Y))))
+	var seen_near := []
+	for seen_d: int in [-s.width, -1, 1, s.width]:
+		var seen_c: int = fill_most_cell + seen_d
+		if fill_most_cell < 0 or seen_c < 0 or seen_c >= s.cell_count:
+			seen_near.append(-1)
+		elif s.obstacle[seen_c] != 0:
+			seen_near.append(-2)
+		else:
+			seen_near.append(fill[seen_c])
+	m["fill_most_seen"] = [fill_most_cell, seen_count, largest[maxi(fill_most_cell, 0)], seen_speed, seen_parts, seen_near]
+"""
+assert s.count(a2) == 1
+s = s.replace(a2, b2)
+io.open(p, "w", encoding="utf-8").write(s)
+
+p = root + "/tests/perf/liquids/settling/settling_probe.gd"
+s = io.open(p, encoding="utf-8").read()
+a3 = """					m["spread_q"], m["unsorted_q"], _pit(twin.state)[0]])
+"""
+b3 = """					m["spread_q"], m["unsorted_q"], _pit(twin.state)[0]])
+				if int(m["fill_most"]) > 1048576 + 104857:
+					var located: Array = m["fill_most_seen"]
+					var seen_w: int = twin.state.width
+					print("TF %d fill %d cell x %d y %d (of %d by %d) | particles %d largest %d fastest %d | by substance %s | fills above, left, right, below %s" % [
+						tick, m["fill_most"], int(located[0]) % seen_w, int(located[0]) / seen_w, seen_w, twin.state.height, located[1], located[2], located[3],
+						str(located[4]), str(located[5])])
+"""
+assert s.count(a3) == 1
+s = s.replace(a3, b3)
+io.open(p, "w", encoding="utf-8").write(s)
+print("patched")

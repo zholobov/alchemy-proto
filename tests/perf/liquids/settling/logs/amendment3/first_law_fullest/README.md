@@ -29,3 +29,13 @@ Run on 2026-12-27, 02:22 to 02:48, by the controller. Task F7's readings (`../re
 **The two-liquid pour is the flat law's.** With water pouring onto mercury, the fullest cell while the pour runs (ticks 100 to 161) is as a rule further over a cell under the flat law (27 ticks more than 10 % over, for 6), and at three ticks above C33's bound, the largest 50.8 % over at tick 128; under the first law it is never above the bound (the largest 15.4 %). At each such tick it is one cell (two at tick 151). From tick 165 the flat law's fullest cell is 0.1 % over a cell or less (the dead band), and the pool rests sooner (tick 207 for 257).
 
 What this does not show: which cell it is, and whether anything of it is drawn (a cell over a cell is drawn as a full cell; the books are exact in both runs). C33's gate (H4 while a pour runs) reads the `pours` set alone, where the flat law's largest is within the bound.
+
+## Where the pour's cell is (added 2026-12-27, 03:11)
+
+`located_flat.txt`: the flat law's `pour2:wm` run again in a scratch copy whose probe also prints, at every tick whose fullest cell is more than 10 % over a cell, which cell it is, what it holds by substance and how full its four neighbours are (`located_patch.py.txt` is the patch; it reads and changes no state: the row's end hash equals `../h9/`'s, -7681352100516010899). The scene pours mercury first, lets it rest (a pool two rows deep on the floor, rows 68 and 69 of the 96 by 72 grid), then pours water onto it from tick 91 to 151.
+
+- **In 17 of the 27 ticks the cell is in the mercury at the floor** (row 69, or the one-cell well under it at column 48), in columns 41 to 54 around the stream's landing point: a cell of mercury, with at most an eighth of a cell of water carried down into it, its neighbours full. The largest is this kind: tick 128, column 49, 1 551 782 q of mercury and 29 163 q of water in 15 particles.
+- **In the other 10 ticks it is at the top of the mercury** (rows 67 and 68): a full cell of water that also holds 0.16 to 0.39 of a cell of mercury (tick 151, column 53: 1 001 521 q of water and 408 423 q of mercury).
+- The three ticks above C33's bound: 111 (column 52, the floor: mercury 1 204 733, water 131 125), 128 (above) and 151 (above). At the tick after each, the fullest cell is back within the bound and is another cell.
+
+So the water's stream presses the shallow mercury pool under it: a floor cell of mercury holds up to half a cell more than a cell for a tick, and gives it back in the next. What is drawn of such a cell is a full cell of its majority (mercury at the floor; water at the top of the mercury, where up to 0.39 of a cell of mercury is in a cell drawn as water).
