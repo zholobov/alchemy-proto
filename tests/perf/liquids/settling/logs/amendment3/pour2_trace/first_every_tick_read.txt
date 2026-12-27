@@ -1,0 +1,5 @@
+ticks 88 to 147: 60 ticks, 720 substeps
+after the advection: mean 1225304 (16.9 %), median 1212502 (15.6 %), largest 1843313 (75.8 %) | more than 10 % over in 539, 25 % in 122, 50 % in 14
+after the settle stage: mean 1069536 (2.0 %), median 1048576 (0.0 %), largest 1433791 (36.7 %) | more than 10 % over in 43, 25 % in 7, 50 % in 0
+the settle stage left the largest fill lower than the advection did in 614 substeps, higher in 1, equal in 105
+at the ticks' ends (the twelfth substep): mean 1066172 (1.7 %), largest 1209894 (15.4 %), more than 10 % over in 4 of 60, 25 % in 0

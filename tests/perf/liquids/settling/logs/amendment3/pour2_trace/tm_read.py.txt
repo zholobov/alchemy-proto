@@ -1,0 +1,42 @@
+"""Reads the TM lines of a traced pour2:wm log (the controller's scratch trace):
+over a window of ticks, each substep's largest fill of any open cell after
+the advection and after the settle stage.
+usage: python3 -B tm_read.py <log> <first tick> <last tick>
+"""
+import re
+import sys
+
+ONE = 1048576
+lo, hi = int(sys.argv[2]), int(sys.argv[3])
+adv, sett = [], []
+ticks = 0
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    m = re.match(r"TM (\d+) \|(.*)", line)
+    if not m or not (lo <= int(m.group(1)) <= hi):
+        continue
+    ticks += 1
+    for a, b in re.findall(r"(\d+)>(\d+)", m.group(2)):
+        adv.append(int(a))
+        sett.append(int(b))
+n = len(adv)
+
+
+def pct(v):
+    return 100.0 * (v - ONE) / ONE
+
+
+def over(vs, p):
+    return sum(1 for v in vs if v > ONE * (1 + p / 100.0))
+
+
+print("ticks %d to %d: %d ticks, %d substeps" % (lo, hi, ticks, n))
+for name, vs in (("after the advection", adv), ("after the settle stage", sett)):
+    s = sorted(vs)
+    print("%s: mean %.0f (%.1f %%), median %d (%.1f %%), largest %d (%.1f %%) | more than 10 %% over in %d, 25 %% in %d, 50 %% in %d" % (
+        name, sum(vs) / n, pct(sum(vs) / n), s[n // 2], pct(s[n // 2]), s[-1], pct(s[-1]), over(vs, 10), over(vs, 25), over(vs, 50)))
+lower = sum(1 for a, b in zip(adv, sett) if b < a)
+higher = sum(1 for a, b in zip(adv, sett) if b > a)
+print("the settle stage left the largest fill lower than the advection did in %d substeps, higher in %d, equal in %d" % (lower, higher, n - lower - higher))
+ends = sett[11::12]
+print("at the ticks' ends (the twelfth substep): mean %.0f (%.1f %%), largest %d (%.1f %%), more than 10 %% over in %d of %d, 25 %% in %d" % (
+    sum(ends) / len(ends), pct(sum(ends) / len(ends)), max(ends), pct(max(ends)), over(ends, 10), len(ends), over(ends, 25)))

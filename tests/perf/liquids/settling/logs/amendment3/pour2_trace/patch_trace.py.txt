@@ -1,0 +1,109 @@
+"""The controller's scratch patch (2026-12-27): in a scratch copy of the tree
+alone (already patched by patch_flatseen.py), the twin's state keeps the
+fill of every cell at marks through a tick (the boundary's apply, each
+substep's start, after the advection, after each settle phase), and the
+probe prints, at every tick whose fullest cell is more than 10 % over a
+cell, that cell's fill at each mark with the largest fill of any open cell
+beside it. It reads; it changes no state.
+
+usage: python3 -B patch_trace.py <scratch copy's root> [flat|first]
+"""
+import io
+import sys
+
+root = sys.argv[1].rstrip("/")
+law = sys.argv[2] if len(sys.argv) > 2 else "flat"
+
+
+def edit(path, pairs):
+    p = root + "/" + path
+    s = io.open(p, encoding="utf-8").read()
+    for a, b in pairs:
+        assert s.count(a) == 1, (path, a, s.count(a))
+        s = s.replace(a, b)
+    io.open(p, "w", encoding="utf-8").write(s)
+
+
+# 1. The state: the marks.
+p = root + "/src/liquids/liquid_state.gd"
+s = io.open(p, encoding="utf-8").read()
+assert "trace_mark" not in s
+s = s.rstrip("\n") + """
+
+
+## Scratch trace (the controller's, 2026-12-27): the fill of every cell at
+## marks through a tick. Read alone.
+var trace_on := false
+var trace_sub := -1
+var trace_rows: Array = []
+
+
+func trace_mark(label: String) -> void:
+	if not trace_on:
+		return
+	var f := PackedInt32Array()
+	f.resize(cell_count)
+	for i in range(live):
+		var a := particle(i, LiquidConstants.W_AMOUNT)
+		if a > 0:
+			f[cell_of_particle(i)] += a
+	trace_rows.append([trace_sub, label, f])
+"""
+io.open(p, "w", encoding="utf-8").write(s)
+
+# 2. The solver: the boundary and the substep.
+edit("src/liquids/twin/liquid_twin_solver.gd", [
+    ("\tedits.sort()\n\tLiqCellLists.run(s)\n\tLiqApply.run(s, edits)\n",
+     "\ts.trace_sub = -1\n\ts.trace_mark(\"apply-in\")\n\tedits.sort()\n\tLiqCellLists.run(s)\n\tLiqApply.run(s, edits)\n"),
+    ("\t_spawns_taken = LiqSpawn.run(s, spawns, _tick, _run_seed)\n",
+     "\t_spawns_taken = LiqSpawn.run(s, spawns, _tick, _run_seed)\n\ts.trace_mark(\"spawned\")\n"),
+    ("\tif on:\n\t\tLiqSpigot.run(s, _tick, index, _run_seed)\n\tLiqClear.run(s)\n",
+     "\ts.trace_sub = index\n\ts.trace_mark(\"pre\")\n\tif on:\n\t\tLiqSpigot.run(s, _tick, index, _run_seed)\n\ts.trace_mark(\"start\")\n\tLiqClear.run(s)\n"),
+    ("\tLiqAdvect.run(s)\n\tLiqSettle.run(s",
+     "\tLiqAdvect.run(s)\n\ts.trace_mark(\"adv\")\n\tLiqSettle.run(s"),
+    ("\tLiqSurface.run(s)\n\t_asleep = ",
+     "\ts.trace_mark(\"settled\")\n\tLiqSurface.run(s)\n\t_asleep = "),
+])
+p = root + "/src/liquids/twin/liquid_twin_solver.gd"
+s = io.open(p, encoding="utf-8").read()
+a = "LiqMergeSplit.run(s, _tick, _run_seed"
+assert s.count(a) == 1, s.count(a)
+i = s.index(a)
+j = s.index("\tLiqCompact.run(s)\n", i)
+s = s[:j] + "\tLiqCompact.run(s)\n\ts.trace_mark(\"apply-out\")\n" + s[j + len("\tLiqCompact.run(s)\n"):]
+io.open(p, "w", encoding="utf-8").write(s)
+
+# 3. The flat law's stage: a mark behind each phase.
+if law == "flat":
+    edit("src/liquids/twin/stage_settle.gd", [
+        ("\t\trun_phase(s, phase, flags, tally)\n\tif tally != null and books(s) != before:\n",
+         "\t\trun_phase(s, phase, flags, tally)\n\t\ts.trace_mark(\"s%d\" % phase)\n\tif tally != null and books(s) != before:\n"),
+    ])
+
+# 4. The probe: the rows cleared before the boundary, printed with TF.
+edit("tests/perf/liquids/settling/settling_probe.gd", [
+    ("\t\tSettlingScenes.step(t, scene, tick, run)\n",
+     "\t\ttwin.state.trace_rows.clear()\n\t\ttwin.state.trace_on = true\n\t\tSettlingScenes.step(t, scene, tick, run)\n"),
+    ("\t\t\t\t\t\tstr(located[4]), str(located[5])])\n",
+     "\t\t\t\t\t\tstr(located[4]), str(located[5])])\n"
+     "\t\t\t\t\tvar tr_cell: int = int(located[0])\n"
+     "\t\t\t\t\tvar tr_line := \"\"\n"
+     "\t\t\t\t\tvar tr_sub := -2\n"
+     "\t\t\t\t\tfor tr_row: Array in twin.state.trace_rows:\n"
+     "\t\t\t\t\t\tvar tr_f: PackedInt32Array = tr_row[2]\n"
+     "\t\t\t\t\t\tvar tr_most := 0\n"
+     "\t\t\t\t\t\tvar tr_at := 0\n"
+     "\t\t\t\t\t\tfor tr_c in range(tr_f.size()):\n"
+     "\t\t\t\t\t\t\tif twin.state.obstacle[tr_c] == 0 and tr_f[tr_c] > tr_most:\n"
+     "\t\t\t\t\t\t\t\ttr_most = tr_f[tr_c]\n"
+     "\t\t\t\t\t\t\t\ttr_at = tr_c\n"
+     "\t\t\t\t\t\tif int(tr_row[0]) != tr_sub:\n"
+     "\t\t\t\t\t\t\tif tr_line != \"\":\n"
+     "\t\t\t\t\t\t\t\tprint(tr_line)\n"
+     "\t\t\t\t\t\t\ttr_sub = int(tr_row[0])\n"
+     "\t\t\t\t\t\t\ttr_line = \"TS %d sub %d |\" % [tick, tr_sub]\n"
+     "\t\t\t\t\t\ttr_line += \" %s %d (most %d at %d,%d)\" % [tr_row[1], tr_f[tr_cell], tr_most, tr_at % seen_w, tr_at / seen_w]\n"
+     "\t\t\t\t\tif tr_line != \"\":\n"
+     "\t\t\t\t\t\tprint(tr_line)\n"),
+])
+print("patched", law)

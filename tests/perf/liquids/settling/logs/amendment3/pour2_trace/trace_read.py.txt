@@ -1,0 +1,55 @@
+"""Reads the TS lines of a traced pour2:wm log (the controller's scratch trace):
+where the end cell's amount came from, and the largest fill inside a tick.
+usage: python3 -B trace_read.py <log>
+"""
+import re
+import sys
+from collections import defaultdict
+
+ONE = 1048576
+ticks = defaultdict(list)
+for line in open(sys.argv[1], encoding="utf-8", errors="replace"):
+    m = re.match(r"TS (\d+) sub (-?\d+) \|(.*)", line)
+    if not m:
+        continue
+    marks = re.findall(r" (\S+) (\d+) \(most (\d+) at (\d+),(\d+)\)", m.group(3))
+    ticks[int(m.group(1))].append((int(m.group(2)), [(a, int(b), int(c), int(d), int(e)) for a, b, c, d, e in marks]))
+
+gain = defaultdict(int)
+loss = defaultdict(int)
+peak = (0, None)
+adv_most = []
+set_most = []
+print("tick | end fill (%% over) | the end cell's gains in the tick by mark | losses by mark | largest fill of any cell inside the tick")
+for tick in sorted(ticks):
+    prev = None
+    g = defaultdict(int)
+    l = defaultdict(int)
+    inside = (0, "")
+    for sub, marks in ticks[tick]:
+        for label, fill, most, x, y in marks:
+            if prev is not None and fill != prev:
+                (g if fill > prev else l)[label] += abs(fill - prev)
+            prev = fill
+            if most > inside[0]:
+                inside = (most, "sub %d %s at %d,%d" % (sub, label, x, y))
+            if sub >= 0 and label == "adv":
+                adv_most.append(most)
+            if sub >= 0 and label == "settled":
+                set_most.append(most)
+    for k, v in g.items():
+        gain[k] += v
+    for k, v in l.items():
+        loss[k] += v
+    if inside[0] > peak[0]:
+        peak = (inside[0], "tick %d %s" % (tick, inside[1]))
+    print("%d | %d (%.1f) | %s | %s | %d (%.1f) %s" % (tick, prev, 100.0 * (prev - ONE) / ONE, dict(g), dict(l), inside[0], 100.0 * (inside[0] - ONE) / ONE, inside[1]))
+print("all traced ticks, the end cells' gains by mark:", dict(gain))
+print("all traced ticks, the end cells' losses by mark:", dict(loss))
+print("largest fill of any cell at any mark: %d (%.1f %% over) %s" % (peak[0], 100.0 * (peak[0] - ONE) / ONE, peak[1]))
+n = len(adv_most)
+print("substeps traced %d | largest fill after the advection: mean %.0f, over 10 %% in %d | after the settle stage: mean %.0f, over 10 %% in %d" % (
+    n, sum(adv_most) / n, sum(1 for v in adv_most if v > ONE * 1.1), sum(set_most) / n, sum(1 for v in set_most if v > ONE * 1.1)))
+lower = sum(1 for a, b in zip(adv_most, set_most) if b < a)
+higher = sum(1 for a, b in zip(adv_most, set_most) if b > a)
+print("the settle stage left the largest fill lower than the advection did in %d substeps, higher in %d, equal in %d" % (lower, higher, n - lower - higher))

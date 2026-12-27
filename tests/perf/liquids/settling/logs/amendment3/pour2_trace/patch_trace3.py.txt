@@ -1,0 +1,40 @@
+"""The controller's third scratch patch (2026-12-27), over patch_flatseen.py and
+patch_trace.py: the probe prints at every tick a line TM with, for each of
+the tick's twelve substeps, the largest fill of any open cell after the
+advection and after the settle stage (adv>settled), so that the two laws
+are compared over the same ticks and not over each law's own worst ticks.
+
+usage: python3 -B patch_trace3.py <scratch copy's root>
+"""
+import io
+import sys
+
+root = sys.argv[1].rstrip("/")
+p = root + "/tests/perf/liquids/settling/settling_probe.gd"
+s = io.open(p, encoding="utf-8").read()
+a = "\t\t\t\t\tm[\"spread_q\"], m[\"unsorted_q\"], _pit(twin.state)[0]])\n"
+assert s.count(a) == 1, s.count(a)
+assert "tm_adv" not in s
+b = a + (
+    "\t\t\t\tvar tm_adv := {}\n"
+    "\t\t\t\tvar tm_set := {}\n"
+    "\t\t\t\tfor tm_row: Array in twin.state.trace_rows:\n"
+    "\t\t\t\t\tif int(tm_row[0]) < 0 or (tm_row[1] != \"adv\" and tm_row[1] != \"settled\"):\n"
+    "\t\t\t\t\t\tcontinue\n"
+    "\t\t\t\t\tvar tm_f: PackedInt32Array = tm_row[2]\n"
+    "\t\t\t\t\tvar tm_most := 0\n"
+    "\t\t\t\t\tfor tm_c in range(tm_f.size()):\n"
+    "\t\t\t\t\t\tif twin.state.obstacle[tm_c] == 0 and tm_f[tm_c] > tm_most:\n"
+    "\t\t\t\t\t\t\ttm_most = tm_f[tm_c]\n"
+    "\t\t\t\t\tif tm_row[1] == \"adv\":\n"
+    "\t\t\t\t\t\ttm_adv[int(tm_row[0])] = tm_most\n"
+    "\t\t\t\t\telse:\n"
+    "\t\t\t\t\t\ttm_set[int(tm_row[0])] = tm_most\n"
+    "\t\t\t\tif not tm_adv.is_empty():\n"
+    "\t\t\t\t\tvar tm_text := \"TM %d |\" % tick\n"
+    "\t\t\t\t\tfor tm_k in range(12):\n"
+    "\t\t\t\t\t\ttm_text += \" %d>%d\" % [int(tm_adv.get(tm_k, 0)), int(tm_set.get(tm_k, 0))]\n"
+    "\t\t\t\t\tprint(tm_text)\n")
+s = s.replace(a, b)
+io.open(p, "w", encoding="utf-8").write(s)
+print("patched")

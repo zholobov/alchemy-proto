@@ -1,0 +1,89 @@
+"""The controller's second scratch patch (2026-12-27), over patch_flatseen.py
+and patch_trace.py, for the flat law's copy alone: at three watched ticks of
+pour2:wm (111, 128, 151: the ticks whose fullest cell is above C33's bound)
+the settle stage prints, before each phase, the watched cell and its two
+neighbours on the phase's axis (fill, pressure, amounts by substance), and
+behind the phase's apply every order that took an amount into or out of the
+watched cell. It reads; it changes no state.
+
+usage: python3 -B patch_trace2.py <scratch copy's root>
+"""
+import io
+import sys
+
+root = sys.argv[1].rstrip("/")
+
+
+def edit(path, pairs):
+    p = root + "/" + path
+    s = io.open(p, encoding="utf-8").read()
+    for a, b in pairs:
+        assert s.count(a) == 1, (path, a, s.count(a))
+        s = s.replace(a, b)
+    io.open(p, "w", encoding="utf-8").write(s)
+
+
+p = root + "/src/liquids/liquid_state.gd"
+s = io.open(p, encoding="utf-8").read()
+assert "trace_mark" in s and "trace_cell_line" not in s
+s = s.rstrip("\n") + """
+
+
+var trace_tick := -1
+var trace_watch := {}
+
+
+func trace_cell_line(c: int) -> String:
+	var tr_parts := {}
+	var tr_total := 0
+	for i in range(live):
+		var a := particle(i, LiquidConstants.W_AMOUNT)
+		if a > 0 and cell_of_particle(i) == c:
+			var tr_sub := particle(i, LiquidConstants.W_SUBSTANCE)
+			tr_parts[tr_sub] = int(tr_parts.get(tr_sub, 0)) + a
+			tr_total += a
+	return "(%d,%d) fill %d p %d %s" % [c % width, c / width, tr_total, p[c], str(tr_parts)]
+"""
+io.open(p, "w", encoding="utf-8").write(s)
+
+edit("src/liquids/twin/stage_settle.gd", [
+    ("\tfor at in range(0, pairs.size(), 2):\n"
+     "\t\tLiqSettlePlan.new(s, pairs[at], pairs[at + 1], phase < VERTICAL_FROM, tally).run()\n"
+     "\tLiqSettleApply.run(s, phase, flags)\n",
+     "\tvar tr_cell: int = int(s.trace_watch.get(s.trace_tick, -1))\n"
+     "\tvar tr_show := tr_cell >= 0 and s.trace_sub >= 0\n"
+     "\tif tr_show:\n"
+     "\t\tvar tr_near: Array = [tr_cell - 1, tr_cell + 1]\n"
+     "\t\tif phase >= VERTICAL_FROM:\n"
+     "\t\t\ttr_near = [tr_cell - s.width, tr_cell + s.width]\n"
+     "\t\tvar tr_text := \"TP %d sub %d phase %d before | %s\" % [s.trace_tick, s.trace_sub, phase, s.trace_cell_line(tr_cell)]\n"
+     "\t\tfor tr_n: int in tr_near:\n"
+     "\t\t\tif tr_n >= 0 and tr_n < s.cell_count:\n"
+     "\t\t\t\ttr_text += \" | \" + s.trace_cell_line(tr_n) + (\" wall\" if s.obstacle[tr_n] != 0 else \"\")\n"
+     "\t\tprint(tr_text)\n"
+     "\tfor at in range(0, pairs.size(), 2):\n"
+     "\t\tLiqSettlePlan.new(s, pairs[at], pairs[at + 1], phase < VERTICAL_FROM, tally).run()\n"
+     "\tvar tr_rows: Array = []\n"
+     "\tif tr_show:\n"
+     "\t\tfor tr_i in range(s.live):\n"
+     "\t\t\tvar tr_op := LiqSettleOrders.op(s, tr_i)\n"
+     "\t\t\tif tr_op != 0:\n"
+     "\t\t\t\ttr_rows.append([tr_i, s.cell_of_particle(tr_i), s.particle(tr_i, LiquidConstants.W_SUBSTANCE),\n"
+     "\t\t\t\t\ts.particle(tr_i, LiquidConstants.W_AMOUNT), tr_op, LiqSettleOrders.word(s, tr_i, LiqSettleOrders.AMOUNT)])\n"
+     "\tLiqSettleApply.run(s, phase, flags)\n"
+     "\tfor tr_row: Array in tr_rows:\n"
+     "\t\tvar tr_j: int = tr_row[0]\n"
+     "\t\tvar tr_after := s.cell_of_particle(tr_j)\n"
+     "\t\tif int(tr_row[1]) == tr_cell or tr_after == tr_cell:\n"
+     "\t\t\tprint(\"TO %d sub %d phase %d | slot %d substance %d | cell %d,%d to %d,%d | amount %d to %d | op %d order amount %d\" % [\n"
+     "\t\t\t\ts.trace_tick, s.trace_sub, phase, tr_j, tr_row[2], int(tr_row[1]) % s.width, int(tr_row[1]) / s.width,\n"
+     "\t\t\t\ttr_after % s.width, tr_after / s.width, tr_row[3], s.particle(tr_j, LiquidConstants.W_AMOUNT), tr_row[4], tr_row[5]])\n"),
+])
+
+edit("tests/perf/liquids/settling/settling_probe.gd", [
+    ("\t\ttwin.state.trace_rows.clear()\n\t\ttwin.state.trace_on = true\n",
+     "\t\ttwin.state.trace_rows.clear()\n\t\ttwin.state.trace_on = true\n"
+     "\t\ttwin.state.trace_tick = tick + 1\n"
+     "\t\ttwin.state.trace_watch = {111: 69 * 96 + 52, 128: 69 * 96 + 49, 151: 67 * 96 + 53}\n"),
+])
+print("patched")

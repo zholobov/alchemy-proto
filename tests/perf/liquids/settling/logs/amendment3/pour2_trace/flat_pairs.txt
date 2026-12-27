@@ -1,0 +1,491 @@
+TP 111 sub 0 phase 0 before | (52,69) fill 1048576 p 27283 { 7: 1005911, 5: 42665 } | (51,69) fill 1011640 p 45031 { 7: 1011640 } | (53,69) fill 1048576 p 62678 { 7: 1048049, 5: 527 }
+TO 111 sub 0 phase 0 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 58386 to 68920 | op 132 order amount 10534
+TO 111 sub 0 phase 0 | slot 513 substance 5 | cell 52,69 to 52,69 | amount 21333 to 10799 | op 2 order amount 10534
+TP 111 sub 0 phase 1 before | (52,69) fill 1048576 p 27283 { 7: 1016445, 5: 32131 } | (51,69) fill 1048576 p 45031 { 7: 1048576 } | (53,69) fill 1048576 p 62678 { 7: 1037515, 5: 11061 }
+TO 111 sub 0 phase 1 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 68920 to 79719 | op 132 order amount 10799
+TO 111 sub 0 phase 1 | slot 513 substance 5 | cell 52,69 to 51,69 | amount 10799 to 10799 | op 1 order amount 0
+TP 111 sub 0 phase 2 before | (52,69) fill 1048576 p 27283 { 7: 1027244, 5: 21332 } | (52,68) fill 941893 p 53206 { 7: 941893 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 0 phase 3 before | (52,69) fill 1048576 p 27283 { 7: 1027244, 5: 21332 } | (52,68) fill 941893 p 53206 { 7: 941893 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 1 phase 0 before | (52,69) fill 1048576 p 53951 { 7: 1027244, 5: 21332 } | (51,69) fill 1048576 p 56927 { 7: 1043176, 5: 5400 } | (53,69) fill 1048576 p 78060 { 7: 1043045, 5: 5531 }
+TO 111 sub 1 phase 0 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 79719 to 83669 | op 132 order amount 3950
+TO 111 sub 1 phase 0 | slot 788 substance 5 | cell 52,69 to 52,69 | amount 21332 to 17382 | op 2 order amount 3950
+TP 111 sub 1 phase 1 before | (52,69) fill 1048576 p 53951 { 7: 1031194, 5: 17382 } | (51,69) fill 1048576 p 56927 { 7: 1035686, 5: 12890 } | (53,69) fill 1048576 p 78060 { 7: 1039095, 5: 9481 }
+TO 111 sub 1 phase 1 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 83669 to 84792 | op 132 order amount 1123
+TO 111 sub 1 phase 1 | slot 788 substance 5 | cell 52,69 to 52,69 | amount 17382 to 16259 | op 2 order amount 1123
+TP 111 sub 1 phase 2 before | (52,69) fill 1048576 p 53951 { 7: 1032317, 5: 16259 } | (52,68) fill 1015337 p 49594 { 7: 972249, 5: 43088 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 1 phase 2 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 84792 to 92921 | op 132 order amount 8129
+TO 111 sub 1 phase 2 | slot 788 substance 5 | cell 52,69 to 52,69 | amount 16259 to 8130 | op 2 order amount 8129
+TP 111 sub 1 phase 3 before | (52,69) fill 1048576 p 53951 { 7: 1040446, 5: 8130 } | (52,68) fill 1015337 p 49594 { 7: 964120, 5: 51217 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 2 phase 0 before | (52,69) fill 1048576 p 67873 { 7: 1040446, 5: 8130 } | (51,69) fill 1048576 p 63872 { 7: 1034563, 5: 14013 } | (53,69) fill 1048576 p 87851 { 7: 1043835, 5: 4741 }
+TO 111 sub 2 phase 0 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 92921 to 93768 | op 132 order amount 847
+TO 111 sub 2 phase 0 | slot 788 substance 5 | cell 52,69 to 52,69 | amount 8130 to 7283 | op 2 order amount 847
+TP 111 sub 2 phase 1 before | (52,69) fill 1048576 p 67873 { 7: 1041293, 5: 7283 } | (51,69) fill 1048576 p 63872 { 7: 1019590, 5: 28986 } | (53,69) fill 1048576 p 87851 { 7: 1042988, 5: 5588 }
+TO 111 sub 2 phase 1 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 93768 to 88343 | op 2 order amount 5425
+TO 111 sub 2 phase 1 | slot 788 substance 5 | cell 52,69 to 52,69 | amount 7283 to 12708 | op 132 order amount 5425
+TP 111 sub 2 phase 2 before | (52,69) fill 1048576 p 67873 { 7: 1035868, 5: 12708 } | (52,68) fill 1015337 p 48820 { 7: 913313, 5: 102024 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 2 phase 2 | slot 21 substance 7 | cell 52,69 to 52,69 | amount 88343 to 94697 | op 132 order amount 6354
+TO 111 sub 2 phase 2 | slot 788 substance 5 | cell 52,69 to 52,69 | amount 12708 to 6354 | op 2 order amount 6354
+TP 111 sub 2 phase 3 before | (52,69) fill 1048576 p 67873 { 7: 1042222, 5: 6354 } | (52,68) fill 1015337 p 48820 { 7: 906959, 5: 108378 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 3 phase 0 before | (52,69) fill 1209711 p 144308 { 7: 1203357, 5: 6354 } | (51,69) fill 874066 p 168739 { 7: 850505, 5: 23561 } | (53,69) fill 1048576 p 135200 { 7: 1042988, 5: 5588 }
+TO 111 sub 3 phase 0 | slot 21 substance 7 | cell 52,69 to 53,69 | amount 94697 to 94697 | op 1 order amount 0
+TO 111 sub 3 phase 0 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 136048 to 69610 | op 2 order amount 66438
+TO 111 sub 3 phase 0 | slot 319 substance 7 | cell 52,69 to 52,69 | amount 125322 to 131676 | op 132 order amount 6354
+TO 111 sub 3 phase 0 | slot 788 substance 5 | cell 52,69 to 53,69 | amount 6354 to 6354 | op 1 order amount 0
+TP 111 sub 3 phase 1 before | (52,69) fill 1048576 p 144308 { 7: 1048576 } | (51,69) fill 1025996 p 168739 { 7: 981324, 5: 44672 } | (53,69) fill 1209711 p 135200 { 7: 1197769, 5: 11942 }
+TO 111 sub 3 phase 1 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 69610 to 39989 | op 2 order amount 29621
+TO 111 sub 3 phase 1 | slot 465 substance 5 | cell 51,69 to 52,69 | amount 20377 to 20377 | op 1 order amount 0
+TO 111 sub 3 phase 1 | slot 511 substance 5 | cell 51,69 to 52,69 | amount 9244 to 9244 | op 1 order amount 0
+TP 111 sub 3 phase 2 before | (52,69) fill 1048576 p 144308 { 7: 1018955, 5: 29621 } | (52,68) fill 1048576 p 107783 { 7: 853482, 5: 195094 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 3 phase 2 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 39989 to 50177 | op 132 order amount 10188
+TO 111 sub 3 phase 2 | slot 465 substance 5 | cell 52,69 to 52,69 | amount 20377 to 10189 | op 2 order amount 10188
+TP 111 sub 3 phase 3 before | (52,69) fill 1048576 p 144308 { 7: 1029143, 5: 19433 } | (52,68) fill 1048576 p 107783 { 7: 843294, 5: 205282 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 4 phase 0 before | (52,69) fill 1056102 p 264207 { 7: 1029143, 5: 26959 } | (51,69) fill 975474 p 403974 { 7: 975474 } | (53,69) fill 1048576 p 190926 { 7: 1048576 }
+TO 111 sub 4 phase 0 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 50177 to 42651 | op 2 order amount 7526
+TO 111 sub 4 phase 0 | slot 319 substance 7 | cell 52,69 to 52,69 | amount 131676 to 141865 | op 132 order amount 10189
+TO 111 sub 4 phase 0 | slot 465 substance 5 | cell 52,69 to 53,69 | amount 10189 to 10189 | op 1 order amount 0
+TP 111 sub 4 phase 1 before | (52,69) fill 1048576 p 264207 { 7: 1031806, 5: 16770 } | (51,69) fill 1041050 p 403974 { 7: 1041050 } | (53,69) fill 1056102 p 190926 { 7: 1045913, 5: 10189 }
+TP 111 sub 4 phase 2 before | (52,69) fill 1048576 p 264207 { 7: 1031806, 5: 16770 } | (52,68) fill 1048576 p 143122 { 7: 845527, 5: 203049 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 4 phase 2 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 42651 to 59421 | op 132 order amount 16770
+TO 111 sub 4 phase 2 | slot 511 substance 5 | cell 52,69 to 52,68 | amount 9244 to 9244 | op 1 order amount 0
+TO 111 sub 4 phase 2 | slot 513 substance 5 | cell 52,69 to 52,68 | amount 7526 to 7526 | op 1 order amount 0
+TP 111 sub 4 phase 3 before | (52,69) fill 1048576 p 264207 { 7: 1048576 } | (52,68) fill 1048576 p 143122 { 7: 828757, 5: 219819 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 5 phase 0 before | (52,69) fill 1048576 p 342342 { 7: 1048576 } | (51,69) fill 1121394 p 604231 { 7: 975474, 5: 145920 } | (53,69) fill 1048576 p 202667 { 7: 1041227, 5: 7349 }
+TP 111 sub 5 phase 1 before | (52,69) fill 1048576 p 342342 { 7: 1048576 } | (51,69) fill 1048576 p 604231 { 7: 902656, 5: 145920 } | (53,69) fill 1048576 p 202667 { 7: 1041227, 5: 7349 }
+TP 111 sub 5 phase 2 before | (52,69) fill 1048576 p 342342 { 7: 1048576 } | (52,68) fill 1031806 p 51236 { 7: 885410, 5: 146396 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 5 phase 3 before | (52,69) fill 1048576 p 342342 { 7: 1048576 } | (52,68) fill 1031806 p 51236 { 7: 885410, 5: 146396 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 6 phase 0 before | (52,69) fill 1048576 p 159067 { 7: 1048576 } | (51,69) fill 1105706 p 223428 { 7: 902656, 5: 203050 } | (53,69) fill 1048576 p 93762 { 7: 1042115, 5: 6461 }
+TP 111 sub 6 phase 1 before | (52,69) fill 1048576 p 159067 { 7: 1048576 } | (51,69) fill 1048576 p 223428 { 7: 845526, 5: 203050 } | (53,69) fill 1048576 p 93762 { 7: 1042115, 5: 6461 }
+TP 111 sub 6 phase 2 before | (52,69) fill 1048576 p 159067 { 7: 1048576 } | (52,68) fill 1043839 p -38744 { 7: 959337, 5: 84502 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 6 phase 3 before | (52,69) fill 1048576 p 159067 { 7: 1048576 } | (52,68) fill 1043839 p -38744 { 7: 959337, 5: 84502 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 7 phase 0 before | (52,69) fill 663605 p 72446 { 7: 663605 } | (51,69) fill 1048576 p 42916 { 7: 896535, 5: 152041 } | (53,69) fill 1433547 p 52581 { 7: 1430831, 5: 2716 }
+TO 111 sub 7 phase 0 | slot 199 substance 7 | cell 53,69 to 52,69 | amount 92045 to 92045 | op 1 order amount 0
+TO 111 sub 7 phase 0 | slot 205 substance 7 | cell 53,69 to 52,69 | amount 220215 to 220215 | op 1 order amount 0
+TO 111 sub 7 phase 0 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 59421 to 132132 | op 132 order amount 72711
+TP 111 sub 7 phase 1 before | (52,69) fill 1048576 p 72446 { 7: 1048576 } | (51,69) fill 1048576 p 42916 { 7: 896535, 5: 152041 } | (53,69) fill 1048576 p 52581 { 7: 1045860, 5: 2716 }
+TO 111 sub 7 phase 1 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 92045 to 16025 | op 2 order amount 76020
+TO 111 sub 7 phase 1 | slot 520 substance 5 | cell 51,69 to 52,69 | amount 94911 to 76020 | op 3 order amount 18891
+TP 111 sub 7 phase 2 before | (52,69) fill 1048576 p 72446 { 7: 972556, 5: 76020 } | (52,68) fill 1066200 p -45839 { 7: 997259, 5: 68941 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 7 phase 2 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 16025 to 21538 | op 132 order amount 5513
+TO 111 sub 7 phase 2 | slot 520 substance 5 | cell 52,69 to 52,69 | amount 76020 to 70507 | op 2 order amount 5513
+TP 111 sub 7 phase 3 before | (52,69) fill 1048576 p 72446 { 7: 978069, 5: 70507 } | (52,68) fill 1066200 p -45839 { 7: 991746, 5: 74454 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 8 phase 0 before | (52,69) fill 894027 p 10891 { 7: 823520, 5: 70507 } | (51,69) fill 822983 p -22969 { 7: 746962, 5: 76021 } | (53,69) fill 1203125 p 28234 { 7: 1201767, 5: 1358 }
+TO 111 sub 8 phase 0 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 21538 to 129633 | op 132 order amount 108095
+TO 111 sub 8 phase 0 | slot 214 substance 7 | cell 52,69 to 52,69 | amount 132132 to 149419 | op 132 order amount 17287
+TO 111 sub 8 phase 0 | slot 221 substance 7 | cell 53,69 to 52,69 | amount 46454 to 46454 | op 1 order amount 0
+TO 111 sub 8 phase 0 | slot 520 substance 5 | cell 52,69 to 52,69 | amount 70507 to 53220 | op 2 order amount 17287
+TP 111 sub 8 phase 1 before | (52,69) fill 1048576 p 10891 { 7: 995356, 5: 53220 } | (51,69) fill 1048576 p -22969 { 7: 972555, 5: 76021 } | (53,69) fill 1048576 p 28234 { 7: 1029931, 5: 18645 }
+TO 111 sub 8 phase 1 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 129633 to 123933 | op 2 order amount 5700
+TO 111 sub 8 phase 1 | slot 520 substance 5 | cell 52,69 to 52,69 | amount 53220 to 58920 | op 132 order amount 5700
+TP 111 sub 8 phase 2 before | (52,69) fill 1048576 p 10891 { 7: 989656, 5: 58920 } | (52,68) fill 1048576 p 19814 { 7: 977994, 5: 70582 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 8 phase 2 | slot 221 substance 7 | cell 52,69 to 52,69 | amount 46454 to 75914 | op 132 order amount 29460
+TO 111 sub 8 phase 2 | slot 520 substance 5 | cell 52,69 to 52,69 | amount 58920 to 29460 | op 2 order amount 29460
+TP 111 sub 8 phase 3 before | (52,69) fill 1048576 p 10891 { 7: 1019116, 5: 29460 } | (52,68) fill 1048576 p 19814 { 7: 948534, 5: 100042 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 9 phase 0 before | (52,69) fill 828361 p -51894 { 7: 798901, 5: 29460 } | (51,69) fill 1309729 p -69070 { 7: 1198470, 5: 111259 } | (53,69) fill 1041478 p 14195 { 7: 1041478 }
+TO 111 sub 9 phase 0 | slot 221 substance 7 | cell 52,69 to 52,69 | amount 75914 to 105374 | op 132 order amount 29460
+TO 111 sub 9 phase 0 | slot 520 substance 5 | cell 52,69 to 53,69 | amount 29460 to 29460 | op 1 order amount 0
+TP 111 sub 9 phase 1 before | (52,69) fill 828361 p -51894 { 7: 828361 } | (51,69) fill 1534567 p -69070 { 7: 1400840, 5: 133727 } | (53,69) fill 1041478 p 14195 { 7: 1012018, 5: 29460 }
+TO 111 sub 9 phase 1 | slot 129 substance 7 | cell 51,69 to 52,69 | amount 80647 to 80647 | op 1 order amount 0
+TO 111 sub 9 phase 1 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 123933 to 57070 | op 2 order amount 66863
+TO 111 sub 9 phase 1 | slot 205 substance 7 | cell 51,69 to 52,69 | amount 220215 to 220215 | op 1 order amount 0
+TO 111 sub 9 phase 1 | slot 221 substance 7 | cell 52,69 to 52,69 | amount 105374 to 157615 | op 132 order amount 52241
+TO 111 sub 9 phase 1 | slot 514 substance 5 | cell 51,69 to 52,69 | amount 40938 to 40938 | op 1 order amount 0
+TO 111 sub 9 phase 1 | slot 521 substance 5 | cell 51,69 to 52,69 | amount 70321 to 25925 | op 3 order amount 44396
+TP 111 sub 9 phase 2 before | (52,69) fill 1181464 p -51894 { 7: 1114601, 5: 66863 } | (52,68) fill 1048576 p 52961 { 7: 907556, 5: 141020 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 9 phase 2 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 57070 to 77539 | op 132 order amount 20469
+TO 111 sub 9 phase 2 | slot 514 substance 5 | cell 52,69 to 52,69 | amount 40938 to 20469 | op 2 order amount 20469
+TP 111 sub 9 phase 3 before | (52,69) fill 1181464 p -51894 { 7: 1135070, 5: 46394 } | (52,68) fill 1048576 p 52961 { 7: 887087, 5: 161489 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 10 phase 0 before | (52,69) fill 1181464 p 27840 { 7: 1135070, 5: 46394 } | (51,69) fill 1048576 p 8481 { 7: 981712, 5: 66864 } | (53,69) fill 1048576 p 75542 { 7: 1019116, 5: 29460 }
+TO 111 sub 10 phase 0 | slot 129 substance 7 | cell 52,69 to 52,69 | amount 80647 to 51187 | op 2 order amount 29460
+TO 111 sub 10 phase 0 | slot 520 substance 5 | cell 53,69 to 52,69 | amount 29460 to 29460 | op 1 order amount 0
+TP 111 sub 10 phase 1 before | (52,69) fill 1181464 p 27840 { 7: 1105610, 5: 75854 } | (51,69) fill 1048576 p 8481 { 7: 996716, 5: 51860 } | (53,69) fill 1048576 p 75542 { 7: 1048576 }
+TO 111 sub 10 phase 1 | slot 129 substance 7 | cell 52,69 to 51,69 | amount 51187 to 51187 | op 1 order amount 0
+TO 111 sub 10 phase 1 | slot 199 substance 7 | cell 52,69 to 51,69 | amount 77539 to 77539 | op 1 order amount 0
+TO 111 sub 10 phase 1 | slot 205 substance 7 | cell 52,69 to 52,69 | amount 220215 to 216053 | op 2 order amount 4162
+TO 111 sub 10 phase 1 | slot 319 substance 7 | cell 52,69 to 52,69 | amount 141865 to 217719 | op 132 order amount 75854
+TO 111 sub 10 phase 1 | slot 514 substance 5 | cell 52,69 to 51,69 | amount 20469 to 20469 | op 1 order amount 0
+TO 111 sub 10 phase 1 | slot 520 substance 5 | cell 52,69 to 51,69 | amount 29460 to 29460 | op 1 order amount 0
+TO 111 sub 10 phase 1 | slot 521 substance 5 | cell 52,69 to 51,69 | amount 25925 to 25925 | op 1 order amount 0
+TP 111 sub 10 phase 2 before | (52,69) fill 1048576 p 27840 { 7: 1048576 } | (52,68) fill 1048576 p 56814 { 7: 978490, 5: 70086 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 10 phase 3 before | (52,69) fill 1048576 p 27840 { 7: 1048576 } | (52,68) fill 1048576 p 56814 { 7: 978490, 5: 70086 } | (52,70) fill 0 p 0 {  } wall
+TP 111 sub 11 phase 0 before | (52,69) fill 1048576 p 66300 { 7: 1048576 } | (51,69) fill 1155592 p 91949 { 7: 1038112, 5: 117480 } | (53,69) fill 1048576 p 98407 { 7: 1048576 }
+TP 111 sub 11 phase 1 before | (52,69) fill 1048576 p 66300 { 7: 1048576 } | (51,69) fill 1335858 p 91949 { 7: 1200707, 5: 135151 } | (53,69) fill 1048576 p 98407 { 7: 1048576 }
+TO 111 sub 11 phase 1 | slot 129 substance 7 | cell 51,69 to 52,69 | amount 133108 to 133108 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 199 substance 7 | cell 51,69 to 52,69 | amount 70102 to 70102 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 205 substance 7 | cell 52,69 to 52,69 | amount 216053 to 80902 | op 2 order amount 135151
+TO 111 sub 11 phase 1 | slot 289 substance 7 | cell 52,69 to 52,69 | amount 146635 to 230707 | op 132 order amount 84072
+TO 111 sub 11 phase 1 | slot 495 substance 5 | cell 51,69 to 52,69 | amount 8053 to 8053 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 514 substance 5 | cell 51,69 to 52,69 | amount 10235 to 10235 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 520 substance 5 | cell 51,69 to 52,69 | amount 29460 to 29460 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 521 substance 5 | cell 51,69 to 52,69 | amount 25925 to 25925 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 750 substance 5 | cell 51,69 to 52,69 | amount 9618 to 9618 | op 1 order amount 0
+TO 111 sub 11 phase 1 | slot 786 substance 5 | cell 51,69 to 52,69 | amount 51860 to 51860 | op 1 order amount 0
+TP 111 sub 11 phase 2 before | (52,69) fill 1335858 p 66300 { 7: 1200707, 5: 135151 } | (52,68) fill 1048576 p 74758 { 7: 980555, 5: 68021 } | (52,70) fill 0 p 0 {  } wall
+TO 111 sub 11 phase 2 | slot 199 substance 7 | cell 52,69 to 52,69 | amount 70102 to 74128 | op 132 order amount 4026
+TO 111 sub 11 phase 2 | slot 495 substance 5 | cell 52,69 to 52,69 | amount 8053 to 4027 | op 2 order amount 4026
+TP 111 sub 11 phase 3 before | (52,69) fill 1335858 p 66300 { 7: 1204733, 5: 131125 } | (52,68) fill 1048576 p 74758 { 7: 976529, 5: 72047 } | (52,70) fill 0 p 0 {  } wall
+TP 128 sub 0 phase 0 before | (49,69) fill 1048576 p 319124 { 7: 986013, 5: 62563 } | (48,69) fill 1048576 p 159142 { 7: 980867, 5: 67709 } | (50,69) fill 1048576 p 204997 { 7: 939863, 5: 108713 }
+TO 128 sub 0 phase 0 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 60735 to 59449 | op 2 order amount 1286
+TO 128 sub 0 phase 0 | slot 955 substance 5 | cell 49,69 to 49,69 | amount 31281 to 32567 | op 132 order amount 1286
+TP 128 sub 0 phase 1 before | (49,69) fill 1048576 p 319124 { 7: 984727, 5: 63849 } | (48,69) fill 1048576 p 159142 { 7: 982153, 5: 66423 } | (50,69) fill 1048576 p 204997 { 7: 994219, 5: 54357 }
+TO 128 sub 0 phase 1 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 59449 to 61822 | op 132 order amount 2373
+TO 128 sub 0 phase 1 | slot 916 substance 5 | cell 49,69 to 49,69 | amount 31282 to 28909 | op 2 order amount 2373
+TP 128 sub 0 phase 2 before | (49,69) fill 1048576 p 319124 { 7: 987100, 5: 61476 } | (49,68) fill 1048576 p 144809 { 7: 828596, 5: 219980 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 0 phase 2 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 61822 to 76276 | op 132 order amount 14454
+TO 128 sub 0 phase 2 | slot 916 substance 5 | cell 49,69 to 49,69 | amount 28909 to 14455 | op 2 order amount 14454
+TP 128 sub 0 phase 3 before | (49,69) fill 1048576 p 319124 { 7: 1001554, 5: 47022 } | (49,68) fill 1048576 p 144809 { 7: 814142, 5: 234434 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 1 phase 0 before | (49,69) fill 1041289 p 390509 { 7: 888780, 5: 152509 } | (48,69) fill 1048576 p 138116 { 7: 993154, 5: 55422 } | (50,69) fill 1048576 p 290981 { 7: 998478, 5: 50098 }
+TO 128 sub 1 phase 0 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 76276 to 85148 | op 132 order amount 8872
+TO 128 sub 1 phase 0 | slot 60 substance 7 | cell 48,69 to 49,69 | amount 43315 to 43315 | op 1 order amount 0
+TO 128 sub 1 phase 0 | slot 637 substance 5 | cell 49,69 to 49,69 | amount 105487 to 53300 | op 2 order amount 52187
+TP 128 sub 1 phase 1 before | (49,69) fill 1041289 p 390509 { 7: 940967, 5: 100322 } | (48,69) fill 1048576 p 138116 { 7: 940967, 5: 107609 } | (50,69) fill 1048576 p 290981 { 7: 971300, 5: 77276 }
+TO 128 sub 1 phase 1 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 43315 to 50898 | op 132 order amount 7583
+TO 128 sub 1 phase 1 | slot 637 substance 5 | cell 49,69 to 49,69 | amount 53300 to 45717 | op 2 order amount 7583
+TP 128 sub 1 phase 2 before | (49,69) fill 1041289 p 390509 { 7: 948550, 5: 92739 } | (49,68) fill 891798 p -22114 { 7: 761993, 5: 129805 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 1 phase 2 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 85148 to 92375 | op 132 order amount 7227
+TO 128 sub 1 phase 2 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 50898 to 58185 | op 132 order amount 7287
+TO 128 sub 1 phase 2 | slot 916 substance 5 | cell 49,69 to 49,69 | amount 14455 to 7228 | op 2 order amount 7227
+TP 128 sub 1 phase 3 before | (49,69) fill 1048576 p 390509 { 7: 963064, 5: 85512 } | (49,68) fill 884511 p -22114 { 7: 747479, 5: 137032 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 2 phase 0 before | (49,69) fill 1119249 p 249519 { 7: 963064, 5: 156185 } | (48,69) fill 1048576 p 86533 { 7: 977844, 5: 70732 } | (50,69) fill 1048576 p 347726 { 7: 981097, 5: 67479 }
+TO 128 sub 2 phase 0 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 92375 to 21702 | op 2 order amount 70673
+TO 128 sub 2 phase 0 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 58185 to 136248 | op 132 order amount 78063
+TO 128 sub 2 phase 0 | slot 637 substance 5 | cell 49,69 to 48,69 | amount 45717 to 45717 | op 1 order amount 0
+TO 128 sub 2 phase 0 | slot 639 substance 5 | cell 49,69 to 49,69 | amount 77901 to 45555 | op 2 order amount 32346
+TP 128 sub 2 phase 1 before | (49,69) fill 1048576 p 249519 { 7: 970454, 5: 78122 } | (48,69) fill 1119249 p 86533 { 7: 970454, 5: 148795 } | (50,69) fill 1048576 p 347726 { 7: 981097, 5: 67479 }
+TO 128 sub 2 phase 1 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 21702 to 24362 | op 132 order amount 2660
+TO 128 sub 2 phase 1 | slot 639 substance 5 | cell 49,69 to 49,69 | amount 45555 to 42895 | op 2 order amount 2660
+TP 128 sub 2 phase 2 before | (49,69) fill 1048576 p 249519 { 7: 973114, 5: 75462 } | (49,68) fill 891739 p 44541 { 7: 790773, 5: 100966 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 2 phase 2 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 24362 to 40645 | op 132 order amount 16283
+TO 128 sub 2 phase 2 | slot 955 substance 5 | cell 49,69 to 49,69 | amount 32567 to 16284 | op 2 order amount 16283
+TP 128 sub 2 phase 3 before | (49,69) fill 1048576 p 249519 { 7: 989397, 5: 59179 } | (49,68) fill 891739 p 44541 { 7: 774490, 5: 117249 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 3 phase 0 before | (49,69) fill 1048576 p 161072 { 7: 989397, 5: 59179 } | (48,69) fill 1048576 p 95926 { 7: 1015476, 5: 33100 } | (50,69) fill 639529 p 202551 { 7: 579410, 5: 60119 }
+TO 128 sub 3 phase 0 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 40645 to 47164 | op 132 order amount 6519
+TO 128 sub 3 phase 0 | slot 639 substance 5 | cell 49,69 to 49,69 | amount 42895 to 36376 | op 2 order amount 6519
+TP 128 sub 3 phase 1 before | (49,69) fill 1048576 p 161072 { 7: 995916, 5: 52660 } | (48,69) fill 1048576 p 95926 { 7: 1008957, 5: 39619 } | (50,69) fill 726825 p 202551 { 7: 726825 }
+TP 128 sub 3 phase 2 before | (49,69) fill 1048576 p 161072 { 7: 995916, 5: 52660 } | (49,68) fill 1109538 p -48812 { 7: 902887, 5: 206651 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 3 phase 2 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 47164 to 63448 | op 132 order amount 16284
+TO 128 sub 3 phase 2 | slot 955 substance 5 | cell 49,69 to 49,68 | amount 16284 to 16284 | op 1 order amount 0
+TP 128 sub 3 phase 3 before | (49,69) fill 1048576 p 161072 { 7: 1012200, 5: 36376 } | (49,68) fill 1109538 p -48812 { 7: 886603, 5: 222935 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 4 phase 0 before | (49,69) fill 1048576 p 161721 { 7: 1012200, 5: 36376 } | (48,69) fill 1048576 p 218675 { 7: 1003436, 5: 45140 } | (50,69) fill 1048576 p 140983 { 7: 1048576 }
+TO 128 sub 4 phase 0 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 63448 to 61257 | op 2 order amount 2191
+TO 128 sub 4 phase 0 | slot 639 substance 5 | cell 49,69 to 49,69 | amount 36376 to 38567 | op 132 order amount 2191
+TP 128 sub 4 phase 1 before | (49,69) fill 1048576 p 161721 { 7: 1010009, 5: 38567 } | (48,69) fill 1048576 p 218675 { 7: 1005627, 5: 42949 } | (50,69) fill 1048576 p 140983 { 7: 1048576 }
+TP 128 sub 4 phase 2 before | (49,69) fill 1048576 p 161721 { 7: 1010009, 5: 38567 } | (49,68) fill 1048576 p 213425 { 7: 695531, 5: 353045 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 4 phase 2 | slot 30 substance 7 | cell 49,69 to 49,69 | amount 61257 to 99824 | op 132 order amount 38567
+TO 128 sub 4 phase 2 | slot 639 substance 5 | cell 49,69 to 49,68 | amount 38567 to 38567 | op 1 order amount 0
+TP 128 sub 4 phase 3 before | (49,69) fill 1048576 p 161721 { 7: 1048576 } | (49,68) fill 1048576 p 213425 { 7: 656964, 5: 391612 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 5 phase 0 before | (49,69) fill 1048576 p 210071 { 7: 1048576 } | (48,69) fill 1048576 p 331441 { 7: 1048576 } | (50,69) fill 1048576 p 15928 { 7: 1048576 }
+TP 128 sub 5 phase 1 before | (49,69) fill 1048576 p 210071 { 7: 1048576 } | (48,69) fill 1048576 p 331441 { 7: 1048576 } | (50,69) fill 1048576 p 15928 { 7: 1048576 }
+TP 128 sub 5 phase 2 before | (49,69) fill 1048576 p 210071 { 7: 1048576 } | (49,68) fill 1029292 p 249031 { 7: 723365, 5: 305927 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 5 phase 3 before | (49,69) fill 1048576 p 210071 { 7: 1048576 } | (49,68) fill 1029292 p 249031 { 7: 723365, 5: 305927 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 6 phase 0 before | (49,69) fill 1187964 p 254166 { 7: 1048576, 5: 139388 } | (48,69) fill 1048576 p 242098 { 7: 1048576 } | (50,69) fill 885167 p 8814 { 7: 885167 }
+TO 128 sub 6 phase 0 | slot 30 substance 7 | cell 49,69 to 48,69 | amount 99824 to 99824 | op 1 order amount 0
+TO 128 sub 6 phase 0 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 136248 to 96684 | op 2 order amount 39564
+TO 128 sub 6 phase 0 | slot 114 substance 7 | cell 48,69 to 49,69 | amount 117659 to 117659 | op 1 order amount 0
+TO 128 sub 6 phase 0 | slot 642 substance 5 | cell 49,69 to 48,69 | amount 139388 to 139388 | op 1 order amount 0
+TO 128 sub 6 phase 0 | slot 914 substance 7 | cell 49,69 to 49,69 | amount 136484 to 158213 | op 132 order amount 21729
+TP 128 sub 6 phase 1 before | (49,69) fill 1048576 p 254166 { 7: 1048576 } | (48,69) fill 1187964 p 242098 { 7: 1048576, 5: 139388 } | (50,69) fill 885167 p 8814 { 7: 885167 }
+TP 128 sub 6 phase 2 before | (49,69) fill 1048576 p 254166 { 7: 1048576 } | (49,68) fill 1030106 p 4960 { 7: 805925, 5: 224181 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 6 phase 3 before | (49,69) fill 1048576 p 254166 { 7: 1048576 } | (49,68) fill 1030106 p 4960 { 7: 805925, 5: 224181 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 7 phase 0 before | (49,69) fill 1048576 p 108203 { 7: 1048576 } | (48,69) fill 1076125 p 185712 { 7: 958717, 5: 117408 } | (50,69) fill 1048576 p 47478 { 7: 1048576 }
+TO 128 sub 7 phase 0 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 96684 to 124233 | op 132 order amount 27549
+TP 128 sub 7 phase 1 before | (49,69) fill 1076125 p 108203 { 7: 1076125 } | (48,69) fill 1048576 p 185712 { 7: 931168, 5: 117408 } | (50,69) fill 1048576 p 47478 { 7: 1048576 }
+TO 128 sub 7 phase 1 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 124233 to 96684 | op 2 order amount 27549
+TP 128 sub 7 phase 2 before | (49,69) fill 1048576 p 108203 { 7: 1048576 } | (49,68) fill 1048576 p 29845 { 7: 772179, 5: 276397 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 7 phase 3 before | (49,69) fill 1048576 p 108203 { 7: 1048576 } | (49,68) fill 1048576 p 29845 { 7: 772179, 5: 276397 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 8 phase 0 before | (49,69) fill 1105311 p 70704 { 7: 1048576, 5: 56735 } | (48,69) fill 1032894 p -47473 { 7: 1032894 } | (50,69) fill 1048576 p 14643 { 7: 1048576 }
+TO 128 sub 8 phase 0 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 96684 to 39949 | op 2 order amount 56735
+TP 128 sub 8 phase 1 before | (49,69) fill 1048576 p 70704 { 7: 991841, 5: 56735 } | (48,69) fill 1089629 p -47473 { 7: 1089629 } | (50,69) fill 1048576 p 14643 { 7: 1048576 }
+TP 128 sub 8 phase 2 before | (49,69) fill 1048576 p 70704 { 7: 991841, 5: 56735 } | (49,68) fill 1048576 p -136046 { 5: 221292, 7: 827284 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 8 phase 3 before | (49,69) fill 1048576 p 70704 { 7: 991841, 5: 56735 } | (49,68) fill 1048576 p -136046 { 5: 221292, 7: 827284 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 9 phase 0 before | (49,69) fill 872633 p -15777 { 7: 815898, 5: 56735 } | (48,69) fill 760680 p -156737 { 7: 760680 } | (50,69) fill 1224519 p -667 { 7: 1224519 }
+TP 128 sub 9 phase 1 before | (49,69) fill 872633 p -15777 { 7: 815898, 5: 56735 } | (48,69) fill 760680 p -156737 { 7: 760680 } | (50,69) fill 1048576 p -667 { 7: 1042216, 5: 6360 }
+TO 128 sub 9 phase 1 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 39949 to 77510 | op 132 order amount 37561
+TO 128 sub 9 phase 1 | slot 243 substance 7 | cell 50,69 to 49,69 | amount 19174 to 19174 | op 1 order amount 0
+TO 128 sub 9 phase 1 | slot 670 substance 5 | cell 49,69 to 50,69 | amount 56735 to 56735 | op 1 order amount 0
+TP 128 sub 9 phase 2 before | (49,69) fill 872633 p -15777 { 7: 872633 } | (49,68) fill 1442721 p -15929 { 7: 945835, 5: 496886 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 9 phase 2 | slot 229 substance 7 | cell 49,68 to 49,69 | amount 10640 to 10640 | op 49 order amount 0
+TO 128 sub 9 phase 2 | slot 243 substance 7 | cell 49,69 to 49,69 | amount 19174 to 161599 | op 132 order amount 142425
+TO 128 sub 9 phase 2 | slot 274 substance 7 | cell 49,68 to 49,69 | amount 37104 to 37104 | op 49 order amount 0
+TO 128 sub 9 phase 2 | slot 387 substance 7 | cell 49,68 to 49,69 | amount 94875 to 94875 | op 49 order amount 0
+TP 128 sub 9 phase 3 before | (49,69) fill 1157677 p -15777 { 7: 1157677 } | (49,68) fill 1157677 p -15929 { 5: 496886, 7: 660791 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 10 phase 0 before | (49,69) fill 1157677 p -96756 { 7: 1157677 } | (48,69) fill 1048576 p -105687 { 7: 1048576 } | (50,69) fill 1142304 p -10505 { 7: 1082389, 5: 59915 }
+TO 128 sub 10 phase 0 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 77510 to 22960 | op 2 order amount 54550
+TP 128 sub 10 phase 1 before | (49,69) fill 1103127 p -96756 { 7: 1103127 } | (48,69) fill 1103126 p -105687 { 7: 1103126 } | (50,69) fill 1318247 p -10505 { 7: 1258332, 5: 59915 }
+TO 128 sub 10 phase 1 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 22960 to 19780 | op 2 order amount 3180
+TO 128 sub 10 phase 1 | slot 229 substance 7 | cell 49,69 to 49,69 | amount 10640 to 118200 | op 132 order amount 107560
+TO 128 sub 10 phase 1 | slot 640 substance 5 | cell 50,69 to 49,69 | amount 3180 to 3180 | op 1 order amount 0
+TP 128 sub 10 phase 2 before | (49,69) fill 1210687 p -96756 { 7: 1207507, 5: 3180 } | (49,68) fill 1048576 p 85588 { 7: 777501, 5: 271075 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 10 phase 2 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 19780 to 21370 | op 132 order amount 1590
+TO 128 sub 10 phase 2 | slot 640 substance 5 | cell 49,69 to 49,69 | amount 3180 to 1590 | op 2 order amount 1590
+TP 128 sub 10 phase 3 before | (49,69) fill 1210687 p -96756 { 7: 1209097, 5: 1590 } | (49,68) fill 1048576 p 85588 { 7: 775911, 5: 272665 } | (49,70) fill 0 p 0 {  } wall
+TP 128 sub 11 phase 0 before | (49,69) fill 1210687 p 63044 { 7: 1209097, 5: 1590 } | (48,69) fill 1256723 p 77350 { 7: 1256723 } | (50,69) fill 1210687 p 87054 { 7: 1182319, 5: 28368 }
+TO 128 sub 11 phase 0 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 21370 to 43504 | op 132 order amount 22134
+TO 128 sub 11 phase 0 | slot 128 substance 7 | cell 48,69 to 49,69 | amount 186013 to 186013 | op 1 order amount 0
+TP 128 sub 11 phase 1 before | (49,69) fill 1418834 p 63044 { 7: 1417244, 5: 1590 } | (48,69) fill 1048576 p 77350 { 7: 1048576 } | (50,69) fill 1210687 p 87054 { 7: 1182319, 5: 28368 }
+TO 128 sub 11 phase 1 | slot 5 substance 7 | cell 50,69 to 49,69 | amount 57090 to 57090 | op 1 order amount 0
+TO 128 sub 11 phase 1 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 43504 to 15136 | op 2 order amount 28368
+TO 128 sub 11 phase 1 | slot 163 substance 7 | cell 50,69 to 49,69 | amount 83984 to 83984 | op 1 order amount 0
+TO 128 sub 11 phase 1 | slot 274 substance 7 | cell 49,69 to 49,69 | amount 37104 to 58141 | op 132 order amount 21037
+TO 128 sub 11 phase 1 | slot 670 substance 5 | cell 50,69 to 49,69 | amount 28368 to 28368 | op 1 order amount 0
+TP 128 sub 11 phase 2 before | (49,69) fill 1580945 p 63044 { 7: 1550987, 5: 29958 } | (49,68) fill 1048576 p 90272 { 7: 837798, 5: 210778 } | (49,70) fill 0 p 0 {  } wall
+TO 128 sub 11 phase 2 | slot 60 substance 7 | cell 49,69 to 49,69 | amount 15136 to 15931 | op 132 order amount 795
+TO 128 sub 11 phase 2 | slot 640 substance 5 | cell 49,69 to 49,69 | amount 1590 to 795 | op 2 order amount 795
+TP 128 sub 11 phase 3 before | (49,69) fill 1580945 p 63044 { 7: 1551782, 5: 29163 } | (49,68) fill 1048576 p 90272 { 7: 837003, 5: 211573 } | (49,70) fill 0 p 0 {  } wall
+TP 151 sub 0 phase 0 before | (53,67) fill 965176 p 4592 { 7: 43059, 5: 922117 } | (52,67) fill 995829 p 3970 { 5: 978424, 7: 17405 } | (54,67) fill 1026488 p 5120 { 7: 57960, 5: 968528 }
+TO 151 sub 0 phase 0 | slot 106 substance 7 | cell 53,67 to 53,67 | amount 21530 to 10789 | op 2 order amount 10741
+TO 151 sub 0 phase 0 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 38839 to 51872 | op 132 order amount 13033
+TP 151 sub 0 phase 1 before | (53,67) fill 967468 p 4592 { 7: 32318, 5: 935150 } | (52,67) fill 993537 p 3970 { 5: 965391, 7: 28146 } | (54,67) fill 1025659 p 5120 { 7: 49859, 5: 975800 }
+TO 151 sub 0 phase 1 | slot 106 substance 7 | cell 53,67 to 53,67 | amount 10789 to 21065 | op 132 order amount 10276
+TO 151 sub 0 phase 1 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 51872 to 61281 | op 132 order amount 9409
+TO 151 sub 0 phase 1 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 60084 to 60836 | op 132 order amount 752
+TO 151 sub 0 phase 1 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 21529 to 20777 | op 2 order amount 752
+TP 151 sub 0 phase 2 before | (53,67) fill 987153 p 4592 { 7: 41842, 5: 945311 } | (53,66) fill 329616 p 0 { 5: 329616 } | (53,68) fill 1125388 p 35861 { 7: 922267, 5: 203121 }
+TO 151 sub 0 phase 2 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 60836 to 91547 | op 132 order amount 30711
+TP 151 sub 0 phase 3 before | (53,67) fill 1017864 p 4592 { 7: 41842, 5: 976022 } | (53,66) fill 298905 p 0 { 5: 298905 } | (53,68) fill 1125388 p 35861 { 7: 914920, 5: 210468 }
+TO 151 sub 0 phase 3 | slot 106 substance 7 | cell 53,67 to 53,67 | amount 21065 to 10533 | op 26 order amount 10532
+TO 151 sub 0 phase 3 | slot 431 substance 7 | cell 53,68 to 53,67 | amount 60106 to 60106 | op 1 order amount 0
+TO 151 sub 0 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 61281 to 71813 | op 148 order amount 10532
+TO 151 sub 0 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 63761 to 63761 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 82803 to 82803 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 110671 to 110671 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 0 phase 3 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 20777 to 37483 | op 156 order amount 16706
+TP 151 sub 1 phase 0 before | (53,67) fill 1204438 p 5644 { 7: 217884, 5: 986554 } | (52,67) fill 1003303 p 5241 { 5: 980031, 7: 23272 } | (54,67) fill 1042582 p 5513 { 7: 34112, 5: 1008470 }
+TO 151 sub 1 phase 0 | slot 106 substance 7 | cell 53,67 to 52,67 | amount 10533 to 10533 | op 1 order amount 0
+TO 151 sub 1 phase 0 | slot 431 substance 7 | cell 53,67 to 52,67 | amount 60106 to 60106 | op 1 order amount 0
+TO 151 sub 1 phase 0 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 109762 to 54042 | op 2 order amount 55720
+TP 151 sub 1 phase 1 before | (53,67) fill 1078079 p 5644 { 5: 986554, 7: 91525 } | (52,67) fill 1129662 p 5241 { 7: 149631, 5: 980031 } | (54,67) fill 1042582 p 5513 { 7: 34112, 5: 1008470 }
+TO 151 sub 1 phase 1 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 63761 to 65048 | op 132 order amount 1287
+TO 151 sub 1 phase 1 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 54042 to 27910 | op 2 order amount 26132
+TO 151 sub 1 phase 1 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 37483 to 36196 | op 2 order amount 1287
+TP 151 sub 1 phase 2 before | (53,67) fill 1051947 p 5644 { 5: 987841, 7: 64106 } | (53,66) fill 303189 p 0 { 5: 303189 } | (53,68) fill 1024255 p 39255 { 7: 867624, 5: 156631 }
+TO 151 sub 1 phase 2 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 71813 to 70128 | op 2 order amount 1685
+TP 151 sub 1 phase 3 before | (53,67) fill 1050262 p 5644 { 5: 986156, 7: 64106 } | (53,66) fill 304874 p 0 { 5: 304874 } | (53,68) fill 1024255 p 39255 { 7: 864083, 5: 160172 }
+TO 151 sub 1 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 70128 to 70128 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 65048 to 83146 | op 148 order amount 18098
+TO 151 sub 1 phase 3 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 82803 to 82803 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 110671 to 110671 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 27910 to 3589 | op 26 order amount 24321
+TO 151 sub 1 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 1 phase 3 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 36196 to 18098 | op 26 order amount 18098
+TP 151 sub 2 phase 0 before | (53,67) fill 955813 p 8123 { 5: 934126, 7: 21687 } | (52,67) fill 1083853 p 12345 { 5: 1026666, 7: 57187 } | (54,67) fill 912136 p 6600 { 5: 895956, 7: 16180 }
+TO 151 sub 2 phase 0 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 3589 to 38866 | op 132 order amount 35277
+TP 151 sub 2 phase 1 before | (53,67) fill 991090 p 8123 { 5: 934126, 7: 56964 } | (52,67) fill 1048576 p 12345 { 5: 1026666, 7: 21910 } | (54,67) fill 944748 p 6600 { 5: 926518, 7: 18230 }
+TO 151 sub 2 phase 1 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 83146 to 81385 | op 2 order amount 1761
+TO 151 sub 2 phase 1 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 38866 to 19218 | op 2 order amount 19648
+TP 151 sub 2 phase 2 before | (53,67) fill 969681 p 8123 { 5: 932365, 7: 37316 } | (53,66) fill 379877 p 0 { 5: 379877 } | (53,68) fill 1048576 p 44710 { 7: 914979, 5: 133597 }
+TO 151 sub 2 phase 2 | slot 565 substance 5 | cell 53,66 to 53,67 | amount 75003 to 75003 | op 49 order amount 0
+TO 151 sub 2 phase 2 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 81385 to 83331 | op 132 order amount 1946
+TP 151 sub 2 phase 3 before | (53,67) fill 1046630 p 8123 { 5: 1009314, 7: 37316 } | (53,66) fill 302928 p 0 { 5: 302928 } | (53,68) fill 1048576 p 44710 { 7: 912963, 5: 135613 }
+TO 151 sub 2 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 75003 to 84612 | op 148 order amount 9609
+TO 151 sub 2 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 83331 to 83331 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 82803 to 82803 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 110671 to 110671 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 19218 to 9609 | op 26 order amount 9609
+TO 151 sub 2 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 2 phase 3 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 18098 to 18098 | op 24 order amount 0
+TP 151 sub 3 phase 0 before | (53,67) fill 1046630 p 6568 { 5: 1018923, 7: 27707 } | (52,67) fill 1246893 p 5441 { 7: 172854, 5: 1074039 } | (54,67) fill 1037998 p 6306 { 7: 47947, 5: 990051 }
+TO 151 sub 3 phase 0 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 84612 to 44688 | op 2 order amount 39924
+TO 151 sub 3 phase 0 | slot 776 substance 7 | cell 52,67 to 53,67 | amount 39924 to 39924 | op 1 order amount 0
+TO 151 sub 3 phase 0 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 9609 to 37612 | op 132 order amount 28003
+TP 151 sub 3 phase 1 before | (53,67) fill 1074633 p 6568 { 5: 978999, 7: 95634 } | (52,67) fill 1218890 p 5441 { 7: 104927, 5: 1113963 } | (54,67) fill 1026761 p 6306 { 5: 997322, 7: 29439 }
+TO 151 sub 3 phase 1 | slot 776 substance 7 | cell 53,67 to 53,67 | amount 39924 to 13867 | op 2 order amount 26057
+TP 151 sub 3 phase 2 before | (53,67) fill 1048576 p 6568 { 5: 978999, 7: 69577 } | (53,66) fill 324293 p 0 { 7: 11279, 5: 313014 } | (53,68) fill 1048576 p 61448 { 7: 993624, 5: 54952 }
+TO 151 sub 3 phase 2 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 44688 to 39049 | op 2 order amount 5639
+TO 151 sub 3 phase 2 | slot 776 substance 7 | cell 53,67 to 53,67 | amount 13867 to 19506 | op 132 order amount 5639
+TP 151 sub 3 phase 3 before | (53,67) fill 1048576 p 6568 { 5: 973360, 7: 75216 } | (53,66) fill 324293 p 0 { 7: 5640, 5: 318653 } | (53,68) fill 1048576 p 61448 { 7: 992293, 5: 56283 }
+TO 151 sub 3 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 39049 to 48802 | op 148 order amount 9753
+TO 151 sub 3 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 83331 to 83331 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 82803 to 82803 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 110671 to 110671 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 776 substance 7 | cell 53,67 to 53,67 | amount 19506 to 9753 | op 26 order amount 9753
+TO 151 sub 3 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 1014 substance 7 | cell 53,67 to 53,67 | amount 37612 to 37612 | op 24 order amount 0
+TO 151 sub 3 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 3 phase 3 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 18098 to 18098 | op 24 order amount 0
+TP 151 sub 4 phase 0 before | (53,67) fill 962973 p 9553 { 5: 897510, 7: 65463 } | (52,67) fill 1160960 p 13317 { 5: 971523, 7: 189437 } | (54,67) fill 1253978 p 7691 { 5: 1066115, 7: 187863 }
+TO 151 sub 4 phase 0 | slot 776 substance 7 | cell 53,67 to 53,67 | amount 9753 to 83188 | op 132 order amount 73435
+TO 151 sub 4 phase 0 | slot 810 substance 7 | cell 52,67 to 53,67 | amount 38949 to 38949 | op 1 order amount 0
+TO 151 sub 4 phase 0 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 46530 to 84142 | op 132 order amount 37612
+TO 151 sub 4 phase 0 | slot 1014 substance 7 | cell 53,67 to 52,67 | amount 37612 to 37612 | op 1 order amount 0
+TP 151 sub 4 phase 1 before | (53,67) fill 1075357 p 9553 { 5: 935122, 7: 140235 } | (52,67) fill 1048576 p 13317 { 5: 933911, 7: 114665 } | (54,67) fill 1095869 p 7691 { 5: 1066115, 7: 29754 }
+TO 151 sub 4 phase 1 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 82803 to 111262 | op 132 order amount 28459
+TO 151 sub 4 phase 1 | slot 776 substance 7 | cell 53,67 to 53,67 | amount 83188 to 56407 | op 2 order amount 26781
+TO 151 sub 4 phase 1 | slot 810 substance 7 | cell 53,67 to 54,67 | amount 38949 to 28459 | op 3 order amount 10490
+TO 151 sub 4 phase 1 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 18098 to 28588 | op 4 order amount 10490
+TP 151 sub 4 phase 2 before | (53,67) fill 1048576 p 9553 { 5: 963581, 7: 84995 } | (53,66) fill 410210 p 0 { 7: 39884, 5: 370326 } | (53,68) fill 971589 p 57623 { 7: 844220, 5: 127369 }
+TO 151 sub 4 phase 2 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 111262 to 91320 | op 2 order amount 19942
+TO 151 sub 4 phase 2 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 28588 to 48530 | op 132 order amount 19942
+TP 151 sub 4 phase 3 before | (53,67) fill 1048576 p 9553 { 5: 943639, 7: 104937 } | (53,66) fill 410210 p 0 { 7: 19942, 5: 390268 } | (53,68) fill 971589 p 57623 { 7: 841179, 5: 130410 }
+TO 151 sub 4 phase 3 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 91320 to 91320 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 110671 to 110671 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 776 substance 7 | cell 53,67 to 53,68 | amount 56407 to 56407 | op 17 order amount 0
+TO 151 sub 4 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 84142 to 84142 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 4 phase 3 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 48530 to 27950 | op 18 order amount 20580
+TP 151 sub 5 phase 0 before | (53,67) fill 1356131 p 4931 { 5: 943639, 7: 412492 } | (52,67) fill 991466 p 637 { 5: 931581, 7: 59885 } | (54,67) fill 998036 p 5790 { 5: 998036 }
+TO 151 sub 5 phase 0 | slot 748 substance 7 | cell 53,67 to 52,67 | amount 306327 to 306327 | op 1 order amount 0
+TO 151 sub 5 phase 0 | slot 946 substance 7 | cell 53,67 to 53,67 | amount 78215 to 76987 | op 2 order amount 1228
+TP 151 sub 5 phase 1 before | (53,67) fill 1048576 p 4931 { 5: 943639, 7: 104937 } | (52,67) fill 1299021 p 637 { 5: 931581, 7: 367440 } | (54,67) fill 996086 p 5790 { 5: 996086 }
+TO 151 sub 5 phase 1 | slot 946 substance 7 | cell 53,67 to 54,67 | amount 76987 to 50526 | op 3 order amount 26461
+TO 151 sub 5 phase 1 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 84142 to 96282 | op 132 order amount 12140
+TO 151 sub 5 phase 1 | slot 1127 substance 7 | cell 53,67 to 53,67 | amount 27950 to 54411 | op 4 order amount 26461
+TP 151 sub 5 phase 2 before | (53,67) fill 1010190 p 4931 { 5: 955779, 7: 54411 } | (53,66) fill 415283 p 0 { 7: 21075, 5: 394208 } | (53,68) fill 868104 p 63762 { 7: 823586, 5: 44518 }
+TO 151 sub 5 phase 2 | slot 106 substance 7 | cell 53,66 to 53,67 | amount 21075 to 21075 | op 49 order amount 0
+TO 151 sub 5 phase 2 | slot 651 substance 5 | cell 53,67 to 53,67 | amount 91320 to 99975 | op 132 order amount 8655
+TP 151 sub 5 phase 3 before | (53,67) fill 1039920 p 4931 { 7: 75486, 5: 964434 } | (53,66) fill 385553 p 0 { 5: 385553 } | (53,68) fill 868104 p 63762 { 7: 822066, 5: 46038 }
+TO 151 sub 5 phase 3 | slot 106 substance 7 | cell 53,67 to 53,68 | amount 21075 to 21075 | op 17 order amount 0
+TO 151 sub 5 phase 3 | slot 651 substance 5 | cell 53,67 to 53,68 | amount 99975 to 99975 | op 17 order amount 0
+TO 151 sub 5 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 110671 to 108166 | op 18 order amount 2505
+TO 151 sub 5 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 96282 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 5 phase 3 | slot 1127 substance 7 | cell 53,67 to 53,68 | amount 54411 to 54411 | op 17 order amount 0
+TP 151 sub 6 phase 0 before | (53,67) fill 974729 p 2047 { 7: 64232, 5: 910497 } | (52,67) fill 1223612 p -4871 { 5: 1129037, 7: 94575 } | (54,67) fill 909379 p 4580 { 5: 909379 }
+TO 151 sub 6 phase 0 | slot 144 substance 7 | cell 53,67 to 53,67 | amount 64232 to 104617 | op 132 order amount 40385
+TO 151 sub 6 phase 0 | slot 748 substance 7 | cell 52,67 to 53,67 | amount 33462 to 33462 | op 1 order amount 0
+TP 151 sub 6 phase 1 before | (53,67) fill 1048576 p 2047 { 7: 138079, 5: 910497 } | (52,67) fill 1149765 p -4871 { 5: 1129037, 7: 20728 } | (54,67) fill 944264 p 4580 { 7: 9388, 5: 934876 }
+TO 151 sub 6 phase 1 | slot 144 substance 7 | cell 53,67 to 53,67 | amount 104617 to 41175 | op 2 order amount 63442
+TO 151 sub 6 phase 1 | slot 757 substance 5 | cell 53,67 to 53,67 | amount 48543 to 54186 | op 132 order amount 5643
+TP 151 sub 6 phase 2 before | (53,67) fill 990777 p 2047 { 7: 74637, 5: 916140 } | (53,66) fill 380113 p 0 { 5: 380113 } | (53,68) fill 1003470 p 61253 { 7: 925649, 5: 77821 }
+TO 151 sub 6 phase 2 | slot 757 substance 5 | cell 53,67 to 53,67 | amount 54186 to 83085 | op 132 order amount 28899
+TP 151 sub 6 phase 3 before | (53,67) fill 1019676 p 2047 { 7: 74637, 5: 945039 } | (53,66) fill 351214 p 0 { 5: 351214 } | (53,68) fill 1003470 p 61253 { 7: 924128, 5: 79342 }
+TO 151 sub 6 phase 3 | slot 144 substance 7 | cell 53,67 to 53,68 | amount 41175 to 41175 | op 17 order amount 0
+TO 151 sub 6 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 108166 to 108166 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 33462 to 29531 | op 18 order amount 3931
+TO 151 sub 6 phase 3 | slot 757 substance 5 | cell 53,67 to 53,67 | amount 83085 to 83085 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 96282 | op 16 order amount 0
+TO 151 sub 6 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TP 151 sub 7 phase 0 before | (53,67) fill 924046 p 2483 { 5: 894515, 7: 29531 } | (52,67) fill 1151306 p 1854 { 5: 1151306 } | (54,67) fill 1008387 p 3933 { 7: 49453, 5: 958934 }
+TO 151 sub 7 phase 0 | slot 565 substance 5 | cell 52,67 to 53,67 | amount 63155 to 63155 | op 1 order amount 0
+TO 151 sub 7 phase 0 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 32561 to 57798 | op 132 order amount 25237
+TP 151 sub 7 phase 1 before | (53,67) fill 1012438 p 2483 { 5: 982907, 7: 29531 } | (52,67) fill 1062914 p 1854 { 5: 1062914 } | (54,67) fill 1014063 p 3933 { 7: 71305, 5: 942758 }
+TO 151 sub 7 phase 1 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 63155 to 53862 | op 2 order amount 9293
+TO 151 sub 7 phase 1 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 29531 to 48931 | op 132 order amount 19400
+TP 151 sub 7 phase 2 before | (53,67) fill 1022545 p 2483 { 5: 973614, 7: 48931 } | (53,66) fill 335526 p 0 { 5: 335526 } | (53,68) fill 1070925 p -10250 { 7: 940649, 5: 130276 }
+TO 151 sub 7 phase 2 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 53862 to 66877 | op 132 order amount 13015
+TP 151 sub 7 phase 3 before | (53,67) fill 1035560 p 2483 { 5: 986629, 7: 48931 } | (53,66) fill 322511 p 0 { 5: 322511 } | (53,68) fill 1070925 p -10250 { 7: 940649, 5: 130276 }
+TO 151 sub 7 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 66877 to 66877 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 57798 to 57798 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 108166 to 108166 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 48931 to 61947 | op 148 order amount 13016
+TO 151 sub 7 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 96282 | op 16 order amount 0
+TO 151 sub 7 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TP 151 sub 8 phase 0 before | (53,67) fill 1048576 p 6218 { 5: 986629, 7: 61947 } | (52,67) fill 1046785 p 8976 { 7: 50782, 5: 996003 } | (54,67) fill 1158611 p 5038 { 7: 170508, 5: 988103 }
+TO 151 sub 8 phase 0 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 61947 to 60156 | op 2 order amount 1791
+TP 151 sub 8 phase 1 before | (53,67) fill 1046785 p 6218 { 5: 986629, 7: 60156 } | (52,67) fill 1048576 p 8976 { 7: 52573, 5: 996003 } | (54,67) fill 1100037 p 5038 { 5: 988103, 7: 111934 }
+TO 151 sub 8 phase 1 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 60156 to 61947 | op 132 order amount 1791
+TP 151 sub 8 phase 2 before | (53,67) fill 1048576 p 6218 { 5: 986629, 7: 61947 } | (53,66) fill 311728 p 0 { 5: 311728 } | (53,68) fill 1035572 p 32328 { 7: 916262, 5: 119310 }
+TP 151 sub 8 phase 3 before | (53,67) fill 1048576 p 6218 { 5: 986629, 7: 61947 } | (53,66) fill 311728 p 0 { 5: 311728 } | (53,68) fill 1035572 p 32328 { 7: 916262, 5: 119310 }
+TO 151 sub 8 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 66877 to 66877 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 57798 to 57798 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 108166 to 108166 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 61947 to 48943 | op 18 order amount 13004
+TO 151 sub 8 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 96282 | op 16 order amount 0
+TO 151 sub 8 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TP 151 sub 9 phase 0 before | (53,67) fill 1035572 p 6133 { 5: 986629, 7: 48943 } | (52,67) fill 925255 p 8058 { 7: 45926, 5: 879329 } | (54,67) fill 1304088 p 5569 { 5: 988103, 7: 315985 }
+TO 151 sub 9 phase 0 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 66877 to 42039 | op 2 order amount 24838
+TO 151 sub 9 phase 0 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 48943 to 43461 | op 2 order amount 5482
+TP 151 sub 9 phase 1 before | (53,67) fill 1005252 p 6133 { 5: 961791, 7: 43461 } | (52,67) fill 955575 p 8058 { 7: 51408, 5: 904167 } | (54,67) fill 1146336 p 5569 { 5: 988103, 7: 158233 }
+TO 151 sub 9 phase 1 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 43461 to 76446 | op 132 order amount 32985
+TO 151 sub 9 phase 1 | slot 1052 substance 7 | cell 54,67 to 53,67 | amount 10339 to 10339 | op 1 order amount 0
+TP 151 sub 9 phase 2 before | (53,67) fill 1048576 p 6133 { 5: 961791, 7: 86785 } | (53,66) fill 298759 p 0 { 5: 298759 } | (53,68) fill 1034269 p 49224 { 7: 854923, 5: 179346 }
+TP 151 sub 9 phase 3 before | (53,67) fill 1048576 p 6133 { 5: 961791, 7: 86785 } | (53,66) fill 298759 p 0 { 5: 298759 } | (53,68) fill 1034269 p 49224 { 7: 854923, 5: 179346 }
+TO 151 sub 9 phase 3 | slot 565 substance 5 | cell 53,67 to 53,67 | amount 42039 to 47208 | op 148 order amount 5169
+TO 151 sub 9 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 57798 to 57798 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 108166 to 108166 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 76446 to 62139 | op 26 order amount 14307
+TO 151 sub 9 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 91547 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 96282 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 9 phase 3 | slot 1052 substance 7 | cell 53,67 to 53,67 | amount 10339 to 5170 | op 26 order amount 5169
+TP 151 sub 10 phase 0 before | (53,67) fill 987061 p 5554 { 5: 919752, 7: 67309 } | (52,67) fill 1006672 p 5301 { 7: 15639, 5: 991033 } | (54,67) fill 1018949 p 5640 { 5: 988103, 7: 30846 }
+TO 151 sub 10 phase 0 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 57798 to 74297 | op 132 order amount 16499
+TO 151 sub 10 phase 0 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 62139 to 38945 | op 2 order amount 23194
+TP 151 sub 10 phase 1 before | (53,67) fill 980366 p 5554 { 5: 936251, 7: 44115 } | (52,67) fill 1013367 p 5301 { 7: 38833, 5: 974534 } | (54,67) fill 1014734 p 5640 { 5: 983888, 7: 30846 }
+TO 151 sub 10 phase 1 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 74297 to 85324 | op 132 order amount 11027
+TO 151 sub 10 phase 1 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 38945 to 34075 | op 2 order amount 4870
+TP 151 sub 10 phase 2 before | (53,67) fill 986523 p 5554 { 5: 947278, 7: 39245 } | (53,66) fill 292278 p 0 { 5: 292278 } | (53,68) fill 1046094 p 47827 { 7: 886963, 5: 159131 }
+TO 151 sub 10 phase 2 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 85324 to 116350 | op 132 order amount 31026
+TP 151 sub 10 phase 3 before | (53,67) fill 1017549 p 5554 { 5: 978304, 7: 39245 } | (53,66) fill 261252 p 0 { 5: 261252 } | (53,68) fill 1046094 p 47827 { 7: 886963, 5: 159131 }
+TO 151 sub 10 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 116350 to 116350 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 108166 to 108166 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 34075 to 31593 | op 26 order amount 2482
+TO 151 sub 10 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 91547 to 94132 | op 148 order amount 2585
+TO 151 sub 10 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 96282 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 10 phase 3 | slot 1052 substance 7 | cell 53,67 to 53,67 | amount 5170 to 2585 | op 26 order amount 2585
+TP 151 sub 11 phase 0 before | (53,67) fill 1015067 p 4622 { 5: 980889, 7: 34178 } | (52,67) fill 1042853 p 4353 { 7: 39634, 5: 1003219 } | (54,67) fill 1041127 p 4954 { 5: 972861, 7: 68266 }
+TO 151 sub 11 phase 0 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 94132 to 99301 | op 132 order amount 5169
+TO 151 sub 11 phase 0 | slot 1052 substance 7 | cell 53,67 to 53,67 | amount 2585 to 6140 | op 132 order amount 3555
+TP 151 sub 11 phase 1 before | (53,67) fill 1023791 p 4622 { 5: 986058, 7: 37733 } | (52,67) fill 1034129 p 4353 { 7: 36079, 5: 998050 } | (54,67) fill 1076026 p 4954 { 5: 972861, 7: 103165 }
+TO 151 sub 11 phase 1 | slot 1052 substance 7 | cell 53,67 to 53,67 | amount 6140 to 33590 | op 132 order amount 27450
+TP 151 sub 11 phase 2 before | (53,67) fill 1051241 p 4622 { 5: 986058, 7: 65183 } | (53,66) fill 215715 p 0 { 5: 215715 } | (53,68) fill 995329 p 41291 { 7: 853246, 5: 142083 }
+TO 151 sub 11 phase 2 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 116350 to 115018 | op 2 order amount 1332
+TP 151 sub 11 phase 3 before | (53,67) fill 1049909 p 4622 { 5: 984726, 7: 65183 } | (53,66) fill 217047 p 0 { 5: 217047 } | (53,68) fill 1408611 p 41291 { 7: 1266528, 5: 142083 }
+TO 151 sub 11 phase 3 | slot 154 substance 7 | cell 53,68 to 53,67 | amount 25730 to 25730 | op 1 order amount 0
+TO 151 sub 11 phase 3 | slot 167 substance 7 | cell 53,68 to 53,67 | amount 129517 to 129517 | op 1 order amount 0
+TO 151 sub 11 phase 3 | slot 176 substance 7 | cell 53,68 to 53,67 | amount 86138 to 86138 | op 1 order amount 0
+TO 151 sub 11 phase 3 | slot 177 substance 7 | cell 53,68 to 53,67 | amount 29463 to 29463 | op 1 order amount 0
+TO 151 sub 11 phase 3 | slot 645 substance 5 | cell 53,67 to 53,67 | amount 115018 to 115018 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 674 substance 5 | cell 53,67 to 53,67 | amount 108166 to 108166 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 702 substance 5 | cell 53,67 to 53,67 | amount 96890 to 96890 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 748 substance 7 | cell 53,67 to 53,67 | amount 31593 to 120780 | op 156 order amount 89187
+TO 151 sub 11 phase 3 | slot 813 substance 5 | cell 53,67 to 53,67 | amount 99301 to 99301 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 831 substance 5 | cell 53,67 to 53,67 | amount 99174 to 99174 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 840 substance 5 | cell 53,67 to 53,67 | amount 115521 to 115521 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 848 substance 5 | cell 53,67 to 53,67 | amount 133109 to 133109 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 985 substance 5 | cell 53,67 to 53,67 | amount 96282 to 113077 | op 148 order amount 16795
+TO 151 sub 11 phase 3 | slot 1023 substance 5 | cell 53,67 to 53,67 | amount 121265 to 121265 | op 16 order amount 0
+TO 151 sub 11 phase 3 | slot 1052 substance 7 | cell 53,67 to 53,67 | amount 33590 to 16795 | op 26 order amount 16795

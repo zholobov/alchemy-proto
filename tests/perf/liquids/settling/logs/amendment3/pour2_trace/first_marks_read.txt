@@ -1,0 +1,12 @@
+tick | end fill (%% over) | the end cell's gains in the tick by mark | losses by mark | largest fill of any cell inside the tick
+124 | 1157583 (10.4) | {'adv': 477185, 'settled': 150734} | {'adv': 184935, 'settled': 156072} | 1417873 (35.2) sub 10 adv at 48,69
+127 | 1190328 (13.5) | {'adv': 80661, 'settled': 629885} | {'adv': 512237, 'settled': 1} | 1445470 (37.9) sub 3 adv at 46,69
+130 | 1154477 (10.1) | {'settled': 966835, 'adv': 80659} | {'adv': 640183, 'settled': 301410} | 1478292 (41.0) sub 8 adv at 48,67
+134 | 1209894 (15.4) | {'adv': 418324} | {'settled': 176350} | 1376519 (31.3) sub 0 adv at 47,69
+148 | 1195695 (14.0) | {'adv': 1249837, 'settled': 528953} | {'adv': 365708, 'settled': 928156} | 1563336 (49.1) sub 1 adv at 61,67
+156 | 1158278 (10.5) | {'settled': 1377944, 'adv': 1249951} | {'adv': 1089843, 'settled': 1235979} | 1655216 (57.9) sub 4 adv at 48,70
+all traced ticks, the end cells' gains by mark: {'adv': 3556617, 'settled': 3654351}
+all traced ticks, the end cells' losses by mark: {'adv': 2792906, 'settled': 2797968}
+largest fill of any cell at any mark: 1655216 (57.9 % over) tick 156 sub 4 adv at 48,70
+substeps traced 72 | largest fill after the advection: mean 1279682, over 10 % in 66 | after the settle stage: mean 1092185, over 10 % in 12
+the settle stage left the largest fill lower than the advection did in 71 substeps, higher in 0, equal in 1
