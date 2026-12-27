@@ -42,11 +42,12 @@
 // FLUID cell at rho 129, the check's edge of density_q 131), 1_284_096 at
 // steam's (109_600_441). That is a condition on the lightest weight
 // carried and the pool's pressure together, the densest liquid's over the
-// pool's depth, which no term of one substance states; it is the settling
-// redesign's. Past it the twin stops on its assert and this stage does
-// not: the division leaves the quotient's low word while its magnitude is
-// under 2^32 and a word that is not the quotient's from there on, and the
-// store takes the low word of the difference.
+// pool's depth, which no term of one substance states; it is B4, which
+// the settling design of 2026-11-23 keeps open (7.4). Past it the twin
+// stops on its assert and this stage does not: the division leaves the
+// quotient's low word while its magnitude is under 2^32 and a word that
+// is not the quotient's from there on, and the store takes the low word
+// of the difference.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

@@ -37,7 +37,8 @@ extends RefCounted
 ## at the tick's boundary and says so; between two boundaries nothing
 ## measures a cell: past the word the store's assert stands here and the
 ## device keeps the low word. The physical bound on a cell's fill is the
-## settling redesign's); rho = (mass * FRAC_ONE) / fill_all (FRAC_ONE;
+## settle stage's, on what a pool keeps: the settling design of
+## 2026-11-23, 7.4); rho = (mass * FRAC_ONE) / fill_all (FRAC_ONE;
 ## FixedMath.mul_div on the twin, the GLSL's mul_div_u, equal wherever the
 ## quotient fits a word, which it does, rho being at most the densest
 ## substance's density_q), 0 for an empty cell, so a cell holding an

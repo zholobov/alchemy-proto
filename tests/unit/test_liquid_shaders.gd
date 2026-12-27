@@ -37,7 +37,7 @@ const SETTLE_STAGE := "liq_settle_plan"
 ## The constants of the settle stages' device form, by name and figure
 ## (settling amendment 3's Tasks F8 and F9): the particle's words, kinds
 ## and cell types and the scales, which the includes beside the settle
-## include declare; the settling laws' figures (LiquidConstants'); the
+## include declare; the settle stage's figures (LiquidConstants'); the
 ## guard's shift and limit (LiqSettlePotential's, the limit as the high
 ## word of a two-word value whose low word is 0), the first vertical phase
 ## (LiqSettle's) and the cap's shift (FRAC_SHIFT - POS_SHIFT); the order

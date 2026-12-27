@@ -653,19 +653,26 @@ func _spigot_of_tick() -> Dictionary:
 	## of sediment into a full cell for one; the figure is then 0.
 	##
 	## What the law does not bound is what the solver itself then piles
-	## into a cell: liquid flows, a stream lands on a pool, and the density
-	## correction relieves a crowded cell over substeps and is no ceiling
-	## (7.75 cells of water stood in one cell under a stream of a cell a
-	## tick). No law holds a cell's fill; what does is the redesign of the
-	## settling laws' to say. What is stated is the bound up to which the
-	## arithmetic of a liquid portion is exact, CellWorld.PORTION_MAX_Q,
-	## 32 cells (rulings R65 and R135 of 2026-11-12), and a portion above
-	## it is reported by the bridge's build in the tick's messages, whole
-	## and with its books kept. The boundary's merge adds no lump to
-	## that: it joins a crowded cell's particles only up to the spawn
-	## amount, an eighth of a cell (rulings R75 and R78), so a particle
-	## the spigot or the merge made carries at most that much fill from
-	## cell to cell. A spigot left on over a pool that does not come to
+	## into a cell: liquid flows and a stream lands on a pool, and no law
+	## caps what advection carries in (the settling design, 2026-11-23,
+	## 7.4). The settle stage relieves a crowded cell by its compression
+	## term and bounds what a pool keeps, not what arrives: at rest no
+	## cell over a cell and a particle; at a tick's end of a one-liquid
+	## pour none above 1_310_976 quanta (its amendment 3, C33); water
+	## poured onto mercury 1_580_945, a limit the owner accepted with a
+	## gate at that figure (C33's note of 2026-12-27); the settling
+	## probe's deep column of mercury 3_315_788 at its second tick
+	## (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
+	## Under the laws before the settle stage 7.75 cells of water stood in
+	## one cell under a stream of a cell a tick. What is stated is the bound
+	## up to which the arithmetic of a liquid portion is exact,
+	## CellWorld.PORTION_MAX_Q, 32 cells (rulings R65 and R135 of
+	## 2026-11-12), and a portion above it is reported by the bridge's build
+	## in the tick's messages, whole and with its books kept. The boundary's
+	## merge adds no lump to that: it joins a crowded cell's particles only
+	## up to the spawn amount, an eighth of a cell (rulings R75 and R78), so
+	## a particle the spigot or the merge made carries at most that much fill
+	## from cell to cell. A spigot left on over a pool that does not come to
 	## rest is handed room again each time the pool's motion empties the
 	## nozzle's cell; what the vessel cannot hold then leaves the world
 	## through the sky row (ruling R76: LiquidBridge.build).

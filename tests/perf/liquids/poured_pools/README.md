@@ -15,6 +15,8 @@ The three reports and the patch are of the laws at `d3df064`. One law changed af
 
 ## What holds under the laws in the tree
 
+Note of 2026-12-27 (the settling plan's Task 21): "the laws in the tree" in this section are the laws before the settling design (`docs/superpowers/specs/2026-11-23-liquid-settling-design.md`), whose settle stage was committed to the twin on 2026-12-21 (`4aee27a`) and which runs the flat law of its amendment 3 on the twin since 2026-12-26 (`2e12d47`) and on the device since 2026-12-27 (`969507b`). What holds under the settling design's laws is the settling probe's record, `tests/perf/liquids/settling/REPORT.md`: on its run of 2026-12-26 both two-liquid pours sort and come to rest (gate K8) and the family of 58 is at rest in 58 of 58 (`tests/perf/liquids/settling/logs/amendment3/h9/gates.txt`).
+
 Read with the record's probe on the laws in force with ruling R91's split (the last lines of "How to rerun"), over 300 ticks unless said.
 
 - **A level laid layer rests, and no particle in it ever moves.** A full row of water over the full mercury row is asleep from tick 13 (the suite's `layered_pool_at_rest_stays_at_rest`), and level layers of 2, 4 and 6 eighths of a cell from ticks 12, 13 and 13. Before ruling R91 the level layers of 4 and 6 eighths did not rest within 200 ticks (87 particles moving at up to 33_239, and 49 at up to 8_998, in step 2's control): what stirred them went with the split's half that crossed a border.

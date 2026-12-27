@@ -210,6 +210,10 @@ extends SceneTree
 ## velocity after any substep run), "stopped" (the index from 0 of the
 ## substep that logged the first error line, -1 for none),
 ## "error_lines" and "stop_line" (the first line, when one was logged).
+## The set is run by name (--set=pockets; run_arm.sh <arm> pockets) and
+## is not in run_arm.sh's default list (ruling R283): its rerun is a
+## record and not a gate (risk 9), and the gates over its log count the
+## viscosity's assert B4 is about as H2's script errors.
 ##
 ## The readings of amendment 1 of the design (2026-12-14; the plan
 ## amendment's Task A2), each in the row: for a rows scene "asleep_from"

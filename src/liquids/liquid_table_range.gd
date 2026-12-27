@@ -91,7 +91,14 @@ extends RefCounted
 ##     its assert, and the device, which forms that sum in one word,
 ##     keeps the low word. So 131 is not the least a gas may weigh to be
 ##     carried under a dense liquid, and lowering the edge would move it
-##     the wrong way; the condition is the settling redesign's to state.
+##     the wrong way. The condition is B4's, which the settling design
+##     (2026-11-23, 7.4) keeps open: it removed the one term by which
+##     over-fill entered the pressure and measured nothing that could
+##     state the bound. Its probe is the settling probe's set pockets
+##     (risk 9), a record: in 100 ticks the twin stops in 1 of the 40
+##     fixtures under the flat law, in 2 under the first
+##     (tests/perf/liquids/settling/REPORT.md, "The gas pockets to 100
+##     ticks").
 ##   - heat_capacity_q not negative (a negative capacity would pass as a
 ##     small product). A heat capacity of 0 is in range (such a substance
 ##     carries no energy and divides nothing).
@@ -146,7 +153,8 @@ extends RefCounted
 ##     scheme cannot carry stably is refused by name rather than run
 ##     wrong in silence. The registry's liquids stand at 157_286 to
 ##     734_003, under 0.75 FRAC_ONE. A liquid more viscous than the edge
-##     wants a law (an implicit step): the settling redesign's list.
+##     wants a law (an implicit step), which no design has yet taken
+##     up (the settling design, 2026-11-23, C7).
 ##   - a portion at the bound weighs inside a signed word: (PORTION_MAX_Q
 ##     * density_q) >> FRAC_SHIFT, 32 * density_q, at most 2^31 - 1, so
 ##     density_q at most 67_108_863, 64 waters less a quantum. This is
@@ -172,7 +180,11 @@ extends RefCounted
 ##     the device keeps the low word. With the registry as it stands the
 ##     word holds to 159_072_862 quanta of fill, 151.7 cells, in a
 ##     mercury-dominant cell and is passed from 159_072_863. The physical
-##     bound on a cell's fill is the settling redesign's.
+##     bound on a cell's fill is the settle stage's (the settling design,
+##     2026-11-23, 7.4): it bounds what a pool keeps, at rest a cell and
+##     a particle, and no law caps what advection carries in; the
+##     fullest cell its probe has recorded held 3_315_788 quanta
+##     (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
 ##     CellWorld.mass_of is the same chain for one portion.
 ##   - density_q * heat_capacity_q under PRODUCT_LIMIT, 2^42 (exact design
 ##     4.3). A particle of one cell forms amount * density_q *
@@ -206,8 +218,10 @@ extends RefCounted
 ## gas between 131 and steam's 629 under mercury, and steam itself from
 ## a pool laid cold. A pair term derived for the game's size would
 ## refuse the game's own registry or be a figure of today's data (ruling
-## R152), so none is built: it is the settling redesign's, with the
-## pressure's own bound and the bound on a cell's fill.
+## R152), so none is built. The settling design (2026-11-23, 7.4)
+## keeps it open with B4's pressure bound, and states the bound on a
+## cell's fill as what a pool keeps (above); no design has taken the
+## pair up.
 ##
 ## The registry's own rule for a gas, a density-capacity product under
 ## 2^32 for the 2048 cells of atmosphere a cell may hold, is the cell

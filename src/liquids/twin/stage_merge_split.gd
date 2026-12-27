@@ -49,7 +49,9 @@ extends RefCounted
 ## and no half arrives from a neighbour, a split's half staying in its
 ## particle's cell (below; ruling R91). A
 ## cell above the target fill may keep more than 16; its relief is the
-## density correction's (the cell-fill premise is ruling R65's item).
+## settle stage's (the settling design of 2026-11-23: S6's compression
+## term, 7.4), and the size rule below mends and divides within the
+## cell (its 6.11).
 ## The bound is a key's: particles of different keys never pair, so a
 ## cell of three keys or more may keep more than 16 within a cell
 ## (fifteen of one key with no pair and one each of two others).
@@ -77,8 +79,10 @@ extends RefCounted
 ## 0.5 to 0.75 ms, is an estimate and no measurement: n * (n - 1) / 2 at
 ## 93, timed by the figure at 1024. It is this function's search on such
 ## a cell; the device's on 93 of one key is at most 185 steps. Nothing
-## here bounds a cell's count: what does is the settling redesign's to
-## give, and no law of the merge changes for the cost.
+## here bounds a cell's count, and no design does: the settling design
+## bounds what a cell keeps (7.4) and its size rule mends slivers and
+## divides above SIZE_MAX_Q, three a cell a boundary (6.11), and neither
+## caps the count. No law of the merge changes for the cost.
 ##
 ## The split (the clause in force; the size rule adds a second clause,
 ## below): while the cell holds fewer than SPLIT_BELOW live particles,

@@ -57,30 +57,37 @@ const FINE_MASK := (1 << FINE_SHIFT) - 1
 ## design 4 and 7.4): 32 cells, 2^25 quanta, the most one OWNER_LIQUID
 ## portion, one substance of one cell, is taken to hold. A liquid portion
 ## is the solver's merge sum of one key (LiqMerge), entered by the
-## bridge's build. It is no law of the physics: nothing holds a cell's
-## fill under it, and what should is the redesign of the settling laws'
-## to say (the most a run has shown is 8_126_465 quanta, 7.75 cells,
-## under a stream of a cell a tick). It is the amount up to which every
-## line of arithmetic that takes a liquid portion is exact, for every
-## substance a solver's table admits (LiquidTableRange, asked where a
-## solver takes its table): the fine and the coarse thermal mass, the
-## energy's share, the temperature, the conduction clamp, the raw masses
-## of the draft law. A portion above it is not cut and not lost: the
-## bridge's build reports it in the tick's messages, once a tick, and
+## bridge's build. It is no law of the physics. The settling design
+## (2026-11-23, 7.4; its amendment 3's C33 and that call's note of
+## 2026-12-27) bounds what a pool keeps and caps no arrival: at rest no
+## cell holds more than a cell and a particle (its gate H4); at a tick's
+## end of a one-liquid pour no cell is above 1_310_976 quanta (C33's
+## bound; the playtest pours' fullest 1_081_131); water poured onto
+## mercury reached 1_580_945, a limit the owner accepted with a gate at
+## that figure; the settling probe's deep column of mercury held
+## 3_315_788 at its second tick
+## (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt).
+## Under the laws before the settle stage a stream of a cell a tick stood
+## 8_126_465 quanta, 7.75 cells, in one cell. The bound is the amount up
+## to which every line of arithmetic that takes a liquid portion is exact,
+## for every substance a solver's table admits (LiquidTableRange, asked
+## where a solver takes its table): the fine and the coarse thermal mass,
+## the energy's share, the temperature, the conduction clamp, the raw
+## masses of the draft law. A portion above it is not cut and not lost:
+## the bridge's build reports it in the tick's messages, once a tick, and
 ## the lines that hold a portion in a word (the merge's sum, a remove's
 ## operands) go on to the word's 2^31. The solver's cell mass, one word,
 ## leans on no portion but on the cell's whole fill, every key together
 ## (ruling R147 of 2026-11-12: stage 3b weighs a supported or majority
 ## particle at the cell's dominant density, LiqMass): a cell whose whole
 ## fill is at or under this bound weighs inside the word whatever its mix
-## (LiquidTableRange's mass term), and the build measures each open
-## cell's fill against it as well, every merge portion handed to the
-## cell, the ones it refused among them, and says so, at the tick's
-## boundary; between two boundaries nothing measures a cell (the twin
-## stops on the store's assert, the device keeps the low word). With the
-## registry as it stands the word holds to 159_072_862 quanta of fill,
-## 151.7 cells, in a mercury-dominant cell and is passed from
-## 159_072_863.
+## (LiquidTableRange's mass term), and the build measures each open cell's
+## fill against it as well, every merge portion handed to the cell, the
+## ones it refused among them, and says so, at the tick's boundary;
+## between two boundaries nothing measures a cell (the twin stops on the
+## store's assert, the device keeps the low word). With the registry as it
+## stands the word holds to 159_072_862 quanta of fill, 151.7 cells, in a
+## mercury-dominant cell and is passed from 159_072_863.
 const PORTION_MAX_Q := 32 * FixedMath.FRAC_ONE
 
 var width: int

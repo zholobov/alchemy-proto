@@ -47,8 +47,8 @@ extends RefCounted
 ## cold, on stage 11's Laplacian; a gas at the check's edge, 131,
 ## stopped 6 of 16 from rest. Past the word the twin stops on an assert
 ## and the device goes on with a wrong word in silence
-## (LiquidTableRange's header has the rows; the condition is the
-## settling redesign's).
+## (LiquidTableRange's header has the rows; the condition is B4's,
+## which the settling design of 2026-11-23 keeps open, 7.4).
 ##
 ## Since the settling design's amendment 1 (2026-12-14, 5.3 and 5.4;
 ## bound N13) the loss reads what stage 8's gather reads (LiqJacobi's

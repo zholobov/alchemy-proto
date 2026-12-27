@@ -149,9 +149,16 @@ extends RefCounted
 ##    cell's fill is not measured: its liquid leaves. The measure is the
 ##    build's, at the tick's boundary: between two boundaries nothing
 ##    measures a cell (there the twin stops on the store's assert and the
-##    device keeps the low word). No law holds a cell's fill under the
-##    bound; what does is the redesign of the settling laws' to say, and
-##    the two messages are how a run that needs it is seen.
+##    device keeps the low word). No law caps what arrives in a cell;
+##    the settle stage bounds what a pool keeps (the settling design,
+##    2026-11-23, 7.4; its amendment 3's C33 and that call's note of
+##    2026-12-27): at rest a cell and a particle, at a tick's end of a
+##    one-liquid pour 1_310_976 quanta, water poured onto mercury
+##    1_580_945 (a limit the owner accepted), the settling probe's deep
+##    column of mercury 3_315_788 at its second tick
+##    (tests/perf/liquids/settling/logs/amendment3/readings/fullest.txt),
+##    all under the bound; the two messages are how a run past it is
+##    seen.
 ##    A merge portion of no amount (a slot in use or an overflow entry
 ##    that holds none; no solver hands one: BridgeReadback's header has
 ##    the stages' lines) is handed on as any other, which leaves its

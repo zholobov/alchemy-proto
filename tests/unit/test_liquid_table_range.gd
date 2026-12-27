@@ -293,11 +293,12 @@ static func _test_table_range_density_at_the_stages_edge() -> Dictionary:
 	## the twin in 6 of the review's 16 runs and steam's 629 in none, and
 	## from pools laid cold steam itself stops 1 of 24. No term of one
 	## substance states that condition, no test pins it (it would pin a
-	## stop), and it is the settling redesign's. Break: any other edge
-	## (at 130 the weight sum reaches 2^31 and the solve's division stops
-	## the twin; at 65 the store of inv_rho does), hold the liquids alone,
-	## give a FLUID cell no equation where its weight sum is large or
-	## widen the settle band (the third state's pressure reads 0).
+	## stop), and it is B4's, which the settling design of 2026-11-23 keeps
+	## open (7.4). Break: any other edge (at 130 the weight sum reaches 2^31
+	## and the solve's division stops the twin; at 65 the store of inv_rho
+	## does), hold the liquids alone, give a FLUID cell no equation where its
+	## weight sum is large or widen the settle band (the third state's
+	## pressure reads 0).
 	var under := "Odd (id 9): density_q 130 is under 131 (a cell's inverse density and the pressure solve's weights)"
 	var rows: Array[Array] = [
 		[LIQUID, 131, ""], [LIQUID, 130, under], [POWDER, 131, ""], [POWDER, 130, under], [GAS, 131, ""], [GAS, 130, under], [SOLID, 130, ""],

@@ -48,8 +48,9 @@
 // read. The Laplacian itself is a word only for faces the gradient left
 // small enough, which nothing holds (LiqViscosity's header and
 // LiquidTableRange's: the lightest weight carried times the pool's
-// pressure, the settling redesign's): there the twin stops on its assert,
-// and this stage sums on in one word and keeps what the sum wraps to.
+// pressure, B4, which the settling design of 2026-11-23 keeps open, 7.4):
+// there the twin stops on its assert, and this stage sums on in one word
+// and keeps what the sum wraps to.
 //
 // A substep the solver sleeps through runs no stage (design 6.4): every
 // invocation returns first when idle() holds (liquid_grid.glslinc), before

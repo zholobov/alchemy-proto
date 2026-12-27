@@ -4577,6 +4577,10 @@ interval is enough for the engine to run the next frame at once behind it (rulin
     (`tests/perf/liquids/eruption_probe.gd`: 17 of 43 particles at the cap after one
     substep). Seen once by the tick's own path, in the scaled laid layer at tick 87, with
     half a cell of mercury lost by the sky. The books hold through it.
+    (Note of 2026-12-27, the settling plan's Task 21: cured by S19 of the settling
+    design's amendment 1; the entry's update of 2026-12-20, "Update, 2026-12-20: cured
+    by S19", at the end of "The eruption of the scaled laid layer" above, gives the rows
+    under the laws since, no particle at the cap.)
 45. A filled pool laid with its pressure at 0 is a calm start only when it is shallow;
     laid at its fixed point it repeats from the first tick at any depth.
 46. With the game as it stands, the engine catching up behind a tick of 123 ms, G6 is

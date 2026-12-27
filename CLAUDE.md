@@ -53,6 +53,11 @@ tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd
 # and the G5 throughput gate; not part of the unit suite
 godot --path . --headless --script tests/perf/gas_probe.gd
 
+# Settling probe: runs one scene set of the liquid settle stage on the twin and
+# prints a PASS/FAIL gate per set; not part of the unit suite (a run of record
+# carries no -d; tests/perf/liquids/settling/REPORT.md holds the record)
+timeout 3600 godot --path . --headless --script tests/perf/liquids/settling/settling_probe.gd -- --set=<name> < /dev/null
+
 # GPU exactness probe (design 2026-10-20, T7): windowed, run by hand on a new
 # machine or Godot version; it answers "does this machine's GPU agree with the
 # CPU on integer arithmetic" (tests/perf/exact_arith/REPORT.md holds the record)

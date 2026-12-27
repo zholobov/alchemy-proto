@@ -6,8 +6,12 @@ extends SceneTree
 ## around it at the speed cap. It was first seen at 96x72, at tick 87 of
 ## the scaled laid layer (tests/perf/liquids/REPORT.md, "The eruption of
 ## the scaled laid layer"); this is the reproduction the review of Task
-## 22a built and its controller homed here, for the redesign of the
-## settling stages. No law and no line of src/ is changed by it; it is no
+## 22a built and its controller homed here, for the settling design
+## (2026-11-23), whose amendment 1 cured it by S19 (2026-12-14, 5.1: in a
+## cell that holds liquid the medium is the liquid), so that the settling
+## probe's gate H7 holds on the scene's two rows
+## (tests/perf/liquids/REPORT.md, fact 44's entry and its update of
+## 2026-12-20). No law and no line of src/ is changed by it; it is no
 ## unit test and in no runner.
 ## Usage (under two seconds, no window):
 ##   godot --path . --headless --script tests/perf/liquids/eruption_probe.gd
