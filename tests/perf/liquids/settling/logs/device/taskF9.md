@@ -182,3 +182,16 @@ The Metal run started at 3.57 and the one-minute figure read 4.33 and 4.59 befor
 Beside them, recorded and not gated: Task 20b's tree (the first law on the device) on `poured`: longest call 367.8 ms and mean 101.0 ms on Vulkan, 375.8 and 107.0 on Metal, 80 and 83 calls of 100 ms or more, the longest whole tick 439.6 and 435.4 ms (`task20b.md`); spike 6's flat law on a quiet machine, longest / mean / longest whole tick: `poured` 51.1 / 21.3 / 116.0 ms on Vulkan and 50.5 / 20.7 / 114.7 on Metal, `wash` 55.6 / 39.2 / 117.2 and 49.1 / 38.0 / 111.0, `fill` 61.1 / 34.0 / 119.8 and 48.9 / 32.6 / 111.8 (spike 8's report, its T2 table's last column).
 
 **K11 is met on the tree on both drivers**: the settle stage 1.45 ms (Vulkan) and 1.40 ms (Metal) for 3.0; no call of 100 ms or more in `poured`, `wash` or `fill` on either driver (the longest 58.0 ms on Vulkan, 63.2 ms on Metal). The takes under load made forty minutes before (`k11_loaded_taskF9.md`: the stage 2.61 and 2.70 ms at a load of 41; calls of 100 ms on Vulkan that moved from run to run) are settled by these: the long calls were the load's.
+
+## The controller's gates on the task's commits (2026-12-27)
+
+Each in a scratch copy of the tree made by `git archive`, never the checkout; every `-d` run through `tests/godot_safe.sh`; one window at a time.
+
+| tree | when (PST) | import | unit | headless integration | windowed Vulkan | windowed Metal |
+| --- | --- | --- | --- | --- | --- | --- |
+| `95c515a` (Part A, `969507b`, and the wait's record) | 09:14 to 09:43 | status 0, no ERROR line | `Total: 1059  Passed: 1059  Failed: 0`, no warning | `Total: 11  Passed: 1  Failed: 0  Skipped: 10` | `Total: 11  Passed: 11  Failed: 0  Skipped: 0`, no warning | `Total: 11  Passed: 11  Failed: 0  Skipped: 0`, the engine's one `WARNING: Never signaled fence.` |
+| `26d3180` (fix round 1) | 10:19 to 10:48 | (the copy's, 10:16: status 0, no ERROR line) | `Total: 1059  Passed: 1059  Failed: 0`, no warning | `Total: 11  Passed: 1  Failed: 0  Skipped: 10` | `Total: 11  Passed: 11  Failed: 0  Skipped: 0`, no warning | `Total: 11  Passed: 11  Failed: 0  Skipped: 0`, the one fence warning |
+
+Every run's last line: `godot_safe: no script error (Godot's exit status 0).` The driver lines, read in each windowed log's line 2: `Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max` and `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)`. Against the implementer's logs: on `95c515a` the eleven result lines of each driver equal the implementer's word for word but timings, loads and the name of a slowest run; on both trees the ERROR lines are 322 a driver and equal to the implementer's kind by kind with the numbers masked. On `26d3180` the stage parity's line reads on both drivers: 227 settle cases (214 of the fixture), 2043 runs, 1135 over stale slots, 908 phases over stale order words, the slots the plan clears by its path: in no pair 384, in a pair with an obstacle 11178, in a pair of no live particle 6.
+
+The task's review (one reviewer): spec compliant, 0 Critical, 2 Important (both on the tests' side, closed by fix round 1 and re-checked: both addressed), Minors kept for the whole-branch review.
