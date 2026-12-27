@@ -1,0 +1,14 @@
+SLIVERSEEN law flat cap 600
+SLIVERSEEN sliver:8:1 | ran 600 | fixed 0 | drawn cells 8 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:8:7 | ran 600 | fixed 0 | drawn cells 8 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:8:50 | ran 312 | fixed 1 | drawn cells 8 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:8:313 | ran 40 | fixed 1 | drawn cells 8 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:16:1 | ran 600 | fixed 0 | drawn cells 16 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:16:7 | ran 600 | fixed 0 | drawn cells 16 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:16:50 | ran 600 | fixed 0 | drawn cells 16 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:16:313 | ran 80 | fixed 1 | drawn cells 16 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:33:1 | ran 600 | fixed 0 | drawn cells 33 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:33:7 | ran 600 | fixed 0 | drawn cells 33 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:33:50 | ran 600 | fixed 0 | drawn cells 33 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN sliver:33:313 | ran 260 | fixed 1 | drawn cells 33 | cell-substeps with a drawn change 0 | last at substep 0 | cells drawn otherwise at the end 0 | greatest change of a cell's fill in a substep 0 q
+SLIVERSEEN done

@@ -1,0 +1,30 @@
+--- a/tests/perf/liquids/settling/settling_measure.gd (the scratch spike copy, before)
++++ b/tests/perf/liquids/settling/settling_measure.gd (the scratch spike copy, patched)
+@@ -374,7 +374,7 @@
+ 	## no figure.
+ 	var copy := _copy(s)
+ 	var walk := settle_walk(s, substeps, 0, each)
+-	var plain := settle_walk(copy, substeps, LiqSettle.PLAIN)
++	var plain := settle_walk(copy, substeps, LiqSettle.REVERSED if LiqSpike.on("flat") else LiqSettle.PLAIN)
+ 	return {"walk": walk, "plain": plain, "equal": s.particles == copy.particles and s.live == copy.live}
+ 
+ 
+@@ -400,10 +400,16 @@
+ 		var before := s.particles.duplicate()
+ 		var taken_before := _sum(tally.taken)
+ 		L.settle_fields(s)
+-		LiqSettle.run(s, flags, tally)
++		if LiqSpike.on("flat"):
++			if A3Check.on():
++				A3Check.settle(s, flags, tally, 0, ran)
++			else:
++				LiqSettleFlat.run(s, flags, tally)
++		else:
++			LiqSettle.run(s, flags, tally)
+ 		if each.is_valid():
+ 			each.call(s, ran + 1)
+-		var took := _sum(tally.taken) > taken_before
++		var took := _sum(tally.taken) > taken_before or (LiqSpike.on("flat") and s.particles != before)
+ 		if not took and s.particles == before:
+ 			fixed = 1
+ 			break

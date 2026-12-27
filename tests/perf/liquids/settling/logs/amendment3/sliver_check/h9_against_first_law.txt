@@ -1,0 +1,13 @@
+H9 sliver:16:1: DIFFERS rest: -1 for 0
+H9 sliver:16:313: EQUAL
+H9 sliver:16:50: DIFFERS rest: -1 for 0
+H9 sliver:16:7: DIFFERS rest: -1 for 0
+H9 sliver:33:1: DIFFERS rest: -1 for 0
+H9 sliver:33:313: EQUAL
+H9 sliver:33:50: DIFFERS rest: -1 for 0
+H9 sliver:33:7: DIFFERS rest: -1 for 0
+H9 sliver:8:1: DIFFERS rest: -1 for 0
+H9 sliver:8:313: EQUAL
+H9 sliver:8:50: EQUAL
+H9 sliver:8:7: DIFFERS rest: -1 for 0
+GATE H9: FAIL (12 scenes, 8 differ, 0 missing)

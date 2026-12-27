@@ -1,0 +1,85 @@
+extends SceneTree
+## The controller's scratch tool (2026-12-26, ruling R425), in the scratch
+## spike copy alone: what is drawn of the sliver rows while the settle
+## stage runs alone on them. Each sliver scene is built as the probe
+## builds it and walked as SettlingMeasure.settle_alone walks it
+## (LiquidTestHelpers.settle_fields, then the stage), under the spike's
+## flat law when LIQ_SPIKE holds `flat`, else under the tree's first law;
+## after every substep the drawn picture is read by the layer's rule
+## (spk_seen.gd). Printed a scene: the substeps run, whether the walk
+## ended at a fixed point, the cell-substeps whose drawn state changed,
+## the last substep with such a change, the cells drawn otherwise at the
+## end than at the start, and the greatest change of one cell's fill
+## between two substeps.
+##
+## Headless, without the debugger; quits on every path.
+##   godot --headless --path . --script tests/perf/liquids/settling/a3_sliver_seen.gd -- --cap=600
+
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const Seen := preload("res://tests/perf/liquids/settling/spk_seen.gd")
+var _done := false
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		_done = true
+		quit(2)
+		return
+	var cap := 600
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--cap="):
+			cap = int(arg.substr(6))
+	var flat := LiqSpike.on("flat")
+	print("SLIVERSEEN law %s cap %d" % ["flat" if flat else "first", cap])
+	for scene: String in SettlingScenes.names("sliver"):
+		_scene(scene, cap, flat)
+	print("SLIVERSEEN done")
+	_done = true
+	quit(0)
+
+
+func _process(_delta: float) -> bool:
+	if not _done:
+		print("SLIVERSEEN ABORTED")
+		_done = true
+		quit(3)
+	return true
+
+
+func _scene(scene: String, cap: int, flat: bool) -> void:
+	var s := SettlingScenes.build_sliver(scene)
+	var seen := Seen.new()
+	seen.tick(s)
+	var first: PackedInt32Array = seen._code.duplicate()
+	var ran := 0
+	var fixed := 0
+	var changed_sum := 0
+	var changed_last := 0
+	var moved_most := 0
+	while ran < cap:
+		var before := s.particles.duplicate()
+		L.settle_fields(s)
+		if flat:
+			LiqSettleFlat.run(s, 0, null)
+		else:
+			LiqSettle.run(s, 0, null)
+		if s.particles == before:
+			fixed = 1
+			break
+		ran += 1
+		seen.tick(s)
+		var differ: int = seen.changed[seen.changed.size() - 1]
+		if differ > 0:
+			changed_sum += differ
+			changed_last = ran
+		moved_most = maxi(moved_most, seen.motion[seen.motion.size() - 1])
+	var end_differs := 0
+	var drawn := 0
+	for cell in range(first.size()):
+		if first[cell] != 0:
+			drawn += 1
+		if first[cell] != seen._code[cell]:
+			end_differs += 1
+	print("SLIVERSEEN %s | ran %d | fixed %d | drawn cells %d | cell-substeps with a drawn change %d | last at substep %d | cells drawn otherwise at the end %d | greatest change of a cell's fill in a substep %d q" % [
+		scene, ran, fixed, drawn, changed_sum, changed_last, end_differs, moved_most])

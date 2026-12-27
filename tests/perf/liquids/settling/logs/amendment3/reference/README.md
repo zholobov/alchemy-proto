@@ -16,6 +16,10 @@ Together, as decision 8 counts them: **200 `ROW` lines** (162 and 38) over the p
 
 Four scenes are in both `family.log` and `flips.log` (`fill:7/16`, `gen:2:6:8:2`, `gen:2:6:11:2`, `gen:2:6:11:4`); their two rows are equal in H9's fields, and the comparer reads each as one scene.
 
+## The sliver set's lines were replaced on 2026-12-26 (ruling R425)
+
+`sliver.log` is **not** `ctl15/WLZ/sliver.log`'s lines any more. The spike's probe ran the sliver set's stage-alone walk on the tree's first law under every arm (the walk called `LiqSettle.run` directly, past the spike's switch), so that file's twelve rows were the first law's and said nothing of the law this reference stands for. `sliver.log` now holds the `ROW` and `CRSR` lines of a run of the set under the spike's flat law, made on the scratch spike copy with the walk patched to run `LiqSettleFlat` under Task F4's call-by-call check (11 008 settle calls, 0 differing from the tree's classes), under LZ's switches and `shuf` for the second walk. The run, the patch, the first law's lines as they were and what the two laws do on the row are in `../sliver_check/` (README). The counts above stand: 200 `ROW` lines, 66 logs; 12 of the `ROW` lines and 12 of the `CRSR` lines now come from that run. No other file here took the path (`settle_alone` is called for the sliver set alone).
+
 ## The switches the source jobs ran under
 
 Read from `ctl10/LZ/arm.txt`, `ctl15/WLZ/arm.txt`, `ctl14/VLZ0/arm.txt` and the job lines (`start: ...`) of `ctl10/pool_w*.out`, `ctl15/pool_v*.out` and `ctl14/ctl14.out`, for every job that wrote into these three folders (60 job lines: 34 of LZ, 25 of WLZ, 1 of VLZ0):
