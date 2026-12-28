@@ -10,6 +10,8 @@
 ## Project Layout
 
 - `src/` — all game code (GDScript + scenes)
+- `src/liquids/` — the cell world's liquid solver: the interface `LiquidSolver`, the GPU solver and its helpers; its GDScript twin, the reference the GPU is held to word for word, under `src/liquids/twin/` (liquids design `docs/superpowers/specs/2026-11-02-liquids-design.md`)
+- `src/shaders/liquids/` — the liquid solver's integer GLSL stages and their includes
 - `data/substances/` — substance definitions as `.tres` resource files
 - `assets/` — sprites, shaders, audio
 - `doc/` — project documentation (vision, notes)
@@ -25,6 +27,7 @@ See `docs/superpowers/specs/2026-04-05-alchemy-prototype-design.md` for full des
 
 - GDScript only — no C#/C++ unless performance demands it
 - Substances are data (`.tres`), not code — add new substances by creating resource files
+- A liquid's damping is its data: `viscosity_ppm` (`SubstanceDef`), which `CellProps.add_ppm` converts to `viscosity_q` for the liquid solver; every row carries it, and the solver weighs liquid particles alone
 - Fields extend `field_base.gd` — pluggable architecture
 - One class per file, one responsibility per class
 - Keep scripts small and focused
@@ -49,6 +52,21 @@ godot --path . src/cells/cells_sandbox.tscn
 godot --headless --import --path .
 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd
 
+# Integration tests (the liquid solver's GPU parities and its 96x72
+# scenarios): windowed, on both drivers at every change of a stage's text
+# (a change of comments alone owes none), Vulkan then Metal, never with
+# --generate-spirv-debug-info; a run counts for a driver only by the driver
+# line at the head of its log. Headless, the GPU tests print a counted SKIP line
+tests/godot_safe.sh --path . --rendering-driver vulkan -d --script tests/integration/run_integration_tests.gd
+tests/godot_safe.sh --path . -d --script tests/integration/run_integration_tests.gd
+tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd
+
+# Liquid probes of record (tests/perf/liquids/REPORT.md holds the record):
+# the device probe windowed, the bridge and idle probes headless; no -d
+godot --path . --script tests/perf/liquids/gpu_probe.gd
+godot --path . --headless --script tests/perf/liquids/bridge_probe.gd
+godot --path . --headless --script tests/perf/liquids/idle_probe.gd
+
 # Gas perf probe: prints a PASS/FAIL gate per scenario (idle, pour, puff)
 # and the G5 throughput gate; not part of the unit suite
 godot --path . --headless --script tests/perf/gas_probe.gd
@@ -62,4 +80,10 @@ timeout 3600 godot --path . --headless --script tests/perf/liquids/settling/sett
 # machine or Godot version; it answers "does this machine's GPU agree with the
 # CPU on integer arithmetic" (tests/perf/exact_arith/REPORT.md holds the record)
 tests/godot_safe.sh --path . -d --script tests/perf/exact_arith/gpu_integer.gd
+
+# Forms probe (probe 5 of the same record): windowed, run by hand on every
+# driver of a new machine or Godot version, before the integration runner;
+# it answers "does this driver keep a value read from a buffer across a
+# store to its word"
+tests/godot_safe.sh --path . -d --script tests/perf/exact_arith/gpu_reread_forms.gd
 ```
