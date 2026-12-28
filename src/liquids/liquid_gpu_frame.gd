@@ -166,6 +166,20 @@ extends RefCounted
 ## and every substep's solve starts from p: no stage and no reader ever
 ## has to know which buffer was written last.
 ##
+## The liquid layer's two buffers (liquids design 7.6; plan Task 23b).
+## The layer is made by the merge's scatter and compaction and then
+## liq_layer (LiquidDispatchPlan.layer_rows). The two merge files declare
+## the readback buffer, where a readback's build packs its slots; the
+## layer's runs of them go on a third uniform set of each
+## (LiquidDispatchPlan.LAYER_SETS, SET_LAYER), in which LAYER_MERGE, a
+## buffer of the readback's size that no readback reads, is bound where
+## they declare `readback`: so a layer writes no word of the readback
+## buffer, whose words a held readback and the build's seal are read from.
+## The merge's scratch (the eight merge_* rows of the state) they write as
+## a readback's merge does, and liq_layer reads LAYER_MERGE's slot
+## columns and writes LAYER, a word a cell, the four bytes of the cell in
+## the order the renderer takes them. Both are no state (non_state_rows).
+##
 ## The gate. The wait for the device (settle) is taken when the device is
 ## next needed, and not by each method that needs it: the device takes
 ## nothing between a submit and the wait for it, so the three doors
@@ -318,6 +332,11 @@ const READBACK := "readback"
 ## The flat law's order words (non_state_rows; LiquidState.STAGE_WORK's
 ## array of the same name and words, SETTLE_ORDER_WORDS a slot).
 const SETTLE_ORDERS := "settle_orders"
+## The liquid layer's two buffers (the header's paragraph; non_state_rows):
+## the slots the layer's merge packs, in the readback's layout, and the
+## layer, a word a cell, under the names the stages declare them by.
+const LAYER_MERGE := "layer_merge"
+const LAYER := "layer"
 ## The word of the push block that selects the part of a stage file a
 ## dispatch runs (LiquidDispatchPlan.dispatches_of names the part), and
 ## the five words after it that a dispatch sets with it (the header's
@@ -380,11 +399,16 @@ var _rows: Array[Array] = []
 var _push := PackedByteArray()
 ## The stages by file name: the shader, its pipeline, its uniform set as
 ## its declarations name it and, for a file of LiquidDispatchPlan.EXCHANGED,
-## the set with its two arrays exchanged.
+## the set with its two arrays exchanged, and for a file of
+## LiquidDispatchPlan.LAYER_SETS, the layer's set (the header's paragraph).
 var _shader: Dictionary[String, RID] = {}
 var _pipeline: Dictionary[String, RID] = {}
 var _uniform_set: Dictionary[String, RID] = {}
 var _exchanged_set: Dictionary[String, RID] = {}
+var _layer_set: Dictionary[String, RID] = {}
+## The dispatches recorded since the last submit, or since the last read,
+## which runs what was recorded before it (submit_recorded).
+var _unsubmitted := 0
 ## Whether a submit is waiting for its sync (settle).
 var _submitted := false
 ## The dispatches recorded since setup (recorded).
@@ -539,14 +563,18 @@ static func non_state_rows(width: int, height: int) -> Array[Array]:
 	## array, no state), cleared by the plan before it reads them; and the
 	## five buffers of the boundary's apply (LiquidApplyLayout.rows: the
 	## edits and the spawn entries the CPU hands, and the scratch of the
-	## compaction and of the splits). Never part of a state going up or
-	## coming back, and never compared.
+	## compaction and of the splits); and the liquid layer's two (the
+	## header's paragraph): LAYER_MERGE, the readback's size, and LAYER, a
+	## word a cell. Never part of a state going up or coming back, and
+	## never compared.
 	var rows: Array[Array] = [
 		["u_src", (width + 1) * height],
 		["v_src", width * (height + 1)],
 		[DRIVER, LiquidSubstepDriver.WORDS],
 		[READBACK, LiquidReadbackLayout.buffer_words(width, height)],
 		[SETTLE_ORDERS, LiquidConstants.SETTLE_ORDER_WORDS * capacity_of(width, height)],
+		[LAYER_MERGE, LiquidReadbackLayout.buffer_words(width, height)],
+		[LAYER, width * height],
 	]
 	rows.append_array(LiquidApplyLayout.rows(width, height))
 	return rows
@@ -612,6 +640,19 @@ static func push_words(width: int, height: int, sub_cap: int, capacity: int, run
 		LiquidConstants.MERGE_SLOTS, LiquidConstants.MERGE_ABOVE, LiquidConstants.SPLIT_BELOW, LiquidConstants.SPLIT_OFFSET_Q,
 		0, 0, 0, 0, 0, 0,
 	])
+
+
+static func layer_names(names: PackedStringArray, declared: String, bound: String) -> PackedStringArray:
+	## The buffers a stage's layer set binds, by binding (the header's
+	## paragraph): the names its declarations give with `bound` where they
+	## give `declared`; empty when they do not give `declared`, or give
+	## `bound` already.
+	if not names.has(declared) or names.has(bound):
+		return PackedStringArray()
+	var substituted := PackedStringArray()
+	for name_bound in names:
+		substituted.append(bound if name_bound == declared else name_bound)
+	return substituted
 
 
 static func exchanged_names(names: PackedStringArray, first: String, second: String) -> PackedStringArray:
@@ -880,6 +921,18 @@ func submit() -> void:
 	## the gate's, or settle's.
 	_rd.submit()
 	_submitted = true
+	_unsubmitted = 0
+
+
+func submit_recorded() -> void:
+	## Submits what was recorded since the last submit, when a dispatch
+	## was and no read has run it since (a read runs what was recorded
+	## before it, behind its own wait); nothing otherwise. The submit a
+	## solver leaves open for dispatches recorded behind it (LiquidGpuSolver:
+	## the layer behind a frame's substeps) is closed by it. A no-op
+	## without a device.
+	if _rd != null and _unsubmitted > 0:
+		submit()
 
 
 func write(buffer_name: String, values: PackedInt32Array, at_word: int = 0, writer: String = "") -> bool:
@@ -1008,7 +1061,8 @@ func readback_blocks(covered: int, tick: int) -> Array[PackedByteArray]:
 func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	## Records one dispatch, a row of LiquidDispatchPlan.dispatches_of, as
 	## a compute list of its own: the stage file's pipeline, its uniform
-	## set, the declared one or the exchanged one as the row says, the push
+	## set, the declared one, the exchanged one or the layer's as the row
+	## says, the push
 	## block of the row's part among its substep's blocks (blocks_of), and
 	## the groups of what the row covers, `covered` being the particle
 	## slots a row over the particles covers (the count the blocks were
@@ -1022,7 +1076,11 @@ func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	var which: int = row[3]
 	var block := blocks[part]
 	var groups := LiquidDispatchPlan.groups_of(over, _width, _height, covered)
-	var uniform_set := _exchanged_set[file_name] if which == LiquidDispatchPlan.SET_EXCHANGED else _uniform_set[file_name]
+	var uniform_set := _uniform_set[file_name]
+	if which == LiquidDispatchPlan.SET_EXCHANGED:
+		uniform_set = _exchanged_set[file_name]
+	elif which == LiquidDispatchPlan.SET_LAYER:
+		uniform_set = _layer_set[file_name]
 	var list := _rd.compute_list_begin()
 	_rd.compute_list_bind_compute_pipeline(list, _pipeline[file_name])
 	_rd.compute_list_bind_uniform_set(list, uniform_set, 0)
@@ -1030,6 +1088,7 @@ func record(row: Array, blocks: Array[PackedByteArray], covered: int) -> void:
 	_rd.compute_list_dispatch(list, groups[0], groups[1], 1)
 	_rd.compute_list_end()
 	_recorded += 1
+	_unsubmitted += 1
 
 
 func blocks_of(may_skip: bool, covered: int, substep: int, tick: int) -> Array[PackedByteArray]:
@@ -1121,10 +1180,11 @@ func cleanup() -> void:
 	## without a device.
 	if _rd == null:
 		return
-	_release(_rd, [_seal_set, _uniform_set, _exchanged_set, _pipeline, _shader, _buf], _submitted)
+	_release(_rd, [_seal_set, _uniform_set, _exchanged_set, _layer_set, _pipeline, _shader, _buf], _submitted)
 	_seal_set.clear()
 	_uniform_set.clear()
 	_exchanged_set.clear()
+	_layer_set.clear()
 	_pipeline.clear()
 	_shader.clear()
 	_buf.clear()
@@ -1133,6 +1193,7 @@ func cleanup() -> void:
 	_rd = null
 	_submitted = false
 	_recorded = 0
+	_unsubmitted = 0
 	_reads = 0
 	_stamps = 0
 	_proofs = 0
@@ -1149,14 +1210,15 @@ func _notification(what: int) -> void:
 	## (it is no longer a reference anything can hold), so the release is
 	## a static function both paths share.
 	if what == NOTIFICATION_PREDELETE and _rd != null:
-		_release(_rd, [_seal_set, _uniform_set, _exchanged_set, _pipeline, _shader, _buf], _submitted)
+		_release(_rd, [_seal_set, _uniform_set, _exchanged_set, _layer_set, _pipeline, _shader, _buf], _submitted)
 
 
 static func _release(rd: RenderingDevice, made: Array[Dictionary], submitted: bool) -> void:
 	## Waits for a submit that is still out, then frees what was made on
 	## the device, the dictionaries of `made` in their order, which is the
-	## order of what depends on what: the uniform sets of the three kinds
-	## (the stamp's, the declared, the exchanged), the pipelines, the
+	## order of what depends on what: the uniform sets of the four kinds
+	## (the stamp's, the declared, the exchanged, the layer's), the
+	## pipelines, the
 	## shaders, the buffers; and then the device.
 	if submitted:
 		rd.sync()
@@ -1177,7 +1239,9 @@ func _make_stages() -> bool:
 	## set, the buffers a stage declares bound by the names it declares
 	## them under (LiquidShaders.bindings_of), and for a file of
 	## LiquidDispatchPlan.EXCHANGED a second set in which its two arrays
-	## are bound to each other's buffers (exchanged_names). False, with
+	## are bound to each other's buffers (exchanged_names), and for a file
+	## of LiquidDispatchPlan.LAYER_SETS a third, the layer's (layer_names).
+	## False, with
 	## an error, when a file cannot be read, its declarations cannot be
 	## read, it names an array the solver has no buffer for, it does not
 	## declare an array its exchanged set names, it does not compile to an
@@ -1223,6 +1287,18 @@ func _make_stages() -> bool:
 				push_error("LiquidGpuSolver: the device made no exchanged uniform set of the stage %s" % file_name)
 				return false
 			_exchanged_set[file_name] = exchanged_set
+		if LiquidDispatchPlan.LAYER_SETS.has(file_name):
+			var swap: Array = LiquidDispatchPlan.LAYER_SETS[file_name]
+			var substituted := layer_names(names, swap[0], swap[1])
+			if substituted.is_empty():
+				push_error("LiquidGpuSolver: the stage %s does not declare `%s` without `%s`, which its layer set binds in its place" % [
+					file_name, swap[0], swap[1]])
+				return false
+			var layer_set := _rd.uniform_set_create(_uniforms_of(substituted), shader, 0)
+			if not layer_set.is_valid():
+				push_error("LiquidGpuSolver: the device made no layer uniform set of the stage %s" % file_name)
+				return false
+			_layer_set[file_name] = layer_set
 	return _make_seal_sets()
 
 
@@ -1330,6 +1406,7 @@ func _fetch(buffer_name: String, words: int, seal_alone: bool) -> PackedByteArra
 	var wanted := _word_for(buffer_name, at)
 	var began := Time.get_ticks_usec()
 	var bytes := _rd.buffer_get_data(_buf[buffer_name], from * WORD_BYTES, (through - from) * WORD_BYTES)
+	_unsubmitted = 0
 	_waited(Time.get_ticks_usec() - began)
 	if _spared > 0:
 		_spared -= 1

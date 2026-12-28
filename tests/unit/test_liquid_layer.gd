@@ -1,9 +1,11 @@
 class_name TestLiquidLayer
 extends RefCounted
 ## Unit tests for the liquid layer (liquids design 7.6; plan Task 23, cut
-## to 23a by ruling R167): LiquidLayer.encode's bytes, the two arrays it
-## takes formed from a readback alone (sums_of), and the twin's
-## layer_bytes() through encode. Readbacks are laid by hand; every byte
+## to 23a by ruling R167, and 23b): LiquidLayer.encode's bytes, the two
+## arrays it takes formed from a readback alone (sums_of), and the twin's
+## pair of calls, prepare_layer() then layer_bytes(), through encode, with
+## what asking for a layer moves of the state (C2 of Task 23b's brief:
+## the merge's scratch alone, as the device's layer moves it). Readbacks are laid by hand; every byte
 ## is derived in the test's comment. Ids are the cell fixture's (AIR 1,
 ## SAND 2, ASH 3, WATER 4, STEAM 5, IRON 6, GRAVEL 7, MERCURY 8).
 
@@ -19,6 +21,7 @@ static func run_tests() -> Array:
 		_test_layer_encoding_clamps(),
 		_test_layer_arrays_from_readback(),
 		_test_layer_twin_matches_encode(),
+		_test_layer_twin_pair(),
 	]
 
 
@@ -161,20 +164,21 @@ static func _test_layer_arrays_from_readback() -> Dictionary:
 
 
 static func _test_layer_twin_matches_encode() -> Dictionary:
-	## The twin's layer_bytes() is encode over its readback: the 16x12
-	## cauldron poured into for 3 ticks of the sandbox's loop (the scenes'
-	## spigot at (8, 2) on from tick 0), then layer_bytes(), then the
-	## readback the next boundary would take (built anew: substeps ran), its
-	## arrays by sums_of and encode. Equal, 16 * 12 * 4 = 768 bytes, at
-	## least one cell drawn as water (R 4) with particles in it (A > 0), so
-	## the equality is not of two empty layers; and layer_bytes changes
-	## nothing the hash reads. Break: draw R from another array than the
-	## readback's, or return the base's empty layer.
+	## The twin's layer (prepare_layer, then layer_bytes) is encode over its
+	## readback: the 16x12 cauldron poured into for 3 ticks of the
+	## sandbox's loop (the scenes' spigot at (8, 2) on from tick 0), then
+	## the pair, then the readback the next boundary would take (built
+	## anew: substeps ran), its arrays by sums_of and encode. Equal, 16 * 12
+	## * 4 = 768 bytes, at least one cell drawn as water (R 4) with
+	## particles in it (A > 0), so the equality is not of two empty layers;
+	## and the pair changes nothing the hash reads. Break: draw R from
+	## another array than the readback's, or return the base's empty layer.
 	var t := L.cauldron(16, 12)
 	t.apply_inputs([L.pour(0, 8, true)])
 	L.run(t, 3)
 	var twin := t.solver as LiquidTwinSolver
 	var hash_before := twin.state_hash()
+	var prepared := twin.prepare_layer()
 	var layer := twin.layer_bytes()
 	var hash_after := twin.state_hash()
 	var rb := twin.readback()
@@ -188,7 +192,74 @@ static func _test_layer_twin_matches_encode() -> Dictionary:
 	for cell in range(16 * 12):
 		if want[cell * 4] == H.WATER and want[cell * 4 + 3] > 0:
 			water_cells += 1
-	var ok := layer == want and layer.size() == 768 and water_cells > 0 and hash_before == hash_after
-	var msg := "expected the twin's layer equal to encode on its readback, 768 bytes, water cells > 0, the hash unchanged; got equal %s, %d bytes, %d water cells, hash %d then %d" % [
-		str(layer == want), layer.size(), water_cells, hash_before, hash_after]
+	var ok := prepared and layer == want and layer.size() == 768 and water_cells > 0 and hash_before == hash_after
+	var msg := "expected a layer prepared, the twin's layer equal to encode on its readback, 768 bytes, water cells > 0, the hash unchanged; got prepared %s, equal %s, %d bytes, %d water cells, hash %d then %d" % [
+		str(prepared), str(layer == want), layer.size(), water_cells, hash_before, hash_after]
 	return H.result("layer_twin_matches_encode", ok, msg)
+
+
+static func _test_layer_twin_pair() -> Dictionary:
+	## The twin's two calls (plan Task 23b, C2 and C3): layer_bytes() is
+	## the layer of the last prepare_layer(), empty before any prepare
+	## since setup and since a load; prepare_layer() fixes the layer of
+	## the state as it stands, LiquidLayer.bytes_of over LiqMerge.run of
+	## it, and answers true; layer_bytes() asked twice hands the same
+	## bytes. What asking moves (C2, the second of its two forms, the one
+	## the device's layer takes): the merge's scratch alone, the eight
+	## merge_* rows, each left as LiqMerge.run leaves it on a copy of the
+	## state taken before (the readback's own merge, which zeroes them at
+	## its start); every other row of the state's one list, the four
+	## scalars, the spigot's words, and so the hash and the readback's
+	## flows (the escaped sums, laid by hand at three entries, and the
+	## spigot's sums, which a pour leaves) are as they were. The scene:
+	## the 16x12 cauldron poured into for 3 ticks. Break: let the layer
+	## clear the escaped sums (a readback's build would), hand the layer
+	## of the previous prepare, keep it across a load or a setup, or
+	## answer the layer before any prepare.
+	var t := L.cauldron(16, 12)
+	t.apply_inputs([L.pour(0, 8, true)])
+	L.run(t, 3)
+	var twin := t.solver as LiquidTwinSolver
+	var s := twin.state
+	s.escaped_amount[s.cell_count + 5] = 4_321
+	s.escaped_energy_lo[s.cell_count + 5] = 77
+	s.escaped_energy_hi[2 * s.cell_count + 9] = -1
+	var before_any := twin.layer_bytes().size()
+	var before := LiquidParity.copy_of(s)
+	var merged := LiquidParity.copy_of(s)
+	var want := LiquidLayer.bytes_of(LiqMerge.run(merged))
+	var hash_before := twin.state_hash()
+	var prepared := twin.prepare_layer()
+	var layer := twin.layer_bytes()
+	var again := twin.layer_bytes()
+	var hash_after := twin.state_hash()
+	var moved := LiquidParity.differing(before, s)
+	var scratch := PackedStringArray()
+	for row in LiquidGpuFrame.buffer_rows(s.width, s.height, s.sub_cap, LiquidGpuFrame.capacity_of(s.width, s.height)):
+		var array_name: String = row[0]
+		if array_name.begins_with("merge_"):
+			scratch.append(array_name)
+	var wrong := PackedStringArray()
+	for array_name in moved:
+		if not scratch.has(array_name):
+			wrong.append(array_name)
+	for array_name in scratch:
+		if s.get(array_name) != merged.get(array_name):
+			wrong.append("%s not the merge's" % array_name)
+	var flows := [s.escaped_amount[s.cell_count + 5], s.escaped_energy_lo[s.cell_count + 5], s.escaped_energy_hi[2 * s.cell_count + 9],
+		s.spigot_amount == before.spigot_amount, s.spigot_energy == before.spigot_energy, before.spigot_amount > 0]
+	var save := twin.save()
+	twin.load(save)
+	var after_load := twin.layer_bytes().size()
+	var prepared_again := twin.prepare_layer()
+	var layer_again := twin.layer_bytes()
+	twin.setup(16, 12, L.props(), t.run_seed)
+	var after_setup := twin.layer_bytes().size()
+	var ok := (before_any == 0 and prepared and layer == want and again == layer and layer.size() == 16 * 12 * 4
+		and hash_before == hash_after and wrong.is_empty() and moved.size() > 0 and scratch.size() == 8
+		and flows == [4_321, 77, -1, true, true, true]
+		and after_load == 0 and prepared_again and layer_again == want and after_setup == 0)
+	var msg := "expected no layer before a prepare, a layer prepared equal to bytes_of over a merge of the state (768 bytes) and the same at a second ask, the hash unchanged, the rows moved among the eight merge_* rows and each of those the merge's, the flows whole [4321, 77, -1, true, true, true] (the spigot's sums > 0), no layer after a load until the next prepare (then the same layer) and none after a setup; got %d bytes before, prepared %s, equal %s, again %s, %d bytes, hash %d then %d, moved %s, wrong %s, %d scratch rows, flows %s, %d after the load, prepared %s, equal %s, %d after the setup" % [
+		before_any, str(prepared), str(layer == want), str(again == layer), layer.size(), hash_before, hash_after, str(moved), str(wrong),
+		scratch.size(), str(flows), after_load, str(prepared_again), str(layer_again == want), after_setup]
+	return H.result("layer_twin_pair", ok, msg)

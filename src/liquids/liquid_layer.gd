@@ -2,9 +2,9 @@ class_name LiquidLayer
 extends RefCounted
 ## The liquid layer for the renderer (liquids design 7.6; plan Task 23,
 ## cut by ruling R167: 23a draws it once a tick from what the CPU already
-## holds, the bridge's readback; the device's per-frame layer,
-## liq_layer.glsl and the GPU solver's layer_bytes, is 23b's). RGBA8 a
-## cell, cell-major, written by encode:
+## holds, the bridge's readback; 23b makes it on the device a frame,
+## liq_layer.glsl, the transcription of sums_of and encode, byte for byte
+## these bytes). RGBA8 a cell, cell-major, written by encode:
 ##   R  the cell's dominant substance (the dominant array), 0 when the
 ##      cell's fill_all is under DRAW_FROM_Q, a sixteenth of a cell
 ##      (ruling R168). The dominant is taken over every slot, a gas
@@ -25,8 +25,9 @@ extends RefCounted
 ## solver's fill_all counts it), and dominant the substance of the
 ## largest amount summed over the cell's slots, the lower id on a tie, 0
 ## for an empty cell (the rule of the solver's stage 3, which the
-## device's layer will read). bytes_of is the two together, what the
-## sandbox and the twin's layer_bytes hand the renderer. Integers
+## device's layer reads too). bytes_of is the two together, what the
+## twin's prepare_layer fixes and the sandbox draws when it has no
+## layer of the device's. Integers
 ## throughout; nothing here writes the readback.
 
 const SLOTS := LiquidConstants.MERGE_SLOTS

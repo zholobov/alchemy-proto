@@ -45,6 +45,13 @@ extends LiquidSolver
 ## bridge sends (its energies are the laid ones at every tick), and the
 ## live count and the count of spawn entries taken are the laid
 ## readback's own words.
+##
+## The layer (plan Task 23b). prepare_layer() is counted; a stub that can
+## be used and is not told its layer stands (layer_stands, a solver at
+## rest, which prepares nothing) fixes a copy of the bytes laid in
+## `layer` and answers true; else it fixes nothing and answers false.
+## layer_bytes() is counted and hands the bytes the last prepare fixed,
+## empty before any.
 
 ## The two openings of unusable()'s text behind which a solver's own
 ## words stand (LiquidGpuSolver.unusable; LiquidTwinSolver's for the
@@ -65,9 +72,14 @@ var calls := PackedStringArray()
 ## The readbacks readback() hands in turn while the stub can be used;
 ## none laid, it hands none.
 var laid: Array[BridgeReadback] = []
+## The bytes a prepare_layer() fixes, and whether it fixes none (a solver
+## at rest: its layer is the one already drawn).
+var layer := PackedByteArray()
+var layer_stands := false
 ## How many readbacks were handed, and the one handed last.
 var _turn := 0
 var _handed: BridgeReadback = null
+var _prepared := PackedByteArray()
 
 
 func setup(_width: int, _height: int, _props: CellProps, _run_seed: int) -> void:
@@ -157,5 +169,17 @@ func readbacks_run() -> int:
 	return 0
 
 
+func prepare_layer() -> bool:
+	## A copy of `layer` fixed, and true, from a stub that can be used and
+	## whose layer does not stand; else nothing fixed, false. Counted.
+	calls.append("prepare_layer")
+	if why != "" or layer_stands:
+		return false
+	_prepared = layer.duplicate()
+	return true
+
+
 func layer_bytes() -> PackedByteArray:
-	return PackedByteArray()
+	## The bytes the last prepare fixed, empty before any. Counted.
+	calls.append("layer_bytes")
+	return _prepared

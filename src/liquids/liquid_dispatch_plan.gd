@@ -157,6 +157,13 @@ extends RefCounted
 ## cell lists an apply runs are the substep's own two files, recorded with
 ## the push block's skip_enabled at 0, as the parity harness's single
 ## stages are: a dispatch that may not be slept through.
+## The liquid layer (liquids design 7.6; plan Task 23b; layer_rows) is
+## no stage of the twin's either, and of no substep and no boundary: the
+## merge's scatter and compaction run again on a third uniform set of
+## their files (SET_LAYER, LAYER_SETS), which packs the slots into a
+## buffer of the layer's own, and then liq_layer (LAYER_FILE) encodes the
+## cells' bytes from them, LiquidLayer.bytes_of's bytes. It asks the
+## driver nothing, as a readback's stage does not.
 ## And one more is no stage of the twin's and of no substep and no
 ## boundary (ruling R154 of 2026-11-15): liq_seal, the stamp of a plain
 ## read (SEAL_FILE, seal_row), one invocation that stores the word chosen
@@ -188,7 +195,7 @@ const STAGE_FILES: PackedStringArray = ["liq_clear", "liq_cell_lists", "liq_cell
 	"liq_g2p", "liq_advect", "liq_surface", "liq_spigot", "liq_turn",
 	"liq_merge_scatter", "liq_merge_compact", "liq_velocity_field", "liq_merge_escaped",
 	"liq_apply", "liq_compact_scan", "liq_compact_scatter", "liq_spawn", "liq_merge_split",
-	"liq_seal", "liq_settle_plan", "liq_settle_apply"]
+	"liq_seal", "liq_settle_plan", "liq_settle_apply", "liq_layer"]
 ## The stage files of the boundary's readback (plan Task 21a) and of its
 ## apply (plan Task 21b), and the two together, the stage files of the
 ## tick boundary. A boundary stage runs whatever the driver's verdict: it
@@ -266,6 +273,16 @@ const SET_EXCHANGED := 1
 ## exchanges: the pressure solve's two buffers (design 6.1 stage 8:
 ## "ping-pong between two buffers").
 const EXCHANGED: Dictionary = {"liq_jacobi": ["p", "p_next"]}
+## The set of a dispatch of the liquid layer's merge (layer_rows): the
+## file's declarations with the layer's buffer of the readback's shape,
+## `layer_merge`, bound where they name `readback` (LAYER_SETS), so that a
+## layer writes no word of the readback buffer.
+const SET_LAYER := 2
+## The stage file of the liquid layer (layer_rows) and the stage files
+## that have a layer set, each with the array it declares and the buffer
+## bound in its place there.
+const LAYER_FILE := "liq_layer"
+const LAYER_SETS: Dictionary = {"liq_merge_scatter": ["readback", "layer_merge"], "liq_merge_compact": ["readback", "layer_merge"]}
 
 
 static func dispatches_of(stage_name: String) -> Array[Array]:
@@ -406,6 +423,26 @@ static func readback_rows() -> Array[Array]:
 		["liq_merge_scatter", 2, OVER_PARTICLES, SET_DECLARED], ["liq_merge_scatter", 3, OVER_PARTICLES, SET_DECLARED],
 		["liq_merge_compact", 0, OVER_ENTRIES, SET_DECLARED], ["liq_velocity_field", 0, OVER_ENTRIES, SET_DECLARED],
 		["liq_merge_escaped", 0, OVER_ROWS, SET_DECLARED], ["liq_merge_escaped", 1, OVER_ROWS, SET_DECLARED],
+	]
+
+
+static func layer_rows() -> Array[Array]:
+	## The dispatches of the liquid layer (liquids design 7.6; plan Task
+	## 23b) in the order they run, the twin's LiquidLayer.bytes_of over
+	## LiqMerge.run: the readback's first five rows, the scatter's four
+	## parts and the compaction, each on its file's layer set (SET_LAYER),
+	## which packs the slots into `layer_merge` and leaves the merge's
+	## scratch as a readback's merge leaves it; then liq_layer over the
+	## cells, which reads the slots packed and writes the layer, a word a
+	## cell. The velocity field and the escaped list, the rest of a
+	## readback, are not run: the layer reads neither, and the escaped
+	## list's second part clears the sums it copies (a layer takes no
+	## flow). The solver records them behind what it recorded last, in the
+	## same submit (LiquidGpuSolver.prepare_layer).
+	return [
+		["liq_merge_scatter", 0, OVER_ENTRIES, SET_LAYER], ["liq_merge_scatter", 1, OVER_PARTICLES, SET_LAYER],
+		["liq_merge_scatter", 2, OVER_PARTICLES, SET_LAYER], ["liq_merge_scatter", 3, OVER_PARTICLES, SET_LAYER],
+		["liq_merge_compact", 0, OVER_ENTRIES, SET_LAYER], [LAYER_FILE, 0, OVER_ENTRIES, SET_DECLARED],
 	]
 
 

@@ -62,6 +62,19 @@ func report(system_name: String, elapsed_ms: float) -> void:
 		_log_file.store_line("%d,%s,%.3f" % [Time.get_ticks_msec(), system_name, elapsed_ms])
 
 
+func show_text(system_name: String, text: String) -> void:
+	## Shows a line of figures that is no timing, "name: text", among the
+	## timings (the sandbox's display rate, frames run at once and
+	## proofs); not logged to the file, whose lines are timings.
+	if system_name not in _labels:
+		var label := Label.new()
+		label.add_theme_font_size_override("font_size", 13)
+		label.add_theme_color_override("font_color", Color.WHITE)
+		add_child(label)
+		_labels[system_name] = label
+	_labels[system_name].text = "%s: %s" % [system_name, text]
+
+
 func update_particle_count(count: int) -> void:
 	_particle_count_label.text = "Particles: %d" % count
 

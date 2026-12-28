@@ -109,15 +109,23 @@ extends LiquidSolver
 ## last apply took (the next readback reports it, and a save taken while
 ## a refused tail waits in the bridge must carry it), packed arrays and
 ## ints (the spigot's on a bool); load restores them, drops the held
-## readback
+## readback and the layer prepared
 ## and marks the solver awake (the changed flag is not state: a loaded
 ## solver runs its next substep, which maps a resting state to itself,
-## P5). layer_bytes (plan Task 23a, ruling R167) is LiquidLayer.bytes_of
-## over a merge of the state as it stands (LiqMerge.run, the readback's
-## own stage, so the layer is the one encode gives on the readback the
-## next boundary would take): it counts no readback, holds nothing and
-## changes no word the hash, the save or a readback reads (the merge
-## writes only its scratch, which every merge zeroes at its start).
+## P5). The layer is two calls (plan Task 23b; 23a's one call, ruling
+## R167, cut in two so that the device's layer is made behind a frame's
+## substeps and read a frame later): prepare_layer fixes
+## LiquidLayer.bytes_of over a merge of the state as it stands
+## (LiqMerge.run, the readback's own stage, so the layer is the one encode
+## gives on the readback the next boundary would take) and answers true,
+## at every call (the twin knows no cheaper road: a pool at rest is
+## merged again); layer_bytes hands the bytes fixed, empty before any
+## prepare since setup and since a load. A prepare counts no readback,
+## holds nothing, clears no flow and changes no word the hash, the save
+## or a readback reads: the merge writes only its scratch (the eight
+## merge_* rows), which every merge zeroes at its start, and leaves it as
+## a readback's merge of the same state does; the GPU solver's layer
+## leaves the device's scratch so too, so the two move alike.
 ## state_hash (P7): FNV-1a 64 from FixedMath.FNV_OFFSET over the particle
 ## buffer's live * PARTICLE_WORDS words in index order, then p cell by
 ## cell, then the spigot's on (0 or 1), x_q, y_q, vel_x_q, vel_y_q,
@@ -179,6 +187,9 @@ var _spawns_taken := 0
 var _edited := false
 var _held: BridgeReadback = null
 var _ran_since_readback := 0
+## The layer the last prepare_layer fixed, empty before any since setup
+## and since a load.
+var _layer := PackedByteArray()
 ## Why the last setup refused its substance table (LiquidTableRange.fault),
 ## "" when it took it and before any setup.
 var _table_fault := ""
@@ -210,6 +221,7 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_edited = false
 	_held = null
 	_ran_since_readback = 0
+	_layer = PackedByteArray()
 
 
 func table_fault() -> String:
@@ -324,9 +336,9 @@ func save() -> Dictionary:
 
 func load(data: Dictionary) -> void:
 	## Restores a save into the state (its shape asserted), the tick and
-	## the count of spawn entries taken, drops the held readback and marks
-	## the solver awake; nothing else is resized, since the grid and the
-	## table are setup's.
+	## the count of spawn entries taken, drops the held readback and the
+	## layer prepared and marks the solver awake; nothing else is resized,
+	## since the grid and the table are setup's.
 	if _not_set_up("load"):
 		return
 	var s := state
@@ -354,6 +366,7 @@ func load(data: Dictionary) -> void:
 	_edited = false
 	_held = null
 	_ran_since_readback = 0
+	_layer = PackedByteArray()
 
 
 func state_hash() -> int:
@@ -393,12 +406,22 @@ func readbacks_run() -> int:
 	return _readbacks_run
 
 
+func prepare_layer() -> bool:
+	## The layer described above fixed for layer_bytes, and true; false,
+	## with its error, from a twin that was not set up.
+	if _not_set_up("prepare_layer"):
+		return false
+	_layer = LiquidLayer.bytes_of(LiqMerge.run(state))
+	return true
+
+
 func layer_bytes() -> PackedByteArray:
-	## The liquid layer described above; empty, with its error, from a
-	## twin that was not set up.
+	## The layer the last prepare_layer fixed; empty before any since setup
+	## and since a load, and, with its error, from a twin that was not set
+	## up.
 	if _not_set_up("layer_bytes"):
 		return PackedByteArray()
-	return LiquidLayer.bytes_of(LiqMerge.run(state))
+	return _layer
 
 
 func _not_set_up(method: String) -> bool:

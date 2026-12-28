@@ -5,11 +5,11 @@ extends TextureRect
 ## body layer is empty until plan 3 fills it. The liquid layer
 ## (LiquidLayer's RGBA8 a cell: R the dominant substance, G the fill, B
 ## the dominant gas or sediment, A the particle count) is written by
-## update_liquid, which the sandbox calls once a tick, after run_tick,
-## with the layer encoded from the bridge's readback (plan Task 23a,
-## ruling R167): liquid is therefore drawn at the tick's rate, 10 Hz, and
-## moves in steps of a tick between frames; the per-frame layer from the
-## device is plan Task 23b's. The display boundary: amounts are compared
+## update_liquid, which the sandbox calls at the frame's rate with the
+## layer the GPU solver made a frame before (plan Task 23b,
+## LiquidLayerPacer), and, with no solver or one that hands no layer, once
+## a tick after run_tick with the layer encoded from the bridge's readback
+## (plan Task 23a, ruling R167). The display boundary: amounts are compared
 ## as quanta and the temperature texture is the one place the world's
 ## integers become float32 degrees.
 
@@ -115,7 +115,8 @@ func update_cells(world: CellWorld) -> void:
 func update_liquid(bytes: PackedByteArray) -> void:
 	## Rewrites the liquid texture from a layer of width * height * 4
 	## bytes (LiquidLayer.encode's); a layer of another size is an error
-	## and changes nothing. Called once per tick (the class header).
+	## and changes nothing. Called a frame, or once a tick (the class
+	## header).
 	if bytes.size() != _w * _h * 4:
 		push_error("CellRenderer.update_liquid: %d bytes for a %d by %d grid" % [bytes.size(), _w, _h])
 		return

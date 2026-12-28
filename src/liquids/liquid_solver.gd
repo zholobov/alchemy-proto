@@ -12,7 +12,8 @@ extends RefCounted
 ## P7). Every method here pushes an error: the base is the contract, and
 ## a method a solver has not implemented yet fails loudly instead of
 ## returning a silent default (the twin of this task leaves readback,
-## save, load and layer_bytes to the plan's Tasks 10 and 23). The
+## save, load, prepare_layer and layer_bytes to the plan's Tasks 10 and
+## 23). The
 ## parameters are named with a leading underscore here because the base
 ## reads none of them.
 
@@ -158,9 +159,25 @@ func readbacks_run() -> int:
 	return 0
 
 
+func prepare_layer() -> bool:
+	## Fixes the liquid layer of design 7.6 of the state as it stands, for
+	## layer_bytes to hand (plan Task 23b; the pair's first call): the
+	## bytes LiquidLayer.bytes_of gives on the readback a merge of the
+	## state builds. True when a layer was prepared; false when the solver
+	## prepared none, the layer last prepared standing (a solver that
+	## knows nothing ran since: a pool at rest, whose layer is the one
+	## already drawn) or the solver being unable to. Asking moves no word
+	## of the state but the merge's scratch, which it leaves as a
+	## readback's merge would (the twin's and the device's alike): the
+	## hash, the save and a readback's flows are as they were.
+	push_error("LiquidSolver.prepare_layer: not implemented")
+	return false
+
+
 func layer_bytes() -> PackedByteArray:
-	## The liquid layer of design 7.6 for the renderer (plan Task 23:
-	## LiquidLayer's bytes; the twin's since 23a, the GPU solver's is
-	## 23b's).
+	## The layer the last prepare_layer fixed, width * height * 4 bytes
+	## (LiquidLayer's RGBA8 a cell); empty before any prepare since setup
+	## and since a state was loaded or uploaded, and from a solver that
+	## cannot be used.
 	push_error("LiquidSolver.layer_bytes: not implemented")
 	return PackedByteArray()

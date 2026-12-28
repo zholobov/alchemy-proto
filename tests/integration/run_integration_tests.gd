@@ -47,6 +47,7 @@ const TEST_SCRIPTS: Array[String] = [
 	"res://tests/integration/liquids/test_liquid_parity_boundary.gd",
 	"res://tests/integration/liquids/test_liquid_lost_read.gd",
 	"res://tests/integration/liquids/test_liquid_scenarios_gpu.gd",
+	"res://tests/integration/liquids/test_liquid_parity_layer.gd",
 ]
 
 

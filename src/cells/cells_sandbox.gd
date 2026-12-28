@@ -22,9 +22,22 @@ extends Node2D
 ## a run (ruling R166). The loop, per physics frame (60 Hz, six frames a
 ## tick): on a tick frame the pending events, tick.run_tick(), then
 ## tick.run_substeps(0, 2); on the others tick.run_substeps((frame % 6) *
-## 2, 2), so the twelve substeps of a tick run two a frame. After each
-## tick the renderer is handed the liquid layer encoded from the bridge's
-## readback (LiquidLayer.bytes_of), so liquid is drawn at the tick's rate.
+## 2, 2), so the twelve substeps of a tick run two a frame. The liquid
+## layer is drawn at the frame's rate (plan Task 23b; LiquidLayerPacer):
+## after the frame's substeps the solver prepares the layer of the state
+## they left (prepare_layer: on the device, recorded behind them in the
+## same submit), and the next frame, before its boundary and its
+## substeps, reads it (layer_bytes) and hands it to the renderer: the
+## liquid of one frame ago, and no frame waits for the device to draw it.
+## A solver at rest prepares nothing and nothing is read (the CPU knows it
+## asleep: its prepare answers false); the layer drawn last stands. With
+## no solver, or one that cannot be used or hands no layer, the tick frame
+## draws the layer encoded from the bridge's readback
+## (LiquidLayer.bytes_of) once a tick, as before. The perf monitor (F3)
+## shows, beside the solver's timings, a line of the display's refresh
+## rate, the physics frames the engine ran at once behind a long frame
+## (the last count and the most since reset) and the proofs the solver
+## asked (LiquidGpuSolver.proofs).
 ## The tick's messages go through a TickMessageFilter; once a tick did not
 ## run (the solver cannot be used) the sandbox runs no more substeps until
 ## R: the tick, which asks the solver only whether it can be used
@@ -83,6 +96,16 @@ var _spigot_due := false
 var _nozzle := Vector2i()
 var _aim := Vector2i(0, SandboxSpigot.SPIGOT_SPEED_Q)
 var _filter := TickMessageFilter.new()
+## The liquid layer a frame (the header's paragraph).
+var _layer := LiquidLayerPacer.new()
+## The display's refresh rate, read once; and the physics frames run in
+## the current process frame, the last such count past one and the most
+## since reset (frames run at once behind a long frame).
+var _hz := 0.0
+var _process_frame := -1
+var _burst := 0
+var _burst_last := 1
+var _burst_most := 1
 
 
 func _ready() -> void:
@@ -105,8 +128,8 @@ func _ready() -> void:
 	fps = FPSOverlay.new()
 	add_child(fps)
 	_log(HELP_LINE, Color.CYAN)
-	var hz := DisplayServer.screen_get_refresh_rate()
-	_log("display refresh rate %s" % ("%.1f Hz" % hz if hz > 0.0 else "unknown"), Color.CYAN)
+	_hz = DisplayServer.screen_get_refresh_rate()
+	_log("display refresh rate %s" % ("%.1f Hz" % _hz if _hz > 0.0 else "unknown"), Color.CYAN)
 	_reset()
 	inspector.position = Vector2(renderer.size.x + 16, 16)
 	game_log.position = Vector2(renderer.size.x + 16, 420)
@@ -151,6 +174,9 @@ func _reset() -> void:
 	_spigot_due = false
 	_nozzle = SandboxSpigot.nozzle_of(world, vessel)
 	_filter = TickMessageFilter.new()
+	_layer = LiquidLayerPacer.new()
+	_burst_last = 1
+	_burst_most = 1
 	_frame = 0
 	renderer.setup(world, props)
 
@@ -184,19 +210,57 @@ func _physics_process(_delta: float) -> void:
 	_aim = SandboxSpigot.aim_of(_nozzle, _pointer_q())
 	var phase := _frame % TICK_FRAMES
 	_frame += 1
-	if phase == 0:
-		_run_tick()
+	_count_burst()
+	var boundary := _run_tick if phase == 0 else Callable()
+	_layer.frame(_solver, boundary, _run_frame_substeps.bind(phase), _draw_layer, perf)
+	_show_figures()
+
+
+func _run_frame_substeps(phase: int) -> bool:
+	## The frame's two substeps; false, with none run, when there is no
+	## solver, the tick stopped or no tick ran yet.
 	if _solver == null or _filter.stopped or tick.tick_index == 0:
-		return
+		return false
 	perf.begin_timing("solver frame")
 	tick.run_substeps(phase * SUBSTEPS_PER_FRAME, SUBSTEPS_PER_FRAME)
 	perf.end_timing("solver frame")
+	return true
+
+
+func _draw_layer(bytes: PackedByteArray) -> void:
+	## A layer the solver handed, to the renderer.
+	perf.begin_timing("layer draw")
+	renderer.update_liquid(bytes)
+	perf.end_timing("layer draw")
+
+
+func _count_burst() -> void:
+	## Counts the physics frames the engine runs in one process frame: more
+	## than one is the engine catching up behind a long frame.
+	var now := Engine.get_process_frames()
+	if now == _process_frame:
+		_burst += 1
+	else:
+		if _burst > 1:
+			_burst_last = _burst
+		_process_frame = now
+		_burst = 1
+	_burst_most = maxi(_burst_most, _burst)
+
+
+func _show_figures() -> void:
+	## The perf monitor's line of figures beside the solver's timings: the
+	## display's rate, the frames run at once and the solver's proofs.
+	var hz := "%.1f Hz" % _hz if _hz > 0.0 else "unknown"
+	var proofs := _solver.proofs() if _solver != null else 0
+	perf.show_text("solver figures", "display %s, frames at once %d (most %d), proofs %d" % [hz, _burst_last, _burst_most, proofs])
 
 
 func _run_tick() -> void:
 	## The tick frame's boundary: the pending events, run_tick, the perf
-	## lines, the filtered messages, then the cell layer and the liquid
-	## layer of the bridge's readback.
+	## lines, the filtered messages, then the cell layer and, while no
+	## layer of the solver's own is drawn (LiquidLayerPacer.
+	## needs_readback_layer), the liquid layer of the bridge's readback.
 	tick.apply_inputs(_take_pending_events())
 	tick.run_tick()
 	for key: String in ["heat", "powder", "gas", "total", "bridge", "handoffs"]:
@@ -206,7 +270,7 @@ func _run_tick() -> void:
 		_log(line, Color.ORANGE)
 	perf.begin_timing("render")
 	renderer.update_cells(world)
-	if tick.bridge.readback != null:
+	if tick.bridge.readback != null and _layer.needs_readback_layer(_solver):
 		renderer.update_liquid(LiquidLayer.bytes_of(tick.bridge.readback))
 	perf.end_timing("render")
 
@@ -214,7 +278,7 @@ func _run_tick() -> void:
 func _process(_delta: float) -> void:
 	var cell := inspector.pinned_cell if inspector.pinned_cell >= 0 else _cell_under_mouse()
 	if cell >= 0:
-		inspector.show_cell(world, props, tick.sleep, cell, tick.bridge.readback, tick.bridge.waiting.size())
+		inspector.show_cell(world, props, tick.sleep, cell, tick.bridge.readback, LiqSpawn.entries_of(tick.bridge.waiting))
 
 
 func _unhandled_input(event: InputEvent) -> void:

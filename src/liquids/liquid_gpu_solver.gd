@@ -352,9 +352,33 @@ extends LiquidSolver
 ## holds and wakes the solver then (design 6.4, 6.8: the twin's rule; the
 ## same mask again writes nothing and wakes nothing). The solver keeps a
 ## copy of the mask it uploaded, so the comparison reads nothing back.
-## layer_bytes is not built (plan Task 23b, ruling R167: the sandbox of
-## 23a draws the layer from the bridge's readback and does not call it):
-## with a device it is the base class's error, never a silent default.
+##
+## The liquid layer (liquids design 7.6; plan Task 23b), two calls.
+## prepare_layer records the layer's six dispatches
+## (LiquidDispatchPlan.layer_rows: the merge's scatter and compaction on
+## their layer sets, which pack the slots into the frame's LAYER_MERGE and
+## leave the merge's scratch as a readback's merge of the same state
+## leaves it, the twin's prepare too; then liq_layer, which writes the
+## frame's LAYER) behind what was recorded last, and reads nothing. A
+## solver that has prepared a layer once leaves the submit of each later
+## call of substeps open, and prepare_layer closes it
+## (LiquidGpuFrame.submit_recorded): the layer goes to the device in the
+## same submit as the substeps it follows, so no wait is taken between
+## them (a dispatch recorded behind a submit that is out waits for it: the
+## gate), and the device has a frame to make it. layer_bytes reads LAYER
+## once, behind the gate's wait, the first time it is asked after a
+## prepare, and hands the same bytes again, with no read, until the next
+## prepare. A prepare is skipped, false and no dispatch, when the layer
+## last prepared is still the state's: no dispatch was recorded since its
+## own and no state went up (a pool at rest, which the CPU knows, records
+## nothing: its layer is the one already drawn). Empty from layer_bytes
+## before any prepare since setup and since a state went up (an upload, a
+## load), and from a solver that is lost or holds a state out of the
+## stages' range, with no read and no error line of its own (prepare_layer
+## refuses as a stage does: one line a method since a loss). A read that
+## fails loses the solver, as every read does. Nothing here clears a
+## flow: the escaped list's stage, which copies and clears the sums, is a
+## readback's alone, and no layer dispatch writes the readback buffer.
 ##
 ## cleanup frees the frame: the stages' uniform sets, pipelines and
 ## shaders, every buffer and the device; a solver deleted without it
@@ -375,6 +399,16 @@ var _substep_rows: Array[Array] = []
 var _substep_rows_on: Array[Array] = []
 var _open_rows: Array[Array] = []
 var _readback_rows: Array[Array] = []
+## The layer's dispatches (LiquidDispatchPlan.layer_rows), the bytes of
+## the layer last read, whether the layer last prepared waits for its
+## read, the count of dispatches recorded when it was prepared (-1: none
+## stands since setup or since a state went up), and whether a caller
+## prepares layers behind its substeps (the header's paragraph).
+var _layer_rows: Array[Array] = []
+var _layer := PackedByteArray()
+var _layer_unread := false
+var _layer_mark := -1
+var _layer_follows := false
 ## The CPU's side of the substep driver: the live count, the spigot's
 ## three words, the wake and the verdict as last read.
 var _drv := LiquidSubstepDriver.new()
@@ -450,6 +484,9 @@ func setup(width: int, height: int, props: CellProps, run_seed: int) -> void:
 	_substep_rows_on = LiquidDispatchPlan.substep_rows(true)
 	_open_rows = LiquidDispatchPlan.dispatches_of(LiquidDispatchPlan.OPEN)
 	_readback_rows = LiquidDispatchPlan.readback_rows()
+	_layer_rows = LiquidDispatchPlan.layer_rows()
+	_drop_layer()
+	_layer_follows = false
 	_table_fault = LiquidTableRange.fault(props)
 	if _table_fault != "":
 		push_error("LiquidGpuSolver.setup: the substance table is refused: %s; the solver is not set up" % _table_fault)
@@ -544,6 +581,8 @@ func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> 
 	## lost solver is lost no longer (the header's paragraph): a whole
 	## state has gone up, every word the solver holds of the device is the
 	## upload's, and the frame awaits no build of the state it replaced.
+	## The layer prepared is dropped (the header's paragraph): it was of
+	## the state replaced.
 	## An upload is the one write that asks no proof (the header: no write
 	## behind a wait that gave up): its writes go through the frame's door
 	## for it (write_state_over, write_over), and it leaves no word a
@@ -570,6 +609,7 @@ func upload_state(s: LiquidState, asleep: bool = false, woken: bool = false) -> 
 	_mask = s.obstacle.duplicate()
 	_hold.uploaded()
 	_apply.replaced()
+	_drop_layer()
 	_lost = ""
 	_refusals = PackedStringArray()
 
@@ -812,7 +852,8 @@ func run_substeps(first: int, count: int) -> void:
 	## opening check and the dispatches of every substep are recorded in
 	## order and submitted once, with no wait (the frame's gate takes it
 	## when the device is next needed), and the device skips what the twin
-	## skips.
+	## skips; behind a prepare_layer the submit is left open for the next
+	## one to close (the header's paragraph on the layer).
 	## A negative index or count, an index past a signed word (the
 	## spigot's draws are keyed by it, as one word) and a call whose
 	## spawns would pass the particle capacity are errors and run nothing;
@@ -849,7 +890,8 @@ func run_substeps(first: int, count: int) -> void:
 	_drv.call_recorded(count)
 	_hold.recorded()
 	_apply.rest.substeps_recorded()
-	_frame.submit()
+	if not _layer_follows:
+		_frame.submit()
 
 
 func run_stage(stage_name: String, substep: int = 0) -> void:
@@ -1210,12 +1252,64 @@ func readbacks_slow() -> int:
 	return _slow
 
 
+func prepare_layer() -> bool:
+	## The layer's dispatches recorded behind what was recorded last and
+	## submitted with it, and true; false, with no dispatch, when the layer
+	## last prepared is still the state's (the header's paragraph). False,
+	## and nothing recorded, without a device, on a state out of the
+	## stages' range and from a lost solver (an error, as for a stage);
+	## a submit left open is closed in every case. Reads nothing.
+	if _not_set_up("prepare_layer"):
+		return false
+	if _refuses_stages("prepare_layer"):
+		_frame.submit_recorded()
+		return false
+	_layer_follows = true
+	if _layer_mark == _frame.recorded():
+		_frame.submit_recorded()
+		return false
+	var covered := _drv.live
+	var blocks := _blocks_of(false, covered, 0)
+	for row in _layer_rows:
+		_frame.record(row, blocks, covered)
+	_frame.submit()
+	_layer_mark = _frame.recorded()
+	_layer_unread = true
+	return true
+
+
 func layer_bytes() -> PackedByteArray:
-	## Not built (plan Task 23b): the base's error with a device, empty
-	## without one.
-	if not _frame.available():
+	## The layer the last prepare_layer made (the header's paragraph): read
+	## once, then handed again with no read. Empty, with no read and no
+	## error, without a device, before any prepare since setup or since a
+	## state went up, from a lost solver and on a state or scalars out of
+	## the stages' range; and empty when the device fails the read, which
+	## loses the solver.
+	if not _frame.available() or _lost != "" or _range_fault != "" or _scalars_fault != "":
 		return PackedByteArray()
-	return super.layer_bytes()
+	if _layer_unread:
+		_layer_unread = false
+		var bytes := _frame.read_bytes(LiquidGpuFrame.LAYER, _frame.grid_cells(), "layer_bytes")
+		if bytes.size() != _frame.grid_cells() * LiquidGpuFrame.WORD_BYTES:
+			_lose("layer_bytes")
+			_drop_layer()
+			return PackedByteArray()
+		_layer = bytes
+	return _layer
+
+
+func proofs() -> int:
+	## The proofs the frame asked since setup (LiquidGpuFrame.proofs: a
+	## write behind a wait in doubt asks one), for the sandbox's figures.
+	## Counted on the CPU. 0 without a device.
+	return _frame.proofs()
+
+
+func _drop_layer() -> void:
+	## No layer stands: the state it was of went, or the solver is new.
+	_layer = PackedByteArray()
+	_layer_unread = false
+	_layer_mark = -1
 
 
 func cleanup() -> void:
@@ -1225,6 +1319,8 @@ func cleanup() -> void:
 	if not _frame.available():
 		return
 	_frame.cleanup()
+	_drop_layer()
+	_layer_follows = false
 	_drv = LiquidSubstepDriver.new()
 	_hold = LiquidReadbackHold.new()
 	_apply = LiquidGpuApply.new()

@@ -480,12 +480,16 @@ static func _test_shaders_every_submit_binds_the_driver_or_the_scalars() -> Dict
 	## plan's Task 20, the cell lists' two parts, the driver's three and
 	## the apply's four, 28 names; a call of substeps and an apply are
 	## made of them), the readback's eight as one submit, the pressure
-	## solve at one sweep and the stamp's own row, 31 lists: each holds a
-	## file that binds `driver` or `scalars`. By hand, from the files: every stage
-	## file binds the driver's buffer (idle(), sleeps() and halted() read
-	## it) but three of the readback's, liq_merge_scatter, which binds the
-	## scalars, and liq_merge_compact and liq_velocity_field, which bind
-	## neither and are never submitted without the readback's other two.
+	## solve at one sweep, the stamp's own row and the layer's six (plan
+	## Task 23b), 32 lists: each holds a file that binds `driver` or
+	## `scalars`. By hand, from the files: every stage file binds the
+	## driver's buffer (idle(), sleeps() and halted() read it) but three of
+	## the readback's, liq_merge_scatter, which binds the scalars, and
+	## liq_merge_compact and liq_velocity_field, which bind neither and are
+	## never submitted without the readback's other two; and the layer's
+	## liq_layer, which binds neither (it reads the layer's merge and
+	## writes the layer) and is never submitted without the layer's
+	## scatter.
 	## Break: submit a stage that binds neither alone (a write staged in
 	## its frame would be proved by reads that say nothing of it).
 	var lists := {}
@@ -497,6 +501,7 @@ static func _test_shaders_every_submit_binds_the_driver_or_the_scalars() -> Dict
 	lists["the readback"] = LiquidDispatchPlan.readback_rows()
 	lists["the pressure solve"] = LiquidDispatchPlan.jacobi_rows(1)
 	lists["the stamp"] = [LiquidDispatchPlan.seal_row()]
+	lists["the layer"] = LiquidDispatchPlan.layer_rows()
 	var neither := PackedStringArray()
 	var binds := {}
 	for file_name in LiquidDispatchPlan.STAGE_FILES:
@@ -513,8 +518,9 @@ static func _test_shaders_every_submit_binds_the_driver_or_the_scalars() -> Dict
 			held = held or bool(binds.get(row[0], false))
 		if rows.is_empty() or not held:
 			wrong.append(list_name)
-	var ok := wrong.is_empty() and neither == PackedStringArray(["liq_merge_compact", "liq_velocity_field"]) and lists.size() == 31
-	var msg := "expected each of the 31 lists of dispatches the solver submits (28 names, the readback, the pressure solve, the stamp) to hold a stage that binds `driver` or `scalars`, and the stage files that bind neither to be [liq_merge_compact, liq_velocity_field]; got %d lists, without one %s, binding neither %s" % [
+	var ok := (wrong.is_empty() and neither == PackedStringArray(["liq_layer", "liq_merge_compact", "liq_velocity_field"])
+		and lists.size() == 32)
+	var msg := "expected each of the 32 lists of dispatches the solver submits (28 names, the readback, the pressure solve, the stamp, the layer) to hold a stage that binds `driver` or `scalars`, and the stage files that bind neither to be [liq_layer, liq_merge_compact, liq_velocity_field]; got %d lists, without one %s, binding neither %s" % [
 		lists.size(), str(wrong), str(neither)]
 	return H.result("shaders_every_submit_binds_the_driver_or_the_scalars", ok, msg)
 
@@ -896,7 +902,11 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## grid's (_boundary_fault, proven on a right text, one that asks idle(),
 	## one that asks sleeps(), one without the include and one with the
 	## include above the grid's): the readback buffer's
-	## (liquid_readback.glslinc) for a stage of the readback (READBACK_FILES),
+	## (liquid_readback.glslinc) for a stage of the readback (READBACK_FILES)
+	## and for the liquid layer's (liq_layer, LAYER_FILE, plan Task 23b: a
+	## layer is asked whatever the verdict, and it reads the slot columns
+	## the layer's merge packs; its constants DRAW_FROM_Q and WORD_MAX are
+	## LiquidLayer's, which joins the sources read),
 	## which a fault does not halt, and the apply's (liquid_apply.glslinc) for
 	## a stage of the apply (APPLY_FILES), which asks the fault first: its
 	## main opens with `if (halted()) {` and the return (_halt_fault, proven
@@ -943,7 +953,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 	## group, behind an empty test or with none, take the return out of a
 	## stage's early-out, or let the stamp ask the driver before it stores.
 	var known := {}
-	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout, LiquidApplyLayout]:
+	for source: Script in [FixedMath, LiquidConstants, LiqP2g, LiquidMath, LiquidState, LiquidSubstepDriver, LiquidReadbackLayout, LiquidApplyLayout,
+			LiquidLayer]:
 		var constants := source.get_script_constant_map()
 		for constant_name: String in constants:
 			if constants[constant_name] is int:
@@ -1015,6 +1026,8 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		plan_rows.append_array(LiquidDispatchPlan.dispatches_of(stage_name))
 	# The stamp of a plain read, the frame's own dispatch.
 	plan_rows.append(LiquidDispatchPlan.seal_row())
+	# The liquid layer (plan Task 23b): the merge's two files on their layer sets, then liq_layer.
+	plan_rows.append_array(LiquidDispatchPlan.layer_rows())
 	var parts := {}
 	var covers := {}
 	var serial_parts := {}
@@ -1075,7 +1088,7 @@ static func _test_shaders_stage_texts_agree() -> Dictionary:
 		var early_out := ""
 		if file_name == LiquidDispatchPlan.SEAL_FILE:
 			early_out = _stamp_fault(text)
-		elif LiquidDispatchPlan.READBACK_FILES.has(file_name):
+		elif LiquidDispatchPlan.READBACK_FILES.has(file_name) or file_name == LiquidDispatchPlan.LAYER_FILE:
 			early_out = _boundary_fault(text, READBACK_NAME)
 		elif LiquidDispatchPlan.APPLY_FILES.has(file_name):
 			early_out = _boundary_fault(text, APPLY_NAME)

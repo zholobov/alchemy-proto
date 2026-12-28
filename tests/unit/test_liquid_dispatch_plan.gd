@@ -21,6 +21,7 @@ static func run_tests() -> Array:
 		_test_substep_rows(),
 		_test_apply_rows(),
 		_test_settle_dispatches(),
+		_test_layer_rows(),
 	]
 
 
@@ -160,6 +161,9 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	if seal != ["liq_seal", 0, one, declared] or LiquidDispatchPlan.SEAL_FILE != "liq_seal":
 		wrong.append("the stamp's row: %s of the file %s" % [str(seal), LiquidDispatchPlan.SEAL_FILE])
 	files[seal[0]] = true
+	# The layer's rows (plan Task 23b; plan_layer_rows holds them): liq_layer is dispatched there alone.
+	for row in LiquidDispatchPlan.layer_rows():
+		files[row[0]] = true
 	var boundary_files := PackedStringArray(boundary.keys())
 	boundary_files.sort()
 	var listed_boundary := PackedStringArray(LiquidDispatchPlan.READBACK_FILES)
@@ -190,7 +194,7 @@ static func _test_dispatches_and_groups() -> Dictionary:
 	var ok := (LiquidDispatchPlan.SUBSTEP_STAGES == expected_stages and wrong.is_empty() and dispatched == listed and listed.size() > 0
 		and groups == expected_groups and passes == LiqExtrapolate.PASSES and LiqExtrapolate.PASSES == 2
 		and [LiquidDispatchPlan.SPIGOT, LiquidDispatchPlan.OPEN, LiquidDispatchPlan.TURN] == ["liq_spigot", "liq_open", "liq_turn"])
-	var msg := "expected the substep's stages %s, the dispatches of the names as written (the flat law's thirteen settle names among them, and none for the first law's five) (the driver's three named liq_spigot, liq_open and liq_turn; none for liq_seal), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, the stamp's one row [liq_seal, 0, one group, the declared set], every stage file dispatched and no other (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
+	var msg := "expected the substep's stages %s, the dispatches of the names as written (the flat law's thirteen settle names among them, and none for the first law's five) (the driver's three named liq_spigot, liq_open and liq_turn; none for liq_seal), the files of the apply's four stages among the files dispatched (their rows are plan_apply_rows' to hold), the readback's eight dispatches over its four files, the stamp's one row [liq_seal, 0, one group, the declared set], every stage file dispatched and no other, the layer's rows counted (%s), as many dispatches of the extrapolation as the twin's PASSES = 2, and the groups %s; got the stages %s, wrong %s, dispatched %s, %d passes for the twin's %d, groups %s" % [
 		str(expected_stages), str(listed), str(expected_groups), str(LiquidDispatchPlan.SUBSTEP_STAGES), str(wrong), str(dispatched), passes,
 		LiqExtrapolate.PASSES, str(groups)]
 	return H.result("plan_dispatches_and_groups", ok, msg)
@@ -502,3 +506,51 @@ static func _test_settle_dispatches() -> Dictionary:
 		str(["liq_settle_flat", "liq_settle_plan", "liq_settle_apply"]), str(wrong), LiqSettle.PHASES, at, stages.count(flat), str(flat_counts),
 		str(flat_files), str(named), str(first_law)]
 	return H.result("plan_settle_dispatches", ok, msg)
+
+
+static func _test_layer_rows() -> Dictionary:
+	## The liquid layer's dispatches (plan Task 23b; liquids design 7.6):
+	## layer_rows is the merge's scatter and compaction, the readback's
+	## first five rows over the same covers, each on the file's layer set
+	## (SET_LAYER), in which `layer_merge` is bound where the file declares
+	## `readback` (LAYER_SETS: the two files, each [readback, layer_merge]),
+	## and then part 0 of liq_layer (LAYER_FILE) over the cells on its
+	## declared set: six dispatches, the count a prepare_layer() records.
+	## liq_layer is a stage file, of no substep, no readback and no apply;
+	## every SET_LAYER row's file has a layer set; the layer's rows end as
+	## the readback's begin, which the readback's own rows do not do on
+	## the layer set (so the readback buffer is written by no row of the
+	## layer). Break: run the layer's merge on the declared set (it would
+	## write the readback buffer a held readback is read from), leave the
+	## compaction out (the slots would not be packed), or bind another
+	## buffer in the layer set.
+	var entries := LiquidDispatchPlan.OVER_ENTRIES
+	var particles := LiquidDispatchPlan.OVER_PARTICLES
+	var declared := LiquidDispatchPlan.SET_DECLARED
+	var layer_set := LiquidDispatchPlan.SET_LAYER
+	var rows := LiquidDispatchPlan.layer_rows()
+	var want := [["liq_merge_scatter", 0, entries, layer_set], ["liq_merge_scatter", 1, particles, layer_set],
+		["liq_merge_scatter", 2, particles, layer_set], ["liq_merge_scatter", 3, particles, layer_set],
+		["liq_merge_compact", 0, entries, layer_set], ["liq_layer", 0, entries, declared]]
+	var wrong := PackedStringArray()
+	for row in rows:
+		if row[3] == layer_set and not LiquidDispatchPlan.LAYER_SETS.has(row[0]):
+			wrong.append("%s has no layer set" % row[0])
+	var readback := LiquidDispatchPlan.readback_rows()
+	var same_merge := true
+	for n in range(5):
+		same_merge = same_merge and rows.size() > n and readback[n][0] == rows[n][0] and readback[n][1] == rows[n][1] and readback[n][2] == rows[n][2]
+	var on_layer_set := 0
+	for row in readback:
+		if row[3] == layer_set:
+			on_layer_set += 1
+	var file := LiquidDispatchPlan.LAYER_FILE
+	var placed := [LiquidDispatchPlan.STAGE_FILES.has(file), LiquidDispatchPlan.READBACK_FILES.has(file),
+		LiquidDispatchPlan.APPLY_FILES.has(file), LiquidDispatchPlan.BOUNDARY_FILES.has(file), LiquidDispatchPlan.SUBSTEP_STAGES.has(file)]
+	var sets: Dictionary = LiquidDispatchPlan.LAYER_SETS
+	var ok := (rows == want and rows.size() == 6 and wrong.is_empty() and same_merge and on_layer_set == 0 and file == "liq_layer"
+		and placed == [true, false, false, false, false] and layer_set == 2 and LiquidDispatchPlan.SET_EXCHANGED == 1
+		and sets == {"liq_merge_scatter": ["readback", "layer_merge"], "liq_merge_compact": ["readback", "layer_merge"]})
+	var msg := "expected the layer's six rows %s, every SET_LAYER file with a layer set, its merge the readback's first five rows by file, part and cover, no readback row on the layer set, LAYER_FILE liq_layer a stage file of no other list [true, false, false, false, false], SET_LAYER 2 and the layer sets {liq_merge_scatter: [readback, layer_merge], liq_merge_compact: [readback, layer_merge]}; got %s, wrong %s, the same merge %s, %d readback rows on the layer set, %s placed %s, SET_LAYER %d, sets %s" % [
+		str(want), str(rows), str(wrong), str(same_merge), on_layer_set, file, str(placed), layer_set, str(sets)]
+	return H.result("plan_layer_rows", ok, msg)

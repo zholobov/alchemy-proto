@@ -278,7 +278,10 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## stage work array LiquidState.settle_orders; the first law's scratch,
 	## settle_work, left with its stage at Task F9), and the five of the
 	## boundary's apply (plan Task 21b;
-	## LiquidApplyLayout.rows, whose sizes apply_layout_places derives).
+	## LiquidApplyLayout.rows, whose sizes apply_layout_places derives),
+	## and the liquid layer's two (plan Task 23b): layer_merge, the
+	## readback-shaped buffer the layer's own merge packs its slots into
+	## (the readback's size), and layer, a word a cell.
 	## For a 3x2 grid: u_src (3 + 1) * 2 = 8 words, a word per u face, and
 	## v_src 3 * (2 + 1) = 9, a word per v face, the sizes of the state's u
 	## and v; driver the driver's 8 words (LiquidSubstepDriver.WORDS)
@@ -287,7 +290,8 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 	## readback_layout_places derives it); with 6 cells and 96 slots
 	## (capacity_of), settle_orders 6 * 96 = 576; and edits 4 + 3 * 6 + 5 *
 	## 24 = 142, spawns 4 + 6 * 96 = 580, compaction 4 + 2 blocks = 6,
-	## moved 96 * 16 = 1536 and splits 4 + 6 = 10. They are no state: no
+	## moved 96 * 16 = 1536 and splits 4 + 6 = 10; layer_merge 508 and
+	## layer 6. They are no state: no
 	## member of LiquidState has any of the names but a stage work array
 	## (LiquidState.STAGE_WORK: settle_orders, which is no state either),
 	## none is a row of
@@ -309,12 +313,13 @@ static func _test_non_state_rows_no_state() -> Dictionary:
 		if state_rows.has(other_name) or (s.get(other_name) != null and not work) or other_name == LiquidGpuFrame.SCALARS_BUFFER:
 			clash.append(other_name)
 	var ok := (by_name == {"u_src": 8, "v_src": 9, "driver": 8, "readback": 508, "edits": 142, "spawns": 580, "compaction": 6, "moved": 1536,
-		"splits": 10, "settle_orders": 576} and rows.size() == 10 and clash.is_empty()
+		"splits": 10, "settle_orders": 576, "layer_merge": 508, "layer": 6} and rows.size() == 12 and clash.is_empty()
+		and LiquidGpuFrame.LAYER_MERGE == "layer_merge" and LiquidGpuFrame.LAYER == "layer"
 		and LiquidGpuFrame.capacity_of(3, 2) == 96
 		and s.u.size() == 8 and s.v.size() == 9 and LiquidGpuFrame.DRIVER == "driver" and LiquidSubstepDriver.WORDS == 8
 		and LiquidGpuFrame.READBACK == "readback" and LiquidReadbackLayout.buffer_words(3, 2) == 508)
-	# Ten rows: the nine the boundary's plan Tasks left (u_src, v_src, driver, readback and the apply's five) and settle_orders.
-	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10, settle_orders: 576} of a 3x2 grid (ten rows: the nine of the boundary's tasks and settle_orders), the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state but a stage work array, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
+	# Twelve rows: the nine the boundary's plan Tasks left (u_src, v_src, driver, readback and the apply's five), settle_orders and the layer's two.
+	var msg := "expected the rows {u_src: 8, v_src: 9, driver: 8, readback: 508, edits: 142, spawns: 580, compaction: 6, moved: 1536, splits: 10, settle_orders: 576, layer_merge: 508, layer: 6} of a 3x2 grid (twelve rows: the nine of the boundary's tasks, settle_orders and the layer's two), the sizes of its u (8) and v (9), the driver's 8 words and the readback buffer's 508, no name twice and none a member of the state but a stage work array, a row of buffer_rows or the scalars' buffer; got %s in %d rows, u %d and v %d, clashing %s" % [
 		str(by_name), rows.size(), s.u.size(), s.v.size(), str(clash)]
 	return H.result("gpu_non_state_rows_no_state", ok, msg)
 
@@ -698,10 +703,12 @@ static func _neutral(g: LiquidGpuSolver) -> Array[int]:
 	## is null, the hash, the save's size, live, the readback is null, the
 	## three counters, the layer's bytes, the verdict, the length of the
 	## range's fault, the dispatches recorded, the driver's words read, the
-	## reads of the device].
+	## reads of the device, whether a layer was prepared (plan Task 23b),
+	## the proofs asked].
 	return [1 if g.available() else 0, 1 if g.download_state() == null else 0, g.state_hash(), g.save().size(), g.live_count(),
 		1 if g.readback() == null else 0, g.substeps_run(), g.substeps_skipped(), g.readbacks_run(), g.layer_bytes().size(),
-		1 if g.read_verdict() else 0, g.range_fault().length(), g.dispatches_recorded(), g.driver_words().size(), g.device_reads()]
+		1 if g.read_verdict() else 0, g.range_fault().length(), g.dispatches_recorded(), g.driver_words().size(), g.device_reads(),
+		1 if g.prepare_layer() else 0, g.proofs()]
 
 
 static func _test_no_device_noop() -> Dictionary:
@@ -762,10 +769,10 @@ static func _test_no_device_noop() -> Dictionary:
 		set_up = _neutral(g)
 	g.cleanup()
 	OS.remove_logger(counter)
-	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	var ok := (before == neutral and after == neutral and bare_push == 0 and available == exists and push == 128
 		and (available or set_up == neutral) and not g.available() and counter.count() == 0)
-	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded, driver words read, reads of the device] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
+	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded, driver words read, reads of the device, a layer prepared, proofs] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
 		str(neutral), str(exists), str(before), str(after), bare_push, str(available), push, str(set_up), str(counter.logged())]
 	return H.result("gpu_no_device_noop", ok, msg)
 

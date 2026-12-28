@@ -50,10 +50,12 @@ extends RefCounted
 ## The loud part: each failure is an error the engine logs (the run prints
 ## them: they are the test's own) and a neutral return, counted line by
 ## line.
-## 9. The method that is not built yet (layer_bytes; the readback is
-##    built since plan Task 21a and the apply since Task 21b, each with
-##    a parity of its own) is the base class's error with a device, one
-##    line, never a silent default.
+## 9. No method is left unbuilt (the readback since plan Task 21a, the
+##    apply since Task 21b and the layer since Task 23b, each with a
+##    parity of its own): layer_bytes, the last built, asked of a solver
+##    with a device and no layer prepared since its state went up, hands
+##    an empty layer, logs nothing and reads nothing (it was the base
+##    class's error, one line, until Task 23b).
 ##    And the three that are built refuse loudly what they cannot run
 ##    (plan Tasks 18 to 20): run_stage of a name that is no stage and of
 ##    a substep index that is negative, run_substeps with a negative
@@ -184,8 +186,6 @@ void main() {
 const NESTED_INCLUDE := "res://tests/unit/shader_fixtures/nested_include.glslinc"
 ## The texts with no source in them: each splices to the empty text.
 const EMPTY_STAGES: PackedStringArray = ["", "#[compute]"]
-## The methods that are not built yet, in the order the test calls them.
-const UNBUILT: PackedStringArray = ["layer_bytes"]
 ## The solver's member that holds its frame, and the frame's that hold the
 ## device and the buffers: clauses 7 and 11 reach behind the solver
 ## through them.
@@ -280,7 +280,7 @@ static func run_test(_tree: SceneTree) -> Dictionary:
 		and load_state == "equal" and save_keys == "" and load_hash and ticked == "" and masked == "equal" and released
 		and dropped == "ok" and good == "ok" and quiet.is_empty() and unbuilt == "ok" and refused == "ok" and loader == "ok"
 		and failed_read == "ok" and out_of_range == "ok" and leaks == 0)
-	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then the methods not built yet, a stage that is none or at a negative substep, substeps of a negative index or count or past a signed word and a solve of a negative count of sweeps, the loader's failures, a failed read and a state or a save out of the stages' range each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, out of range `%s`, %d warning(s)" % [
+	var msg := "expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then no layer before a prepare, quiet and with no read, a stage that is none or at a negative substep, substeps of a negative index or count or past a signed word and a solve of a negative count of sweeps, the loader's failures, a failed read and a state or a save out of the stages' range each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device %s, round trip `%s`, live %d against %d, hashes equal %s, patterns `%s` and `%s` (apart %s), load `%s`, save `%s`, loaded hash and live %s, later save `%s`, mask `%s`, released %s, dropped `%s`, stage `%s`, logged in the quiet part %s, unbuilt `%s`, refused `%s`, loader `%s`, failed read `%s`, out of range `%s`, %d warning(s)" % [
 		str(made), round_trip, live, s.live, str(hashed), pattern, shrunk, str(apart), load_state, save_keys,
 		str(load_hash), ticked, masked, str(released), dropped, good, str(quiet), unbuilt, refused, loader, failed_read, out_of_range, leaks]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}
@@ -340,16 +340,15 @@ static func _good_stage_runs(rd: RenderingDevice) -> String:
 
 
 static func _unbuilt_are_loud(gpu: LiquidGpuSolver, counter: ErrorCounter) -> String:
-	## Clause 9: "ok" when the unbuilt method, called on a solver with a
-	## device, logs the base class's error, one line, and returns the
-	## base's neutral value; else what was logged.
+	## Clause 9: "ok" when layer_bytes, asked of a solver with a device and
+	## no layer prepared since its state went up, hands an empty layer,
+	## logs nothing and makes no read of the device; else what was seen.
 	var from := counter.count()
-	var neutral := gpu.layer_bytes().is_empty()
+	var reads := gpu.device_reads()
+	var empty := gpu.layer_bytes().is_empty()
 	var said := counter.logged(from)
-	var named := said.size() == UNBUILT.size()
-	for k in range(mini(said.size(), UNBUILT.size())):
-		named = named and said[k].begins_with("LiquidSolver.%s: not implemented" % UNBUILT[k])
-	return "ok" if named and neutral else "neutral returns %s, logged %s" % [str(neutral), str(said)]
+	var read := gpu.device_reads() - reads
+	return "ok" if empty and said.is_empty() and read == 0 else "empty %s, logged %s, %d read(s)" % [str(empty), str(said), read]
 
 
 static func _stages_refuse_loudly(gpu: LiquidGpuSolver, s: LiquidState, counter: ErrorCounter) -> String:
