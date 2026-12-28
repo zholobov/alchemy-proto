@@ -66,7 +66,7 @@ Input classes the design implies and its own test list does not name, most likel
 - **L10 The soak's scenes** are Task 6's list; each runs until it sleeps or for 60 ticks, as the design says.
 - **L11 The record's layout** is Task 7's.
 - **L12 The W1 tests cross a grain in the tick's third substep.** A carry remainder left by an entry in the first or second substep is cleared one substep later whatever the flag says, so only an entry in the last substep shows at the tick's end.
-- **L13 "Two cycles, the rule off" is held by the count** (`visited_chunks` 4, as today): with equal cycles in both runs the rule would still give the right energies, so only the count can fail.
+- **L13 "Two cycles, the rule off" is held by the count** (`visited_chunks` 4, as today): with equal cycles in both runs the rule would still give the right energies, so only the count can fail. (True of the rule as first planned, which read the chunk's own mark in the walk. Since ledger ruling PS-R16 the rule is decided once at the run's head: with the "one cycle this run" clause dropped the count reads 2 and the energies part as well, so the count and the hash both hold it; PS-R17.)
 - **L14 The spike's diffs** (`tests/perf/passes/spike-1/diffs/`) are the measured shapes and may be read; the texts are written against the law functions, and the tests are what hold them.
 
 ---
@@ -338,7 +338,7 @@ w.energy[w.idx(4, 3)] == e_ambient + q
 s.heat_cycles == 1 and w.state_hash() == w_off.state_hash()
 ```
     Break: the run that finds two `begin_tick`s leaves the rule off for itself alone and keeps the record (scene B's run 2 passes chunk 0 by and (4, 3) gains nothing).
-  - `heat_two_cycles_rule_off` (E2; L13). The first placement, settled at one cycle, then written, and the second run made with `substeps = 2`: `visited_chunks == 4` (two chunks, two cycles, as today), hash and `heat_active` equal to the off run's. The same with the settling run at two cycles as well: 4 again. Break: the rule's "one cycle this run" clause dropped (the first reads 3: chunk 1 is passed by in the first cycle and visited in the second, once the first cycle's apply has marked it).
+  - `heat_two_cycles_rule_off` (E2; L13). The first placement, settled at one cycle, then written, and the second run made with `substeps = 2`: `visited_chunks == 4` (two chunks, two cycles, as today), hash and `heat_active` equal to the off run's. The same with the settling run at two cycles as well: 4 again. Break: the rule's "one cycle this run" clause dropped (the first reads 2: chunk 1 is passed by in both cycles, the rule being decided once at the run's head, and the energies part as well; as first planned, with the chunk's own mark read in the walk, it read 3).
   - `heat_cycles_change_visits_as_today` (E2, C14). 16 by 8; two neighbouring cells inside chunk 1, away from its borders, hold sand ONE as powder alone, with energies chosen, by the chain in the comment, as the least difference whose flux is 1 quantum at one cycle and 0 at two (sand's rate is its conductivity's term, 314_572 / 10 = 31_457 at one cycle and 314_572 / 20 = 15_728 at two, under the clamp 65_535: a quantum needs a temperature difference of 134 units at one cycle, where two cycles give 0; a sand cell's pair with the air beside it floors to 0 at either). Run 1 with `substeps = 2`: nothing moves, `heat_active` all 0, `heat_cycles == 2`. Then `mark_cell` in chunk 0, `begin_tick`, `substeps = 1`, run 2:
 
 ```gdscript
