@@ -23,8 +23,6 @@ extends HeatPass
 
 ## The spans and counts of every run since the last take, by name.
 var spans: Dictionary[String, PackedInt64Array] = {}
-## The chunks the last run visited.
-var _chunks := 0
 
 
 func take() -> Dictionary[String, PackedInt64Array]:
@@ -44,12 +42,12 @@ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	var conduct := 0
 	var applied := 0
-	_chunks = 0
 	burner_energy_in = 0
 	burner_energy_out = 0
 	boundary_energy_in = 0
 	boundary_energy_out = 0
 	_size_scratch(world.cell_count, sleep.chunk_count)
+	_enter(sleep)
 	_next_active.fill(0)
 	for _step in range(substeps):
 		var t0 := Time.get_ticks_usec()
@@ -57,7 +55,7 @@ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 		_touched_n = 0
 		for c in range(sleep.chunk_count):
 			if _visits(sleep, c):
-				_chunks += 1
+				visited_chunks += 1
 				_conduct_chunk(world, props, sleep, c)
 		var t1 := Time.get_ticks_usec()
 		_apply(world, sleep)
@@ -69,8 +67,7 @@ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 	var t4 := Time.get_ticks_usec()
 	_relax(world, props, boundary_cells, sleep)
 	var t5 := Time.get_ticks_usec()
-	for c in range(sleep.chunk_count):
-		sleep.heat_active[c] = _next_active[c]
+	_leave(sleep)
 	_note("conduct", conduct)
 	_note("apply", applied)
 	_note("burner", t4 - t3)
@@ -84,6 +81,6 @@ func count() -> void:
 	for i in range(_touched_n):
 		if _delta[_touched[i]] != 0:
 			moved += 1
-	_note("chunks", _chunks)
+	_note("chunks", visited_chunks)
 	_note("cells", _touched_n)
 	_note("moved", moved)

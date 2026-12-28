@@ -9,7 +9,8 @@ extends RefCounted
 ## have non-negative operands and floor (D1, D4), and each chain is written
 ## in its function's comment. Visits the chunks that are heat-active or that
 ## transport changed last tick, plus the pairs that cross into chunks it does
-## not visit.
+## not visit; under rule W4 (by_marks) a run of one cycle passes by a chunk
+## that is active only because a neighbour was marked.
 
 ## The boundary moves one tenth of a cell's distance from ambient per tick
 ## (1.0 per second over TICK_HZ 10) as a floored quantum count (R4).
@@ -29,6 +30,18 @@ var substeps := 1
 ## fixed power is unbounded.
 var burner_temperature_q := 800 * FixedMath.TEMP_ONE
 var burner_on := false
+## Rule W4 (pass-speed design 2026-12-28, 5.4): a run of one cycle passes
+## by a chunk that is not heat-active and is active only because a
+## neighbour was marked (_visits), where the sleeper's record says every
+## chunk was last visited at one cycle. Off, the pass visits every chunk
+## that is heat-active or active. In the tick's flow (CellTick.run_tick:
+## every begin_tick is followed by one heat run, with no mark between the
+## two) every result is the same either way; _visits says what the rule
+## leans on.
+var by_marks := true
+## The chunks the last run's conduction visited, summed over its cycles
+## (design E3).
+var visited_chunks := 0
 
 ## ENERGY scale ledgers (T2), reset at the start of every run: what the burner
 ## added and removed and what the boundary added and removed this tick, so
@@ -57,6 +70,9 @@ var _substep_id := 0
 ## heat_active for the next tick, assembled during the run and copied out at
 ## the end so _visits keeps reading this tick's flags.
 var _next_active := PackedInt32Array()
+## Whether rule W4 holds for the run under way; _enter sets it once, at the
+## run's head, and _visits reads it.
+var _rule_on := false
 
 
 func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
@@ -71,19 +87,20 @@ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 	boundary_energy_in = 0
 	boundary_energy_out = 0
 	_size_scratch(world.cell_count, sleep.chunk_count)
+	_enter(sleep)
 	_next_active.fill(0)
 	for _step in range(substeps):
 		_substep_id += 1
 		_touched_n = 0
 		for c in range(sleep.chunk_count):
 			if _visits(sleep, c):
+				visited_chunks += 1
 				_conduct_chunk(world, props, sleep, c)
 		_apply(world, sleep)
 	if burner_on:
 		_burn(world, props, burner_cells, sleep)
 	_relax(world, props, boundary_cells, sleep)
-	for c in range(sleep.chunk_count):
-		sleep.heat_active[c] = _next_active[c]
+	_leave(sleep)
 
 
 func _size_scratch(cell_count: int, chunk_count: int) -> void:
@@ -103,9 +120,57 @@ func _size_scratch(cell_count: int, chunk_count: int) -> void:
 		_next_active.resize(chunk_count)
 
 
-static func _visits(sleep: ChunkSleep, chunk: int) -> bool:
-	## Whether the pass visits chunk: heat-active, or active from transport.
-	return sleep.heat_active[chunk] == 1 or sleep.active[chunk] == 1
+func _enter(sleep: ChunkSleep) -> void:
+	## The head of a run, behind the scratch's sizing: the count starts at 0,
+	## and rule W4 is on for the run when the switch is on, the run makes one
+	## cycle and the sleeper's record says every chunk was last visited at one
+	## cycle (a pair's flux divides by the cycles, so what a visit at another
+	## count found says nothing of this run). The timed double's run calls
+	## this where run does.
+	_rule_on = by_marks and substeps == 1 and sleep.heat_cycles == 1
+	visited_chunks = 0
+
+
+func _leave(sleep: ChunkSleep) -> void:
+	## The end of a run: heat_active becomes the flags the run assembled, and
+	## the sleeper's record of heat's cycles is kept, the same with by_marks
+	## on and off. A run of another count than one cycle writes its count,
+	## whatever it visited. A run of one cycle writes 1 only when it visited
+	## every chunk; otherwise the record stays as it was, since a chunk the
+	## run did not visit was last visited at whatever the record says (a run
+	## of two cycles, then a run of one that visits nothing, leaves 2). The
+	## timed double's run calls this where run does.
+	for c in range(sleep.chunk_count):
+		sleep.heat_active[c] = _next_active[c]
+	if substeps != 1:
+		sleep.heat_cycles = substeps
+	elif visited_chunks == sleep.chunk_count:
+		sleep.heat_cycles = 1
+
+
+func _visits(sleep: ChunkSleep, chunk: int) -> bool:
+	## Whether the pass visits chunk. A heat-active chunk is visited; a chunk
+	## that is not active is not. An active chunk that is not heat-active is
+	## visited as well, except under rule W4 (_rule_on) one that begin_tick
+	## woke by a neighbour's mark alone (neighbour_woken) and that nothing
+	## has marked since (changed, read as it stands). In the tick's flow
+	## nothing in such a chunk was written since the heat run before this
+	## one took its snapshot, and no pair of it moved a quantum when it was
+	## last weighed, at one cycle, so none moves now; a pair it shares with
+	## a visited chunk is listed from that side (_conduct_chunk), and a cell
+	## written across its border has its own chunk marked, and so visited.
+	## The rule leans on every writer marking the chunk of each cell it
+	## writes, on one heat run behind every begin_tick (the flags hold one
+	## tick's marks) and on no mark between begin_tick and the run in a
+	## chunk that is not active. In a run of one cycle the answer for a
+	## chunk is one from the first call to the last: the pass's own marks
+	## come behind the walk (_apply, _burn, _relax), and heat_active is
+	## written in _leave.
+	if sleep.heat_active[chunk] == 1:
+		return true
+	if sleep.active[chunk] != 1:
+		return false
+	return not (_rule_on and sleep.neighbour_woken[chunk] == 1 and sleep.changed[chunk] == 0)
 
 
 func _prep(world: CellWorld, props: CellProps, cell: int) -> void:

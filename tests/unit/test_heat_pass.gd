@@ -87,6 +87,14 @@ static func run_tests() -> Array:
 		_test_range_liquid_portion(),
 		_test_clamp_binds_at_the_portion_bound(),
 		_test_substeps_two(),
+		_test_visited_chunks_count(),
+		_test_neighbour_woken_border_pair(),
+		_test_marked_since_begin_tick_visited(),
+		_test_two_cycles_rule_off(),
+		_test_cycles_change_visits_as_today(),
+		_test_cycles_record_outlives_idle_run(),
+		_test_after_mark_all_visits_all(),
+		_test_by_marks_burner_exact(),
 	]
 
 
@@ -1162,3 +1170,443 @@ static func _test_substeps_two() -> Dictionary:
 		+ "air pair 1 with two substeps and 1 with one; got k %d, q1 %d, q2 %d, single %d, water %d / %d, "
 		+ "air %d and %d") % [k, q1, q2, single, w.energy[a], w.energy[b], air_two, air_one]
 	return H.result("heat_substeps_two", ok, msg)
+
+
+static func _air_world(width: int, height: int, p: CellProps) -> CellWorld:
+	## A width by height world with FRAC_ONE of air in every cell, each at
+	## ambient: thermal mass 301, energy e_ambient(301) = 1378.
+	var w := CellWorld.new(width, height)
+	H.fill_air(w, p)
+	return w
+
+
+static func _is_settled(s: ChunkSleep, cycles: int) -> bool:
+	## What "settled" says of a sleeper behind its first heat run: the run
+	## marked nothing, left no chunk heat-active and left the record of
+	## heat's cycles at cycles.
+	return s.changed.count(1) == 0 and s.heat_active.count(1) == 0 and s.heat_cycles == cycles
+
+
+static func _test_visited_chunks_count() -> Dictionary:
+	## Rule W4's count (pass-speed design E3): visited_chunks is the chunks
+	## the run's conduction visited, summed over its cycles. 24 by 8 of air at
+	## ambient is three chunks in a row and every pair a tie, so no run moves
+	## anything. Run 1 follows the construction and one begin_tick: every
+	## chunk is heat-active, 3 are visited, heat_active becomes [0, 0, 0], and
+	## a run of one cycle that visited every chunk writes the record 1. Then
+	## cell 0 is marked (chunk 0, nothing written) and begin_tick makes active
+	## [1, 1, 0], chunk 1 woken by its neighbour's mark alone: run 2 visits
+	## chunk 0 only, 1, where the same sequence with by_marks false visits
+	## both active chunks, 2, as today. Run 2 visited fewer than every chunk
+	## and leaves the record at 1, the switch on or off. No run of the four
+	## changes the world's hash. Break: _leave does not keep the record (it
+	## stays 0, the rule is never on and run 2 visits 2).
+	var p := H.make_props()
+	var visited := PackedInt32Array()
+	var records := PackedInt32Array()
+	var quiet := true
+	var same := true
+	for on: bool in [true, false]:
+		var w := _air_world(24, 8, p)
+		var h0 := w.state_hash()
+		var s := ChunkSleep.new(w.width, w.height)
+		var hp := HeatPass.new()
+		hp.by_marks = on
+		s.begin_tick()
+		hp.run(w, p, NONE, NONE, s)
+		visited.append(hp.visited_chunks)
+		records.append(s.heat_cycles)
+		quiet = quiet and s.heat_active == PackedInt32Array([0, 0, 0])
+		same = same and w.state_hash() == h0
+		s.mark_cell(0)
+		s.begin_tick()
+		hp.run(w, p, NONE, NONE, s)
+		visited.append(hp.visited_chunks)
+		records.append(s.heat_cycles)
+		quiet = quiet and s.heat_active == PackedInt32Array([0, 0, 0])
+		same = same and w.state_hash() == h0
+	var ok := (visited == PackedInt32Array([3, 1, 3, 2]) and records == PackedInt32Array([1, 1, 1, 1])
+		and quiet and same)
+	var msg := ("expected visited_chunks [3, 1, 3, 2] and the record [1, 1, 1, 1] over the two runs with by_marks "
+		+ "on, then off, heat_active [0, 0, 0] after each and the hash unchanged; got %s and %s, quiet %s, hash "
+		+ "unchanged %s") % [str(visited), str(records), str(quiet), str(same)]
+	return H.result("heat_visited_chunks_count", ok, msg)
+
+
+static func _hot_case(size: Vector2i, hot: Vector2i, across: Vector2i, on: bool, settle_cycles: int = 1,
+		run_cycles: int = 1, late: bool = false) -> Dictionary:
+	## A size.x by size.y world of air at ambient under a pass with by_marks
+	## as given, settled by a run of settle_cycles cycles (a new sleeper,
+	## begin_tick, one heat run); then the cell hot is written to 1754, a full
+	## cell of air's energy at 373 K, and marked, then begin_tick and one run
+	## of run_cycles cycles. With late the write comes behind the begin_tick:
+	## cell 0 is marked (chunk 0, nothing written), begin_tick, then the write
+	## and its mark, then the run. Returns "settled" (_is_settled behind the
+	## first run), "visited" (the second run's visited_chunks), "gained" (what
+	## the cell across holds above the 1378 it had), "hash" and "heat"
+	## (heat_active) as the second run left them.
+	var p := H.make_props()
+	var w := _air_world(size.x, size.y, p)
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPass.new()
+	hp.by_marks = on
+	hp.substeps = settle_cycles
+	s.begin_tick()
+	hp.run(w, p, NONE, NONE, s)
+	var settled := _is_settled(s, settle_cycles)
+	var cell := w.idx(hot.x, hot.y)
+	if late:
+		s.mark_cell(0)
+		s.begin_tick()
+	w.energy[cell] = E_AIR_373
+	s.mark_cell(cell)
+	if not late:
+		s.begin_tick()
+	hp.substeps = run_cycles
+	hp.run(w, p, NONE, NONE, s)
+	return {"settled": settled, "visited": hp.visited_chunks, "gained": w.energy[w.idx(across.x, across.y)] - E_AIR_293,
+		"hash": w.state_hash(), "heat": s.heat_active.duplicate()}
+
+
+static func _test_neighbour_woken_border_pair() -> Dictionary:
+	## A chunk woken by its neighbour's mark alone is passed by, and the pair
+	## it shares with the marked chunk is weighed from the marked side on
+	## every side (pass-speed design E2, rule W4). Three placements of one hot
+	## cell of air beside a chunk border, each world settled first: 16 by 8
+	## with (7, 3) hot, the last column of chunk 0, whose right pair crosses
+	## to (8, 3); 16 by 8 with (8, 3) hot, the first column of chunk 1, whose
+	## left pair to (7, 3) is listed by chunk 1 only because the chunk to its
+	## left is not visited; 8 by 16 with (3, 8) hot, the first row of the
+	## lower chunk, whose up pair to (3, 7) is listed likewise. The pair's
+	## flux by _exchange's chain: air 1754 beside air 1378, thermal mass 301
+	## both; temperatures (1754 << 22) / 301 = 24_441_226 and (1378 << 22) /
+	## 301 = 19_201_830, diff 5_239_396; k = 20_971 / 10 = 2097; clamp =
+	## mul_div(301, 301, 4 * 602) = 90_601 / 2408 = 37; rate 37; q = (37 *
+	## 5_239_396) >> 22 = 193_857_652 >> 22 = 46. In each placement the marked
+	## chunk alone is visited, 1 (with the rule off 2, as today), the cell
+	## across gained exactly 46, the pair moved so both chunks are heat-active
+	## [1, 1], and the hash and heat_active equal the off run's. Break:
+	## _conduct_chunk's left_sleeps and up_sleeps read "heat-active or active"
+	## in place of _visits (the second and third placements exchange nothing
+	## across the border).
+	var cases: Array = [
+		[Vector2i(16, 8), Vector2i(7, 3), Vector2i(8, 3)],
+		[Vector2i(16, 8), Vector2i(8, 3), Vector2i(7, 3)],
+		[Vector2i(8, 16), Vector2i(3, 8), Vector2i(3, 7)],
+	]
+	var ok := true
+	var got := PackedStringArray()
+	for c: Array in cases:
+		var on := _hot_case(c[0], c[1], c[2], true)
+		var off := _hot_case(c[0], c[1], c[2], false)
+		ok = (ok and on["settled"] == true and off["settled"] == true and on["visited"] == 1 and off["visited"] == 2
+			and on["gained"] == 46 and off["gained"] == 46 and on["heat"] == PackedInt32Array([1, 1])
+			and on["hash"] == off["hash"] and on["heat"] == off["heat"])
+		got.append("settled %s / %s, visited %d / %d, gained %d / %d, heat_active %s / %s, hashes equal %s" % [
+			str(on["settled"]), str(off["settled"]), on["visited"], off["visited"], on["gained"], off["gained"],
+			str(on["heat"]), str(off["heat"]), str(on["hash"] == off["hash"])])
+	var msg := ("expected in each of the three placements, on / off: settled true / true, visited 1 / 2, gained 46 "
+		+ "/ 46, heat_active [1, 1] / [1, 1], hashes equal; got %s") % "; ".join(got)
+	return H.result("heat_neighbour_woken_border_pair", ok, msg)
+
+
+static func _test_marked_since_begin_tick_visited() -> Dictionary:
+	## A chunk woken by a neighbour's mark alone and then marked itself,
+	## between begin_tick and the heat run, is visited (plan Review Focus 5: a
+	## caller outside the tick's flow): the rule reads `changed` as it stands
+	## when the run walks. 16 by 8 settled; cell 0 marked and begin_tick, so
+	## chunk 1 is active with no mark of its own; then (12, 3), inside chunk
+	## 1, is written to 1754 and marked. The run visits both chunks, 2, on and
+	## off; (13, 3) gained the flux of its pair with (12, 3), 46 by the chain
+	## of heat_neighbour_woken_border_pair (the same two energies and thermal
+	## masses); the pairs that moved are all inside chunk 1, heat_active
+	## [0, 1]; the hash equals the off run's. Break: the rule's `changed`
+	## clause dropped from _visits (chunk 1 is passed by and (13, 3) gains
+	## nothing).
+	var on := _hot_case(Vector2i(16, 8), Vector2i(12, 3), Vector2i(13, 3), true, 1, 1, true)
+	var off := _hot_case(Vector2i(16, 8), Vector2i(12, 3), Vector2i(13, 3), false, 1, 1, true)
+	var ok: bool = (on["settled"] == true and off["settled"] == true and on["visited"] == 2 and off["visited"] == 2
+		and on["gained"] == 46 and off["gained"] == 46 and on["heat"] == PackedInt32Array([0, 1])
+		and on["hash"] == off["hash"] and on["heat"] == off["heat"])
+	var msg := ("expected on / off: settled true / true, visited 2 / 2, (13,3) gained 46 / 46, heat_active [0, 1] / "
+		+ "[0, 1], hashes equal; got settled %s / %s, visited %d / %d, gained %d / %d, heat_active %s / %s, hashes "
+		+ "equal %s") % [str(on["settled"]), str(off["settled"]), on["visited"], off["visited"], on["gained"],
+			off["gained"], str(on["heat"]), str(off["heat"]), str(on["hash"] == off["hash"])]
+	return H.result("heat_marked_since_begin_tick_visited", ok, msg)
+
+
+static func _test_two_cycles_rule_off() -> Dictionary:
+	## A run of two cycles visits as today whatever the record says (pass-speed
+	## design E2; plan L13: with equal cycles in both runs the energies come
+	## out right either way, so the count is what holds this). The first
+	## placement of heat_neighbour_woken_border_pair, 16 by 8 with (7, 3)
+	## written to 1754 and marked, then begin_tick: both chunks are active,
+	## chunk 1 by its neighbour's mark alone. The run is made with substeps =
+	## 2: two chunks in each of two cycles, visited_chunks 4, on and off, with
+	## the world settled at one cycle (the record 1) and with it settled at
+	## two (the record 2). The energies, for the record: k = 20_971 / 20 =
+	## 1048 still stands above the clamp 37, so the first cycle moves the 46
+	## of one cycle to each of the four cells around (7, 3), leaving 1754 -
+	## 184 = 1570 beside 1424; the second re-derives (1570 << 22) / 301 =
+	## 21_877_266 and (1424 << 22) / 301 = 19_842_820, diff 2_034_446, q =
+	## (37 * 2_034_446) >> 22 = 75_274_502 >> 22 = 17 into (8, 3), which
+	## gives each of (9, 3), (8, 2) and (8, 4) at 19_201_830 (diff 640_990)
+	## (37 * 640_990) >> 22 = 23_716_630 >> 22 = 5: 1424 + 17 - 15 = 1426,
+	## gained 48. heat_active [1, 1] and the hash equal the off run's. Break:
+	## the rule's "one cycle this run" clause dropped from _enter (the first
+	## reads 3: chunk 1 is passed by in the first cycle and visited in the
+	## second, once the first cycle's apply has marked it).
+	var ok := true
+	var got := PackedStringArray()
+	for settle_cycles: int in [1, 2]:
+		var on := _hot_case(Vector2i(16, 8), Vector2i(7, 3), Vector2i(8, 3), true, settle_cycles, 2)
+		var off := _hot_case(Vector2i(16, 8), Vector2i(7, 3), Vector2i(8, 3), false, settle_cycles, 2)
+		ok = (ok and on["settled"] == true and off["settled"] == true and on["visited"] == 4 and off["visited"] == 4
+			and on["gained"] == 48 and off["gained"] == 48 and on["heat"] == PackedInt32Array([1, 1])
+			and on["hash"] == off["hash"] and on["heat"] == off["heat"])
+		got.append("settled at %d: settled %s / %s, visited %d / %d, gained %d / %d, heat_active %s / %s, hashes equal %s" % [
+			settle_cycles, str(on["settled"]), str(off["settled"]), on["visited"], off["visited"], on["gained"],
+			off["gained"], str(on["heat"]), str(off["heat"]), str(on["hash"] == off["hash"])])
+	var msg := ("expected with the world settled at one cycle and at two, on / off: settled true / true, visited 4 "
+		+ "/ 4, gained 48 / 48, heat_active [1, 1] / [1, 1], hashes equal; got %s") % "; ".join(got)
+	return H.result("heat_two_cycles_rule_off", ok, msg)
+
+
+static func _cycles_case(width: int, idle: bool, on: bool) -> Dictionary:
+	## The sand pair of heat_cycles_change_visits_as_today in a width by 8
+	## world: air at ambient (1378) in every cell but (11, 3) and (12, 3), two
+	## cells inside chunk 1 (x 8 to 15) and away from its borders, which hold
+	## FRAC_ONE of sand as powder and nothing else, at 2_400_268 and
+	## 2_400_251. A new sleeper and a pass with by_marks as given: begin_tick
+	## and a run of two cycles; with idle, begin_tick with nothing marked and
+	## a run of one cycle; then cell 0 marked (chunk 0, nothing written),
+	## begin_tick and a run of one cycle. Returns, a value a run, "visited"
+	## (visited_chunks) and "records" (heat_cycles behind the run); "pair",
+	## the energies of (11, 3) then (12, 3) behind each run; "still", whether
+	## the runs before the last left the hash as it was, no chunk heat-active
+	## and none marked; "hash" and "heat" (heat_active) at the end.
+	var p := H.make_props()
+	var w := CellWorld.new(width, 8)
+	var hot := w.idx(11, 3)
+	var cold := w.idx(12, 3)
+	for cell in range(w.cell_count):
+		if cell != hot and cell != cold:
+			w.add_portion(cell, H.AIR, ONE, CellWorld.OWNER_GAS)
+	w.reset_energy_ambient(p)
+	_fill_pair(w, hot, cold, H.SAND, CellWorld.OWNER_POWDER, E_SAND_293 + 17, E_SAND_293)
+	var h0 := w.state_hash()
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPass.new()
+	hp.by_marks = on
+	var visited := PackedInt32Array()
+	var records := PackedInt32Array()
+	var pair := PackedInt64Array()
+	var still := true
+	var runs := PackedInt32Array([2, 1, 1]) if idle else PackedInt32Array([2, 1])
+	for i in range(runs.size()):
+		var last := i == runs.size() - 1
+		if last:
+			s.mark_cell(0)
+		s.begin_tick()
+		hp.substeps = runs[i]
+		hp.run(w, p, NONE, NONE, s)
+		visited.append(hp.visited_chunks)
+		records.append(s.heat_cycles)
+		pair.append(w.energy[hot])
+		pair.append(w.energy[cold])
+		if not last:
+			still = still and w.state_hash() == h0 and s.heat_active.count(1) == 0 and s.changed.count(1) == 0
+	return {"visited": visited, "records": records, "pair": pair, "still": still, "hash": w.state_hash(),
+		"heat": s.heat_active.duplicate()}
+
+
+static func _test_cycles_change_visits_as_today() -> Dictionary:
+	## A run of one cycle behind a run of two visits as today, because a pair
+	## that weighed nothing at two cycles may weigh a quantum at one
+	## (pass-speed design E2 and C14). The pair, by _exchange's chain: two
+	## full cells of sand, thermal mass 524_287 each. The rate's term is k =
+	## min(cond) / (TICK_HZ * substeps): 314_572 / 10 = 31_457 at one cycle
+	## and 314_572 / 20 = 15_728 at two, both under the clamp mul_div(524_287,
+	## 524_287, 4 * 1_048_574) = 65_535, so the rate is k. q = (rate * diff)
+	## >> 22 is a quantum from rate * diff = 2^22 = 4_194_304 up: a
+	## temperature difference of 134 TEMP units at one cycle (31_457 * 133 =
+	## 4_183_781 falls short, 31_457 * 134 = 4_215_238 does not) and of 267 at
+	## two (15_728 * 266 = 4_183_648, 15_728 * 267 = 4_199_376). The energies
+	## are set in ENERGY quanta, and a sand cell's temperature, (energy << 22)
+	## / 524_287, steps by 8 TEMP units a quantum: 2_400_251 (sand at ambient)
+	## reads 19_202_044, 16 quanta more 19_202_172 (128 apart, short of 134),
+	## 17 quanta more, 2_400_268, reads 19_202_180: 136 apart, the least
+	## difference that weighs a quantum at one cycle, (31_457 * 136) >> 22 =
+	## 4_278_152 >> 22 = 1, and none at two, (15_728 * 136) >> 22 = 2_139_008
+	## >> 22 = 0. Each sand cell's pair with the air beside it (thermal mass
+	## 301, 1378, temperature 19_201_830) weighs 0 at either: k = min(314_572,
+	## 20_971) / 10 = 2097 or / 20 = 1048 over the clamp mul_div(524_287, 301,
+	## 4 * 524_588) = 157_810_387 / 2_098_352 = 75, rate 75, and the larger
+	## difference, 19_202_180 - 19_201_830 = 350, gives (75 * 350) >> 22 =
+	## 26_250 >> 22 = 0. 16 by 8, the pair at (11, 3) and (12, 3). Run 1, two
+	## cycles behind the construction: both chunks in both cycles, 4, nothing
+	## moves, heat_active [0, 0], the record 2. Then cell 0 marked and
+	## begin_tick: chunk 1 is active by its neighbour's mark alone. Run 2, one
+	## cycle: the record found is 2, so the rule is off and both chunks are
+	## visited, 2; the pair moves its quantum, 2_400_267 / 2_400_252 (then 120
+	## apart, at rest), heat_active [0, 1]; run 2 visited every chunk at one
+	## cycle, so the record is 1 again; the hash equals the off run's. Break:
+	## the rule's `sleep.heat_cycles == 1` clause dropped from _enter (chunk 1
+	## is passed by and the pair does not move).
+	var on := _cycles_case(16, false, true)
+	var off := _cycles_case(16, false, false)
+	var pair := PackedInt64Array([E_SAND_293 + 17, E_SAND_293, E_SAND_293 + 16, E_SAND_293 + 1])
+	var ok := true
+	for r: Dictionary in [on, off]:
+		ok = (ok and r["visited"] == PackedInt32Array([4, 2]) and r["records"] == PackedInt32Array([2, 1])
+			and r["pair"] == pair and r["still"] == true and r["heat"] == PackedInt32Array([0, 1]))
+	ok = ok and on["hash"] == off["hash"] and E_SAND_293 + 16 == 2_400_267 and E_SAND_293 + 1 == 2_400_252
+	var msg := ("expected on and off: visited [4, 2], the record [2, 1], the pair [2400268, 2400251, 2400267, "
+		+ "2400252], run 1 still, heat_active [0, 1], hashes equal; got on %s, %s, %s, still %s, %s; off %s, %s, %s, "
+		+ "still %s, %s; hashes equal %s") % [str(on["visited"]), str(on["records"]), str(on["pair"]),
+			str(on["still"]), str(on["heat"]), str(off["visited"]), str(off["records"]), str(off["pair"]),
+			str(off["still"]), str(off["heat"]), str(on["hash"] == off["hash"])]
+	return H.result("heat_cycles_change_visits_as_today", ok, msg)
+
+
+static func _test_cycles_record_outlives_idle_run() -> Dictionary:
+	## A run of one cycle that did not visit every chunk leaves the record of
+	## heat's cycles as it found it (pass-speed design E2 and C14, 5.4 as
+	## corrected on 2026-12-28; ruling PS-R15). 24 by 8, three chunks, with the
+	## sand pair of heat_cycles_change_visits_as_today at (11, 3) and (12, 3)
+	## inside chunk 1: 2_400_268 beside 2_400_251, which weighs 0 at two
+	## cycles and 1 quantum at one. Run 1, two cycles behind the construction:
+	## three chunks in two cycles, 6, nothing moves, the record 2. Run 2, one
+	## cycle behind a begin_tick with nothing marked: no chunk is active or
+	## heat-active, 0 visited, and the record stays 2. Then cell 0 marked and
+	## begin_tick: active [1, 1, 0], chunk 1 by its neighbour's mark alone.
+	## Run 3, one cycle: the record is 2, so the rule is off and chunks 0 and
+	## 1 are visited as today, 2; the pair, last weighed at two cycles, moves
+	## its quantum, 2_400_267 / 2_400_252, heat_active [0, 1, 0]; chunk 2 was
+	## not visited, so the record stays 2; the hash and heat_active equal the
+	## off run's. Break: _leave writes sleep.heat_cycles = substeps whatever
+	## the run visited (the design's first wording: run 2 leaves 1, run 3
+	## passes chunk 1 by, whose pair was last weighed at two cycles, and the
+	## pair does not move).
+	var on := _cycles_case(24, true, true)
+	var off := _cycles_case(24, true, false)
+	var pair := PackedInt64Array([E_SAND_293 + 17, E_SAND_293, E_SAND_293 + 17, E_SAND_293, E_SAND_293 + 16,
+		E_SAND_293 + 1])
+	var ok := true
+	for r: Dictionary in [on, off]:
+		ok = (ok and r["visited"] == PackedInt32Array([6, 0, 2]) and r["records"] == PackedInt32Array([2, 2, 2])
+			and r["pair"] == pair and r["still"] == true and r["heat"] == PackedInt32Array([0, 1, 0]))
+	ok = ok and on["hash"] == off["hash"] and on["heat"] == off["heat"]
+	var msg := ("expected on and off: visited [6, 0, 2], the record [2, 2, 2], the pair [2400268, 2400251, "
+		+ "2400268, 2400251, 2400267, 2400252], runs 1 and 2 still, heat_active [0, 1, 0], hashes equal; got on %s, "
+		+ "%s, %s, still %s, %s; off %s, %s, %s, still %s, %s; hashes equal %s") % [str(on["visited"]),
+			str(on["records"]), str(on["pair"]), str(on["still"]), str(on["heat"]), str(off["visited"]),
+			str(off["records"]), str(off["pair"]), str(off["still"]), str(off["heat"]),
+			str(on["hash"] == off["hash"])]
+	return H.result("heat_cycles_record_outlives_idle_run", ok, msg)
+
+
+static func _test_after_mark_all_visits_all() -> Dictionary:
+	## mark_all in the middle of a run (plan Review Focus 5): heat visits
+	## every chunk, as today. 24 by 8 of air at ambient, settled (3 visited,
+	## the record 1); cell 0 marked and begin_tick, where a run would visit
+	## chunk 0 alone (heat_visited_chunks_count); then mark_all, which clears
+	## the record, 0, and makes every chunk heat-active. The run visits 3 and,
+	## a run of one cycle that visited every chunk, leaves the record 1 and
+	## heat_active [0, 0, 0]. begin_tick then finds every chunk itself changed
+	## (mark_all's marks), so none was woken by a neighbour alone and the next
+	## run visits 3 again, where every chunk is active and none heat-active.
+	## Every pair is a tie: the hash never changes. Break: begin_tick writes
+	## neighbour_woken 1 wherever the chunk comes out active, its own changed
+	## flag not read (the last run visits 0).
+	var p := H.make_props()
+	var w := _air_world(24, 8, p)
+	var h0 := w.state_hash()
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPass.new()
+	s.begin_tick()
+	hp.run(w, p, NONE, NONE, s)
+	var settled := _is_settled(s, 1) and hp.visited_chunks == 3
+	s.mark_cell(0)
+	s.begin_tick()
+	s.mark_all()
+	var cleared := s.heat_cycles
+	hp.run(w, p, NONE, NONE, s)
+	var first := hp.visited_chunks
+	var record := s.heat_cycles
+	var heat := s.heat_active.duplicate()
+	s.begin_tick()
+	var active := s.active_count()
+	hp.run(w, p, NONE, NONE, s)
+	var second := hp.visited_chunks
+	var ok := (settled and cleared == 0 and first == 3 and record == 1 and heat == PackedInt32Array([0, 0, 0])
+		and active == 3 and second == 3 and w.state_hash() == h0)
+	var msg := ("expected settled, the record 0 behind mark_all, then 3 visited with the record 1 and heat_active "
+		+ "[0, 0, 0], then 3 active and 3 visited, the hash unchanged; got settled %s, the record %d, %d visited "
+		+ "with the record %d and %s, %d active and %d visited, hash unchanged %s") % [str(settled), cleared, first,
+			record, str(heat), active, second, str(w.state_hash() == h0)]
+	return H.result("heat_after_mark_all_visits_all", ok, msg)
+
+
+static func _test_by_marks_burner_exact() -> Dictionary:
+	## The rule on and off give the same world tick for tick under the burner
+	## (pass-speed design E2). 32 by 16 of air at ambient is four chunks by
+	## two; the burner is on under the bottom row's cells x 12 to 19, handed
+	## as the burner cells (chunks 5 and 6, the middle two of the lower row);
+	## no boundary cells; the sleeper is stepped by begin_tick each tick and
+	## heat runs alone, 30 ticks. Tick 1 follows the construction: all 8
+	## chunks are visited on and off, every pair is a tie, and the burner
+	## sets its eight cells to energy_at(301, 800 << 16) = floor(301 * 800 /
+	## 64) = floor(3762.5) = 3762, which marks chunks 5 and 6 and keeps them
+	## heat-active; a run of one cycle that visited every chunk, the record
+	## is 1. Tick 2: begin_tick makes all 8 active (each of the other six
+	## touches chunk 5 or 6), the six by a neighbour's mark alone, so the rule
+	## visits chunks 5 and 6, 2, where the off run visits 8; and the hash
+	## changes, a burner cell beside air at ambient moving (37 * ((3762 << 22)
+	## / 301 - 19_201_830)) >> 22 = (37 * 33_220_002) >> 22 = 293. So tick 2
+	## is a tick where the hash changed and the on run visited fewer chunks
+	## than the off run (the corner chunks stay woken by a neighbour before
+	## any heat reaches them). After every tick the two worlds' hashes and
+	## heat_active are equal. Break: _conduct_chunk's left_sleeps and
+	## up_sleeps read "heat-active or active" in place of _visits (no heat
+	## crosses from chunk 5 into chunk 4 or from the lower row into the upper
+	## while the chunk across is passed by, and the hashes part).
+	var p := H.make_props()
+	var worlds: Array[CellWorld] = []
+	var sleeps: Array[ChunkSleep] = []
+	var passes: Array[HeatPass] = []
+	for on: bool in [true, false]:
+		var w := _air_world(32, 16, p)
+		var hp := HeatPass.new()
+		hp.by_marks = on
+		hp.burner_on = true
+		worlds.append(w)
+		sleeps.append(ChunkSleep.new(w.width, w.height))
+		passes.append(hp)
+	var burner := PackedInt32Array()
+	for x in range(12, 20):
+		burner.append(worlds[0].idx(x, 15))
+	var equal_ticks := 0
+	var fewer := false
+	var on_visits := PackedInt32Array()
+	var off_visits := PackedInt32Array()
+	var prev := worlds[0].state_hash()
+	for _tick in range(30):
+		for i in range(2):
+			sleeps[i].begin_tick()
+			passes[i].run(worlds[i], p, burner, NONE, sleeps[i])
+		var now := worlds[0].state_hash()
+		if now == worlds[1].state_hash() and sleeps[0].heat_active == sleeps[1].heat_active:
+			equal_ticks += 1
+		if now != prev and passes[0].visited_chunks < passes[1].visited_chunks:
+			fewer = true
+		on_visits.append(passes[0].visited_chunks)
+		off_visits.append(passes[1].visited_chunks)
+		prev = now
+	var ok := (equal_ticks == 30 and fewer and on_visits[0] == 8 and off_visits[0] == 8 and on_visits[1] == 2
+		and off_visits[1] == 8 and worlds[0].energy[burner[0]] == 3762)
+	var msg := ("expected the hash and heat_active equal after each of 30 ticks, a tick with the hash changed and "
+		+ "fewer chunks visited on than off, visited 8 / 8 at tick 1 and 2 / 8 at tick 2, a burner cell at 3762; got "
+		+ "%d equal ticks, fewer %s, visited on %s, off %s, a burner cell at %d") % [equal_ticks, str(fewer),
+			str(on_visits), str(off_visits), worlds[0].energy[burner[0]]]
+	return H.result("heat_by_marks_burner_exact", ok, msg)

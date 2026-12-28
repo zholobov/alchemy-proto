@@ -28,6 +28,23 @@ var heat_active := PackedInt32Array()
 ## Task 22b, ruling R164). Not state: nothing hashes or saves it, and a
 ## loaded tick has a new sleeper.
 var ticks := 0
+## 1 where the last begin_tick() made the chunk active and the chunk itself
+## had not been marked since the begin_tick() before it: a chunk woken by a
+## neighbour's mark alone (pass-speed design 2026-12-28, 5.4, rule W4).
+## Written whole by begin_tick() from the `changed` it is about to clear;
+## mark_all() fills it with 0. A flag set by hand leaves it as it was. Not
+## state: nothing hashes or saves it.
+var neighbour_woken := PackedInt32Array()
+## The record of the heat pass's conduction cycles, kept by the heat pass
+## at the end of each run (HeatPass._leave): 1 when a heat run of one cycle
+## has visited every chunk and every heat run since made one cycle, so
+## that every chunk was last visited at one cycle; otherwise the cycles of
+## the last run of more than one, or 0 where no run has yet visited every
+## chunk. 0 at construction and after mark_all(). A pair's flux divides by
+## the cycles, so only under a record of 1 does "no pair of this chunk
+## moved when it was last visited" hold for a run of one cycle (design
+## 5.4 as corrected on 2026-12-28). Not state: nothing hashes or saves it.
+var heat_cycles := 0
 
 ## World width in cells, for chunk_of.
 var _width: int
@@ -44,6 +61,7 @@ func _init(p_width: int, p_height: int) -> void:
 	changed.resize(chunk_count)
 	active.resize(chunk_count)
 	heat_active.resize(chunk_count)
+	neighbour_woken.resize(chunk_count)
 	mark_all()
 
 
@@ -62,14 +80,20 @@ func mark_cell(cell: int) -> void:
 
 
 func mark_all() -> void:
-	## Every chunk changed, active and heat-active.
+	## Every chunk changed, active and heat-active; none woken by a
+	## neighbour's mark alone, and the record of heat's cycles back at 0, so
+	## the next heat run visits every chunk and writes it anew.
 	changed.fill(1)
 	active.fill(1)
 	heat_active.fill(1)
+	neighbour_woken.fill(0)
+	heat_cycles = 0
 
 
 func begin_tick() -> void:
-	## Computes active from changed, clears changed and counts the tick.
+	## Computes active from changed, and neighbour_woken with it (1 where
+	## the chunk comes out active and its own changed flag was 0), then
+	## clears changed and counts the tick.
 	for c in range(chunk_count):
 		var cx := c % chunks_x
 		var cy := c / chunks_x
@@ -83,6 +107,7 @@ func begin_tick() -> void:
 				if changed[ny * chunks_x + nx] == 1:
 					a = 1
 		active[c] = a
+		neighbour_woken[c] = 1 if a == 1 and changed[c] == 0 else 0
 	changed.fill(0)
 	ticks += 1
 

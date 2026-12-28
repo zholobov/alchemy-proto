@@ -11,6 +11,7 @@ static func run_tests() -> Array:
 		_test_changed_wakes_neighbours_for_one_tick(),
 		_test_partial_chunks_on_odd_sizes(),
 		_test_starts_awake_and_mark_all(),
+		_test_neighbour_woken(),
 	]
 
 
@@ -134,3 +135,58 @@ static func _flags(flags: PackedInt32Array) -> String:
 	for f in flags:
 		parts.append(str(f))
 	return "[" + ", ".join(parts) + "]"
+
+
+static func _test_neighbour_woken() -> Dictionary:
+	## neighbour_woken (pass-speed design 5.4, rule W4) is 1 exactly where the
+	## last begin_tick made the chunk active and the chunk itself had not been
+	## marked, and heat_cycles, the record of heat's cycles, is 0 at
+	## construction and after mark_all. 24 by 8 is three chunks in a row. A
+	## new sleeper: every chunk is marked, so none is woken by a neighbour
+	## alone, [0, 0, 0], and the record is 0. The first begin_tick finds every
+	## chunk itself changed: active [1, 1, 1], still [0, 0, 0]. Cell 0 marked
+	## (chunk 0) and a begin_tick: chunk 0 changed itself, chunk 1 is active
+	## beside it with no mark of its own, chunk 2 is not beside it: active
+	## [1, 1, 0], neighbour_woken [0, 1, 0]. Another begin_tick with nothing
+	## marked: both all 0. With the record set to 1 by hand, mark_all gives
+	## the record 0 and neighbour_woken [0, 0, 0]. 24 by 24 is three chunks by
+	## three; after a begin_tick that spends the construction's marks, the
+	## cell (12, 12) of the centre chunk, 4, is marked and a begin_tick makes
+	## all nine active, the centre by its own mark and the eight around it by
+	## their neighbour's alone: [1, 1, 1, 1, 0, 1, 1, 1, 1]. Break: begin_tick
+	## writes neighbour_woken 1 wherever the chunk comes out active, its own
+	## changed flag not read.
+	var s := ChunkSleep.new(24, 8)
+	var fresh := _flags(s.neighbour_woken)
+	var fresh_record := s.heat_cycles
+	s.begin_tick()
+	var first := _flags(s.neighbour_woken)
+	s.mark_cell(0)
+	s.begin_tick()
+	var woken_active := _flags(s.active)
+	var woken := _flags(s.neighbour_woken)
+	s.begin_tick()
+	var quiet_active := _flags(s.active)
+	var quiet := _flags(s.neighbour_woken)
+	s.heat_cycles = 1
+	s.mark_all()
+	var all_record := s.heat_cycles
+	var all_marked := _flags(s.neighbour_woken)
+	var w := CellWorld.new(24, 24)
+	var nine := ChunkSleep.new(w.width, w.height)
+	nine.begin_tick()
+	nine.mark_cell(w.idx(12, 12))
+	nine.begin_tick()
+	var centre := nine.chunk_of(w.idx(12, 12))
+	var around := _flags(nine.neighbour_woken)
+	var ok := (s.neighbour_woken.size() == 3 and fresh == "[0, 0, 0]" and fresh_record == 0 and first == "[0, 0, 0]"
+		and woken_active == "[1, 1, 0]" and woken == "[0, 1, 0]" and quiet_active == "[0, 0, 0]" and quiet == "[0, 0, 0]"
+		and all_record == 0 and all_marked == "[0, 0, 0]" and centre == 4 and nine.active_count() == 9
+		and around == "[1, 1, 1, 1, 0, 1, 1, 1, 1]")
+	var msg := ("expected neighbour_woken [0, 0, 0] and the record 0 when new, [0, 0, 0] after one tick, active "
+		+ "[1, 1, 0] and neighbour_woken [0, 1, 0] after cell 0 was marked, both [0, 0, 0] a tick later, the record 0 "
+		+ "and [0, 0, 0] after mark_all, and around the marked centre chunk 4 of nine active "
+		+ "[1, 1, 1, 1, 0, 1, 1, 1, 1]; got %s and %d, %s, %s and %s, %s and %s, %d and %s, chunk %d of %d active %s") % [
+			fresh, fresh_record, first, woken_active, woken, quiet_active, quiet, all_record, all_marked, centre,
+			nine.active_count(), around]
+	return H.result("chunk_sleep_neighbour_woken", ok, msg)
