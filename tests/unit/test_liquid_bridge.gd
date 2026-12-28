@@ -2499,6 +2499,14 @@ static func _test_carried_rows_hashed() -> Dictionary:
 	##   - the hash with the row, with its amount raised by one quantum
 	##     (131_073) and with the list emptied by hand are three different
 	##     numbers;
+	##   - every word of the row is folded: each of its five words (cell 50,
+	##     substance 5, kind 1, amount 131_072, energy 5000) raised by one in
+	##     turn, the others as laid, gives a hash other than the row's (five
+	##     numbers, each compared with it);
+	##   - every row is folded: a second carried row beside the first (cell
+	##     51, steam, KIND_GAS, 1000 at 7, a row of the same form) gives a
+	##     hash other than the first row's alone and other than the second
+	##     row's alone;
 	##   - with nothing carried the hash is the head's (c50c3cf) form, the
 	##     world's hash folded with the solver's and with what waits alone:
 	##     a bridge with nothing carried folds nothing, so no hash without a
@@ -2515,9 +2523,10 @@ static func _test_carried_rows_hashed() -> Dictionary:
 	##     vessel) hashes as it does.
 	## Break: leave the carried rows out of the hash (the three hashes are
 	## one number), leave the mark out (the row waiting and carried hashes
-	## as the row waiting twice), leave the amount out of the row's words,
-	## or fold the mark for an empty list (the hash with nothing carried is
-	## not the head's).
+	## as the row waiting twice), leave any one of the row's five words out
+	## of the fold (that word raised hashes as the row), fold the first row
+	## alone (the two rows hash as the first alone), or fold the mark for an
+	## empty list (the hash with nothing carried is not the head's).
 	var t := _carried_scene()
 	var books := PackedStringArray()
 	L.tick_booked(t, _carried_start(t), books)
@@ -2531,6 +2540,22 @@ static func _test_carried_rows_hashed() -> Dictionary:
 	row["amount"] = int(row["amount"]) + 1
 	var raised := t.state_hash()
 	row["amount"] = int(row["amount"]) - 1
+	var words_raised: Array[int] = []
+	for key: String in ["cell", "substance", "kind", "amount", "energy"]:
+		row[key] = int(row[key]) + 1
+		words_raised.append(t.state_hash())
+		row[key] = int(row[key]) - 1
+	var each_word := true
+	for h: int in words_raised:
+		each_word = each_word and h != with_row
+	var second := {"cell": 51, "substance": H.STEAM, "kind": KIND_GAS, "amount": 1000, "energy": 7}
+	var both_rows: Array[Dictionary] = [row, second]
+	t.bridge.carried_over = both_rows
+	var with_both := t.state_hash()
+	var second_alone: Array[Dictionary] = [second]
+	t.bridge.carried_over = second_alone
+	var with_second := t.state_hash()
+	t.bridge.carried_over = kept
 	var none: Array[Dictionary] = []
 	t.bridge.carried_over = none
 	var emptied := t.state_hash()
@@ -2552,16 +2577,19 @@ static func _test_carried_rows_hashed() -> Dictionary:
 	var expected_rows := [[50, H.STEAM, KIND_GAS, ONE / 8, 5000]]
 	var ok := (rows == expected_rows and H.STEAM == 5 and KIND_GAS == 1 and ONE / 8 == 131_072 and waited == 0
 		and with_row != raised and with_row != emptied and raised != emptied and emptied == head
+		and words_raised.size() == 5 and each_word and with_both != with_row and with_both != with_second
 		and waiting_alone != with_row and waiting_and_carried != waiting_twice
 		and restored == with_row and loaded == with_row and loaded_rows == expected_rows and books.is_empty())
 	var msg := ("expected at tick 0's hash point the carried rows %s and nothing waiting, the hashes with the row, with its "
-		+ "amount raised by 1 and with the list emptied three different numbers, the emptied one the head's form, the row "
+		+ "amount raised by 1 and with the list emptied three different numbers, the emptied one the head's form, each of the "
+		+ "row's five words raised by 1 hashing otherwise than the row, the two rows otherwise than either alone, the row "
 		+ "waiting alone not hashing as the row carried alone, the row waiting and carried not as the row waiting twice, the "
 		+ "lists restored and the loaded copy hashing as the first, and the books ok; got rows %s, %d waiting, hashes %d, %d "
-		+ "and %d, the head's form %d, waiting alone %d, waiting and carried %d against waiting twice %d, restored %d, "
+		+ "and %d, the head's form %d, the five words raised %s, the two rows %d against the first %d and the second %d, "
+		+ "waiting alone %d, waiting and carried %d against waiting twice %d, restored %d, "
 		+ "loaded %d with rows %s, books %s") % [
-			str(expected_rows), str(rows), waited, with_row, raised, emptied, head, waiting_alone, waiting_and_carried,
-			waiting_twice, restored, loaded, str(loaded_rows), str(books)]
+			str(expected_rows), str(rows), waited, with_row, raised, emptied, head, str(words_raised), with_both, with_row,
+			with_second, waiting_alone, waiting_and_carried, waiting_twice, restored, loaded, str(loaded_rows), str(books)]
 	return H.result("bridge_carried_rows_hashed", ok, msg)
 
 
