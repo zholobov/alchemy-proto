@@ -1,0 +1,77 @@
+extends SceneTree
+## Scratch driver (not of the tree): the cells sandbox, windowed, no -d. It
+## paints blocks of the chosen liquid through the sandbox's own pending-paint
+## queue and turns the spigot on for a window through the sandbox's own flags
+## (no mouse, no key), and prints, once a tick, the tick's index and the cell
+## world's state hash, for RUN physics frames; quits by itself. Two runs that print the same lines ran the same frames:
+## the check of a change that moves the sandbox's frame loop without changing
+## what it does (plan Task 24b, fix round 1, ruling R469).
+
+const PAINT_FIRST := 30
+const PAINT_LAST := 90
+const RUN := 780
+## The spigot's window: a substep's index enters the solver through the
+## spigot alone (LiqSpigot.run), so only a run with the spigot on tells the
+## substeps 0 to 11 from 0 and 1 six times. Its aim follows the pointer: two
+## runs agree only while the pointer stays where it is.
+const SPIGOT_ON := 120
+const SPIGOT_OFF := 480
+
+var _sandbox: Node = null
+var _began := false
+var _waits := 0
+var _frames := 0
+var _last_tick := -1
+var _painted := 0
+
+
+func _process(_delta: float) -> bool:
+	if _began:
+		return false
+	_began = true
+	var scene: PackedScene = load("res://src/cells/cells_sandbox.tscn")
+	if scene == null:
+		print("CHECK: the sandbox's scene did not load")
+		quit(1)
+		return true
+	_sandbox = scene.instantiate()
+	root.add_child(_sandbox)
+	return false
+
+
+func _physics_process(_delta: float) -> bool:
+	if _sandbox == null:
+		_waits += 1
+		if _waits > 600:
+			print("CHECK: no sandbox after 600 frames")
+			quit(1)
+		return false
+	_frames += 1
+	var world: Object = _sandbox.get("world")
+	var tick: Object = _sandbox.get("tick")
+	if world == null or tick == null:
+		return false
+	if _frames >= PAINT_FIRST and _frames <= PAINT_LAST and _frames % 6 == 0:
+		var width: int = world.get("width")
+		var liquid: int = _sandbox.get("_liquid_id")
+		var pending: Dictionary = _sandbox.get("_pending_liquid")
+		for x in [34, 40, 46, 52, 58]:
+			var cells: PackedInt32Array = _sandbox.call("_blob_cells", 22 * width + x)
+			for cell in cells:
+				pending[cell] = liquid
+				_painted += 1
+	if _frames == SPIGOT_ON:
+		_sandbox.set("_spigot_on", true)
+		_sandbox.set("_spigot_due", true)
+	if _frames == SPIGOT_OFF:
+		_sandbox.set("_spigot_on", false)
+		_sandbox.set("_spigot_due", true)
+	var index: int = tick.get("tick_index")
+	if index != _last_tick:
+		_last_tick = index
+		print("CHECK tick %d world_hash %d aim %s" % [index, world.call("state_hash"), str(_sandbox.get("_aim"))])
+	if _frames == RUN:
+		var solver: Object = _sandbox.get("_solver")
+		print("CHECK end: frames %d, ticks %d, paint requests %d, solver %s" % [_frames, index, _painted, "none" if solver == null else solver.get_script().resource_path])
+		quit(0)
+	return false

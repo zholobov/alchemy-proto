@@ -1,0 +1,44 @@
+The sandbox's frame cadence, checked on the real sandbox (plan Task 24b, fix
+round 1; ruling R469; run by the controller on 2026-12-27, 20:10 to 20:18)
+
+Why: commit a24685d moved the sandbox's frame cadence out of
+src/cells/cells_sandbox.gd into src/cells/sandbox_cadence.gd. The unit test
+liquid_frame_cadence runs the new class; no unit test loads the sandbox (it
+reads the SubstanceRegistry autoload). This check runs the sandbox itself,
+before and after the move, and compares the cell world's state hash at every
+tick.
+
+The driver: sandbox_cadence_check.gd.txt (kept as .txt: it is not of the
+tree). Run from the root of an imported copy of the tree, windowed, Metal, no
+-d:
+  timeout 300 godot --path . --script <the driver> < /dev/null > <log>
+It loads src/cells/cells_sandbox.tscn, paints five blocks of liquid through
+the sandbox's own pending-paint queue (frames 30 to 90), turns the spigot on
+at frame 120 and off at frame 480 through the sandbox's own flags, prints one
+"CHECK tick" line a tick with world.state_hash(), and quits at frame 780
+(130 ticks, 132 CHECK lines with the end line). Each log's driver line reads
+"Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)".
+
+The spigot's aim follows the system pointer ((182445, 188237) in every run
+here): two runs agree only while the pointer stays where it is.
+
+Results (CHECK lines compared):
+  before the move (bc4a49a), run 1 against run 2:           0 lines differ
+  after the move (5883dec), run 1 against the base's run 1: 0 lines differ
+  after the move (5883dec), run 2 against the base's run 1: 0 lines differ
+  the check's power: on bc4a49a with the frame's substeps bound to index 0
+  in every frame (.bind(phase) replaced by .bind(0)), 109 of the base's 132
+  lines differ, from tick 22 on.
+
+Without the spigot the check has no power: a substep's index enters the
+solver through the spigot alone, and the same mutation then changes no line
+(sandbox_cadence_nospigot_bc4a49a_run1.log against
+sandbox_cadence_nospigot_bc4a49a_mutation_bind0.log: 0 of 132 lines differ).
+That first form of the check is kept here for that reason only.
+
+Files:
+  sandbox_cadence_base_bc4a49a_run1.log, _run2.log     before the move
+  sandbox_cadence_base_bc4a49a_mutation_bind0.log      the mutation, spigot on
+  sandbox_cadence_after_5883dec_run1.log, _run2.log    after the move
+  sandbox_cadence_nospigot_bc4a49a_run1.log            the first form, base
+  sandbox_cadence_nospigot_bc4a49a_mutation_bind0.log  the first form, mutation
