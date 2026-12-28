@@ -148,14 +148,17 @@ static func _test_neighbour_woken() -> Dictionary:
 	## (chunk 0) and a begin_tick: chunk 0 changed itself, chunk 1 is active
 	## beside it with no mark of its own, chunk 2 is not beside it: active
 	## [1, 1, 0], neighbour_woken [0, 1, 0]. Another begin_tick with nothing
-	## marked: both all 0. With the record set to 1 by hand, mark_all gives
-	## the record 0 and neighbour_woken [0, 0, 0]. 24 by 24 is three chunks by
-	## three; after a begin_tick that spends the construction's marks, the
-	## cell (12, 12) of the centre chunk, 4, is marked and a begin_tick makes
-	## all nine active, the centre by its own mark and the eight around it by
-	## their neighbour's alone: [1, 1, 1, 1, 0, 1, 1, 1, 1]. Break: begin_tick
-	## writes neighbour_woken 1 wherever the chunk comes out active, its own
-	## changed flag not read.
+	## marked: both all 0. Cell 0 marked and a begin_tick once more:
+	## neighbour_woken [0, 1, 0] again, so that mark_all, called with the
+	## record set to 1 by hand, is seen to fill an array that held a 1
+	## (ruling PS-R16): the record 0 and neighbour_woken [0, 0, 0]. 24 by 24
+	## is three chunks by three; after a begin_tick that spends the
+	## construction's marks, the cell (12, 12) of the centre chunk, 4, is
+	## marked and a begin_tick makes all nine active, the centre by its own
+	## mark and the eight around it by their neighbour's alone:
+	## [1, 1, 1, 1, 0, 1, 1, 1, 1]. Break: mark_all does not fill
+	## neighbour_woken; or begin_tick writes neighbour_woken 1 wherever the
+	## chunk comes out active, its own changed flag not read.
 	var s := ChunkSleep.new(24, 8)
 	var fresh := _flags(s.neighbour_woken)
 	var fresh_record := s.heat_cycles
@@ -168,6 +171,9 @@ static func _test_neighbour_woken() -> Dictionary:
 	s.begin_tick()
 	var quiet_active := _flags(s.active)
 	var quiet := _flags(s.neighbour_woken)
+	s.mark_cell(0)
+	s.begin_tick()
+	var again := _flags(s.neighbour_woken)
 	s.heat_cycles = 1
 	s.mark_all()
 	var all_record := s.heat_cycles
@@ -181,12 +187,13 @@ static func _test_neighbour_woken() -> Dictionary:
 	var around := _flags(nine.neighbour_woken)
 	var ok := (s.neighbour_woken.size() == 3 and fresh == "[0, 0, 0]" and fresh_record == 0 and first == "[0, 0, 0]"
 		and woken_active == "[1, 1, 0]" and woken == "[0, 1, 0]" and quiet_active == "[0, 0, 0]" and quiet == "[0, 0, 0]"
-		and all_record == 0 and all_marked == "[0, 0, 0]" and centre == 4 and nine.active_count() == 9
+		and again == "[0, 1, 0]" and all_record == 0 and all_marked == "[0, 0, 0]" and centre == 4 and nine.active_count() == 9
 		and around == "[1, 1, 1, 1, 0, 1, 1, 1, 1]")
 	var msg := ("expected neighbour_woken [0, 0, 0] and the record 0 when new, [0, 0, 0] after one tick, active "
-		+ "[1, 1, 0] and neighbour_woken [0, 1, 0] after cell 0 was marked, both [0, 0, 0] a tick later, the record 0 "
-		+ "and [0, 0, 0] after mark_all, and around the marked centre chunk 4 of nine active "
-		+ "[1, 1, 1, 1, 0, 1, 1, 1, 1]; got %s and %d, %s, %s and %s, %s and %s, %d and %s, chunk %d of %d active %s") % [
-			fresh, fresh_record, first, woken_active, woken, quiet_active, quiet, all_record, all_marked, centre,
-			nine.active_count(), around]
+		+ "[1, 1, 0] and neighbour_woken [0, 1, 0] after cell 0 was marked, both [0, 0, 0] a tick later, [0, 1, 0] "
+		+ "after cell 0 was marked again, the record 0 and [0, 0, 0] after mark_all, and around the marked centre "
+		+ "chunk 4 of nine active [1, 1, 1, 1, 0, 1, 1, 1, 1]; got %s and %d, %s, %s and %s, %s and %s, %s, %d and "
+		+ "%s, chunk %d of %d active %s") % [
+			fresh, fresh_record, first, woken_active, woken, quiet_active, quiet, again, all_record, all_marked,
+			centre, nine.active_count(), around]
 	return H.result("chunk_sleep_neighbour_woken", ok, msg)

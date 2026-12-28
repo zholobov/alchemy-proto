@@ -90,6 +90,8 @@ static func run_tests() -> Array:
 		_test_visited_chunks_count(),
 		_test_neighbour_woken_border_pair(),
 		_test_marked_since_begin_tick_visited(),
+		_test_mark_in_sleeping_chunk_visits_as_today(),
+		_test_begin_ticks_without_heat_clear_record(),
 		_test_two_cycles_rule_off(),
 		_test_cycles_change_visits_as_today(),
 		_test_cycles_record_outlives_idle_run(),
@@ -1192,18 +1194,23 @@ static func _test_visited_chunks_count() -> Dictionary:
 	## the run's conduction visited, summed over its cycles. 24 by 8 of air at
 	## ambient is three chunks in a row and every pair a tie, so no run moves
 	## anything. Run 1 follows the construction and one begin_tick: every
-	## chunk is heat-active, 3 are visited, heat_active becomes [0, 0, 0], and
-	## a run of one cycle that visited every chunk writes the record 1. Then
-	## cell 0 is marked (chunk 0, nothing written) and begin_tick makes active
-	## [1, 1, 0], chunk 1 woken by its neighbour's mark alone: run 2 visits
+	## chunk is heat-active, 3 are visited, heat_active becomes [0, 0, 0], a
+	## run of one cycle that visited every chunk writes the record 1, and the
+	## run leaves the sleeper's count of ticks, 1, in heat_ticks. Then cell 0
+	## is marked (chunk 0, nothing written) and begin_tick makes active
+	## [1, 1, 0], chunk 1 woken by its neighbour's mark alone: run 2, which
+	## finds one begin_tick since run 1 and no chunk marked since it, visits
 	## chunk 0 only, 1, where the same sequence with by_marks false visits
 	## both active chunks, 2, as today. Run 2 visited fewer than every chunk
-	## and leaves the record at 1, the switch on or off. No run of the four
-	## changes the world's hash. Break: _leave does not keep the record (it
-	## stays 0, the rule is never on and run 2 visits 2).
+	## and leaves the record at 1, the switch on or off, and heat_ticks at 2.
+	## No run of the four changes the world's hash. Break: _leave does not
+	## keep the record (it stays 0, the rule is never on and run 2 visits 2);
+	## or _leave does not record the ticks (heat_ticks stays 0, run 2 finds
+	## two begin_ticks behind it, clears the record and visits 2).
 	var p := H.make_props()
 	var visited := PackedInt32Array()
 	var records := PackedInt32Array()
+	var ticks := PackedInt32Array()
 	var quiet := true
 	var same := true
 	for on: bool in [true, false]:
@@ -1216,6 +1223,7 @@ static func _test_visited_chunks_count() -> Dictionary:
 		hp.run(w, p, NONE, NONE, s)
 		visited.append(hp.visited_chunks)
 		records.append(s.heat_cycles)
+		ticks.append(s.heat_ticks)
 		quiet = quiet and s.heat_active == PackedInt32Array([0, 0, 0])
 		same = same and w.state_hash() == h0
 		s.mark_cell(0)
@@ -1223,13 +1231,14 @@ static func _test_visited_chunks_count() -> Dictionary:
 		hp.run(w, p, NONE, NONE, s)
 		visited.append(hp.visited_chunks)
 		records.append(s.heat_cycles)
+		ticks.append(s.heat_ticks)
 		quiet = quiet and s.heat_active == PackedInt32Array([0, 0, 0])
 		same = same and w.state_hash() == h0
 	var ok := (visited == PackedInt32Array([3, 1, 3, 2]) and records == PackedInt32Array([1, 1, 1, 1])
-		and quiet and same)
-	var msg := ("expected visited_chunks [3, 1, 3, 2] and the record [1, 1, 1, 1] over the two runs with by_marks "
-		+ "on, then off, heat_active [0, 0, 0] after each and the hash unchanged; got %s and %s, quiet %s, hash "
-		+ "unchanged %s") % [str(visited), str(records), str(quiet), str(same)]
+		and ticks == PackedInt32Array([1, 2, 1, 2]) and quiet and same)
+	var msg := ("expected visited_chunks [3, 1, 3, 2], the record [1, 1, 1, 1] and heat_ticks [1, 2, 1, 2] over the "
+		+ "two runs with by_marks on, then off, heat_active [0, 0, 0] after each and the hash unchanged; got %s, %s "
+		+ "and %s, quiet %s, hash unchanged %s") % [str(visited), str(records), str(ticks), str(quiet), str(same)]
 	return H.result("heat_visited_chunks_count", ok, msg)
 
 
@@ -1242,9 +1251,10 @@ static func _hot_case(size: Vector2i, hot: Vector2i, across: Vector2i, on: bool,
 	## of run_cycles cycles. With late the write comes behind the begin_tick:
 	## cell 0 is marked (chunk 0, nothing written), begin_tick, then the write
 	## and its mark, then the run. Returns "settled" (_is_settled behind the
-	## first run), "visited" (the second run's visited_chunks), "gained" (what
-	## the cell across holds above the 1378 it had), "hash" and "heat"
-	## (heat_active) as the second run left them.
+	## first run), "active" and "woken" (active and neighbour_woken as the
+	## second run found them), "visited" (the second run's visited_chunks),
+	## "gained" (what the cell across holds above the 1378 it had), "hash" and
+	## "heat" (heat_active) as the second run left them.
 	var p := H.make_props()
 	var w := _air_world(size.x, size.y, p)
 	var s := ChunkSleep.new(w.width, w.height)
@@ -1263,9 +1273,12 @@ static func _hot_case(size: Vector2i, hot: Vector2i, across: Vector2i, on: bool,
 	if not late:
 		s.begin_tick()
 	hp.substeps = run_cycles
+	var active := s.active.duplicate()
+	var woken := s.neighbour_woken.duplicate()
 	hp.run(w, p, NONE, NONE, s)
-	return {"settled": settled, "visited": hp.visited_chunks, "gained": w.energy[w.idx(across.x, across.y)] - E_AIR_293,
-		"hash": w.state_hash(), "heat": s.heat_active.duplicate()}
+	return {"settled": settled, "active": active, "woken": woken, "visited": hp.visited_chunks,
+		"gained": w.energy[w.idx(across.x, across.y)] - E_AIR_293, "hash": w.state_hash(),
+		"heat": s.heat_active.duplicate()}
 
 
 static func _test_neighbour_woken_border_pair() -> Dictionary:
@@ -1313,16 +1326,17 @@ static func _test_neighbour_woken_border_pair() -> Dictionary:
 static func _test_marked_since_begin_tick_visited() -> Dictionary:
 	## A chunk woken by a neighbour's mark alone and then marked itself,
 	## between begin_tick and the heat run, is visited (plan Review Focus 5: a
-	## caller outside the tick's flow): the rule reads `changed` as it stands
-	## when the run walks. 16 by 8 settled; cell 0 marked and begin_tick, so
-	## chunk 1 is active with no mark of its own; then (12, 3), inside chunk
-	## 1, is written to 1754 and marked. The run visits both chunks, 2, on and
-	## off; (13, 3) gained the flux of its pair with (12, 3), 46 by the chain
-	## of heat_neighbour_woken_border_pair (the same two energies and thermal
+	## caller outside the tick's flow): the rule is off for a run that begins
+	## with any chunk marked since begin_tick (ruling PS-R16). 16 by 8
+	## settled; cell 0 marked and begin_tick, so chunk 1 is active with no
+	## mark of its own; then (12, 3), inside chunk 1, is written to 1754 and
+	## marked. The run visits both chunks, 2, on and off; (13, 3) gained the
+	## flux of its pair with (12, 3), 46 by the chain of
+	## heat_neighbour_woken_border_pair (the same two energies and thermal
 	## masses); the pairs that moved are all inside chunk 1, heat_active
-	## [0, 1]; the hash equals the off run's. Break: the rule's `changed`
-	## clause dropped from _visits (chunk 1 is passed by and (13, 3) gains
-	## nothing).
+	## [0, 1]; the hash equals the off run's. Break: the clause "no chunk
+	## marked at the run's entry" dropped from _enter (chunk 1 is passed by:
+	## visited_chunks reads 1 and (13, 3) gains nothing).
 	var on := _hot_case(Vector2i(16, 8), Vector2i(12, 3), Vector2i(13, 3), true, 1, 1, true)
 	var off := _hot_case(Vector2i(16, 8), Vector2i(12, 3), Vector2i(13, 3), false, 1, 1, true)
 	var ok: bool = (on["settled"] == true and off["settled"] == true and on["visited"] == 2 and off["visited"] == 2
@@ -1335,10 +1349,151 @@ static func _test_marked_since_begin_tick_visited() -> Dictionary:
 	return H.result("heat_marked_since_begin_tick_visited", ok, msg)
 
 
+static func _test_mark_in_sleeping_chunk_visits_as_today() -> Dictionary:
+	## A mark made between begin_tick and the heat run in a chunk that sleeps,
+	## beside a chunk woken by a neighbour's mark alone (plan Review Focus 5;
+	## ruling PS-R16): the run visits as today, because the rule is off for a
+	## run that begins with any chunk marked since begin_tick. 24 by 8
+	## settled; cell 0 marked and begin_tick: active [1, 1, 0], neighbour_woken
+	## [0, 1, 0]. Then (16, 3), the first column of chunk 2, which is neither
+	## active nor heat-active, is written to 1754 and marked. Today's run
+	## visits the two active chunks, 2, and chunk 1 lists its right pair
+	## (15, 3)-(16, 3), which no other chunk weighs since chunk 2 is not
+	## visited: air 1378 beside air 1754 moves 46 by the chain of
+	## heat_neighbour_woken_border_pair, so (15, 3) gained 46, and the pair
+	## that moved keeps chunks 1 and 2 heat-active, [0, 1, 1]. The run with
+	## by_marks on does the same: 2 visited, 46 gained, the hash and
+	## heat_active equal to the off run's. Break: the mark read for the
+	## chunk's own `changed` alone, in _visits, as the rule was first built
+	## (chunk 1, itself unmarked, is passed by: visited_chunks reads 1 and
+	## (15, 3) gains nothing).
+	var on := _hot_case(Vector2i(24, 8), Vector2i(16, 3), Vector2i(15, 3), true, 1, 1, true)
+	var off := _hot_case(Vector2i(24, 8), Vector2i(16, 3), Vector2i(15, 3), false, 1, 1, true)
+	var ok := true
+	for r: Dictionary in [on, off]:
+		ok = (ok and r["settled"] == true and r["active"] == PackedInt32Array([1, 1, 0])
+			and r["woken"] == PackedInt32Array([0, 1, 0]) and r["visited"] == 2 and r["gained"] == 46
+			and r["heat"] == PackedInt32Array([0, 1, 1]))
+	ok = ok and on["hash"] == off["hash"] and on["heat"] == off["heat"]
+	var msg := ("expected on / off: settled true / true, active [1, 1, 0] and neighbour_woken [0, 1, 0] before the "
+		+ "run, visited 2 / 2, (15,3) gained 46 / 46, heat_active [0, 1, 1] / [0, 1, 1], hashes equal; got settled %s "
+		+ "/ %s, active %s / %s, neighbour_woken %s / %s, visited %d / %d, gained %d / %d, heat_active %s / %s, "
+		+ "hashes equal %s") % [str(on["settled"]), str(off["settled"]), str(on["active"]), str(off["active"]),
+			str(on["woken"]), str(off["woken"]), on["visited"], off["visited"], on["gained"], off["gained"],
+			str(on["heat"]), str(off["heat"]), str(on["hash"] == off["hash"])]
+	return H.result("heat_mark_in_sleeping_chunk_visits_as_today", ok, msg)
+
+
+static func _spent_mark_case(width: int, idle: bool, on: bool) -> Dictionary:
+	## A width by 8 world of air at ambient under a pass with by_marks as
+	## given, settled (a new sleeper, begin_tick, one heat run). Then (3, 3),
+	## inside chunk 0, is written to 1754 and marked, and begin_tick is called
+	## with no heat run behind it. With idle, a second begin_tick and a heat
+	## run follow (no chunk is active). Then (12, 3), a cell of chunk 1, is
+	## marked with nothing written, begin_tick, and the last run. Returns
+	## "settled" (_is_settled behind the first run, with heat_ticks 1);
+	## with idle "idle_visited", "idle_record" and "idle_hot" (visited_chunks,
+	## heat_cycles and the energy of (3, 3) behind the idle run); "active" and
+	## "woken" as the last run found them; "visited", "gained" (what (4, 3)
+	## holds above the 1378 it had), "record" (heat_cycles), "ticks"
+	## (heat_ticks), "hash" and "heat" (heat_active) as the last run left
+	## them.
+	var p := H.make_props()
+	var w := _air_world(width, 8, p)
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPass.new()
+	hp.by_marks = on
+	s.begin_tick()
+	hp.run(w, p, NONE, NONE, s)
+	var got := {"settled": _is_settled(s, 1) and s.heat_ticks == 1}
+	var hot := w.idx(3, 3)
+	w.energy[hot] = E_AIR_373
+	s.mark_cell(hot)
+	s.begin_tick()
+	if idle:
+		s.begin_tick()
+		hp.run(w, p, NONE, NONE, s)
+		got["idle_visited"] = hp.visited_chunks
+		got["idle_record"] = s.heat_cycles
+		got["idle_hot"] = w.energy[hot]
+	s.mark_cell(w.idx(12, 3))
+	s.begin_tick()
+	got["active"] = s.active.duplicate()
+	got["woken"] = s.neighbour_woken.duplicate()
+	hp.run(w, p, NONE, NONE, s)
+	got["visited"] = hp.visited_chunks
+	got["gained"] = w.energy[w.idx(4, 3)] - E_AIR_293
+	got["record"] = s.heat_cycles
+	got["ticks"] = s.heat_ticks
+	got["hash"] = w.state_hash()
+	got["heat"] = s.heat_active.duplicate()
+	return got
+
+
+static func _test_begin_ticks_without_heat_clear_record() -> Dictionary:
+	## A begin_tick with no heat run behind it spends marks the heat pass
+	## never saw, so the run that finds more than one begin_tick since the
+	## last heat run clears the record of heat's cycles, and the rule stays
+	## off until a run of one cycle has again visited every chunk (plan Review
+	## Focus 5; ruling PS-R16). The pair, by the chain of
+	## heat_neighbour_woken_border_pair: air at 1754 beside air at 1378 moves
+	## 46. Scene A, 16 by 8 settled (heat_ticks 1): (3, 3), inside chunk 0,
+	## written to 1754 and marked; begin_tick, the sleeper's second, with no
+	## heat run behind it, spends the mark; (12, 3) of chunk 1 marked, nothing
+	## written; begin_tick, the third: active [1, 1], neighbour_woken [1, 0].
+	## The run finds ticks 3 above heat_ticks + 1 = 2, clears the record and
+	## visits as today, 2; (4, 3) gained 46 from (3, 3), heat_active [1, 0];
+	## the run visited both chunks at one cycle, so the record is 1 again, and
+	## heat_ticks is 3; the hash equals the off run's. Scene B, 24 by 8
+	## settled: the same write and its mark, then two begin_ticks (the
+	## sleeper's second and third; no chunk is active) and run 1, which
+	## clears the record, visits 0 and leaves it 0 (a run that visits nothing
+	## does not restore it), (3, 3) still at 1754. Then (12, 3) marked,
+	## nothing written, and begin_tick: active [1, 1, 1], neighbour_woken
+	## [1, 0, 1]. Run 2 finds one begin_tick since run 1 (ticks 4, heat_ticks
+	## 3), but the record is 0, so the rule is off and all three chunks are
+	## visited as today, 3; (4, 3) gained 46, heat_active [1, 0, 0]; the
+	## record is 1 again, heat_ticks 4, and the hash equals the off run's.
+	## Break: the run that finds two begin_ticks leaves the rule off for
+	## itself alone and keeps the record (scene B's run 2 passes chunk 0 by
+	## and (4, 3) gains nothing).
+	var a_on := _spent_mark_case(16, false, true)
+	var a_off := _spent_mark_case(16, false, false)
+	var b_on := _spent_mark_case(24, true, true)
+	var b_off := _spent_mark_case(24, true, false)
+	var ok := true
+	for r: Dictionary in [a_on, a_off]:
+		ok = (ok and r["settled"] == true and r["active"] == PackedInt32Array([1, 1])
+			and r["woken"] == PackedInt32Array([1, 0]) and r["visited"] == 2 and r["gained"] == 46 and r["record"] == 1
+			and r["ticks"] == 3 and r["heat"] == PackedInt32Array([1, 0]))
+	for r: Dictionary in [b_on, b_off]:
+		ok = (ok and r["settled"] == true and r["idle_visited"] == 0 and r["idle_record"] == 0
+			and r["idle_hot"] == E_AIR_373 and r["active"] == PackedInt32Array([1, 1, 1])
+			and r["woken"] == PackedInt32Array([1, 0, 1]) and r["visited"] == 3 and r["gained"] == 46
+			and r["record"] == 1 and r["ticks"] == 4 and r["heat"] == PackedInt32Array([1, 0, 0]))
+	ok = ok and a_on["hash"] == a_off["hash"] and b_on["hash"] == b_off["hash"]
+	var got := PackedStringArray()
+	for r: Dictionary in [a_on, a_off, b_on, b_off]:
+		var idle_part := ""
+		if r.has("idle_visited"):
+			idle_part = "the idle run visited %d and left the record %d and (3,3) at %d, " % [r["idle_visited"],
+				r["idle_record"], r["idle_hot"]]
+		got.append("settled %s, %sactive %s, neighbour_woken %s, visited %d, gained %d, the record %d, heat_ticks %d, heat_active %s" % [
+			str(r["settled"]), idle_part, str(r["active"]), str(r["woken"]), r["visited"], r["gained"], r["record"],
+			r["ticks"], str(r["heat"])])
+	var msg := ("expected scene A on and off: settled, active [1, 1], neighbour_woken [1, 0], visited 2, gained 46, "
+		+ "the record 1, heat_ticks 3, heat_active [1, 0]; scene B on and off: settled, the idle run visited 0 and "
+		+ "left the record 0 and (3,3) at 1754, active [1, 1, 1], neighbour_woken [1, 0, 1], visited 3, gained 46, "
+		+ "the record 1, heat_ticks 4, heat_active [1, 0, 0]; hashes equal in both; got A on: %s; A off: %s; B on: "
+		+ "%s; B off: %s; hashes equal %s and %s") % [got[0], got[1], got[2], got[3],
+			str(a_on["hash"] == a_off["hash"]), str(b_on["hash"] == b_off["hash"])]
+	return H.result("heat_begin_ticks_without_heat_clear_record", ok, msg)
+
+
 static func _test_two_cycles_rule_off() -> Dictionary:
 	## A run of two cycles visits as today whatever the record says (pass-speed
-	## design E2; plan L13: with equal cycles in both runs the energies come
-	## out right either way, so the count is what holds this). The first
+	## design E2; plan L13 holds it by the count, and the energies hold it as
+	## well since the rule is decided once at the run's head). The first
 	## placement of heat_neighbour_woken_border_pair, 16 by 8 with (7, 3)
 	## written to 1754 and marked, then begin_tick: both chunks are active,
 	## chunk 1 by its neighbour's mark alone. The run is made with substeps =
@@ -1354,8 +1509,9 @@ static func _test_two_cycles_rule_off() -> Dictionary:
 	## (37 * 640_990) >> 22 = 23_716_630 >> 22 = 5: 1424 + 17 - 15 = 1426,
 	## gained 48. heat_active [1, 1] and the hash equal the off run's. Break:
 	## the rule's "one cycle this run" clause dropped from _enter (the first
-	## reads 3: chunk 1 is passed by in the first cycle and visited in the
-	## second, once the first cycle's apply has marked it).
+	## reads 2: chunk 1 is passed by in both cycles, so the second weighs
+	## none of (8, 3)'s pairs inside chunk 1 and (8, 3) keeps 1424 + 17 =
+	## 1441, gained 63).
 	var ok := true
 	var got := PackedStringArray()
 	for settle_cycles: int in [1, 2]:

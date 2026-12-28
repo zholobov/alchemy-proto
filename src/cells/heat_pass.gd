@@ -33,11 +33,10 @@ var burner_on := false
 ## Rule W4 (pass-speed design 2026-12-28, 5.4): a run of one cycle passes
 ## by a chunk that is not heat-active and is active only because a
 ## neighbour was marked (_visits), where the sleeper's record says every
-## chunk was last visited at one cycle. Off, the pass visits every chunk
-## that is heat-active or active. In the tick's flow (CellTick.run_tick:
-## every begin_tick is followed by one heat run, with no mark between the
-## two) every result is the same either way; _visits says what the rule
-## leans on.
+## chunk was last visited at one cycle and the run begins with no chunk
+## marked since begin_tick (_enter). Off, the pass visits every chunk that
+## is heat-active or active. Every result is the same either way, in the
+## tick's flow and outside it; _visits says what the rule leans on.
 var by_marks := true
 ## The chunks the last run's conduction visited, summed over its cycles
 ## (design E3).
@@ -121,56 +120,72 @@ func _size_scratch(cell_count: int, chunk_count: int) -> void:
 
 
 func _enter(sleep: ChunkSleep) -> void:
-	## The head of a run, behind the scratch's sizing: the count starts at 0,
-	## and rule W4 is on for the run when the switch is on, the run makes one
-	## cycle and the sleeper's record says every chunk was last visited at one
-	## cycle (a pair's flux divides by the cycles, so what a visit at another
-	## count found says nothing of this run). The timed double's run calls
-	## this where run does.
-	_rule_on = by_marks and substeps == 1 and sleep.heat_cycles == 1
+	## The head of a run, behind the scratch's sizing. First the sleeper's
+	## record of heat's cycles is cleared when more than one begin_tick went
+	## by since the last heat run (the sleeper's ticks above heat_ticks + 1):
+	## the flags hold one tick's marks, so a begin_tick with no heat run
+	## behind it may have spent a mark this pass never saw, and the rule
+	## stays off until a run of one cycle has again visited every chunk;
+	## the same with by_marks on and off. Then rule W4 is on for the run
+	## when the switch is on, the run makes one cycle, the record says every
+	## chunk was last visited at one cycle (a pair's flux divides by the
+	## cycles, so what a visit at another count found says nothing of this
+	## run), and no chunk has been marked since begin_tick: a cell written
+	## since then may lie in a chunk the run does not visit, beside a chunk
+	## the rule would pass by, and its pair across that border is weighed
+	## today by the visit the rule drops. Last, the count starts at 0. The
+	## timed double's run calls this where run does.
+	if sleep.ticks > sleep.heat_ticks + 1:
+		sleep.heat_cycles = 0
+	_rule_on = by_marks and substeps == 1 and sleep.heat_cycles == 1 and not sleep.changed.has(1)
 	visited_chunks = 0
 
 
 func _leave(sleep: ChunkSleep) -> void:
-	## The end of a run: heat_active becomes the flags the run assembled, and
-	## the sleeper's record of heat's cycles is kept, the same with by_marks
-	## on and off. A run of another count than one cycle writes its count,
-	## whatever it visited. A run of one cycle writes 1 only when it visited
-	## every chunk; otherwise the record stays as it was, since a chunk the
-	## run did not visit was last visited at whatever the record says (a run
-	## of two cycles, then a run of one that visits nothing, leaves 2). The
-	## timed double's run calls this where run does.
+	## The end of a run: heat_active becomes the flags the run assembled, the
+	## sleeper's record of heat's cycles is kept and the sleeper's count of
+	## ticks is left in heat_ticks, all of it the same with by_marks on and
+	## off. A run of another count than one cycle writes its count, whatever
+	## it visited. A run of one cycle writes 1 only when it visited every
+	## chunk; otherwise the record stays as it was, since a chunk the run did
+	## not visit was last visited at whatever the record says (a run of two
+	## cycles, then a run of one that visits nothing, leaves 2; a record
+	## _enter cleared stays 0). The timed double's run calls this where run
+	## does.
 	for c in range(sleep.chunk_count):
 		sleep.heat_active[c] = _next_active[c]
 	if substeps != 1:
 		sleep.heat_cycles = substeps
 	elif visited_chunks == sleep.chunk_count:
 		sleep.heat_cycles = 1
+	sleep.heat_ticks = sleep.ticks
 
 
 func _visits(sleep: ChunkSleep, chunk: int) -> bool:
 	## Whether the pass visits chunk. A heat-active chunk is visited; a chunk
 	## that is not active is not. An active chunk that is not heat-active is
 	## visited as well, except under rule W4 (_rule_on) one that begin_tick
-	## woke by a neighbour's mark alone (neighbour_woken) and that nothing
-	## has marked since (changed, read as it stands). In the tick's flow
-	## nothing in such a chunk was written since the heat run before this
-	## one took its snapshot, and no pair of it moved a quantum when it was
-	## last weighed, at one cycle, so none moves now; a pair it shares with
-	## a visited chunk is listed from that side (_conduct_chunk), and a cell
-	## written across its border has its own chunk marked, and so visited.
-	## The rule leans on every writer marking the chunk of each cell it
-	## writes, on one heat run behind every begin_tick (the flags hold one
-	## tick's marks) and on no mark between begin_tick and the run in a
-	## chunk that is not active. In a run of one cycle the answer for a
-	## chunk is one from the first call to the last: the pass's own marks
-	## come behind the walk (_apply, _burn, _relax), and heat_active is
-	## written in _leave.
+	## woke by a neighbour's mark alone (neighbour_woken). Under the rule
+	## every pair is at rest (its flux at one cycle is 0 as its cells stand)
+	## or has a chunk the run visits: a pair that moved when it was last
+	## weighed keeps both its chunks heat-active; a cell written since has
+	## its own chunk marked, and that mark either still stands, and then
+	## _enter left the rule off, or was spent by the last begin_tick, which
+	## made that chunk active by its own mark, not a neighbour's; and a
+	## begin_tick that spent a mark with no heat run behind it had _enter
+	## clear the record. So no pair of a chunk passed by moves, and a pair
+	## it shares with a visited chunk is listed from that side
+	## (_conduct_chunk). The rule leans on every writer marking the chunk of
+	## each cell it writes, as exact sleeping does, and reads it more
+	## strictly: today a cell marked in the neighbouring chunk alone would
+	## still be visited. The answer for a chunk is one from the first call
+	## of a run to the last: the flags read here are written by begin_tick,
+	## mark_all and _leave alone, and _rule_on by _enter.
 	if sleep.heat_active[chunk] == 1:
 		return true
 	if sleep.active[chunk] != 1:
 		return false
-	return not (_rule_on and sleep.neighbour_woken[chunk] == 1 and sleep.changed[chunk] == 0)
+	return not (_rule_on and sleep.neighbour_woken[chunk] == 1)
 
 
 func _prep(world: CellWorld, props: CellProps, cell: int) -> void:

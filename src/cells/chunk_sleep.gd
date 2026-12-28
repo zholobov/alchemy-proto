@@ -36,15 +36,28 @@ var ticks := 0
 ## state: nothing hashes or saves it.
 var neighbour_woken := PackedInt32Array()
 ## The record of the heat pass's conduction cycles, kept by the heat pass
-## at the end of each run (HeatPass._leave): 1 when a heat run of one cycle
-## has visited every chunk and every heat run since made one cycle, so
-## that every chunk was last visited at one cycle; otherwise the cycles of
-## the last run of more than one, or 0 where no run has yet visited every
-## chunk. 0 at construction and after mark_all(). A pair's flux divides by
-## the cycles, so only under a record of 1 does "no pair of this chunk
-## moved when it was last visited" hold for a run of one cycle (design
-## 5.4 as corrected on 2026-12-28). Not state: nothing hashes or saves it.
+## (HeatPass._leave at the end of each run, HeatPass._enter at its head):
+## 1 when a heat run of one cycle has visited every chunk, every heat run
+## since made one cycle and no begin_tick() since went without a heat run
+## behind it, so that every chunk was last visited at one cycle and the
+## flags hold every mark the heat pass has not yet seen; otherwise the
+## cycles of the last run of more than one, or 0 where no run has yet
+## visited every chunk. 0 at construction and after mark_all(), and
+## cleared to 0 by the heat run that finds more than one begin_tick()
+## since the heat run before it (heat_ticks). A pair's flux divides by the
+## cycles, so only under a record of 1 does "no pair of this chunk moved
+## when it was last visited" hold for a run of one cycle (design 5.4 as
+## corrected twice on 2026-12-28). Not state: nothing hashes or saves it.
 var heat_cycles := 0
+## The sleeper's `ticks` at the end of the last heat run (HeatPass._leave);
+## 0 at construction, and mark_all() leaves it. The heat pass is the
+## reader the comment of `ticks` speaks of: the flags hold one tick's
+## marks, so a heat run that finds ticks above heat_ticks + 1 (a
+## begin_tick() went by with no heat run behind it, and may have spent a
+## mark the pass never saw) clears heat_cycles (design 5.4, the second
+## correction of 2026-12-28; ruling PS-R16). Not state: nothing hashes or
+## saves it.
+var heat_ticks := 0
 
 ## World width in cells, for chunk_of.
 var _width: int
