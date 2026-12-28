@@ -2080,14 +2080,17 @@ static func _test_entry_into_empty_chunk_rest_rule() -> Dictionary:
 	## the rule on: chunk 0 alone in substeps 0 and 1, chunks 0 and 1 in
 	## substep 2: 1 + 1 + 2 = 4; with the rule off 2 * 3 = 6. Scene A, 8x9
 	## (chunk 1 is row 8 alone): (3, 8) is the bottom row, no exit, so the
-	## rest rule clears the remainder, fall_carry 0, and marks the cell:
-	## changed[1] == 1. Scene B, 8x16: (3, 9) below holds air, an exit, so
-	## the remainder is kept: POS_ONE - 1 = 65_535. In both the grain ends
-	## the tick at (3, 8) (one that crossed in an earlier substep would have
-	## gone on below it in scene B). Every chunk awake (H.awake), one tick;
-	## in each scene four runs, the rule on and off, the units forward and
-	## reversed, with these values and equal hashes. Break: a grain's entry
-	## does not set its chunk's flag (scene A keeps POS_ONE - 1).
+	## rest rule clears the remainder, fall_carry 0, and marks the cell,
+	## which the entry's own _mark has marked already: changed[1] == 1 in
+	## both scenes is set by the entry, and the carry, 0 against 65_535, is
+	## what shows the rest rule's work. Scene B, 8x16: (3, 9) below holds
+	## air, an exit, so the remainder is kept: POS_ONE - 1 = 65_535. In both
+	## the grain ends the tick at (3, 8) (one that crossed in an earlier
+	## substep would have gone on below it in scene B). Every chunk awake
+	## (H.awake), one tick; in each scene four runs, the rule on and off,
+	## the units forward and reversed, with these values and equal hashes.
+	## Break: a grain's entry does not set its chunk's flag (scene A keeps
+	## POS_ONE - 1).
 	var p := H.make_props()
 	var inc := (ONE * POS) >> FixedMath.FRAC_SHIFT
 	var got := []
@@ -2157,9 +2160,10 @@ static func _test_stale_carry_in_empty_chunk_cleared() -> Dictionary:
 static func _test_chunk_emptied_in_first_substep() -> Dictionary:
 	## Rule W1 (design E2, risk 3): the flags are found again at every
 	## substep's head, so a chunk the grain left is passed by from the next
-	## substep on. The 8x16 scene of powder_entry_into_empty_chunk_rest_rule
-	## (sand ONE at (3, 7) under air, chunks 0 and 1) with the carry preset
-	## to POS_ONE - 1 = 65_535; inc = 65_536 as derived there. Substep 0:
+	## substep on. An 8x16 world with sand ONE at (3, 7) under air
+	## (_entry_scene, chunks 0 and 1) with the carry preset to POS_ONE - 1 =
+	## 65_535; inc = 65_536 as derived in
+	## powder_entry_into_empty_chunk_rest_rule. Substep 0:
 	## 65_535 + 65_536 = 131_071 >= POS_ONE, the grain enters (3, 8) with
 	## 131_071 - 65_536 = 65_535, flagging chunk 1; the rest rule walks
 	## chunks 0 (flagged at the head) and 1: 2. Substeps 1 and 2: chunk 0
@@ -2219,8 +2223,8 @@ static func _test_pass_by_empty_pour_exact() -> Dictionary:
 	## run the rule walks a subset of the chunks the off run walks (the
 	## same active chunks, those holding nothing passed by), so the on sum
 	## is at most the off sum, and below it when some active chunk holds
-	## nothing on a last tick. Break: a grain's entry does not set its
-	## chunk's flag, or the flags found once a run.
+	## nothing on a last tick. Break: _find_holders fills the flags with 1
+	## with the rule on (the two sums are equal, 30 against 30).
 	var equal := PackedInt32Array()
 	var on_walked := 0
 	var off_walked := 0
