@@ -1,0 +1,80 @@
+## A record, not a script of the tree (the .txt keeps it out of the engine's
+## scripts and of the entry guard). The driver of the C5 measurement of plan
+## Task 23b (tests/perf/liquids/REPORT.md, "The device's liquid layer"): the
+## cells sandbox, windowed on Metal, with no -d. Copied to a scratch folder as
+## sandbox_measure.gd and run, once in a scratch worktree of the base 26e0041
+## (the "before") and once on the task's tree (the "after"):
+##   timeout 400 godot --path . --script <scratch>/sandbox_measure.gd -- <out>.csv < /dev/null
+## Each run quit by itself. Its CSVs are c5_sandbox_before_metal.csv and
+## c5_sandbox_after_metal.csv beside this file, read by analyse_c5.py.txt.
+extends SceneTree
+## Scratch driver (not of the tree): the cells sandbox, windowed, its perf
+## monitor's timings logged to a file given after "--", the spigot turned
+## on at frame START for POUR frames, then off, then left for REST frames;
+## quits by itself. Each logged line: msec, name, ms; phase lines mark the
+## windows ("phase,pour", "phase,settle", "phase,rest").
+
+const START := 120
+const POUR := 1800
+const SETTLE := 1500
+const REST := 600
+
+var _sandbox: Node = null
+var _frames := 0
+var _file: FileAccess = null
+
+
+var _began := false
+var _waits := 0
+
+
+func _process(_delta: float) -> bool:
+	## The scene is loaded at the first process frame, when the autoloads
+	## are registered (a script's _init comes before them).
+	if _began:
+		return false
+	_began = true
+	var args := OS.get_cmdline_user_args()
+	var out_path: String = args[0] if args.size() > 0 else "user://measure.csv"
+	var scene: PackedScene = load("res://src/cells/cells_sandbox.tscn")
+	if scene == null:
+		quit(1)
+		return true
+	_sandbox = scene.instantiate()
+	root.add_child(_sandbox)
+	_file = FileAccess.open(out_path, FileAccess.WRITE)
+	_file.store_line("msec,system,ms")
+	return false
+
+
+func _physics_process(_delta: float) -> bool:
+	if _sandbox == null:
+		_waits += 1
+		if _waits > 600:
+			quit(1)
+		return false
+	_frames += 1
+	if _frames == 2:
+		var perf: Object = _sandbox.get("perf")
+		perf.set("_log_file", _file)
+		perf.set("_log_enabled", true)
+		_file.store_line("%d,phase,idle" % Time.get_ticks_msec())
+	if _frames == START:
+		_sandbox.set("_spigot_on", true)
+		_sandbox.set("_spigot_due", true)
+		_file.store_line("%d,phase,pour" % Time.get_ticks_msec())
+	if _frames == START + POUR:
+		_sandbox.set("_spigot_on", false)
+		_sandbox.set("_spigot_due", true)
+		_file.store_line("%d,phase,settle" % Time.get_ticks_msec())
+	if _frames == START + POUR + SETTLE:
+		_file.store_line("%d,phase,rest" % Time.get_ticks_msec())
+	if _frames == START + POUR + SETTLE + REST:
+		_file.store_line("%d,phase,end" % Time.get_ticks_msec())
+		var perf: Object = _sandbox.get("perf")
+		perf.set("_log_enabled", false)
+		perf.set("_log_file", null)
+		_file.flush()
+		_file = null
+		quit(0)
+	return false

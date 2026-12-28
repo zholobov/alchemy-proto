@@ -5693,3 +5693,112 @@ line of code under `src/liquids` (the readback's header gained sentences).
 ## The settling redesign's run of record (2026-12-20)
 
 The settling redesign (`docs/superpowers/specs/2026-11-23-liquid-settling-design.md` and its amendment 1) is measured by its own probe, whose record is `tests/perf/liquids/settling/REPORT.md`. Its run of record on the tree with the amendment's laws built in is that report's last section, "Run of record: amendment 1's laws as built (2026-12-20)": all 109 gate lines pass, and two open findings, two ways a still pool never sleeps, wait on the owner. (Updated 2026-12-21: the owner decided both. The first is closed by a rule adopted and built that day, the pressure solve's changed flag judged over the whole solve, design 6.3 and 6.4; the second, a film's front that pumps a floor particle, stays open with a design round to come. That section's dated paragraphs say how.) The eruption above is among what it reads (gate H7; the update at the end of the eruption's entry).
+
+## The device's liquid layer (plan Task 23b, 2026-12-27)
+
+Plan Task 23b gave the solvers a pair of calls for the sandbox's picture: `prepare_layer()`
+fixes the liquid layer (`LiquidLayer`'s bytes) of the state as it is, and `layer_bytes()`
+hands it. On the device the prepare records six dispatches (the merge's scatter and
+compaction on a buffer of their own, then the stage `liq_layer`) behind the frame's
+substeps and sends them in the same submit, and the read is made a frame later. The
+sandbox draws that layer and no longer encodes the readback's layer in GDScript on a tick
+frame, but as a fallback when the solver hands none. This section records what the change
+costs and saves on the sandbox's frame (the task's contract, C5). The figures are
+measured, not gated: no test asserts a time.
+
+### Environment
+
+| Item | Value |
+| --- | --- |
+| Godot | `Godot Engine v4.8.stable.official.6b1d9928d` |
+| CPU / OS | Apple M5 Max, arm64, macOS 27.3 (26C62) |
+| Metal | `Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)`; the sandbox printed a display refresh rate of 120.0 Hz; vsync as the project sets it (the default) |
+| Sources, before | `26e0041` (the task's base), in a scratch worktree, with the checkout's `project.godot` |
+| Sources, after | the task's tree (committed as `2be075a`) |
+| Date | 2026-12-27, 16:09 to 16:21 PST |
+
+The machine was busy with other projects' runs: the load average was 19.9 to 24.7 across
+the three runs (read from `uptime` before and after each). The before and after runs of the
+sandbox ran back to back, under the same load. No other Godot process of this project ran
+beside them.
+
+### The instruments
+
+Both are kept beside this record in `tests/perf/liquids/layer/` as `.txt` files, so they
+stay out of the engine's scripts and the entry guard. Each file's head says how it was
+run.
+
+- **`sandbox_measure.gd.txt`, windowed, no `-d`.** It runs the cells sandbox itself
+  (`cells_sandbox.tscn`) with its perf monitor's per-call timings logged to a CSV: 120
+  frames idle, the spigot on for 1 800 physics frames (300 ticks of water), off for 1 500,
+  then 600 frames left alone. It quits by itself under a 400 s limit. The lines read:
+  `solver frame` (the frame's two substeps), `render` (on a tick frame: the cells' image
+  and, before the task, the readback's layer encoded and handed to the renderer; after
+  it, only as the fallback), and after the task `layer prepare`, `layer read` and `layer
+  draw` (one each a physics frame). `analyse_c5.py.txt` reads the CSVs
+  (`c5_sandbox_before_metal.csv`, `c5_sandbox_after_metal.csv`).
+- **`layer_cost.gd.txt`, windowed, no `-d`.** The layer's own cost on the device at the
+  sandbox's size (`LiquidParityScenes.sandbox_state`: 96x72 with 24 904 live particles).
+  In each of 200 rounds: two substeps run and waited for (not timed), then the prepare
+  (the call: six dispatches recorded and submitted), the device's wait for them (the six
+  dispatches alone) and the read (`layer_bytes`: one stamped read of 6 912 words, with the
+  device idle) are timed apart. Log `c5_layer_cost_metal.log`.
+
+### The sandbox's lines, before and after
+
+Water poured by the spigot. Each cell is the mean / median / p95 in ms, per call.
+
+| line | pour, before | pour, after | settling, before | settling, after | rest, before | rest, after |
+|---|---|---|---|---|---|---|
+| `solver frame` | 7.44 / 6.41 / 15.3 | 0.36 / 0.27 / 0.78 | 6.85 / 6.64 / 14.9 | 0.32 / 0.27 / 0.31 | 1.68 / 0.01 / 9.06 | 0.07 / 0.01 / 0.27 |
+| `render` (a tick) | 12.9 / 11.0 / 24.3 | 6.21 / 5.97 / 7.16 | 13.5 / 12.0 / 18.8 | 6.19 / 5.91 / 7.59 | 13.9 / 11.9 / 18.2 | 5.82 / 5.79 / 6.04 |
+| `layer prepare` | | 0.72 / 0.70 / 0.77 | | 0.79 / 0.69 / 0.77 | | 0.16 / 0.002 / 0.71 |
+| `layer read` | | 7.82 / 5.83 / 14.8 | | 6.91 / 6.60 / 14.6 | | 2.51 / 0.67 / 7.69 |
+| `layer draw` | | 0.008 | | 0.009 | | 0.009 |
+| `tick total` (mean) | 123 | 104 | 55.9 | 45.3 | 13.1 | 7.2 |
+
+At rest, the prepare was asked in all 600 frames. In 465 of them it answered false with
+no dispatch, and no read followed. The 135 reads are the frames where the sandbox's world
+still woke the solver.
+
+The reads of the pour and the settling, split by the gap between a frame's prepare and the
+next frame's read: 2 969 reads came less than 4 ms after the prepare, with physics frames
+running back to back, and took 8.11 ms mean (6.49 median). 329 came 4 ms or more after it
+and took 1.00 ms mean (0.62 median).
+
+### The layer's own cost
+
+200 rounds, 200 layers made, 1 200 dispatches and 200 reads in all: six dispatches and one
+read a layer.
+
+| part | mean | median | p95 | max |
+|---|---|---|---|---|
+| the call (`prepare_layer`) | 0.081 ms | 0.077 ms | 0.108 ms | 0.209 ms |
+| the six dispatches on the device | 0.230 ms | 0.211 ms | 0.283 ms | 1.399 ms |
+| the read (`layer_bytes`) | 0.273 ms | 0.224 ms | 0.379 ms | 2.213 ms |
+
+### What the figures say
+
+**The wait a frame was moved, not added.** Godot's local device takes one submit at a
+time. When the engine runs physics frames back to back, the first device call of the next
+frame waits for the frame before's submit. Before the task, that call was the next
+frame's first record of its substeps, so the wait sat inside `solver frame` (7.44 ms while
+pouring). After it, the call is the layer's read at the head of the frame, so the wait
+sits inside `layer read` (7.82 ms while pouring), and `solver frame` only records and
+submits (0.36 ms). The split by the gap says the same: a read the engine gives a gap
+before costs what the read itself costs (1.00 ms mean, 0.62 median). A read that follows
+its prepare with no gap costs the substeps' device time (8.11 ms). Reading two frames
+later, or skipping the read while the device is busy, would not remove that wait: the
+next record would wait for the same submit.
+
+**The tick frame no longer encodes the layer in GDScript.** `render` on a tick frame went
+from 12.9 to 6.2 ms while pouring and from 13.9 to 5.8 ms at rest. The difference is
+`LiquidLayer.bytes_of` over the readback, which now runs only as the fallback.
+
+**A pool at rest costs no device work for the layer.** The prepare answers false from the
+CPU's count of dispatches, so there is no dispatch and no read.
+
+**One exact saving is left, and it was not built.** The layer is read once per physics
+frame, but only the last physics frame of a burst is drawn. Reading once per drawn frame
+would save the read on the second and later physics frames of a burst: a fraction of a
+millisecond each (the read's own cost, above).

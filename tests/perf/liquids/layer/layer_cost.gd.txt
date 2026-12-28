@@ -1,0 +1,79 @@
+## A record, not a script of the tree (the .txt keeps it out of the engine's
+## scripts and of the entry guard). The layer's own cost for plan Task 23b's
+## C5 (tests/perf/liquids/REPORT.md, "The device's liquid layer"). Copied to a
+## scratch folder as layer_cost.gd and run on the task's tree, windowed, on
+## Metal, with no -d:
+##   timeout 300 godot --path . --script <scratch>/layer_cost.gd < /dev/null
+## Its output is c5_layer_cost_metal.log beside this file.
+extends SceneTree
+## Scratch probe (not of the tree): the layer's own cost on the device at
+## the sandbox's size (LiquidParityScenes.sandbox_state, 96x72, every open
+## cell from its top row down holding eight particles). Per round: two
+## substeps run and waited for (not timed), then prepare_layer() timed (the
+## call: six dispatches recorded and submitted), the device's wait for
+## them timed (settle: the layer's device time alone), then layer_bytes()
+## timed (the read: a stamp and one read of the layer buffer, the device
+## idle). Also the counts: dispatches and reads a round. Prints the means,
+## medians and maxima in ms; quits by itself.
+
+const ROUNDS := 200
+
+var _done := false
+
+
+func _process(_delta: float) -> bool:
+	if _done:
+		return false
+	_done = true
+	var L := load("res://tests/unit/liquid_test_helpers.gd")
+	var s: LiquidState = LiquidParityScenes.sandbox_state()
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(s.width, s.height, L.props(), LiquidParityScenes.HAND_SEED)
+	if not gpu.available():
+		print("no device")
+		quit(1)
+		return true
+	gpu.skip_enabled = false
+	gpu.upload_state(s)
+	var frame: LiquidGpuFrame = gpu.get("_frame")
+	var call_ms: Array[float] = []
+	var device_ms: Array[float] = []
+	var read_ms: Array[float] = []
+	var dispatches := 0
+	var reads := 0
+	var made := 0
+	var substep := 0
+	for n in range(ROUNDS):
+		gpu.run_substeps(substep % 12, 2)
+		substep = (substep + 2) % 12
+		frame.submit_recorded()
+		gpu.settle()
+		var d0 := gpu.dispatches_recorded()
+		var r0 := gpu.device_reads()
+		var t0 := Time.get_ticks_usec()
+		var prepared := gpu.prepare_layer()
+		var t1 := Time.get_ticks_usec()
+		gpu.settle()
+		var t2 := Time.get_ticks_usec()
+		var bytes := gpu.layer_bytes()
+		var t3 := Time.get_ticks_usec()
+		if prepared and bytes.size() == s.cell_count * 4:
+			made += 1
+		dispatches += gpu.dispatches_recorded() - d0
+		reads += gpu.device_reads() - r0
+		call_ms.append(float(t1 - t0) / 1000.0)
+		device_ms.append(float(t2 - t1) / 1000.0)
+		read_ms.append(float(t3 - t2) / 1000.0)
+	print("layer cost at %dx%d, %d live, %d rounds, %d made: %d dispatches, %d reads in all" % [s.width, s.height, s.live, ROUNDS, made, dispatches, reads])
+	for row: Array in [["call (prepare_layer)", call_ms], ["device (the six dispatches)", device_ms], ["read (layer_bytes)", read_ms]]:
+		var v: Array[float] = row[1]
+		var sorted := v.duplicate()
+		sorted.sort()
+		var total := 0.0
+		for x in v:
+			total += x
+		print("  %s: mean %.3f ms, median %.3f ms, p95 %.3f ms, max %.3f ms" % [row[0], total / float(v.size()), sorted[v.size() / 2],
+			sorted[int(float(v.size()) * 0.95) - 1], sorted[v.size() - 1]])
+	gpu.cleanup()
+	quit(0)
+	return false

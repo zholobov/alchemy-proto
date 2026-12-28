@@ -9,7 +9,7 @@ extends RefCounted
 ## readback's merge leaves it) and take no flow; and the pair costs six
 ## dispatches and one read, none at all for a pool the CPU knows at rest.
 ## No byte, hash or figure is pinned but the hand-laid cells' bytes, which
-## the comment derives: every other expected value is the twin's. Five
+## the comment derives: every other expected value is the twin's. Six
 ## clauses:
 ##  1. The scenes. Each of the thirteen states of LiquidParityScenes (two
 ##     with the spigot on), the device put where the scene's twin stands,
@@ -35,7 +35,9 @@ extends RefCounted
 ##     floor; a tie of totals between two liquids (the lower id); B from a
 ##     gas slot, from a sediment slot and from a tie of the two (the lower
 ##     id); a fifth key, the overflow entry, the largest amount in its
-##     cell, which is in no channel (R and G are the four slots'); an
+##     cell, which is in no channel (R and G are the four slots'); one
+##     substance in two slots of a cell (a liquid and a gas of it), whose
+##     two amounts R sums against a third slot larger than either; an
 ##     empty cell; a cell under an obstacle. The device's layer equals the
 ##     twin's, and the twin's bytes of those cells are the ones derived in
 ##     layer_cells' comment (the guard that the cells say what they are
@@ -45,13 +47,22 @@ extends RefCounted
 ##     first layer_bytes behind it is one read, a second none; a pool at
 ##     rest that the CPU knows asleep (calm_at_rest stood asleep) records
 ##     no substep, and its prepare answers false with no dispatch and its
-##     layer_bytes no read, handing the layer prepared before it.
+##     layer_bytes no read, handing the layer prepared before it; neither
+##     its substeps nor its prepare submits anything.
 ##  4. What drops a layer: before any prepare, after an upload and after a
 ##     load, layer_bytes is empty with no read.
 ##  5. A lost solver (the frame's seam fails the layer's read): the read
 ##     is one error that names layer_bytes and loses the solver; then
 ##     layer_bytes is empty with no read and no line, and prepare_layer
 ##     refuses once, one line, and then in silence, recording nothing.
+##  6. The one submission (C3; device_submits, counted on the CPU), on
+##     the first scene, every call of substeps one that records: before
+##     any layer a call of substeps is one submit; the first prepare is
+##     one; then a call of substeps behind a prepare is none and the
+##     prepare behind it one, so the substeps and the layer go out
+##     together; and an open list always has a door: of two calls of
+##     substeps with no prepare between, the first is none and the second
+##     one (the first's list), and a settle behind a call is one.
 
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const H := preload("res://tests/unit/cell_test_helpers.gd")
@@ -115,9 +126,15 @@ static func layer_cells() -> Dictionary:
 	##       first of the three non-liquid slots of 65_536, air 1, A 4: [4,
 	##       79, 1, 4];
 	##   21  empty: [0, 0, 0, 0];
+	##   22  water liquid 131_072 in 1, water gas 131_072 in 1 and mercury
+	##       liquid 196_608 in 1: three slots (the merge keys a slot by
+	##       substance and kind), water's two summed for R, 262_144, over
+	##       mercury's 196_608: R 4 (a slot alone would give mercury, 8);
+	##       fill 458_752, G floor(458_752 * 255 / ONE) = floor(111.56) =
+	##       111; B the water gas slot, 4; A 3: [4, 111, 4, 3];
 	##   0   the corner, under the wall ring's obstacle: water 300_000 in
 	##       2: G 72 (72.96), R 4: [4, 72, 0, 2].
-	## The pool's capacity is 48 * 16 = 768 slots; 568 are laid.
+	## The pool's capacity is 48 * 16 = 768 slots; 571 are laid.
 	var s := L.state(8, 6)
 	var liquid := LiquidConstants.KIND_LIQUID
 	var gas := LiquidConstants.KIND_GAS
@@ -141,9 +158,13 @@ static func layer_cells() -> Dictionary:
 	L.lay(s, 20, H.WATER, liquid, [131_072])
 	L.lay(s, 20, H.STEAM, gas, [65_536])
 	L.lay(s, 20, H.MERCURY, liquid, _many(4, 131_072))
+	L.lay(s, 22, H.WATER, liquid, [131_072])
+	L.lay(s, 22, H.WATER, gas, [131_072])
+	L.lay(s, 22, H.MERCURY, liquid, [196_608])
 	L.lay(s, 0, H.WATER, liquid, [150_000, 150_000])
 	var want := {9: [0, 15, 0, 1], 10: [4, 15, 0, 1], 11: [4, 255, 0, 255], 12: [0, 6, 0, 255], 13: [4, 191, 0, 6], 14: [4, 127, 0, 4],
-		17: [4, 159, 5, 5], 18: [4, 159, 3, 5], 19: [4, 191, 3, 6], 20: [4, 79, 1, 4], 21: [0, 0, 0, 0], 0: [4, 72, 0, 2]}
+		17: [4, 159, 5, 5], 18: [4, 159, 3, 5], 19: [4, 191, 3, 6], 20: [4, 79, 1, 4], 21: [0, 0, 0, 0], 22: [4, 111, 4, 3],
+		0: [4, 72, 0, 2]}
 	return {"state": s, "want": want}
 
 
@@ -288,7 +309,9 @@ static func compare_cells(cells: Dictionary, failures: PackedStringArray) -> int
 static func compare_counts(scenes: Array[Dictionary], failures: PackedStringArray, seen: Dictionary) -> Array[int]:
 	## Clause 3 at rest and clause 4. Returns [prepared at rest (1 or 0),
 	## the prepare at rest's dispatches, its layer's reads, the substeps
-	## the CPU skipped, the reads of the three empty layers of clause 4].
+	## the CPU skipped, the reads of the three empty layers of clause 4,
+	## the submits of the call of substeps at rest, those of the layer
+	## asked behind it].
 	var start: LiquidTwinSolver = null
 	var scene: Dictionary = {}
 	for row in scenes:
@@ -310,10 +333,14 @@ static func compare_counts(scenes: Array[Dictionary], failures: PackedStringArra
 	LiquidParity.stand_at(gpu, twin)
 	ask(gpu, twin, "%s stood asleep" % AT_REST, failures, seen)
 	var skipped := gpu.substeps_skipped()
+	var submits := gpu.device_submits()
 	gpu.run_substeps(0, FRAME_SUBSTEPS)
+	var rest_submits := gpu.device_submits() - submits
 	twin.run_substeps(0, FRAME_SUBSTEPS)
 	skipped = gpu.substeps_skipped() - skipped
+	submits = gpu.device_submits()
 	var rest := ask(gpu, twin, "%s at rest" % AT_REST, failures, seen)
+	var rest_layer_submits := gpu.device_submits() - submits
 	LiquidParity.stand_at(gpu, twin)
 	reads = gpu.device_reads()
 	var after_upload := gpu.layer_bytes()
@@ -328,7 +355,7 @@ static func compare_counts(scenes: Array[Dictionary], failures: PackedStringArra
 		failures.append("counts: a layer before any prepare (%d bytes), after an upload (%d) or after a load (%d)" % [
 			before_any.size(), after_upload.size(), after_load.size()])
 	gpu.cleanup()
-	return [rest[0], rest[1], rest[2], skipped, empty_reads]
+	return [rest[0], rest[1], rest[2], skipped, empty_reads, rest_submits, rest_layer_submits]
 
 
 static func compare_lost(scenes: Array[Dictionary], counter: ErrorCounter, failures: PackedStringArray) -> Array[int]:
@@ -367,6 +394,38 @@ static func compare_lost(scenes: Array[Dictionary], counter: ErrorCounter, failu
 	return [failed_said.size(), lost_reads, lost_said, prepared_said.size(), prepared_dispatches]
 
 
+static func compare_submits(scenes: Array[Dictionary], failures: PackedStringArray) -> Array[int]:
+	## Clause 6. Returns the submits of [a call of substeps before any
+	## layer, the first prepare, a call of substeps behind it, the prepare
+	## behind that call, the first of two calls with no prepare between,
+	## the second, a settle behind a call]. Each call of substeps must
+	## record (the scene moves), or the count would say nothing.
+	var scene: Dictionary = scenes[0]
+	var start: LiquidTwinSolver = scene["start"]
+	var gpu := LiquidGpuSolver.new()
+	gpu.setup(start.state.width, start.state.height, scene["props"], scene["run_seed"])
+	LiquidParity.stand_at(gpu, LiquidParity.twin_copy(start))
+	var counts: Array[int] = []
+	var first := 0
+	for step: String in ["substeps", "prepare", "substeps", "prepare", "substeps", "substeps", "settle"]:
+		var submits := gpu.device_submits()
+		var recorded := gpu.dispatches_recorded()
+		if step == "substeps":
+			gpu.run_substeps(first, FRAME_SUBSTEPS)
+			first += FRAME_SUBSTEPS
+			if gpu.dispatches_recorded() == recorded:
+				failures.append("submits: the call of substeps %d recorded nothing" % counts.size())
+		elif step == "prepare":
+			if not gpu.prepare_layer():
+				failures.append("submits: the prepare %d prepared nothing" % counts.size())
+		else:
+			gpu.settle()
+		counts.append(gpu.device_submits() - submits)
+	gpu.run_substeps(first, FRAME_SUBSTEPS)
+	gpu.cleanup()
+	return counts
+
+
 static func check(prepared: Dictionary) -> Dictionary:
 	var failures := PackedStringArray()
 	var scenes: Array[Dictionary] = prepared["scenes"]
@@ -379,6 +438,7 @@ static func check(prepared: Dictionary) -> Dictionary:
 		released += got[1]
 	var cells := compare_cells(prepared["cells"], failures)
 	var counts := compare_counts(scenes, failures, seen)
+	var submits := compare_submits(scenes, failures)
 	var counter := ErrorCounter.new()
 	OS.add_logger(counter)
 	var lost := compare_lost(scenes, counter, failures)
@@ -390,9 +450,9 @@ static func check(prepared: Dictionary) -> Dictionary:
 	if not unseen.is_empty():
 		failures.append("the scenes never showed %s (seen %s)" % [str(unseen), str(seen)])
 	var wanted_layers := scenes.size() * (1 + SUBSTEPS / FRAME_SUBSTEPS)
-	var ok := (failures.is_empty() and compared == wanted_layers and released == scenes.size() and scenes.size() == 13 and cells == 12
-		and counts == [0, 0, 0, FRAME_SUBSTEPS, 0] and lost == [1, 0, 0, 1, 0])
-	var msg := "expected the device's layer the twin's at %d points of the thirteen scenes (%d compared), the state behind them the layered twin's and moved from the unlayered one's in the scratch alone, the readback the unlayered twin's, the readback buffer unwritten by a layer, the twelve hand-laid cells the comment's (%d), at rest [prepared, dispatches, reads, substeps skipped, reads of the empty layers] = [0, 0, 0, 2, 0] (got %s), a lost solver's [read's lines, reads, lines, prepares' lines, dispatches] = [1, 0, 0, 1, 0] (got %s), the solvers released (%d of %d), and the scenes to show %s (seen %s); failures: %s" % [
-		wanted_layers, compared, cells, str(counts), str(lost), released, scenes.size(), str(MUST_SEE), str(seen),
+	var ok := (failures.is_empty() and compared == wanted_layers and released == scenes.size() and scenes.size() == 13 and cells == 13
+		and counts == [0, 0, 0, FRAME_SUBSTEPS, 0, 0, 0] and lost == [1, 0, 0, 1, 0] and submits == [1, 1, 0, 1, 0, 1, 1])
+	var msg := "expected the device's layer the twin's at %d points of the thirteen scenes (%d compared), the state behind them the layered twin's and moved from the unlayered one's in the scratch alone, the readback the unlayered twin's, the readback buffer unwritten by a layer, the thirteen hand-laid cells the comment's (%d), at rest [prepared, dispatches, reads, substeps skipped, reads of the empty layers, the substeps' submits, the layer's submits] = [0, 0, 0, 2, 0, 0, 0] (got %s), a lost solver's [read's lines, reads, lines, prepares' lines, dispatches] = [1, 0, 0, 1, 0] (got %s), the submits of [substeps before any layer, the first prepare, substeps behind it, the prepare behind them, the first of two calls of substeps, the second, a settle] = [1, 1, 0, 1, 0, 1, 1] (got %s), the solvers released (%d of %d), and the scenes to show %s (seen %s); failures: %s" % [
+		wanted_layers, compared, cells, str(counts), str(lost), str(submits), released, scenes.size(), str(MUST_SEE), str(seen),
 		"none" if failures.is_empty() else "; ".join(failures.slice(0, 12))]
 	return {"name": TEST_NAME, "pass": ok, "msg": msg}

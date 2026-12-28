@@ -1,0 +1,317 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Vulkan 1.2.357 - Forward+ - Using Device #0: Apple - Apple M5 Max
+
+Loaded 19 substances
+ERROR: LiquidGpuSolver.layer_bytes: the read of 192 words of `layer` brought 0 in its word 192 where 1057945914 was chosen for this read (zeros: the device did not complete the read); nothing of it is believed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_bytes (res://src/liquids/liquid_gpu_frame.gd:1030)
+       [1] layer_bytes (res://src/liquids/liquid_gpu_solver.gd:1310)
+       [2] compare_lost (res://tests/integration/liquids/test_liquid_parity_layer.gd:373)
+       [3] check (res://tests/integration/liquids/test_liquid_parity_layer.gd:444)
+       [4] run_test (res://tests/integration/liquids/test_liquid_parity_layer.gd:90)
+       [5] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.prepare_layer: the solver is lost: in layer_bytes, the read of 192 words of `layer` brought 0 in its word 192 where 1057945914 was chosen for this read (zeros: the device did not complete the read); nothing is run until a state is uploaded or loaded
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_lost (res://src/liquids/liquid_gpu_solver.gd:1005)
+       [1] _refuses_stages (res://src/liquids/liquid_gpu_solver.gd:1015)
+       [2] prepare_layer (res://src/liquids/liquid_gpu_solver.gd:1282)
+       [3] compare_lost (res://tests/integration/liquids/test_liquid_parity_layer.gd:383)
+       [4] check (res://tests/integration/liquids/test_liquid_parity_layer.gd:444)
+       [5] run_test (res://tests/integration/liquids/test_liquid_parity_layer.gd:90)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+  [FAIL] liquid_parity_layer (14687 ms) — expected the device's layer the twin's at 91 points of the thirteen scenes (91 compared), the state behind them the layered twin's and moved from the unlayered one's in the scratch alone, the readback the unlayered twin's, the readback buffer unwritten by a layer, the thirteen hand-laid cells the comment's (13), at rest [prepared, dispatches, reads, substeps skipped, reads of the empty layers, the substeps' submits, the layer's submits] = [0, 0, 0, 2, 0, 0, 0] (got [0, 0, 0, 2, 0, 0, 0]), a lost solver's [read's lines, reads, lines, prepares' lines, dispatches] = [1, 0, 0, 1, 0] (got [1, 0, 0, 1, 0]), the submits of [substeps before any layer, the first prepare, substeps behind it, the prepare behind them, the first of two calls of substeps, the second, a settle] = [1, 1, 0, 1, 0, 1, 1] (got [1, 1, 1, 1, 1, 1, 0]), the solvers released (13 of 13), and the scenes to show ["a drawn cell", "a layer with no drawn cell", "a layer made", "a layer standing"] (seen { "a drawn cell": 86, "a layer made": 80, "a layer standing": 13, "a layer with no drawn cell": 7 }); failures: none
+ERROR: LiquidGpuSolver.run_stage: `liq_no_such_stage` is no stage of the solver
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run_stage (res://src/liquids/liquid_gpu_solver.gd:924)
+       [1] _stages_refuse_loudly (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:364)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:268)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_substeps: a negative index or count (-1, 1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run_substeps (res://src/liquids/liquid_gpu_solver.gd:871)
+       [1] _stages_refuse_loudly (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:371)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:268)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_substeps: a negative index or count (0, -1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run_substeps (res://src/liquids/liquid_gpu_solver.gd:871)
+       [1] _stages_refuse_loudly (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:371)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:268)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_substeps: the substeps 2147483647 to 2147483648 pass a signed word
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run_substeps (res://src/liquids/liquid_gpu_solver.gd:878)
+       [1] _stages_refuse_loudly (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:375)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:268)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_stage: the substep -1 is negative or past a signed word
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run_stage (res://src/liquids/liquid_gpu_solver.gd:927)
+       [1] _stages_refuse_loudly (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:379)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:268)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_jacobi: a negative count of sweeps (-1)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] run_jacobi (res://src/liquids/liquid_gpu_solver.gd:968)
+       [1] _stages_refuse_loudly (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:387)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:268)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders.compile_stage: smoke_broken does not compile:
+Failed parse:
+ERROR: 0:9: 'not_declared_anywhere' : undeclared identifier 
+ERROR: 0:9: '=' :  cannot convert from ' temp float' to ' temp highp uint'
+ERROR: 0:9: '' : compilation terminated 
+ERROR: 3 compilation errors.  No code generated.
+
+
+
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] compile_stage (res://src/liquids/liquid_shaders.gd:164)
+       [1] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:420)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders.compile_stage: smoke_float declares 1 float type(s) (OpTypeFloat) in its SPIR-V: a stage of the solver is integer GLSL
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] compile_stage (res://src/liquids/liquid_shaders.gd:164)
+       [1] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:424)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders.compile_stage: smoke_empty compiled to no compute module: its source text is empty
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] compile_stage (res://src/liquids/liquid_shaders.gd:164)
+       [1] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:429)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders.compile_stage: smoke_empty compiled to no compute module: its source text is empty
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] compile_stage (res://src/liquids/liquid_shaders.gd:164)
+       [1] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:429)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders: cannot read res://src/shaders/liquids/no_such_stage.glsl (File not found)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _read (res://src/liquids/liquid_shaders.gd:378)
+       [1] read_stage (res://src/liquids/liquid_shaders.gd:131)
+       [2] load_stage (res://src/liquids/liquid_shaders.gd:117)
+       [3] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:435)
+       [4] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [5] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders: cannot read res://src/shaders/liquids/no_such_include.glslinc (File not found)
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _read (res://src/liquids/liquid_shaders.gd:378)
+       [1] compile_stage (res://src/liquids/liquid_shaders.gd:150)
+       [2] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:439)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders.compile_stage: smoke_nested includes res://tests/unit/shader_fixtures/nested_include.glslinc, which includes liquid_math.glslinc: an include holds no #include of its own
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] compile_stage (res://src/liquids/liquid_shaders.gd:156)
+       [1] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:443)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders: `../pflip_advect` is not a stage name (letters, digits and underscores): a stage is a file of res://src/shaders/liquids/, not a path
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_stage (res://src/liquids/liquid_shaders.gd:129)
+       [1] load_stage (res://src/liquids/liquid_shaders.gd:117)
+       [2] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:449)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders: `sub/liq_x` is not a stage name (letters, digits and underscores): a stage is a file of res://src/shaders/liquids/, not a path
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_stage (res://src/liquids/liquid_shaders.gd:129)
+       [1] load_stage (res://src/liquids/liquid_shaders.gd:117)
+       [2] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:449)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidShaders.compile_stage: no RenderingDevice for smoke_good
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] compile_stage (res://src/liquids/liquid_shaders.gd:146)
+       [1] _loader_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:455)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:269)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Parameter "uniform_set" is null.
+   at: compute_list_bind_uniform_set (servers/rendering/rendering_device.cpp:6897)
+   GDScript backtrace (most recent call first):
+       [0] _stamp (res://src/liquids/liquid_gpu_frame.gd:1392)
+       [1] _word_for (res://src/liquids/liquid_gpu_frame.gd:1369)
+       [2] _fetch (res://src/liquids/liquid_gpu_frame.gd:1419)
+       [3] read_bytes (res://src/liquids/liquid_gpu_frame.gd:1028)
+       [4] read (res://src/liquids/liquid_gpu_frame.gd:1003)
+       [5] read_state (res://src/liquids/liquid_gpu_frame.gd:889)
+       [6] _download (res://src/liquids/liquid_gpu_solver.gd:1079)
+       [7] download_state (res://src/liquids/liquid_gpu_solver.gd:637)
+       [8] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:483)
+       [9] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [10] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Uniforms were never supplied for set (0) at the time of drawing, which are required by the pipeline.
+   at: compute_list_dispatch (servers/rendering/rendering_device.cpp:6986)
+   GDScript backtrace (most recent call first):
+       [0] _stamp (res://src/liquids/liquid_gpu_frame.gd:1394)
+       [1] _word_for (res://src/liquids/liquid_gpu_frame.gd:1369)
+       [2] _fetch (res://src/liquids/liquid_gpu_frame.gd:1419)
+       [3] read_bytes (res://src/liquids/liquid_gpu_frame.gd:1028)
+       [4] read (res://src/liquids/liquid_gpu_frame.gd:1003)
+       [5] read_state (res://src/liquids/liquid_gpu_frame.gd:889)
+       [6] _download (res://src/liquids/liquid_gpu_solver.gd:1079)
+       [7] download_state (res://src/liquids/liquid_gpu_solver.gd:637)
+       [8] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:483)
+       [9] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [10] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Buffer is either invalid or this type of buffer can't be retrieved.
+   at: buffer_get_data (servers/rendering/rendering_device.cpp:1361)
+   GDScript backtrace (most recent call first):
+       [0] _fetch (res://src/liquids/liquid_gpu_frame.gd:1421)
+       [1] read_bytes (res://src/liquids/liquid_gpu_frame.gd:1028)
+       [2] read (res://src/liquids/liquid_gpu_frame.gd:1003)
+       [3] read_state (res://src/liquids/liquid_gpu_frame.gd:889)
+       [4] _download (res://src/liquids/liquid_gpu_solver.gd:1079)
+       [5] download_state (res://src/liquids/liquid_gpu_solver.gd:637)
+       [6] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:483)
+       [7] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [8] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.download_state: the read of 192 words of `p` returned 0 words; nothing of it is believed
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] read_bytes (res://src/liquids/liquid_gpu_frame.gd:1030)
+       [1] read (res://src/liquids/liquid_gpu_frame.gd:1003)
+       [2] read_state (res://src/liquids/liquid_gpu_frame.gd:889)
+       [3] _download (res://src/liquids/liquid_gpu_solver.gd:1079)
+       [4] download_state (res://src/liquids/liquid_gpu_solver.gd:637)
+       [5] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:483)
+       [6] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [7] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.state_hash: the solver is lost: in download_state, the read of 192 words of `p` returned 0 words; nothing is run until a state is uploaded or loaded
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_lost (res://src/liquids/liquid_gpu_solver.gd:1005)
+       [1] state_hash (res://src/liquids/liquid_gpu_solver.gd:674)
+       [2] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:484)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.save: the solver is lost: in download_state, the read of 192 words of `p` returned 0 words; nothing is run until a state is uploaded or loaded
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_lost (res://src/liquids/liquid_gpu_solver.gd:1005)
+       [1] save (res://src/liquids/liquid_gpu_solver.gd:694)
+       [2] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:485)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Attempted to free invalid ID: 26323854557251
+   at: _free_internal (servers/rendering/rendering_device.cpp:7885)
+   GDScript backtrace (most recent call first):
+       [0] _free_all (res://src/liquids/liquid_gpu_frame.gd:1247)
+       [1] _release (res://src/liquids/liquid_gpu_frame.gd:1239)
+       [2] cleanup (res://src/liquids/liquid_gpu_frame.gd:1195)
+       [3] cleanup (res://src/liquids/liquid_gpu_solver.gd:1344)
+       [4] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:491)
+       [5] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Attempted to free invalid ID: 25894357827593
+   at: _free_internal (servers/rendering/rendering_device.cpp:7885)
+   GDScript backtrace (most recent call first):
+       [0] _free_all (res://src/liquids/liquid_gpu_frame.gd:1247)
+       [1] _release (res://src/liquids/liquid_gpu_frame.gd:1239)
+       [2] cleanup (res://src/liquids/liquid_gpu_frame.gd:1195)
+       [3] cleanup (res://src/liquids/liquid_gpu_solver.gd:1344)
+       [4] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:491)
+       [5] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Attempted to free invalid ID: 25911537696779
+   at: _free_internal (servers/rendering/rendering_device.cpp:7885)
+   GDScript backtrace (most recent call first):
+       [0] _free_all (res://src/liquids/liquid_gpu_frame.gd:1247)
+       [1] _release (res://src/liquids/liquid_gpu_frame.gd:1239)
+       [2] cleanup (res://src/liquids/liquid_gpu_frame.gd:1195)
+       [3] cleanup (res://src/liquids/liquid_gpu_solver.gd:1344)
+       [4] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:491)
+       [5] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Attempted to free invalid ID: 26152055865375
+   at: _free_internal (servers/rendering/rendering_device.cpp:7885)
+   GDScript backtrace (most recent call first):
+       [0] _free_all (res://src/liquids/liquid_gpu_frame.gd:1247)
+       [1] _release (res://src/liquids/liquid_gpu_frame.gd:1239)
+       [2] cleanup (res://src/liquids/liquid_gpu_frame.gd:1195)
+       [3] cleanup (res://src/liquids/liquid_gpu_solver.gd:1344)
+       [4] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:491)
+       [5] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Attempted to free invalid ID: 25898652794890
+   at: _free_internal (servers/rendering/rendering_device.cpp:7885)
+   GDScript backtrace (most recent call first):
+       [0] _free_all (res://src/liquids/liquid_gpu_frame.gd:1247)
+       [1] _release (res://src/liquids/liquid_gpu_frame.gd:1239)
+       [2] cleanup (res://src/liquids/liquid_gpu_frame.gd:1195)
+       [3] cleanup (res://src/liquids/liquid_gpu_solver.gd:1344)
+       [4] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:491)
+       [5] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: Attempted to free invalid ID: 25623774887969
+   at: _free_internal (servers/rendering/rendering_device.cpp:7885)
+   GDScript backtrace (most recent call first):
+       [0] _free_all (res://src/liquids/liquid_gpu_frame.gd:1247)
+       [1] _release (res://src/liquids/liquid_gpu_frame.gd:1239)
+       [2] cleanup (res://src/liquids/liquid_gpu_frame.gd:1195)
+       [3] cleanup (res://src/liquids/liquid_gpu_solver.gd:1344)
+       [4] _failed_read_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:491)
+       [5] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:270)
+       [6] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_stage: the state uploaded is out of the stages' range (particle 0 lies at (2088505241, 718511124), outside the grid's 5 by 3 cells); no stage runs on it
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_stages (res://src/liquids/liquid_gpu_solver.gd:1018)
+       [1] run_stage (res://src/liquids/liquid_gpu_solver.gd:929)
+       [2] _out_of_range_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:528)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:271)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_substeps: the state uploaded is out of the stages' range (particle 0 lies at (2088505241, 718511124), outside the grid's 5 by 3 cells); no stage runs on it
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_stages (res://src/liquids/liquid_gpu_solver.gd:1018)
+       [1] run_substeps (res://src/liquids/liquid_gpu_solver.gd:873)
+       [2] _out_of_range_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:530)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:271)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.run_jacobi: the state uploaded is out of the stages' range (particle 0 lies at (2088505241, 718511124), outside the grid's 5 by 3 cells); no stage runs on it
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_stages (res://src/liquids/liquid_gpu_solver.gd:1018)
+       [1] run_jacobi (res://src/liquids/liquid_gpu_solver.gd:970)
+       [2] _out_of_range_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:532)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:271)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.readback: the state uploaded is out of the stages' range (particle 0 lies at (2088505241, 718511124), outside the grid's 5 by 3 cells); no stage runs on it
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] _refuses_stages (res://src/liquids/liquid_gpu_solver.gd:1018)
+       [1] readback (res://src/liquids/liquid_gpu_solver.gd:1133)
+       [2] _out_of_range_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:534)
+       [3] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:271)
+       [4] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+ERROR: LiquidGpuSolver.load: particle 0 lies at (-1, 640868), outside the grid's 16 by 12 cells
+   at: push_error (core/variant/variant_utility.cpp:1024)
+   GDScript backtrace (most recent call first):
+       [0] load (res://src/liquids/liquid_gpu_solver.gd:736)
+       [1] _out_of_range_is_loud (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:557)
+       [2] run_test (res://tests/integration/liquids/test_liquid_gpu_smoke.gd:271)
+       [3] _process (/private/tmp/claude-501/s/920716249564/scratchpad/run_layer.gd:18)
+  [PASS] liquid_gpu_smoke (2999 ms) — expected a device, the golden twin state back equal with its live count above 0, equal hashes, the two pattern states back equal and unlike each other, the loaded state equal to a twin's that loaded the same save, the save equal key for key (and again five ticks later), the hash and live of the loaded solver the twin's, the mask alone changed, the solvers released, a dropped solver's device freed, a stage compiled from a text reading the push block, nothing logged up to there, then no layer before a prepare, quiet and with no read, a stage that is none or at a negative substep, substeps of a negative index or count or past a signed word and a solve of a negative count of sweeps, the loader's failures, a failed read and a state or a save out of the stages' range each loud, and no warning logged to the end, the test's device freed with nothing left on it; got device true, round trip `equal`, live 78 against 78, hashes equal true, patterns `equal` and `equal` (apart true), load `equal`, save ``, loaded hash and live true, later save ``, mask `equal`, released true, dropped `ok`, stage `ok`, logged in the quiet part [], unbuilt `ok`, refused `ok`, loader `ok`, failed read `ok`, out of range `ok`, 0 warning(s)
+godot_safe: no script error (Godot's exit status 0).

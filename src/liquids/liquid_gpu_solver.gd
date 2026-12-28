@@ -365,7 +365,10 @@ extends LiquidSolver
 ## (LiquidGpuFrame.submit_recorded): the layer goes to the device in the
 ## same submit as the substeps it follows, so no wait is taken between
 ## them (a dispatch recorded behind a submit that is out waits for it: the
-## gate), and the device has a frame to make it. layer_bytes reads LAYER
+## gate), and the device has a frame to make it. An open list always has
+## a door that closes it: the prepare, the head of the next call of
+## substeps, settle, cleanup (on a solver that is not lost), and any
+## method that submits or reads. device_submits counts the submits. layer_bytes reads LAYER
 ## once, behind the gate's wait, the first time it is asked after a
 ## prepare, and hands the same bytes again, with no read, until the next
 ## prepare. A prepare is skipped, false and no dispatch, when the layer
@@ -857,9 +860,13 @@ func run_substeps(first: int, count: int) -> void:
 	## A negative index or count, an index past a signed word (the
 	## spigot's draws are keyed by it, as one word) and a call whose
 	## spawns would pass the particle capacity are errors and run nothing;
-	## a count of 0 runs nothing. A no-op without a device.
+	## a count of 0 runs nothing. A no-op without a device. A list an
+	## earlier call left open (no prepare_layer behind it) is submitted
+	## first, whatever this call then does: an open list never outlives
+	## one call of substeps (the header's paragraph on the layer).
 	if _not_set_up("run_substeps"):
 		return
+	_frame.submit_recorded()
 	if first < 0 or count < 0:
 		push_error("LiquidGpuSolver.run_substeps: a negative index or count (%d, %d)" % [first, count])
 		return
@@ -1084,8 +1091,11 @@ func _download(method: String) -> LiquidState:
 
 func settle() -> void:
 	## Waits for the dispatches submitted and not yet waited for, if any
-	## (LiquidGpuFrame.settle). The frame's gate takes the wait itself; a
-	## caller needs it only to time the device. A no-op without a device.
+	## (LiquidGpuFrame.settle), a list left open by run_substeps submitted
+	## first (the header's paragraph on the layer). The frame's gate takes
+	## the wait itself; a caller needs it only to time the device. A no-op
+	## without a device.
+	_frame.submit_recorded()
 	_frame.settle()
 
 
@@ -1236,6 +1246,15 @@ func device_reads() -> int:
 	return _frame.reads()
 
 
+func device_submits() -> int:
+	## The submits made since setup (LiquidGpuFrame.submits), by every
+	## method that submits: a call of substeps that records is one, or,
+	## behind a prepare_layer, none, its list going out with the layer's
+	## in the prepare's one (the header's paragraph on the layer). Counted
+	## on the CPU: it reads nothing. 0 without a device.
+	return _frame.submits()
+
+
 func readbacks_run() -> int:
 	## The readbacks built since setup, the twin's count: a held readback
 	## handed back is not one. 0 without a device.
@@ -1315,9 +1334,14 @@ func _drop_layer() -> void:
 func cleanup() -> void:
 	## Frees the frame (the stages, every buffer and the device, after the
 	## wait for what was submitted); the solver is not available after it.
-	## A no-op without a device.
+	## A list left open by run_substeps is submitted first, so the wait
+	## covers it, on a solver that is not lost; a lost solver's cleanup
+	## adds no wait, as before the layer (the header's paragraph on the
+	## layer). A no-op without a device.
 	if not _frame.available():
 		return
+	if _lost == "":
+		_frame.submit_recorded()
 	_frame.cleanup()
 	_drop_layer()
 	_layer_follows = false

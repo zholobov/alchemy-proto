@@ -1,0 +1,27 @@
+## A record, not a script of the tree (the .txt keeps it out of the engine's
+## scripts and of the entry guard). The scratch runner of plan Task 23b's
+## red runs (and of its fix round's): the windowed liquid_parity_layer and
+## liquid_gpu_smoke tests alone, through the wrapper, on Vulkan:
+##   GODOT_SAFE_TIMEOUT=1200 tests/godot_safe.sh --path . --rendering-driver vulkan -d --script <scratch>/run_layer.gd < /dev/null
+## Its logs are the red_*.log files beside this file.
+extends SceneTree
+## Scratch runner (not of the tree): the layer parity and the smoke test alone, windowed.
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	for path: String in ["res://tests/integration/liquids/test_liquid_parity_layer.gd", "res://tests/integration/liquids/test_liquid_gpu_smoke.gd"]:
+		var script: Script = load(path)
+		var began := Time.get_ticks_msec()
+		var r: Dictionary = script.call("run_test", self)
+		print("  [%s] %s (%d ms) — %s" % ["PASS" if r["pass"] else "FAIL", r["name"], Time.get_ticks_msec() - began, r["msg"]])
+	quit(0)
+	return false

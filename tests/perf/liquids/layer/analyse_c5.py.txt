@@ -1,0 +1,43 @@
+# A record (plan Task 23b, C5): reads a sandbox CSV of sandbox_measure.gd.txt
+# and prints, by phase (pour, settle, rest), each perf line's count, mean,
+# median, p95 and max in ms; then the layer's reads of the pour and the
+# settling split by the gap between a frame's prepare and the next frame's
+# read (under 4 ms: physics frames run back to back). Copied as a .py and run:
+#   python3 analyse_c5.py c5_sandbox_after_metal.csv
+import statistics
+import sys
+
+rows = [l.strip().split(",") for l in open(sys.argv[1]) if l.strip() and not l.startswith("msec")]
+
+phase = "?"
+data = {}
+for r in rows:
+    if r[1] == "phase":
+        phase = r[2]
+        continue
+    data.setdefault(phase, {}).setdefault(r[1], []).append(float(r[2]))
+for ph in ["pour", "settle", "rest"]:
+    d = data.get(ph, {})
+    print("== " + ph)
+    for k in sorted(d):
+        v = d[k]
+        v2 = sorted(v)
+        print("  %-16s n=%5d mean=%7.3f p50=%7.3f p95=%7.3f max=%8.3f" % (
+            k, len(v), statistics.mean(v), v2[len(v2) // 2], v2[int(len(v2) * 0.95) - 1 if len(v2) > 1 else 0], max(v)))
+
+phase = "?"
+last_prep = None
+buckets = {}
+for r in rows:
+    if r[1] == "phase":
+        phase = r[2]
+        continue
+    t = int(r[0])
+    if r[1] == "layer prepare":
+        last_prep = t
+    if r[1] == "layer read" and last_prep is not None and phase in ("pour", "settle"):
+        gap = t - float(r[2]) - last_prep
+        key = "gap<4ms" if gap < 4 else "gap>=4ms"
+        buckets.setdefault(key, []).append(float(r[2]))
+for k, v in buckets.items():
+    print(k, len(v), "mean %.2f median %.2f" % (statistics.mean(v), statistics.median(v)))

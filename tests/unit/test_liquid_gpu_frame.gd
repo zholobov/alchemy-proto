@@ -704,11 +704,11 @@ static func _neutral(g: LiquidGpuSolver) -> Array[int]:
 	## three counters, the layer's bytes, the verdict, the length of the
 	## range's fault, the dispatches recorded, the driver's words read, the
 	## reads of the device, whether a layer was prepared (plan Task 23b),
-	## the proofs asked].
+	## the proofs asked, the submits made (Task 23b's fix round)].
 	return [1 if g.available() else 0, 1 if g.download_state() == null else 0, g.state_hash(), g.save().size(), g.live_count(),
 		1 if g.readback() == null else 0, g.substeps_run(), g.substeps_skipped(), g.readbacks_run(), g.layer_bytes().size(),
 		1 if g.read_verdict() else 0, g.range_fault().length(), g.dispatches_recorded(), g.driver_words().size(), g.device_reads(),
-		1 if g.prepare_layer() else 0, g.proofs()]
+		1 if g.prepare_layer() else 0, g.proofs(), g.device_submits()]
 
 
 static func _test_no_device_noop() -> Dictionary:
@@ -722,8 +722,8 @@ static func _test_no_device_noop() -> Dictionary:
 	## Read on a solver never set up, which has no device whatever the run,
 	## before and after the calls that return nothing (upload_state,
 	## set_obstacles, load, apply, run_boundary_stage, run_substeps,
-	## run_stage, run_jacobi, cleanup), and on a solver set up in this run:
-	## available() then equals whether the run can make a device (false in
+	## run_stage, run_jacobi, settle, cleanup), and on a solver set up in
+	## this run: available() then equals whether the run can make a device (false in
 	## the headless suite), and without one the answers are the same
 	## neutral ones, the push constant block alone being there (32 words,
 	## 128 bytes: it is the shape's, not the device's). And nothing is
@@ -749,6 +749,7 @@ static func _test_no_device_noop() -> Dictionary:
 	bare.run_stage("liq_jacobi")
 	bare.run_stage("liq_spigot", 3)
 	bare.run_jacobi(3)
+	bare.settle()
 	bare.cleanup()
 	var after := _neutral(bare)
 	var bare_push := bare.push_constants().size()
@@ -766,13 +767,14 @@ static func _test_no_device_noop() -> Dictionary:
 		g.run_substeps(0, 2)
 		g.run_stage("liq_jacobi")
 		g.run_jacobi(3)
+		g.settle()
 		set_up = _neutral(g)
 	g.cleanup()
 	OS.remove_logger(counter)
-	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var neutral: Array[int] = [0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
 	var ok := (before == neutral and after == neutral and bare_push == 0 and available == exists and push == 128
 		and (available or set_up == neutral) and not g.available() and counter.count() == 0)
-	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded, driver words read, reads of the device, a layer prepared, proofs] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
+	var msg := "expected [available, null download, hash, save size, live, null readback, substeps run, skipped, readbacks, layer bytes, verdict, the range fault's length, dispatches recorded, driver words read, reads of the device, a layer prepared, proofs, submits] = %s for a solver never set up, before and after the calls, with no push block; available() equal to whether the run has a device (%s), a push block of 128 bytes and the same answers without one; and nothing logged; got %s and %s, push %d, available %s, push %d, %s, logged %s" % [
 		str(neutral), str(exists), str(before), str(after), bare_push, str(available), push, str(set_up), str(counter.logged())]
 	return H.result("gpu_no_device_noop", ok, msg)
 

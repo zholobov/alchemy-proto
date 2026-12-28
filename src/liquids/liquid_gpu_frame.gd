@@ -415,6 +415,8 @@ var _submitted := false
 var _recorded := 0
 ## The reads of the device made since setup (reads).
 var _reads := 0
+## The submits made since setup (submits).
+var _submits := 0
 ## The word chosen last for a read or a build, by any frame of the
 ## process (nonce_after): one row for all of them, so that the words of a
 ## read another frame made are no answer either.
@@ -717,6 +719,7 @@ func setup(width: int, height: int, sub_cap: int, run_seed: int) -> void:
 	_capacity = capacity_of(width, height)
 	_recorded = 0
 	_reads = 0
+	_submits = 0
 	_stamps = 0
 	_proofs = 0
 	_proof_reads = 0
@@ -922,6 +925,7 @@ func submit() -> void:
 	_rd.submit()
 	_submitted = true
 	_unsubmitted = 0
+	_submits += 1
 
 
 func submit_recorded() -> void:
@@ -1144,6 +1148,14 @@ func recorded() -> int:
 	return _recorded
 
 
+func submits() -> int:
+	## The submits made since setup (submit, and submit_recorded through
+	## it), one a list of recorded work sent to the device: counted on the
+	## CPU, it reads nothing. A read that runs what was recorded before it
+	## is a read, not a submit (reads). 0 without a device.
+	return _submits
+
+
 func stamped() -> int:
 	## The dispatches recorded since setup that stamped a plain read
 	## (_stamp), one a read that was not a build's: counted on the CPU. 0
@@ -1195,6 +1207,7 @@ func cleanup() -> void:
 	_recorded = 0
 	_unsubmitted = 0
 	_reads = 0
+	_submits = 0
 	_stamps = 0
 	_proofs = 0
 	_proof_reads = 0
