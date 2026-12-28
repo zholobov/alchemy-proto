@@ -102,6 +102,9 @@ static func run_tests() -> Array:
 		_test_credit_split_copies(),
 		_test_credit_spawn_and_spigot_zero(),
 		_test_credit_edits_leave_it(),
+		_test_sediment_carries_no_solutes(),
+		_test_scale_solute_floors(),
+		_test_apply_assert_lines_guard(),
 		_test_credit_hashed_and_saved(),
 		_test_credit_range_merge_products(),
 	]
@@ -2597,6 +2600,106 @@ static func _test_credit_edits_leave_it() -> Dictionary:
 		+ "[354, 3, 3, 0, 0] and the credits %s; got %s, %s, %s, %s") % [
 			str(laid), str(amounts), str(energies), str(solutes), str(credits)]
 	return H.result("credit_edits_leave_it", ok, msg)
+
+
+static func _test_sediment_carries_no_solutes() -> Dictionary:
+	## Liquids design 5: "KIND_SEDIMENT ... carries no solutes". The one
+	## place a particle's solute words are written apart from its own key
+	## is the apply's add (the merge, the split and the settle stage move
+	## solute amounts only between particles of one key, whose kind is in
+	## it): an ADD_SOLUTE shares among the solvent's live KIND_LIQUID
+	## particles alone. A 5x4 state, cell (1, 1) = 6: index 0 a water of
+	## 100_000 as liquid carrying IRON 40 in its slot A, index 1 a sand of
+	## 100_000 as sediment. The edits on cell 6, sorted: scale_solute(IRON,
+	## 1 / 2), then add_solute(WATER, IRON, 10).
+	##   the scale: index 0's IRON floor(40 * 1 / 2) = 20; index 1 holds
+	##     no IRON and is left;
+	##   the add: the solvent's liquid particles are index 0 alone, its
+	##     amount 100_000 of 100_000: the share floor(10 * 100_000 /
+	##     100_000) = 10, nothing over: index 0's IRON 20 + 10 = 30.
+	## So index 0 reads [solute A, its amount, solute B, its amount] =
+	## [IRON, 30, 0, 0] and the sediment [0, 0, 0, 0]. Break: share the add
+	## among every live particle of the cell (each 5: the sediment claims
+	## IRON 5 and the water reads 25).
+	var s := L.state(5, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 0)
+	_add_at(s, 1, 1, H.SAND, SEDIMENT, 100_000, 0)
+	s.set_particle(0, W_SOLUTE_A, H.IRON)
+	s.set_particle(0, W_SOLUTE_AMT_A, 40)
+	var e := LiquidEdits.new()
+	e.add_add_solute(6, H.WATER, H.IRON, 10)
+	e.add_scale_solute(6, H.IRON, 1, 2)
+	e.sort()
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var words: Array[int] = []
+	for i in range(s.live):
+		words.append_array([s.particle(i, W_SOLUTE_A), s.particle(i, W_SOLUTE_AMT_A), s.particle(i, W_SOLUTE_B),
+			s.particle(i, W_SOLUTE_AMT_B)])
+	var want: Array[int] = [H.IRON, 30, 0, 0, 0, 0, 0, 0]
+	var ok := words == want and s.particle(1, W_KIND) == SEDIMENT
+	var msg := "expected the solute words [the water's four, the sediment's four] = %s; got %s" % [str(want), str(words)]
+	return H.result("apply_sediment_carries_no_solutes", ok, msg)
+
+
+static func _test_scale_solute_floors() -> Dictionary:
+	## Liquids design 7.3: "a scale floors each solute amount by num /
+	## den". A 5x4 state, cell (1, 1) = 6: index 0 a water of 100_000
+	## carrying IRON 700 in slot A, index 1 a water of 100_000 carrying
+	## IRON 10 in slot B (its slot A empty). One edit,
+	## scale_solute(IRON, 2, 3), which divides neither:
+	##   index 0: 700 * 2 = 1400 = 3 * 466 + 2: floor 466, the 2 / 3 of a
+	##     quantum dropped (a scale books nothing: what the solute loses
+	##     is the chemistry design's to book);
+	##   index 1: 10 * 2 = 20 = 3 * 6 + 2: floor 6.
+	## So [index 0's slot A amount, index 1's slot B amount] = [466, 6],
+	## the ids kept. Break: round the quotient up (467, 7) or to nearest
+	## (467, 7).
+	var s := L.state(5, 4)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 0)
+	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 0)
+	s.set_particle(0, W_SOLUTE_A, H.IRON)
+	s.set_particle(0, W_SOLUTE_AMT_A, 700)
+	s.set_particle(1, W_SOLUTE_B, H.IRON)
+	s.set_particle(1, W_SOLUTE_AMT_B, 10)
+	var e := LiquidEdits.new()
+	e.add_scale_solute(6, H.IRON, 2, 3)
+	e.sort()
+	LiqCellLists.run(s)
+	LiqApply.run(s, e)
+	var got: Array[int] = [s.particle(0, W_SOLUTE_A), s.particle(0, W_SOLUTE_AMT_A), s.particle(1, W_SOLUTE_B),
+		s.particle(1, W_SOLUTE_AMT_B)]
+	var want: Array[int] = [H.IRON, 466, H.IRON, 6]
+	var ok := got == want
+	var msg := "expected [index 0's slot A id, its amount, index 1's slot B id, its amount] = %s; got %s" % [str(want), str(got)]
+	return H.result("apply_scale_solute_floors", ok, msg)
+
+
+static func _test_apply_assert_lines_guard() -> Dictionary:
+	## The twin's asserts that no test can trip (a failed assert stops the
+	## engine; plan Task 24, fix round 2): a guard on the text that each
+	## is written where it must stand, as particle_amount_range_guard is
+	## for the amount's. Read with the static guards' scanner (comments
+	## and messages left out), one line each:
+	##   - set_particle (src/liquids/liquid_state.gd) asserts fits_word on
+	##     the value it stores (design B1: every stored word fits int32);
+	##   - LiqApply._set_energy (src/liquids/twin/stage_apply.gd) asserts
+	##     a figure of 0 or more, and a live particle to take a figure
+	##     above 0 (design 7.3, set_energy: "the twin asserts both").
+	## It holds that the asserts are written, not that they fire. Break:
+	## drop any of the three lines.
+	var state_text := FileAccess.get_file_as_string("res://src/liquids/liquid_state.gd")
+	var apply_text := FileAccess.get_file_as_string("res://src/liquids/twin/stage_apply.gd")
+	var set_energy := L.body_of(apply_text, "static func _set_energy(")
+	var counts: Array[int] = [
+		TestStaticGuards.findings(L.body_of(state_text, "func set_particle("), ["\\bassert\\(fits_word\\(value\\)"], "set_particle").size(),
+		TestStaticGuards.findings(set_energy, ["\\bassert\\(energy >= 0,"], "_set_energy").size(),
+		TestStaticGuards.findings(set_energy, ["\\bassert\\(lowest >= 0 or energy == 0,"], "_set_energy").size(),
+	]
+	var ok := counts == [1, 1, 1]
+	var msg := ("expected one line each [set_particle's assert of fits_word(value), _set_energy's of energy >= 0, its of "
+		+ "lowest >= 0 or energy == 0] = [1, 1, 1]; got %s") % str(counts)
+	return H.result("apply_assert_lines_guard", ok, msg)
 
 
 static func _credit_solver(credit: int) -> LiquidTwinSolver:

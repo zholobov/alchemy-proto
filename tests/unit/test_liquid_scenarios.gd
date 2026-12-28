@@ -258,6 +258,21 @@ const SCENE_FIGURES_BUBBLE: Array[int] = [1_064_486, 1_064_486, 9, 9, 71]
 const SCENE_FIGURES_WASH: Array[int] = [1_087_804, 1_087_804, 21, 16, 114]
 
 
+## A twin that counts the hashes and the saves asked of it
+## (liquids_hash_never_per_tick).
+class CountingTwin extends LiquidTwinSolver:
+	var hashes := 0
+	var saves := 0
+
+	func state_hash() -> int:
+		hashes += 1
+		return super()
+
+	func save() -> Dictionary:
+		saves += 1
+		return super()
+
+
 static func run_tests() -> Array:
 	## The six scenes' runs fill `figures` as they go (_note_figures) and
 	## the last test reads it (scenario_figures): no scene is run twice.
@@ -269,6 +284,7 @@ static func run_tests() -> Array:
 		_test_golden_mirror_every_tick(),
 		_test_determinism_twice(),
 		_test_skip_on_off(),
+		_test_hash_never_per_tick(),
 		_test_save_load_mid_run(),
 		_test_save_load_leaves_out(),
 		_test_sleep_vacuity(),
@@ -637,6 +653,35 @@ static func _test_determinism_twice() -> Dictionary:
 	var msg := "expected two runs' 20 hashes equal, 20 different values, the last %d; got %s and %s (%d different)" % [
 		GOLDEN_LIQUIDS, str(first), str(second), distinct.size()]
 	return H.result("liquids_determinism_twice", ok, msg)
+
+
+static func _test_hash_never_per_tick() -> Dictionary:
+	## Liquids design 8, P7: the solver's hash is "computed from a readback
+	## only when asked (determinism tests, saves, the probe), never per
+	## tick". The 16x12 cauldron with its twin replaced by a CountingTwin
+	## set up alike (the same grid, substances and run seed), the scenes'
+	## spigot on from tick 0 and off from tick 6 at the golden nozzle's
+	## column, and ten ticks of the sandbox's loop (LiquidTestHelpers.run:
+	## run_tick, then the tick's twelve substeps). Through them the twin is
+	## asked for no hash and no save: [hashes, saves] = [0, 0], with liquid
+	## in the twin (live above 0: the ticks did run it). Then one
+	## CellTick.state_hash, which folds the solver's: the twin's count is 1,
+	## so the count sees a call. Break: hash the solver in run_tick or in
+	## the bridge's build or apply ([10, 0]), or save it there.
+	var t := L.cauldron(16, 12)
+	var counting := CountingTwin.new()
+	counting.setup(16, 12, t.props, t.run_seed)
+	t.solver = counting
+	t.apply_inputs([L.pour(0, NOZZLE_CELL % 16, true), L.pour(6, NOZZLE_CELL % 16, false)])
+	L.run(t, 10)
+	var during: Array[int] = [counting.hashes, counting.saves]
+	var live := counting.state.live
+	t.state_hash()
+	var after := counting.hashes
+	var ok := during == [0, 0] and live > 0 and after == 1
+	var msg := "expected [hashes, saves] = [0, 0] over ten ticks with liquid in the twin, then 1 hash after one state_hash; got %s, live %d, then %d" % [
+		str(during), live, after]
+	return H.result("liquids_hash_never_per_tick", ok, msg)
 
 
 static func _test_skip_on_off() -> Dictionary:

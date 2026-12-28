@@ -78,6 +78,15 @@ const SOURCE_DIR := "res://src/cells/"
 ## routines, the solvers and the twin's stages, update path every one,
 ## walked with no allowlist.
 const LIQUID_DIRS: PackedStringArray = ["res://src/liquids/", "res://src/liquids/twin/"]
+## The legacy scene's frame loop (liquids design 3: "The legacy scene's
+## accumulator and MAX_SUBSTEPS do not exist here"; plan Task 24, fix round
+## 2): the names src/simulation's solvers use for it, a cap on the substeps
+## a frame (MAX_SUBSTEPS, GRID_MAX_SUBSTEPS), a frame-time accumulator
+## (_grid_accumulator) and the frame time added into one (`+= ... delta`).
+## No code line of src/cells (the sandbox included) or of the liquid
+## solver names them: the tick runs every TICK_FRAMES physics frames and a
+## frame its SUBSTEPS_PER_FRAME substeps, whatever the frame's time.
+const FRAME_LOOP_PATTERNS: PackedStringArray = ["\\b\\w*MAX_SUBSTEPS\\b", "\\b\\w*[Aa]ccumulator\\w*", "\\+=.*\\b_?delta\\b"]
 ## The liquid solver's shaders (liquids design P8, exact T5): integer GLSL,
 ## walked with no allowlist. The float shaders beside the directory, in
 ## src/shaders, are the legacy float solver's and are not walked. A stage
@@ -303,6 +312,7 @@ const INTEGER_DIVISION_SETTING := "debug/gdscript/warnings/integer_division"
 static func run_tests() -> Array:
 	return [
 		_test_no_floats_in_update_path(),
+		_test_no_frame_loop_accumulator(),
 		_test_liquids_shaders_integer_only(),
 		_test_liquids_spirv_no_float_type(),
 		_test_liquids_shared_functions_one_text(),
@@ -785,6 +795,44 @@ static func scan_liquids(patterns: PackedStringArray) -> Dictionary:
 		found.append_array(dir_found)
 		scanned.append_array(dir_scanned)
 	return {"found": found, "scanned": scanned}
+
+
+static func _test_no_frame_loop_accumulator() -> Dictionary:
+	## Liquids design 3: the legacy scene's accumulator and MAX_SUBSTEPS
+	## do not exist in the cell world or the liquid solver (FRAME_LOOP_
+	## PATTERNS, read on each code line, comments and strings left out).
+	## Every file of src/cells, the sandbox and the cadence among them
+	## (no allowlist: the sandbox is where a frame loop would stand), and
+	## of src/liquids and src/liquids/twin: no finding. The fixtures, one
+	## finding each: "const MAX_SUBSTEPS := 3", "const GRID_MAX_SUBSTEPS :=
+	## 3", "var _grid_accumulator := 0" and "_t += delta"; and none for
+	## "var delta := p_new - cur" (the Jacobi's difference), "const
+	## SUBSTEPS_PER_TICK := 12" and the comment "## the face accumulator
+	## of B3". Break: a cap or an accumulator of the frame's time written
+	## into the sandbox, the cadence or the tick.
+	var scan := scan_dir(SOURCE_DIR, "", PackedStringArray(), FRAME_LOOP_PATTERNS)
+	var found: PackedStringArray = scan["found"]
+	var scanned: PackedStringArray = scan["scanned"]
+	var liquids := scan_liquids(FRAME_LOOP_PATTERNS)
+	var liquid_found: PackedStringArray = liquids["found"]
+	var liquid_scanned: PackedStringArray = liquids["scanned"]
+	found.append_array(liquid_found)
+	var rejects: Array[int] = [
+		findings("const MAX_SUBSTEPS := 3\n", FRAME_LOOP_PATTERNS, "fixture").size(),
+		findings("const GRID_MAX_SUBSTEPS := 3\n", FRAME_LOOP_PATTERNS, "fixture").size(),
+		findings("var _grid_accumulator := 0\n", FRAME_LOOP_PATTERNS, "fixture").size(),
+		findings("\t_t += delta\n", FRAME_LOOP_PATTERNS, "fixture").size(),
+	]
+	var passes := findings("\tvar delta := p_new - cur\nconst SUBSTEPS_PER_TICK := 12\n## the face accumulator of B3\n",
+		FRAME_LOOP_PATTERNS, "fixture").size()
+	var witnesses := (scanned.has("cells_sandbox.gd") and scanned.has("sandbox_cadence.gd") and scanned.has("cell_tick.gd")
+		and liquid_scanned.has("liquid_substep_driver.gd") and liquid_scanned.has("liquid_twin_solver.gd"))
+	var ok := found.is_empty() and rejects == [1, 1, 1, 1] and passes == 0 and witnesses
+	var msg := ("expected no finding in the %d files of src/cells and the %d of src/liquids and src/liquids/twin (the sandbox, "
+		+ "the cadence, the tick, the substep driver and the twin solver among them: %s), the fixtures [1, 1, 1, 1] and the "
+		+ "clean fixture 0; got %d finding(s): %s; fixtures %s, clean %d") % [
+			scanned.size(), liquid_scanned.size(), str(witnesses), found.size(), "; ".join(found), str(rejects), passes]
+	return H.result("guard_no_frame_loop_accumulator", ok, msg)
 
 
 static func _test_no_floats_in_update_path() -> Dictionary:

@@ -37,6 +37,7 @@ static func run_tests() -> Array:
 		_test_seal_tells_a_failed_read(),
 		_test_nonce_never_repeats(),
 		_test_frame_one_read_one_write(),
+		_test_seal_in_no_hash_or_save(),
 		_test_no_device_noop(),
 		_test_error_counter_reads_under_lock(),
 		_test_parity_pattern_state_distinct(),
@@ -626,6 +627,40 @@ static func _test_nonce_never_repeats() -> Dictionary:
 		str(asked), str(expected), str(got), walked, str(sound), largest, LiquidGpuFrame.NONCE_STEP, LiquidGpuFrame.NONCE_MODULUS,
 		LiquidGpuFrame.NONCE_FIRST, LiquidGpuFrame.PUSH_NONCE_WORD, LiquidGpuFrame.PUSH_SEAL_AT_WORD]
 	return H.result("gpu_nonce_never_repeats", ok, msg)
+
+
+static func _test_seal_in_no_hash_or_save() -> Dictionary:
+	## Liquids design 8 as amended: "No seal's word is in a state, a hash
+	## or a save". The state: read_state reads each row's used_words, at
+	## most the row's words (gpu_buffer_rows_cover_state pins used_words),
+	## and the seal stands one word past them, so no array of a state
+	## downloaded holds it. The hash and the save of the GPU solver are the
+	## twin's own code over that state: read here on the text of
+	## src/liquids/liquid_gpu_solver.gd with the static guards' scanner,
+	## the bodies of state_hash and save name no seal (no RB_NONCE, no
+	## nonce, no seal, no _stamp); state_hash ends in one call of
+	## `_twin_over(s).state_hash()`, save takes `_twin_over(s).save()` once
+	## and adds to it exactly the keys "tick" and "spawns_taken" (the
+	## lines that write `data[...]`, strings kept: two, one each). Break:
+	## add the seal's word to the save as a key, or fold it into the hash.
+	var text := FileAccess.get_file_as_string("res://src/liquids/liquid_gpu_solver.gd")
+	var hash_body := L.body_of(text, "func state_hash(")
+	var save_body := L.body_of(text, "func save(")
+	var seal: PackedStringArray = ["\\bRB_NONCE\\b", "\\b_?nonce\\w*", "\\b_?seal\\w*", "\\b_stamp\\b"]
+	var counts: Array[int] = [
+		TestStaticGuards.findings(hash_body, seal, "state_hash").size(),
+		TestStaticGuards.findings(save_body, seal, "save").size(),
+		TestStaticGuards.findings(hash_body, ["\\breturn _twin_over\\(s\\)\\.state_hash\\(\\)"], "state_hash").size(),
+		TestStaticGuards.findings(save_body, ["\\b_twin_over\\(s\\)\\.save\\(\\)"], "save").size(),
+		TestStaticGuards.text_findings(save_body, ["\\bdata\\[[^\\]]*\\]\\s*="], "save").size(),
+		TestStaticGuards.text_findings(save_body, ["\\bdata\\[\"tick\"\\]\\s*="], "save").size(),
+		TestStaticGuards.text_findings(save_body, ["\\bdata\\[\"spawns_taken\"\\]\\s*="], "save").size(),
+	]
+	var want: Array[int] = [0, 0, 1, 1, 2, 1, 1]
+	var ok := counts == want and not hash_body.is_empty() and not save_body.is_empty()
+	var msg := ("expected [seal names in state_hash, in save, the twin's hash returned, the twin's save taken, keys written, "
+		+ "\"tick\", \"spawns_taken\"] = %s; got %s") % [str(want), str(counts)]
+	return H.result("gpu_seal_in_no_hash_or_save", ok, msg)
 
 
 static func _test_frame_one_read_one_write() -> Dictionary:
