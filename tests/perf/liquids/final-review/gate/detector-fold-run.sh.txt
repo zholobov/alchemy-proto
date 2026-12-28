@@ -1,0 +1,18 @@
+#!/bin/zsh
+# The controller's detector run for the final review's I1 (the state hash
+# does not fold the bridge's carried rows): a scratch copy of c50c3cf with
+# one line of src/cells/liquid_bridge.gd changed so that the fold fires
+# whenever a row is carried (the reviewer's X1). The twin's headless runner
+# of the twelve 96x72 scenes then compares every scene's hash with its pin:
+# if none differs, no pinned 96x72 hash holds a carried row at its hash
+# point, and folding the carried rows moves no pin. Never the checkout.
+G=/private/tmp/claude-501/s/920716249564/scratchpad/ctl46/tree
+L=/private/tmp/claude-501/s/920716249564/scratchpad/ctl46/logs
+cd $G || exit 9
+echo "import: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+timeout 1800 godot --headless --import --path . < /dev/null > $L/import.log 2>&1
+echo "import status $?"
+echo "twin 96x72 scenes: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=5400 tests/godot_safe.sh --path . --headless -d --script tests/perf/liquids/scenarios_96_twin.gd < /dev/null > $L/scenes96.log 2>&1
+echo "scenes status $?"
+echo "ended: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"

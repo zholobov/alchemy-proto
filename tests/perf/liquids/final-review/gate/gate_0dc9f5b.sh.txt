@@ -1,0 +1,42 @@
+#!/bin/zsh
+# The controller's closing gate of the liquids plan, on the final fix
+# dispatch's head (0dc9f5b: the hash folds the bridge's carried rows, the
+# tick says a solver lost in its apply, a stopped sandbox drops its inputs,
+# the designs' sentences), in a scratch copy of the tree (git archive
+# 0dc9f5b), never the checkout: import (no .translation file may appear),
+# unit, headless integration, then the windowed runner on Vulkan and on
+# Metal (CellTick.state_hash, run_tick and the scenes' hash helper are on
+# every windowed scene's path), then the windowed sandbox check on Metal
+# (no -d): the driver of ctl42 once on the base's tree (ctl45, c50c3cf) and
+# twice on this tree; the lines a tick must be equal. One window at a time.
+# Every run carries a time limit.
+G=/private/tmp/claude-501/s/920716249564/scratchpad/ctl47/tree
+B=/private/tmp/claude-501/s/920716249564/scratchpad/ctl45/tree
+L=/private/tmp/claude-501/s/920716249564/scratchpad/ctl47/logs
+C=/private/tmp/claude-501/s/920716249564/scratchpad/ctl42
+cd $G || exit 9
+echo "import: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+timeout 1800 godot --headless --import --path . < /dev/null > $L/import.log 2>&1
+echo "import status $?"
+echo "import ended: $(date '+%H:%M:%S'); translation files: $(find . -name '*.translation' | wc -l | tr -d ' ')"
+echo "unit: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null > $L/unit.log 2>&1
+echo "unit status $?"
+echo "integration headless: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/integ.log 2>&1
+echo "integration headless status $?"
+echo "windowed vulkan: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --rendering-driver vulkan -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/windowed_vulkan.log 2>&1
+echo "windowed vulkan status $?"
+echo "windowed metal: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/windowed_metal.log 2>&1
+echo "windowed metal status $?"
+echo "sandbox check, base c50c3cf (windowed, Metal): $(date '+%H:%M:%S')"
+(cd $B && timeout 300 godot --path . --script $C/sandbox_cadence_check.gd < /dev/null > $L/sandbox_base_c50c3cf.log 2>&1; echo "sandbox base status $?")
+echo "sandbox check 1 (windowed, Metal): $(date '+%H:%M:%S')"
+timeout 300 godot --path . --script $C/sandbox_cadence_check.gd < /dev/null > $L/sandbox_after_run1.log 2>&1
+echo "sandbox check 1 status $?"
+echo "sandbox check 2 (windowed, Metal): $(date '+%H:%M:%S')"
+timeout 300 godot --path . --script $C/sandbox_cadence_check.gd < /dev/null > $L/sandbox_after_run2.log 2>&1
+echo "sandbox check 2 status $?"
+echo "ended: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"

@@ -1,0 +1,16 @@
+#!/bin/bash
+# The dispatch's gates 1 to 3, one Godot process at a time, each with a
+# time limit and stdin from /dev/null. Usage: gates.sh <log prefix>
+cd /Users/zholobov/src/gd-alchemy-proto || exit 1
+logs=.superpowers/sdd/2026-11-02-liquids-integer-solver/final-fix-logs
+prefix="$1"
+timeout 1800 godot --headless --import --path . < /dev/null > "$logs/${prefix}_import.log" 2>&1
+echo "import exit $?; ERROR lines: $(grep -c 'ERROR' "$logs/${prefix}_import.log")"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null > "$logs/${prefix}_unit.log" 2>&1
+echo "unit exit $?"
+grep -c '\[FAIL\]' "$logs/${prefix}_unit.log"
+grep -c 'WARNING' "$logs/${prefix}_unit.log"
+tail -3 "$logs/${prefix}_unit.log"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null > "$logs/${prefix}_integration.log" 2>&1
+echo "integration exit $?"
+tail -4 "$logs/${prefix}_integration.log"

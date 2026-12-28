@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+# Applies one named mutation to a file in the checkout, runs one suite
+# through tests/godot_safe.sh, restores the file byte for byte.
+# Usage: mutate.py <name> <file> <suite> <log> <old> <new>
+import os
+import shutil
+import subprocess
+import sys
+
+name, path, suite, log, old, new = sys.argv[1:7]
+repo = "/Users/zholobov/src/gd-alchemy-proto"
+full = os.path.join(repo, path)
+backup = full + ".ffix-backup"
+shutil.copyfile(full, backup)
+try:
+    s = open(full).read()
+    old = old.replace("\\n", "\n").replace("\\t", "\t")
+    new = new.replace("\\n", "\n").replace("\\t", "\t")
+    assert s.count(old) == 1, "old text found %d times" % s.count(old)
+    open(full, "w").write(s.replace(old, new))
+    env = dict(os.environ)
+    env["REV_SUITE"] = suite
+    env["GODOT_SAFE_TIMEOUT"] = "1500"
+    with open(log, "w") as out, open("/dev/null") as devnull:
+        subprocess.run(["tests/godot_safe.sh", "--path", ".", "--headless", "-d", "--script",
+                        "/private/tmp/claude-501/s/920716249564/scratchpad/ffix/run_one.gd"],
+                       cwd=repo, env=env, stdin=devnull, stdout=out, stderr=subprocess.STDOUT, timeout=1700)
+finally:
+    shutil.copyfile(backup, full)
+    os.remove(backup)
+print("mutation", name, "done; log", log)

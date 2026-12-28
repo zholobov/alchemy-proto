@@ -1,0 +1,13 @@
+#!/bin/bash
+# Runs the named unit suites one by one through tests/godot_safe.sh.
+# Usage: suites.sh <log prefix> <suite file>...
+cd /Users/zholobov/src/gd-alchemy-proto || exit 1
+prefix="$1"
+shift
+for suite in "$@"; do
+	REV_SUITE="$suite" GODOT_SAFE_TIMEOUT=1500 tests/godot_safe.sh --path . --headless -d \
+		--script /private/tmp/claude-501/s/920716249564/scratchpad/ffix/run_one.gd < /dev/null > "${prefix}_${suite%.gd}.log" 2>&1
+	echo "== $suite"
+	grep -E 'Suite |\[FAIL\]|WARNING|SCRIPT ERROR' "${prefix}_${suite%.gd}.log" | cut -c1-900
+	tail -1 "${prefix}_${suite%.gd}.log"
+done

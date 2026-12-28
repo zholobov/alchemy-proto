@@ -1,0 +1,27 @@
+extends SceneTree
+## Reviewer's scratch runner (Task 24b review): runs one unit suite named by
+## the environment variable REV_SUITE (a file under res://tests/unit/) and
+## prints each result's name, pass and message. Same guard as
+## tests/unit/run_unit_tests.gd.
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
+	var suite := OS.get_environment("REV_SUITE")
+	var script: Script = load("res://tests/unit/" + suite)
+	if script == null:
+		print("ERROR: cannot load ", suite)
+		quit(1)
+		return
+	var results: Array = script.run_tests()
+	var failed := 0
+	for r in results:
+		var d: Dictionary = r
+		if not bool(d["pass"]):
+			failed += 1
+		print("  [%s] %s : %s" % ["PASS" if bool(d["pass"]) else "FAIL", str(d["name"]), str(d["msg"])])
+	print("Suite %s: %d results, %d failed" % [suite, results.size(), failed])
+	quit(1 if failed > 0 else 0)
