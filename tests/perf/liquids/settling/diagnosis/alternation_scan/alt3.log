@@ -1,0 +1,15 @@
+# alt3.log, 2026-12-27: the alternation scan's third run, the one tick-form scene with a held rest that
+# alt.log and alt2.log left out, width:vessel (the settling plan's Task 22, ruling R429; the controller's
+# own run, ruling R455 of the settling ledger).
+# Script: alt_scan.gd.txt beside this log (the fix round's version, ba83b84), run as a .gd copy in a copy
+# of the tree ba83b84 made with git archive, never the checkout:
+#   T22_SCENES=width:vessel timeout 18000 godot --path . --headless --script <the copy> < /dev/null
+# No -d (a probe's run of record carries none), a five-hour limit, one run. Started 14:21:17, ended
+# 15:36:40 (75 minutes; the machine's load 8.9 at the start, 9.6 at the end, other projects' runs beside
+# it); Godot's exit status 0. The log below whole as written:
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ALT width:vessel rest 278 | one sweep: cells changed 0, largest 0, flag 0 | two sweeps give the rest pressure back true
+ALT done
+Loaded 19 substances
