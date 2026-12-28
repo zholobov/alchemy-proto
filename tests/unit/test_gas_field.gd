@@ -713,7 +713,7 @@ static func _cell_equal(a: GasField, b: GasField, cell: int) -> bool:
 
 static func _test_refresh_list_is_refresh_cell() -> Dictionary:
 	## refresh_list is refresh_cell's law written a second time in one loop;
-	## this test holds the two texts together over a 13x1 row reaching every
+	## this test holds the two texts together over a 15x1 row reaching every
 	## branch of the law, with permeability_q[SAND] ONE / 2 = 524_288:
 	##   (0,0)  wall of iron holding nothing: WALL by mask; thermal mass the
 	##          wall term (8_252_293 * 115_343) >> 20 = 907_749, e_ambient =
@@ -743,19 +743,32 @@ static func _test_refresh_list_is_refresh_cell() -> Dictionary:
 	##   (12,0) water ONE / 16 = 65_536 + a steam bubble 983_040 (liquid-owned,
 	##          gas-phase): room 0, the liquid figure 65_536 under LIQ_MIN_Q
 	##          (the bubble is not liquid): FREE
+	##   (13,0) air ONE + a steam gas slot of amount 0 left in place (emptied,
+	##          not yet compacted, Review Focus 4: count stays 2): two gas-owned
+	##          slots, so sole is -1, as _sole_gas says (it reads no amount);
+	##          room ONE, solid 0: FREE
+	##   (14,0) empty (no slot, open mask: thermal mass 0) with energy 1378
+	##          written straight into the energy array, as this suite's other
+	##          tests write energy (set_ambient would give an empty cell 0):
+	##          the tau guard's cap == 0 half gives tau ONE; a guard on the
+	##          energy alone would give mul_div(e_ambient(0) = (0 * T_AMBIENT_Q)
+	##          >> 22 = 0, ONE, 1378) = 0: FREE
 	## so the kinds are pinned at [wall, sky, closed, pile, free, pile, free,
-	## pile, free, free, free, free, free] = [3, 4, 2, 1, 0, 1, 0, 1, 0, 0, 0,
-	## 0, 0]. Field A is refreshed cell by cell with refresh_cell, field B by
-	## one refresh_list over [0, 1, ..., 12]: every array and kinds_changed
-	## (true in both: a fresh field's kinds are -1) are equal, and B equals
-	## the static laws and _sole_gas at every cell; tau[0] 524_288, tau[9]
-	## 922_707, tau[10] ONE, perm[7] 262_144. The list's length: field C,
-	## refresh_list over the first 3 cells, equals A at cells 0 to 2 and a
-	## fresh GasField at every later cell, kinds_changed raised; field D,
-	## refresh_list over 0 cells, equals a fresh field whole. Break: the
-	## closed rule's >= written > in refresh_list ((2,0) PILE in B, CLOSED in A
-	## and kind_of).
-	var w := CellWorld.new(13, 1)
+	## pile, free, free, free, free, free, free, free] = [3, 4, 2, 1, 0, 1, 0,
+	## 1, 0, 0, 0, 0, 0, 0, 0]. Field A is refreshed cell by cell with
+	## refresh_cell, field B by one refresh_list over [0, 1, ..., 14]: every
+	## array and kinds_changed (true in both: a fresh field's kinds are -1)
+	## are equal, and B equals the static laws and _sole_gas at every cell;
+	## tau[0] 524_288, tau[9] 922_707, tau[10] ONE, perm[7] 262_144, sole[13]
+	## -1 with count[13] 2, tau[14] ONE with energy[14] 1378. The list's
+	## length: field C, refresh_list over the first 3 cells, equals A at cells
+	## 0 to 2 and a fresh GasField at every later cell, kinds_changed raised;
+	## field D, refresh_list over 0 cells, equals a fresh field whole. Break:
+	## the closed rule's >= written > in refresh_list ((2,0) PILE in B, CLOSED
+	## in A and kind_of); refresh_list's gas branch counting a slot toward sole
+	## only when its amount is above 0 ((13,0) AIR in B, -1 in A); its tau
+	## guard without the cap == 0 half ((14,0) tau 0 in B, ONE in A).
+	var w := CellWorld.new(15, 1)
 	var p := H.make_props()
 	p.permeability_q[H.SAND] = ONE / 2
 	w.mask[w.idx(0, 0)] = CellWorld.MASK_WALL
@@ -780,10 +793,13 @@ static func _test_refresh_list_is_refresh_cell() -> Dictionary:
 	_add(w, 10, 0, H.AIR, ONE, GAS)
 	_add(w, 12, 0, H.WATER, ONE / 16, LIQUID)
 	_add(w, 12, 0, H.STEAM, 15 * ONE / 16, LIQUID)
+	_add(w, 13, 0, H.AIR, ONE, GAS)
+	_add(w, 13, 0, H.STEAM, 0, GAS)
 	w.reset_energy_ambient(p)
 	w.energy[0] = 2 * w.energy[0]
 	w.energy[9] = w.energy_at(w.thermal_mass(9, p), 333 << FixedMath.TEMP_SHIFT)
 	w.energy[10] = 0
+	w.energy[14] = 1378
 	var cells := PackedInt32Array()
 	for cell in range(w.cell_count):
 		cells.append(cell)
@@ -802,9 +818,11 @@ static func _test_refresh_list_is_refresh_cell() -> Dictionary:
 			and b.sole[cell] == GasPass._sole_gas(w, cell))
 	var expected_kind := PackedInt32Array([GasField.KIND_WALL, GasField.KIND_SKY, GasField.KIND_CLOSED,
 		GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_PILE,
-		GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE])
+		GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE,
+		GasField.KIND_FREE, GasField.KIND_FREE])
 	var pinned := (b.kind == expected_kind and b.tau[0] == 524_288 and b.tau[9] == 922_707 and b.tau[10] == ONE
-		and b.perm[7] == 262_144 and b.kinds_changed)
+		and b.perm[7] == 262_144 and b.kinds_changed and b.sole[13] == -1 and w.count[13] == 2
+		and b.tau[14] == ONE and w.energy[14] == 1378 and w.thermal_mass(14, p) == 0)
 	var fresh := GasField.new(w)
 	var c := GasField.new(w)
 	c.refresh_list(w, p, cells, 3)
@@ -815,11 +833,14 @@ static func _test_refresh_list_is_refresh_cell() -> Dictionary:
 	d.refresh_list(w, p, cells, 0)
 	var none := _fields_equal(d, fresh)
 	ok = ok and laws and pinned and first_three and none
-	var msg := ("expected kinds %s (wall, sky, closed, pile, free, pile, free, pile, free, free, free, free, free), "
-		+ "field B by refresh_list equal to field A by refresh_cell and to the laws, tau[0] 524_288, tau[9] "
-		+ "922_707, tau[10] %d, perm[7] 262_144, kinds_changed; the first 3 cells listed alone equal to A there "
-		+ "and fresh elsewhere; 0 cells leaving a fresh field; got kinds A %s B %s, A equals B %s, laws %s, "
-		+ "tau %d / %d / %d, perm[7] %d, kinds_changed %s; first three %s; none %s") % [
-			str(expected_kind), ONE, str(a.kind), str(b.kind), str(_fields_equal(a, b)), str(laws), b.tau[0],
-			b.tau[9], b.tau[10], b.perm[7], str(b.kinds_changed), str(first_three), str(none)]
+	var msg := ("expected kinds %s (wall, sky, closed, pile, free, pile, free, pile, free, free, free, free, free, "
+		+ "free, free), field B by refresh_list equal to field A by refresh_cell and to the laws, tau[0] 524_288, "
+		+ "tau[9] 922_707, tau[10] %d, perm[7] 262_144, kinds_changed, the zero steam slot's cell (13,0) at sole -1 "
+		+ "with count 2, the empty cell holding energy (14,0) at tau %d with energy 1378 and thermal mass 0; the "
+		+ "first 3 cells listed alone equal to A there and fresh elsewhere; 0 cells leaving a fresh field; got kinds "
+		+ "A %s B %s, A equals B %s, laws %s, tau %d / %d / %d, perm[7] %d, kinds_changed %s, sole[13] %d count %d, "
+		+ "tau[14] %d energy %d thermal mass %d; first three %s; none %s") % [
+			str(expected_kind), ONE, ONE, str(a.kind), str(b.kind), str(_fields_equal(a, b)), str(laws), b.tau[0],
+			b.tau[9], b.tau[10], b.perm[7], str(b.kinds_changed), b.sole[13], w.count[13], b.tau[14], w.energy[14],
+			w.thermal_mass(14, p), str(first_three), str(none)]
 	return H.result("gas_field_refresh_list_is_refresh_cell", ok, msg)
