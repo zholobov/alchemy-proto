@@ -92,6 +92,8 @@ static func run_tests() -> Array:
 		_test_sky_reset_exact(),
 		_test_tick_conserves_quanta(),
 		_test_orientation_link(),
+		_test_same_sole_pairs_count(),
+		_test_sole_current_after_exchange(),
 	]
 
 
@@ -1977,3 +1979,104 @@ static func _test_orientation_link() -> Dictionary:
 		+ "2_400_501, both marked; got %s at %s marked %d, %s at %s marked %d") % [
 			str(q_f), str(e_f), int(forward[2]), str(q_r), str(e_r), int(reverse[2])]
 	return H.result("gas_orientation_link", ok, msg)
+
+
+static func _test_same_sole_pairs_count() -> Dictionary:
+	## Rule W3's count (design E3): the pairs the run's diffusion did not hand
+	## to the listing. The 24x1 sealed row at ambient, every chunk awake (three
+	## chunks, none asleep), one run. Diffusion forms from each of the 24
+	## active cells its right pair while x + 1 < 24 (23 pairs), no down pair
+	## (one row) and no left or up pair (no neighbour's chunk sleeps): 23
+	## pairs, each air ONE beside air ONE, so both cells' sole is air (1) and
+	## every pair is passed by: same_sole_pairs 23. A fresh pass with
+	## sole_first false on a copy of the world hands all 23 to the listing:
+	## 0. The listing moves nothing on such a pair, so the two worlds hash
+	## equal. Break: count nowhere (23 reads 0), or pass pairs by with the
+	## switch off as well (the off run's 0 reads 23).
+	var p := H.make_props()
+	var w := _sealed_row_24()
+	w.reset_energy_ambient(p)
+	var w_off := CellWorld.new(w.width, w.height)
+	w_off.copy_from(w)
+	var gp := GasPass.new()
+	gp.run(w, p, NO_SKY, H.awake(w))
+	var gp_off := GasPass.new()
+	gp_off.sole_first = false
+	gp_off.run(w_off, p, NO_SKY, H.awake(w_off))
+	var ok := gp.same_sole_pairs == 23 and gp_off.same_sole_pairs == 0 and w.state_hash() == w_off.state_hash()
+	var msg := "expected 23 pairs passed by with the rule on, 0 with it off, the worlds equal; got %d, %d, %s" % [
+		gp.same_sole_pairs, gp_off.same_sole_pairs, str(w.state_hash() == w_off.state_hash())]
+	return H.result("gas_same_sole_pairs_count", ok, msg)
+
+
+static func _gas_portions(w: CellWorld, cell: int) -> int:
+	## The cell's gas-owned slots, whatever their amounts.
+	var n := 0
+	for s in range(w.count[cell]):
+		if w.owner[cell * CellWorld.SLOTS + s] == GAS:
+			n += 1
+	return n
+
+
+static func _fields_agree(a: GasField, b: GasField) -> bool:
+	## Whether two fields are equal array for array: the caches, sole,
+	## kinds_changed and the bodies.
+	return (a.kind == b.kind and a.tau == b.tau and a.capacity == b.capacity and a.quantity == b.quantity
+		and a.density == b.density and a.perm == b.perm and a.sole == b.sole and a.kinds_changed == b.kinds_changed
+		and a.body_of == b.body_of and a.body_cells == b.body_cells and a.body_start == b.body_start
+		and a.body_size == b.body_size and a.body_touches_sky == b.body_touches_sky and a.body_count == b.body_count)
+
+
+static func _test_sole_current_after_exchange() -> Dictionary:
+	## Rule W3 reads the field's sole where diffusion runs, and an advection
+	## exchange leaves it current there. A 3x16 world (one chunk column, two
+	## chunk rows, all 48 cells awake) of air ONE at ambient with the air of
+	## (1,10) replaced by steam ONE at ambient; a fresh GasPass with the rule
+	## on and one with it off, each on its own copy, three ticks, every chunk
+	## awake at each. Tick 1: the snapshot caches sole air (1) in every cell
+	## but (1,10), steam (5) there. Steam's weight 629 against air's density
+	## index 1258 lifts it by mul_div(629, ONE, 1258) = 524_288, so its carry
+	## grows by (524_288 * POS_ONE) >> 20 = POS_ONE / 2 a substep and reaches
+	## POS_ONE at the tick's second substep: the exchange moves
+	## (min(ONE, ONE) * ONE) >> 20 = ONE, all the steam up into (1,9) and all
+	## its air down into (1,10), and refreshes both cells through
+	## refresh_cell, so (1,9)'s sole becomes steam; the parcel rises on the
+	## same way at substeps 4, 6, 8 and 10 and ends the advection alone in
+	## (1,5), sole steam, every other cell air alone, sole air. Diffusion then
+	## forms 77 pairs (two right pairs in each of 16 rows, 32, and three down
+	## pairs in each of 15 rows, 45): the four with (1,5), steam beside air,
+	## must be listed (a stale sole of air there would pass them by and no
+	## steam would diffuse), the other 73 are air beside air and are passed
+	## by, so same_sole_pairs is 73, and steam moves into (1,4), (0,5), (2,5)
+	## and (1,6) and air into (1,5): 5 cells hold two gas portions after
+	## tick 1 (the test is not vacuous). In ticks 2 and 3 cells holding two
+	## portions, sole -1, stand side by side ((1,5) beside (0,5)) and their
+	## pairs must be listed too. After each tick the two worlds hash equal and
+	## the two fields are equal array for array, sole included. Break:
+	## refresh_cell leaves sole unwritten.
+	var p := H.make_props()
+	var w := CellWorld.new(3, 16)
+	for cell in range(w.cell_count):
+		w.add_portion(cell, H.STEAM if cell == w.idx(1, 10) else H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	var w_off := CellWorld.new(w.width, w.height)
+	w_off.copy_from(w)
+	var gp := GasPass.new()
+	var gp_off := GasPass.new()
+	gp_off.sole_first = false
+	var agree := PackedInt32Array()
+	var mixed := 0
+	var passed := 0
+	for tick in range(3):
+		gp.run(w, p, NO_SKY, H.awake(w))
+		gp_off.run(w_off, p, NO_SKY, H.awake(w_off))
+		agree.append(1 if w.state_hash() == w_off.state_hash() and _fields_agree(gp.field, gp_off.field) else 0)
+		if tick == 0:
+			passed = gp.same_sole_pairs
+			for cell in range(w.cell_count):
+				if _gas_portions(w, cell) == 2:
+					mixed += 1
+	var ok := agree == PackedInt32Array([1, 1, 1]) and mixed == 5 and passed == 73
+	var msg := ("expected the worlds and fields equal after each of the three ticks [1, 1, 1], 5 cells holding two "
+		+ "gas portions and 73 pairs passed by after tick 1; got %s, %d, %d") % [str(agree), mixed, passed]
+	return H.result("gas_sole_current_after_exchange", ok, msg)

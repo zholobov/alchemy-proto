@@ -45,6 +45,14 @@ var advection: GasAdvection = null
 var pooling: GasPooling = null
 ## What left and entered through the sky this tick; cleared by every run.
 var ledger := GasLedger.new()
+## Rule W3: diffusion reads the field's cached sole gas of a pair's two cells
+## before it hands the pair to _list_diffusion, and passes the pair by when
+## both hold the same one gas (such a pair can exchange nothing). false hands
+## every pair to the listing, as before the rule.
+var sole_first := true
+## The pairs the last run's diffusion did not hand to the listing (0 with
+## sole_first false); set to 0 at the head of every run.
+var same_sole_pairs := 0
 ## The world the field, advection and pooling were built for, told apart by
 ## identity, not size: a run on another world builds all three again.
 var _world: CellWorld = null
@@ -79,15 +87,16 @@ var _union_n := 0
 
 
 func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
-	## One gas tick (design 4.5): the ledger is cleared; a new world (another
-	## object than the last run's, whatever its size) gets a field refreshed
-	## whole, with a fresh advection and pooling; nothing happens while no
-	## chunk is active. Then the snapshot of the active and changed chunks,
-	## the pile links, advection, diffusion, trapping, a refresh of the
-	## touched cells, pooling, the sky reset, a last refresh and the
-	## canonical sort of the spawn requests (the trap appends gas requests
-	## for closed cells).
+	## One gas tick (design 4.5): the ledger and same_sole_pairs are cleared;
+	## a new world (another object than the last run's, whatever its size)
+	## gets a field refreshed whole, with a fresh advection and pooling;
+	## nothing happens while no chunk is active. Then the snapshot of the
+	## active and changed chunks, the pile links, advection, diffusion,
+	## trapping, a refresh of the touched cells, pooling, the sky reset, a
+	## last refresh and the canonical sort of the spawn requests (the trap
+	## appends gas requests for closed cells).
 	ledger.clear()
+	same_sole_pairs = 0
 	if world != _world:
 		field = GasField.new(world)
 		advection = GasAdvection.new()
@@ -290,8 +299,13 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## Step 4 (design 4.4): lists the diffusion fluxes of every pair with an
 	## active cell from the live world, then applies them. Pairs are generated
 	## as plan 1 did: right and down from each active cell, left and up when
-	## that neighbour's chunk sleeps; both cells free, pile or sky. A flux that
-	## moved marks, compacts and touches both cells.
+	## that neighbour's chunk sleeps; both cells free, pile or sky. Rule W3
+	## (sole_first): a pair whose two cells' cached sole gas is the same
+	## substance (0 or above) can exchange nothing and is counted in
+	## same_sole_pairs instead of being listed; the field's sole is current
+	## here, the links having ended with refresh_touched and every advection
+	## exchange having refreshed its two cells. A flux that moved marks,
+	## compacts and touches both cells.
 	_clear_fluxes()
 	var w := world.width
 	for a in range(_active_n):
@@ -299,14 +313,28 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 		if not _diffuses(field.kind[cell]):
 			continue
 		var x := cell % w
+		var mine := field.sole[cell]
+		var rule := sole_first and mine >= 0
 		if x + 1 < w:
-			_list_diffusion(world, cell, cell + 1)
+			if rule and mine == field.sole[cell + 1]:
+				same_sole_pairs += 1
+			else:
+				_list_diffusion(world, cell, cell + 1)
 		if cell + w < field.cell_count:
-			_list_diffusion(world, cell, cell + w)
+			if rule and mine == field.sole[cell + w]:
+				same_sole_pairs += 1
+			else:
+				_list_diffusion(world, cell, cell + w)
 		if x > 0 and not sleep.is_active(cell - 1):
-			_list_diffusion(world, cell - 1, cell)
+			if rule and mine == field.sole[cell - 1]:
+				same_sole_pairs += 1
+			else:
+				_list_diffusion(world, cell - 1, cell)
 		if cell >= w and not sleep.is_active(cell - w):
-			_list_diffusion(world, cell - w, cell)
+			if rule and mine == field.sole[cell - w]:
+				same_sole_pairs += 1
+			else:
+				_list_diffusion(world, cell - w, cell)
 	for k in range(_flux_n):
 		var src := _src[k]
 		var dst := _dst[k]
