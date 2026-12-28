@@ -1,6 +1,6 @@
 # Pass speed: the cell world's CPU passes made faster, every result unchanged
 
-Date: 2026-12-28. Status: **draft, put to the owner for approval on 2026-12-28**; builder-checked the same day, and the check's findings are written in (section 14). Nothing in it is built.
+Date: 2026-12-28. Status: **approved by the owner on 2026-12-28** ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14). Nothing in it is built yet.
 
 It sits beside the core design (`2026-10-11-coarse-grid-core-design.md`, "core"), the exact arithmetic design (`2026-10-20-exact-arithmetic-design.md`, "exact") and the liquids design (`2026-11-02-liquids-design.md`, "liquids"), and changes no law of any of them: it changes how much of the world the passes walk to reach the results those laws already give. Its own numbers: the goals V1 to V4, the rules W1 to W5, the gates E1 to E5 and M1 to M3, the controller's calls C1 to C15, the risks 1 to 8.
 
@@ -71,6 +71,8 @@ Candidate 2 is left out because of what it costs against what it adds. Today a w
 
 - 2026-12-28, 02:50: "3-speed up passes" (over a native-code spike and over leaving the tick as it is), and "4-skip for now" for Task 22c.
 - 2026-12-28, about 03:35: "as fast as possible" (to the question in section 1).
+
+- 2026-12-28, about 06:40: "yes" and "to both": the design is approved as written, and W1 to W5 are to be in the build the owner plays on 2027-01-03. The controller reads the second as the owner's word for merging `feature/pass-speed` into `experiment/blocky-grid`, locally and with nothing pushed, once this design's gates are green (section 7), and has told the owner so.
 
 Everything else here is the controller's and is listed in section 13 for the owner's correction. The bar V1 was told to the owner on 2026-12-28 as the controller's call ("every change must leave every result identical") before the answer above.
 
@@ -168,7 +170,7 @@ No constant of any law changes and none is added. The figures this design is hel
 
 On `feature/pass-speed`, by a plan run task by task with a review a task, as the liquids plans were. **The plan of this design is W1 to W5 and nothing else**: a fixed list of tasks that ends with its own gates, record and coverage audit, so that the branch can be merged when they are green whatever section 9 later brings. One task a rule, in this order: W5 (the others read `sole` and the list), W3, W2, W1, W4; then the soak (E1), then the gates and the record (E4, E5, M1 to M3), then the coverage audit the project ends every plan with. Within a rule's task the order is: the count and its test, failing first (E3); the rule; the rule's own tests (E2), each mutation checked; the timed double brought in step. The plan does not wait for spike 2.
 
-The merge into `experiment/blocky-grid` is the owner's to call, as every merge is. `project.godot` carries one line the owner's editor changed (`config/features`, "4.6" to "4.8") and is in no commit of this work: every task stages by path.
+The merge into `experiment/blocky-grid` is the owner's to call, as every merge is; for W1 to W5 the owner called it on 2026-12-28 (section 4): before the playtest of 2027-01-03, once the gates are green. `project.godot` carries one line the owner's editor changed (`config/features`, "4.6" to "4.8") and is in no commit of this work: every task stages by path.
 
 An equality test holds before the rule exists as well as after it, so it cannot fail first; the count's test is the one that does, and the mutation check is the equality test's proof that it can fail.
 
@@ -245,7 +247,7 @@ What it found, and what was done:
 
 1. **W4's first form broke a test of record.** The draft had `begin_tick` copy `changed` into a `marked` array and said `heat_visits_transport_active` would stay green unedited. It would not: the helper `half_awake` steps the sleeper twice and then sets `active` by hand, so nothing is marked and the chunk the test expects visited would have been passed by. Section 5.4 now has the flag the other way round (`neighbour_woken`, written by `begin_tick` only where it knows the chunk was woken by a neighbour alone), so a flag set by hand is always visited and the test and its helper stay as they are. The draft's sentence that the two forms "visit the same chunks" is now said for the tick's flow only (section 5.4, risk 5, C5).
 2. **What part of section 9 is this plan?** Settled: none of it (section 8, section 9, C13).
-3. **Must W1 to W5 be in the build the owner plays on 2027-01-03?** The owner's to answer; asked with this document. The plan does not depend on the answer: it ends with a branch whose gates are green, and the merge is the owner's call either way.
+3. **Must W1 to W5 be in the build the owner plays on 2027-01-03?** The owner's to answer; asked with this document, and answered yes on 2026-12-28 (section 4). The plan ends with a branch whose gates are green, and the merge follows them.
 4. **What follows a missed M1 or M2?** Settled in section 7.3 (C15).
 5. **`project.godot`'s uncommitted line.** In no commit (section 8).
 6. **A change of heat's cycles between ticks.** Inside V1; settled in section 5.4 by the sleeper's record of the last run's cycles, with a test in E2 (C14).
