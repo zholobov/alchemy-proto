@@ -1,0 +1,137 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+JET span row 0: none
+JET span row 1: x 1 to 94, 94 open
+JET span row 2: x 1 to 94, 94 open
+JET span row 3: x 1 to 94, 94 open
+JET span row 4: x 1 to 94, 94 open
+JET span row 5: x 1 to 94, 94 open
+JET span row 6: x 1 to 94, 94 open
+JET span row 7: x 1 to 94, 94 open
+JET span row 8: x 1 to 94, 94 open
+JET span row 9: x 1 to 94, 94 open
+JET span row 10: x 1 to 94, 94 open
+JET span row 11: x 1 to 94, 94 open
+JET span row 12: x 2 to 93, 92 open
+JET span row 13: x 2 to 93, 92 open
+JET span row 14: x 2 to 93, 92 open
+JET span row 15: x 2 to 93, 92 open
+JET span row 16: x 2 to 93, 92 open
+JET span row 17: x 2 to 93, 92 open
+JET span row 18: x 2 to 93, 92 open
+JET span row 19: x 2 to 93, 92 open
+JET span row 20: x 2 to 93, 92 open
+JET span row 21: x 2 to 93, 92 open
+JET span row 22: x 2 to 93, 92 open
+JET span row 23: x 2 to 93, 92 open
+JET span row 24: x 2 to 93, 92 open
+JET span row 25: x 2 to 93, 92 open
+JET span row 26: x 2 to 93, 92 open
+JET span row 27: x 2 to 93, 92 open
+JET span row 28: x 2 to 93, 92 open
+JET span row 29: x 2 to 93, 92 open
+JET span row 30: x 2 to 93, 92 open
+JET span row 31: x 2 to 93, 92 open
+JET span row 32: x 2 to 93, 92 open
+JET span row 33: x 2 to 93, 92 open
+JET span row 34: x 2 to 93, 92 open
+JET span row 35: x 2 to 93, 92 open
+JET span row 36: x 2 to 93, 92 open
+JET span row 37: x 2 to 93, 92 open
+JET span row 38: x 2 to 93, 92 open
+JET span row 39: x 2 to 93, 92 open
+JET span row 40: x 3 to 93, 91 open
+JET span row 41: x 3 to 93, 91 open
+JET span row 42: x 3 to 93, 91 open
+JET span row 43: x 3 to 93, 91 open
+JET span row 44: x 3 to 93, 91 open
+JET span row 45: x 3 to 93, 91 open
+JET span row 46: x 4 to 92, 89 open
+JET span row 47: x 4 to 92, 89 open
+JET span row 48: x 4 to 92, 89 open
+JET span row 49: x 5 to 91, 87 open
+JET span row 50: x 5 to 91, 87 open
+JET span row 51: x 6 to 90, 85 open
+JET span row 52: x 7 to 89, 83 open
+JET span row 53: x 7 to 89, 83 open
+JET span row 54: x 8 to 88, 81 open
+JET span row 55: x 9 to 87, 79 open
+JET span row 56: x 10 to 86, 77 open
+JET span row 57: x 11 to 85, 75 open
+JET span row 58: x 12 to 84, 73 open
+JET span row 59: x 13 to 83, 71 open
+JET span row 60: x 15 to 81, 67 open
+JET span row 61: x 16 to 80, 65 open
+JET span row 62: x 18 to 78, 61 open
+JET span row 63: x 19 to 77, 59 open
+JET span row 64: x 21 to 75, 55 open
+JET span row 65: x 23 to 73, 51 open
+JET span row 66: x 26 to 70, 45 open
+JET span row 67: x 29 to 67, 39 open
+JET span row 68: x 32 to 64, 33 open
+JET span row 69: x 37 to 59, 23 open
+JET span row 70: x 48 to 48, 1 open
+JET span row 71: none
+JET nozzle (POS_ONE) 3178496, 819200: cell (48, 12); SPIGOT_SPEED_Q 262144, RATE_Q 1048576
+JET D v_crit 64210, VEL_CAP_Q 655360, both axes at the cap 926819, EROSION_RATE_TICK_Q 52428
+JET D speed 655360 (10206 thousandths of v_crit): 482678 quanta a tick, 4826780 a second (10 ticks), 24133900 in 50 ticks (23.015 cells); cells eroding every tick for 10 cells in 50 ticks: 434 thousandths
+JET D speed 926819 (14434 thousandths of v_crit): 704327 quanta a tick, 7043270 a second (10 ticks), 35216350 in 50 ticks (33.584 cells); cells eroding every tick for 10 cells in 50 ticks: 297 thousandths
+JET D speed 262144 (4082 thousandths of v_crit): 161614 quanta a tick, 1616140 a second (10 ticks), 8080700 in 50 ticks (7.706 cells); cells eroding every tick for 10 cells in 50 ticks: 1297 thousandths
+JET D speed 128420 (2000 thousandths of v_crit): 52428 quanta a tick, 524280 a second (10 ticks), 2621400 in 50 ticks (2.499 cells); cells eroding every tick for 10 cells in 50 ticks: 4000 thousandths
+JET D speed 118724 (1848 thousandths of v_crit): 44511 quanta a tick, 445110 a second (10 ticks), 2225550 in 50 ticks (2.122 cells); cells eroding every tick for 10 cells in 50 ticks: 4711 thousandths
+JET D speed 82317 (1281 thousandths of v_crit): 14784 quanta a tick, 147840 a second (10 ticks), 739200 in 50 ticks (0.704 cells); cells eroding every tick for 10 cells in 50 ticks: 14185 thousandths
+JET small tick 0: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 0, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 0, largest particle speed 0; books 0; 8 ms
+JET small tick 1: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 0, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 12, largest particle speed 104848; books 0; 144 ms
+JET small tick 2: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 0, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 24, largest particle speed 144160; books 0; 158 ms
+JET small tick 3: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 0, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 36, largest particle speed 183472; books 0; 157 ms
+JET small tick 4: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 1, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 48, largest particle speed 196576; books 0; 191 ms
+JET small tick 5: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 1, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 60, largest particle speed 196576; books 0; 185 ms
+JET small tick 6: eroded 1 cell(s) 17177 quanta ["(10,9)<-17177"]; handed off by the powder pass 0; exposed 1, fast 1, best v/v_crit 1327/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 1327/1000, below it 0/1000; rested 0; sand settled 2079975, in liquid 0, handed 17177; particles 75, largest particle speed 196576; books 0; 232 ms
+JET small tick 7: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 1, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 17177; sand settled 2079975, in liquid 0, handed 0; particles 86, largest particle speed 196576; books 0; 233 ms
+JET small tick 8: eroded 1 cell(s) 5913 quanta ["(10,9)<-5913"]; handed off by the powder pass 17177; exposed 1, fast 1, best v/v_crit 1112/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 1112/1000, below it 0/1000; rested 0; sand settled 2074062, in liquid 0, handed 23090; particles 98, largest particle speed 196576; books 0; 240 ms
+JET small tick 9: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 1, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 493/1000, below it 0/1000; rested 17177; sand settled 2074062, in liquid 5913, handed 0; particles 102, largest particle speed 196576; books 0; 262 ms
+JET small tick 10: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 2, fast 0, best v/v_crit 306/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 581/1000, below it 0/1000; rested 5913; sand settled 2097152, in liquid 0, handed 0; particles 109, largest particle speed 196576; books 0; 273 ms
+JET small tick 11: eroded 2 cell(s) 9168 quanta ["(10,9)<-6237", "(8,10)<-2931"]; handed off by the powder pass 0; exposed 2, fast 2, best v/v_crit 1118/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 1118/1000, below it 0/1000; rested 0; sand settled 2087984, in liquid 0, handed 9168; particles 108, largest particle speed 196576; books 0; 281 ms
+JET small tick 12: eroded 1 cell(s) 322 quanta ["(10,9)<-322"]; handed off by the powder pass 0; exposed 2, fast 1, best v/v_crit 1006/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 1006/1000, below it 0/1000; rested 0; sand settled 2087662, in liquid 9168, handed 322; particles 100, largest particle speed 196576; books 0; 285 ms
+JET small tick 13: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 2, fast 0, best v/v_crit 434/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 434/1000, below it 48/1000; rested 0; sand settled 2087662, in liquid 9490, handed 0; particles 96, largest particle speed 196576; books 0; 271 ms
+JET small tick 14: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 2, fast 0, best v/v_crit 170/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 299/1000, below it 45/1000; rested 5411; sand settled 2087662, in liquid 4079, handed 0; particles 83, largest particle speed 62685; books 0; 247 ms
+JET small tick 15: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 105/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 105/1000, below it 20/1000; rested 0; sand settled 2093073, in liquid 4079, handed 0; particles 82, largest particle speed 29584; books 0; 243 ms
+JET small tick 16: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 96/1000; below the gate beside the pile v/v_crit 30/1000 at fill 54/1000; grid v/v_crit at the gate 111/1000, below it 34/1000; rested 0; sand settled 2093073, in liquid 4079, handed 0; particles 81, largest particle speed 63266; books 0; 250 ms
+JET small tick 17: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 34/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 41/1000, below it 0/1000; rested 4079; sand settled 2093073, in liquid 0, handed 0; particles 75, largest particle speed 19224; books 0; 225 ms
+JET small tick 18: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 4079; exposed 2, fast 0, best v/v_crit 15/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 15/1000, below it 0/1000; rested 0; sand settled 2072914, in liquid 0, handed 4079; particles 74, largest particle speed 8766; books 0; 233 ms
+JET small tick 19: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 7/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 7/1000, below it 0/1000; rested 0; sand settled 2093073, in liquid 4079, handed 0; particles 73, largest particle speed 4850; books 0; 220 ms
+JET small tick 20: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 3/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 3/1000, below it 0/1000; rested 0; sand settled 2093073, in liquid 4079, handed 0; particles 73, largest particle speed 2678; books 0; 239 ms
+JET small tick 21: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 1/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 1/1000, below it 0/1000; rested 4079; sand settled 2093073, in liquid 0, handed 0; particles 72, largest particle speed 1480; books 0; 253 ms
+JET small tick 22: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 4079; exposed 2, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2072914, in liquid 0, handed 4079; particles 72, largest particle speed 813; books 0; 218 ms
+JET small tick 23: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2093073, in liquid 4079, handed 0; particles 72, largest particle speed 0; books 0; 233 ms
+JET small tick 24: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 4079; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 243 ms
+JET small tick 25: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 69 ms
+JET small tick 26: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 19 ms
+JET small tick 27: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 8 ms
+JET small tick 28: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 7 ms
+JET small tick 29: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 12 ms
+JET small tick 30: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 7 ms
+JET small tick 31: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 6 ms
+JET small tick 32: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 8 ms
+JET small tick 33: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 5 ms
+JET small tick 34: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 5 ms
+JET small tick 35: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 7 ms
+JET small tick 36: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 14 ms
+JET small tick 37: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 9 ms
+JET small tick 38: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 3 ms
+JET small tick 39: eroded 0 cell(s) 0 quanta []; handed off by the powder pass 0; exposed 3, fast 0, best v/v_crit 0/1000; below the gate beside the pile v/v_crit 0/1000 at fill 0/1000; grid v/v_crit at the gate 0/1000, below it 0/1000; rested 0; sand settled 2097152, in liquid 0, handed 0; particles 71, largest particle speed 0; books 0; 2 ms
+JET small SUM window ticks 0 to 49: eroded by the rate law 32580 quanta (0.031 cells) from 2 distinct cell(s), of it 29649 from the cells sand held at tick 0; handed off by the powder pass (grains into water) 25335 (0.024 cells); best v/v_crit 1327/1000, ticks with a fast neighbour 4; rested to powder 57915
+JET small SUM run ticks 0 to 39: eroded by the rate law 32580 quanta (0.031 cells) from 2 distinct cell(s), of it 29649 from the cells sand held at tick 0; handed off by the powder pass (grains into water) 25335 (0.024 cells); best v/v_crit 1327/1000, ticks with a fast neighbour 4; rested to powder 57915
+JET small SUM at tick 39: settled sand 2097152, fallen from tick 0's 2097152 by 0 (0.000 cells); sand suspended (liquid-owned and handed) 0 (0.000 cells); sand gone from the cells sand held at tick 0 29649 (0.028 cells); powder outside them 29649 (0.028 cells)
+JET small SUM books: sand 2097152, conserved at 40 of 40 hash points; the identity failed at 0; mirror off at 0; each erosion's amount the cell's fall: true
+JET small SUM rested to powder by cell (d: cells from the nearest cell sand held at tick 0), farthest 5: ["(9,9)+25335 d1", "(8,10)+27169 d2", "(5,9)+5411 d5"]
+JET small SUM sand powder changed (cell tick 0 -> end): ["(5,9) 0->5411", "(10,9) 1048576->1018927", "(8,10) 0->24238"]
+JET small SUM sediment requests [tick, taker, amount]: [[6, 153, 17177], [8, 153, 5913], [8, 168, 17177], [11, 152, 2931], [11, 153, 6237], [12, 153, 322], [18, 168, 4079], [22, 168, 4079]]
+JET small SUM hash at the last hash point -3325528581958987781; run 5710 ms
+JET small PIC  6 ==............==
+JET small PIC  7 ===...........==
+JET small PIC  8 ===,,.........==
+JET small PIC  9 =====#~~~~##====
+JET small PIC 10 ========#=======
+JET small PIC 11 ================

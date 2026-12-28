@@ -1,0 +1,80 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+JET span row 0: none
+JET span row 1: x 1 to 94, 94 open
+JET span row 2: x 1 to 94, 94 open
+JET span row 3: x 1 to 94, 94 open
+JET span row 4: x 1 to 94, 94 open
+JET span row 5: x 1 to 94, 94 open
+JET span row 6: x 1 to 94, 94 open
+JET span row 7: x 1 to 94, 94 open
+JET span row 8: x 1 to 94, 94 open
+JET span row 9: x 1 to 94, 94 open
+JET span row 10: x 1 to 94, 94 open
+JET span row 11: x 1 to 94, 94 open
+JET span row 12: x 2 to 93, 92 open
+JET span row 13: x 2 to 93, 92 open
+JET span row 14: x 2 to 93, 92 open
+JET span row 15: x 2 to 93, 92 open
+JET span row 16: x 2 to 93, 92 open
+JET span row 17: x 2 to 93, 92 open
+JET span row 18: x 2 to 93, 92 open
+JET span row 19: x 2 to 93, 92 open
+JET span row 20: x 2 to 93, 92 open
+JET span row 21: x 2 to 93, 92 open
+JET span row 22: x 2 to 93, 92 open
+JET span row 23: x 2 to 93, 92 open
+JET span row 24: x 2 to 93, 92 open
+JET span row 25: x 2 to 93, 92 open
+JET span row 26: x 2 to 93, 92 open
+JET span row 27: x 2 to 93, 92 open
+JET span row 28: x 2 to 93, 92 open
+JET span row 29: x 2 to 93, 92 open
+JET span row 30: x 2 to 93, 92 open
+JET span row 31: x 2 to 93, 92 open
+JET span row 32: x 2 to 93, 92 open
+JET span row 33: x 2 to 93, 92 open
+JET span row 34: x 2 to 93, 92 open
+JET span row 35: x 2 to 93, 92 open
+JET span row 36: x 2 to 93, 92 open
+JET span row 37: x 2 to 93, 92 open
+JET span row 38: x 2 to 93, 92 open
+JET span row 39: x 2 to 93, 92 open
+JET span row 40: x 3 to 93, 91 open
+JET span row 41: x 3 to 93, 91 open
+JET span row 42: x 3 to 93, 91 open
+JET span row 43: x 3 to 93, 91 open
+JET span row 44: x 3 to 93, 91 open
+JET span row 45: x 3 to 93, 91 open
+JET span row 46: x 4 to 92, 89 open
+JET span row 47: x 4 to 92, 89 open
+JET span row 48: x 4 to 92, 89 open
+JET span row 49: x 5 to 91, 87 open
+JET span row 50: x 5 to 91, 87 open
+JET span row 51: x 6 to 90, 85 open
+JET span row 52: x 7 to 89, 83 open
+JET span row 53: x 7 to 89, 83 open
+JET span row 54: x 8 to 88, 81 open
+JET span row 55: x 9 to 87, 79 open
+JET span row 56: x 10 to 86, 77 open
+JET span row 57: x 11 to 85, 75 open
+JET span row 58: x 12 to 84, 73 open
+JET span row 59: x 13 to 83, 71 open
+JET span row 60: x 15 to 81, 67 open
+JET span row 61: x 16 to 80, 65 open
+JET span row 62: x 18 to 78, 61 open
+JET span row 63: x 19 to 77, 59 open
+JET span row 64: x 21 to 75, 55 open
+JET span row 65: x 23 to 73, 51 open
+JET span row 66: x 26 to 70, 45 open
+JET span row 67: x 29 to 67, 39 open
+JET span row 68: x 32 to 64, 33 open
+JET span row 69: x 37 to 59, 23 open
+JET span row 70: x 48 to 48, 1 open
+JET span row 71: none
+JET nozzle (POS_ONE) 3178496, 819200: cell (48, 12)
+JET D v_crit 64210, VEL_CAP_Q 655360, both axes at the cap 926819, EROSION_RATE_TICK_Q 52428
+JET D speed 655360 (10206 thousandths of v_crit): 482678 quanta a tick, 4826780 a second (10 ticks), 24133900 in 50 ticks
+JET D speed 926819 (14434 thousandths of v_crit): 704327 quanta a tick, 7043270 a second (10 ticks), 35216350 in 50 ticks
+JET D speed 262144 (4082 thousandths of v_crit): 161614 quanta a tick, 1616140 a second (10 ticks), 8080700 in 50 ticks

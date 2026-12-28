@@ -1,0 +1,57 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Loaded 19 substances
+JET small tick 0: eroded 0 cell(s) 0 quanta []; exposed 0, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 0, largest speed 0; books 0, 5 ms
+JET small tick 1: eroded 0 cell(s) 0 quanta []; exposed 0, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 12, largest speed 104848; books 0, 71 ms
+JET small tick 2: eroded 0 cell(s) 0 quanta []; exposed 0, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 24, largest speed 144160; books 0, 78 ms
+JET small tick 3: eroded 0 cell(s) 0 quanta []; exposed 0, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 36, largest speed 183472; books 0, 85 ms
+JET small tick 4: eroded 0 cell(s) 0 quanta []; exposed 1, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 48, largest speed 196576; books 0, 92 ms
+JET small tick 5: eroded 0 cell(s) 0 quanta []; exposed 1, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 60, largest speed 196576; books 0, 100 ms
+JET small tick 6: eroded 1 cell(s) 17177 quanta ["(10,9)<-17177"]; exposed 1, fast 1, best v/v_crit 1327/1000; sediment requests 17177; rested 0; sand powder 2079975, settled 2079975, in liquid 0, handed 17177; particles 75, largest speed 196576; books 0, 106 ms
+JET small tick 7: eroded 0 cell(s) 0 quanta []; exposed 1, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 1; sand powder 2097152, settled 2079975, in liquid 0, handed 0; particles 86, largest speed 196576; books 0, 116 ms
+JET small tick 8: eroded 1 cell(s) 5913 quanta ["(10,9)<-5913"]; exposed 1, fast 1, best v/v_crit 1112/1000; sediment requests 23090; rested 0; sand powder 2074062, settled 2074062, in liquid 0, handed 23090; particles 98, largest speed 196576; books 0, 122 ms
+JET small tick 9: eroded 0 cell(s) 0 quanta []; exposed 1, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 1; sand powder 2091239, settled 2074062, in liquid 5913, handed 0; particles 102, largest speed 196576; books 0, 132 ms
+JET small tick 10: eroded 0 cell(s) 0 quanta []; exposed 2, fast 0, best v/v_crit 306/1000; sediment requests 0; rested 1; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 109, largest speed 196576; books 0, 134 ms
+JET small tick 11: eroded 2 cell(s) 9168 quanta ["(10,9)<-6237", "(8,10)<-2931"]; exposed 2, fast 2, best v/v_crit 1118/1000; sediment requests 9168; rested 0; sand powder 2087984, settled 2087984, in liquid 0, handed 9168; particles 108, largest speed 196576; books 0, 129 ms
+JET small tick 12: eroded 1 cell(s) 322 quanta ["(10,9)<-322"]; exposed 2, fast 1, best v/v_crit 1006/1000; sediment requests 322; rested 0; sand powder 2087662, settled 2087662, in liquid 9168, handed 322; particles 100, largest speed 196576; books 0, 138 ms
+JET small tick 13: eroded 0 cell(s) 0 quanta []; exposed 2, fast 0, best v/v_crit 434/1000; sediment requests 0; rested 0; sand powder 2087662, settled 2087662, in liquid 9490, handed 0; particles 96, largest speed 196576; books 0, 137 ms
+JET small tick 14: eroded 0 cell(s) 0 quanta []; exposed 2, fast 0, best v/v_crit 170/1000; sediment requests 0; rested 1; sand powder 2093073, settled 2087662, in liquid 4079, handed 0; particles 83, largest speed 62685; books 0, 139 ms
+JET small tick 15: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 105/1000; sediment requests 0; rested 0; sand powder 2093073, settled 2093073, in liquid 4079, handed 0; particles 82, largest speed 29584; books 0, 122 ms
+JET small tick 16: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 96/1000; sediment requests 0; rested 0; sand powder 2093073, settled 2093073, in liquid 4079, handed 0; particles 81, largest speed 63266; books 0, 120 ms
+JET small tick 17: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 34/1000; sediment requests 0; rested 1; sand powder 2097152, settled 2093073, in liquid 0, handed 0; particles 75, largest speed 19224; books 0, 125 ms
+JET small tick 18: eroded 0 cell(s) 0 quanta []; exposed 2, fast 0, best v/v_crit 15/1000; sediment requests 4079; rested 0; sand powder 2093073, settled 2072914, in liquid 0, handed 4079; particles 74, largest speed 8766; books 0, 119 ms
+JET small tick 19: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 7/1000; sediment requests 0; rested 0; sand powder 2093073, settled 2093073, in liquid 4079, handed 0; particles 73, largest speed 4850; books 0, 120 ms
+JET small tick 20: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 3/1000; sediment requests 0; rested 0; sand powder 2093073, settled 2093073, in liquid 4079, handed 0; particles 73, largest speed 2678; books 0, 121 ms
+JET small tick 21: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 1/1000; sediment requests 0; rested 1; sand powder 2097152, settled 2093073, in liquid 0, handed 0; particles 72, largest speed 1480; books 0, 120 ms
+JET small tick 22: eroded 0 cell(s) 0 quanta []; exposed 2, fast 0, best v/v_crit 0/1000; sediment requests 4079; rested 0; sand powder 2093073, settled 2072914, in liquid 0, handed 4079; particles 72, largest speed 813; books 0, 118 ms
+JET small tick 23: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2093073, settled 2093073, in liquid 4079, handed 0; particles 72, largest speed 0; books 0, 120 ms
+JET small tick 24: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 1; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 110 ms
+JET small tick 25: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 34 ms
+JET small tick 26: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 5 ms
+JET small tick 27: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 5 ms
+JET small tick 28: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 29: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 5 ms
+JET small tick 30: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 31: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 5 ms
+JET small tick 32: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 33: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 34: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 3 ms
+JET small tick 35: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 36: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 37: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 4 ms
+JET small tick 38: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 1 ms
+JET small tick 39: eroded 0 cell(s) 0 quanta []; exposed 3, fast 0, best v/v_crit 0/1000; sediment requests 0; rested 0; sand powder 2097152, settled 2097152, in liquid 0, handed 0; particles 71, largest speed 0; books 0, 2 ms
+JET small SUM window ticks 0 to 49: eroded 32580 quanta (0.031 cells) from 2 distinct cell(s), of it 29649 from the painted pile; all sediment requests 57915; best v/v_crit 1327/1000
+JET small SUM run ticks 0 to 39: eroded 32580 quanta (0.031 cells) from 2 distinct cell(s); all sediment requests 57915 (0.055 cells)
+JET small SUM settled sand at tick 0 2097152, at the window's last tick -1: fell 2097153; sand as powder at the end 2097152 of 2097152; each erosion's amount the cell's fall true
+JET small SUM books: sand conserved at 40 of 40 hash points; the identity failed at 0; mirror off at 0
+JET small SUM rested to powder 57915 quanta in ["(9,9)+25335", "(8,10)+27169", "(5,9)+5411"]
+JET small SUM sand powder changed (cell was->now): ["(5,9) 0->5411", "(10,9) 1048576->1018927", "(8,10) 0->24238"]
+JET small SUM sediment requests [tick, taker, amount]: [[6, 153, 17177], [8, 153, 5913], [8, 168, 17177], [11, 152, 2931], [11, 153, 6237], [12, 153, 322], [18, 168, 4079], [22, 168, 4079]]
+JET small SUM hash at the last hash point -3325528581958987781; run 2871 ms
+JET small PIC  6 ==..........
+JET small PIC  7 ===.........
+JET small PIC  8 ===.........
+JET small PIC  9 =====#~~~~##
+JET small PIC 10 ========#===
+JET small PIC 11 ============

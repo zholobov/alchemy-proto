@@ -1,0 +1,424 @@
+extends SceneTree
+## The jet on a sand pile (the controller's brief of 2026-12-27, the
+## liquids plan's workspace): how much sand a water stream takes off a sand
+## pile, on the twin, headless, at 96x72 (and the 16x12 scene of the unit
+## test as a first check). Not a test; in no runner. Run without -d:
+##   timeout 1800 godot --path . --headless --script tests/perf/jet_probe.gd -- <arm> < /dev/null
+## Arms: spans (the vessel's open rows), small (the unit scene 5 at
+## 16x12), A (the 96x72 wash scene as the test builds it), B (its stream
+## on for 50 ticks), C1 to C6 (the sandbox's spigot on a pile), E1, E2
+## (low wide piles), D (the law's ceiling by arithmetic).
+##
+## The handoff pass is replaced by ProbeHandoff, whose run is
+## HandoffPass.run word for word with reads around each cell's rest and
+## erosion (no write): the scene's state hash at the end is the test's pin
+## on arm A, which shows the copy is the pass.
+
+const C := preload("res://tests/integration/liquids/liquid_scenarios_96.gd")
+const L := preload("res://tests/unit/liquid_test_helpers.gd")
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const T := preload("res://tests/integration/liquids/test_liquid_scenarios_gpu.gd")
+const ONE := FixedMath.FRAC_ONE
+const POS_ONE := FixedMath.POS_ONE
+const KIND_SEDIMENT := LiquidConstants.KIND_SEDIMENT
+## The stream's window: ticks 1 to 50 of the stream, 5 s.
+const WINDOW := 50
+
+
+class ProbeHandoff extends HandoffPass:
+	## HandoffPass.run with reads: per tick the erosions [cell, taker,
+	## amount, the cell's sand powder lost], the rests [cell, sand powder
+	## gained], and over the settled sand cells the exposed ones (a
+	## neighbour whose carrier amount is at least LIQ_MIN_Q), the fast ones
+	## (such a neighbour faster than v_crit) and the largest such speed.
+	var sand_id := 0
+	var v_crit := 0
+	var erosions: Array = []
+	var rested: Array = []
+	var exposed := 0
+	var fast := 0
+	var best_speed := 0
+
+	func run(world: CellWorld, props: CellProps, bridge: LiquidBridge, sleep: ChunkSleep) -> void:
+		erosions = []
+		rested = []
+		exposed = 0
+		fast = 0
+		best_speed = 0
+		var readback := bridge.readback
+		assert(readback != null and readback.vel_x.size() == world.cell_count and readback.vel_y.size() == world.cell_count,
+			"ProbeHandoff.run: no readback of the world's size")
+		if not bridge.rests(sleep):
+			var slot := world.owner.find(CellWorld.OWNER_LIQUID)
+			while slot >= 0:
+				var cell := slot / CellWorld.SLOTS
+				var before := sand_powder(world, cell)
+				HandoffPass._rest(world, props, bridge, readback, sleep, cell)
+				var gained := sand_powder(world, cell) - before
+				if gained != 0:
+					rested.append([cell, gained])
+				slot = world.owner.find(CellWorld.OWNER_LIQUID, (cell + 1) * CellWorld.SLOTS)
+		var settled := world.settled.find(1)
+		while settled >= 0:
+			read_exposure(world, props, readback, settled)
+			var n := world.spawn_requests.size()
+			var before := sand_powder(world, settled)
+			HandoffPass._erode(world, props, readback, sleep, settled)
+			if world.spawn_requests.size() > n:
+				var r: Dictionary = world.spawn_requests[n]
+				erosions.append([settled, int(r["cell"]), int(r["amount"]), before - sand_powder(world, settled), int(r["substance"])])
+			settled = world.settled.find(1, settled + 1)
+		world.sort_spawn_requests()
+
+	func sand_powder(world: CellWorld, cell: int) -> int:
+		## The cell's sand as powder, undissolved.
+		var total := 0
+		var base := cell * CellWorld.SLOTS
+		for s in range(world.count[cell]):
+			var i := base + s
+			if world.is_powder(i) and world.substance[i] == sand_id:
+				total += world.amount[i]
+		return total
+
+	func read_exposure(world: CellWorld, props: CellProps, readback: BridgeReadback, cell: int) -> void:
+		## Reads one settled cell holding sand powder: exposed, fast, and the
+		## largest neighbour speed.
+		if sand_powder(world, cell) == 0:
+			return
+		var is_exposed := false
+		var is_fast := false
+		for k in range(4):
+			var c := HandoffPass._neighbour(world, cell, k)
+			if c < 0 or world.carrier_amount(c, props) < CellWorld.LIQ_MIN_Q:
+				continue
+			is_exposed = true
+			var v := HandoffPass._speed(readback, c)
+			best_speed = maxi(best_speed, v)
+			if v > v_crit:
+				is_fast = true
+		if is_exposed:
+			exposed += 1
+		if is_fast:
+			fast += 1
+
+
+var _started := false
+
+
+func _process(_delta: float) -> bool:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: under a debugger this probe runs only through tests/godot_safe.sh")
+		quit(2)
+		return true
+	if _started:
+		return false
+	_started = true
+	var args := OS.get_cmdline_user_args()
+	var code := 0
+	for arm in args:
+		code = maxi(code, _arm(arm))
+	quit(code)
+	return false
+
+
+func _arm(arm: String) -> int:
+	match arm:
+		"spans":
+			_spans()
+			return 0
+		"D":
+			_ceiling()
+			return 0
+		"small":
+			return _small()
+	var spec := _spec(arm)
+	if spec.is_empty():
+		print("JET unknown arm %s" % arm)
+		return 1
+	return _run(arm, spec)
+
+
+func _spans() -> void:
+	## The vessel's open cells by row: first, last, count.
+	var t := C.cauldron()
+	for y in range(C.HEIGHT):
+		var xs := C.open_xs(t, y)
+		if xs.is_empty():
+			print("JET span row %d: none" % y)
+		else:
+			print("JET span row %d: x %d to %d, %d open" % [y, xs[0], xs[xs.size() - 1], xs.size()])
+	var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
+	print("JET nozzle (POS_ONE) %d, %d: cell (%d, %d)" % [nozzle.x, nozzle.y, nozzle.x / POS_ONE, nozzle.y / POS_ONE])
+
+
+func _ceiling() -> void:
+	## Arm D's integers.
+	var t := C.cauldron()
+	var v_crit := HandoffPass.critical_speed(t.props.density_q[H.SAND], t.props.density_q[H.WATER])
+	var cap := LiquidConstants.VEL_CAP_Q
+	var diag := FixedMath.isqrt(2 * cap * cap)
+	print("JET D v_crit %d, VEL_CAP_Q %d, both axes at the cap %d, EROSION_RATE_TICK_Q %d" % [v_crit, cap, diag,
+		LiquidConstants.EROSION_RATE_TICK_Q])
+	for v in [cap, diag, SandboxSpigot.SPIGOT_SPEED_Q]:
+		var per_tick := FixedMath.mul_div(LiquidConstants.EROSION_RATE_TICK_Q, v - v_crit, v_crit)
+		print("JET D speed %d (%d thousandths of v_crit): %d quanta a tick, %d a second (10 ticks), %d in 50 ticks" % [v,
+			v * 1000 / v_crit, per_tick, 10 * per_tick, 50 * per_tick])
+
+
+func _small() -> int:
+	## The unit test's scene 5 at 16x12 (TestLiquidScenarios): the pile
+	## (10, 9) and (11, 9), the scenes' spigot over (9, 2), on from tick 0
+	## and off from tick 10, 40 ticks.
+	var t := L.cauldron(16, 12)
+	t.apply_inputs([C.paint(0, 9 * 16 + 10, H.SAND, ONE, CellWorld.OWNER_POWDER), C.paint(0, 9 * 16 + 11, H.SAND, ONE, CellWorld.OWNER_POWDER),
+		L.pour(0, 9, true), L.pour(10, 9, false)])
+	return _drive("small", t, 40, 0, 10, 0, 11, 6, 11)
+
+
+func _spec(arm: String) -> Dictionary:
+	## An arm's scene: "pile" cells painted as powder at tick 0, "on" and
+	## "off" the stream's ticks, "ticks" run, "aim" the pointer cell (x,
+	## y) of the sandbox's spigot (or "wash" for the scenes' spigot of the
+	## test at column 57), and the picture's window.
+	var pile: Array[int] = []
+	match arm:
+		"A":
+			return {"wash": true, "pile": [T.PILE_EDGE, T.PILE_BACK], "off": T.WASH_OFF_TICK, "ticks": 60, "win": [30, 62, 66, 71]}
+		"B":
+			return {"wash": true, "pile": [T.PILE_EDGE, T.PILE_BACK], "off": WINDOW, "ticks": 60, "win": [30, 62, 66, 71]}
+		"C1":
+			# Straight down on the top: a heap with its apex at (48, 62)
+			# under the nozzle, the spigot aimed straight down.
+			pile = _heap(48, 62)
+			return {"pile": pile, "off": WINDOW, "ticks": 60, "aim": Vector2i(48, 70), "win": [28, 68, 56, 71]}
+		"C2":
+			# Down on its face: the heap's apex at (52, 60), the jet's
+			# column 48 over its left face four rows below the apex, the
+			# water running down the face.
+			pile = _heap(52, 60)
+			return {"pile": pile, "off": WINDOW, "ticks": 60, "aim": Vector2i(48, 70), "win": [28, 68, 56, 71]}
+		"C3":
+			# Down beside its edge, as the scene of record but the
+			# sandbox's stream: a heap whose left toe is the cell right of
+			# column 48 on the floor row.
+			pile = _heap(54, 64)
+			pile = pile.filter(func(c: int) -> bool: return c % C.WIDTH >= 49)
+			return {"pile": pile, "off": WINDOW, "ticks": 60, "aim": Vector2i(48, 70), "win": [28, 68, 56, 71]}
+		"C4":
+			# From the side, level across the top: the spigot aimed level to
+			# the right, the stream reaching the right wall near row 51 and
+			# running down it onto a wedge of sand that fills the right
+			# bowl under the face x + y = 128 (the face at the powder's
+			# slope, its top at the wall).
+			pile = _wedge(128)
+			return {"pile": pile, "off": WINDOW, "ticks": 60, "aim": Vector2i(93, 12), "win": [40, 94, 44, 71]}
+		"C5":
+			# Into the face: the same wedge, the spigot aimed down and
+			# right at 45 degrees, the stream striking the face.
+			pile = _wedge(128)
+			return {"pile": pile, "off": WINDOW, "ticks": 60, "aim": Vector2i(93, 57), "win": [40, 94, 44, 71]}
+	return {}
+
+
+func _heap(apex_x: int, apex_y: int) -> Array[int]:
+	## The open cells (x, y) with y from apex_y to the well's row and |x -
+	## apex_x| <= y - apex_y: a heap at the powder's slope, standing on the
+	## vessel's floor and walls.
+	var t := C.cauldron()
+	var cells: Array[int] = []
+	for y in range(apex_y, C.HEIGHT):
+		for x in C.open_xs(t, y):
+			if absi(x - apex_x) <= y - apex_y:
+				cells.append(C.cell(x, y))
+	return cells
+
+
+func _wedge(k: int) -> Array[int]:
+	## The open cells (x, y) with x + y >= k: sand filling the right bowl
+	## under a face at the powder's slope, its top against the wall.
+	var t := C.cauldron()
+	var cells: Array[int] = []
+	for y in range(C.HEIGHT):
+		for x in C.open_xs(t, y):
+			if x + y >= k:
+				cells.append(C.cell(x, y))
+	return cells
+
+
+func _run(arm: String, spec: Dictionary) -> int:
+	var t := C.cauldron()
+	var events := []
+	for at: int in spec["pile"]:
+		events.append(C.paint(0, at, H.SAND, ONE, CellWorld.OWNER_POWDER))
+	if spec.has("wash"):
+		events.append(C.pour(0, T.WASH_NOZZLE_X, true))
+		events.append(C.pour(int(spec["off"]), T.WASH_NOZZLE_X, false))
+	else:
+		var nozzle := SandboxSpigot.nozzle_of(t.world, t.vessel)
+		var target: Vector2i = spec["aim"]
+		var pointer := Vector2i(target.x * POS_ONE + POS_ONE / 2, target.y * POS_ONE + POS_ONE / 2)
+		var aim := SandboxSpigot.aim_of(nozzle, pointer)
+		print("JET %s spigot: nozzle (%d, %d) POS_ONE, aim (%d, %d) POS_ONE a tick toward cell (%d, %d), rate %d a tick" % [arm,
+			nozzle.x, nozzle.y, aim.x, aim.y, target.x, target.y, SandboxSpigot.RATE_Q])
+		events.append(SandboxSpigot.event(0, nozzle, aim, H.WATER, true))
+		events.append(SandboxSpigot.event(int(spec["off"]), nozzle, aim, H.WATER, false))
+	t.apply_inputs(events)
+	var win: Array = spec["win"]
+	return _drive(arm, t, int(spec["ticks"]), 0, int(spec["off"]), win[0], win[2], win[1], win[3])
+
+
+func _drive(arm: String, t: CellTick, ticks: int, on_tick: int, off_tick: int, x0: int, x1: int, y0: int, y1: int) -> int:
+	## Runs the scene `ticks` ticks by LiquidScenarios96.advance (the test's
+	## sequence) with ProbeHandoff in place, a line a tick, then the
+	## sums, the picture and the hash.
+	var probe := ProbeHandoff.new()
+	probe.sand_id = H.SAND
+	probe.v_crit = HandoffPass.critical_speed(t.props.density_q[H.SAND], t.props.density_q[H.WATER])
+	t.handoffs = probe
+	var v_crit := probe.v_crit
+	var run := C.begin(t, false)
+	var began := Time.get_ticks_msec()
+	var sand0 := -1
+	var pile0: Dictionary = {}
+	var settled0 := 0
+	var settled_window_end := -1
+	var eroded_window := 0
+	var eroded_all := 0
+	var eroded_pile_window := 0
+	var sediment_window := 0
+	var sediment_all := 0
+	var cells_window: Dictionary = {}
+	var cells_all: Dictionary = {}
+	var best_ratio := 0
+	var rested_total := 0
+	var rested_at: Dictionary = {}
+	var conserved := 0
+	var check_fall := true
+	var sediment_rows: Array = []
+	for n in range(ticks):
+		var tick_began := Time.get_ticks_msec()
+		var at := C.advance(t, run)
+		var index: int = at["tick"]
+		var s: LiquidState = at["state"]
+		var w := t.world
+		var sand_powder := C.owned(t, H.SAND, CellWorld.OWNER_POWDER)
+		var sand_all := H.total_amount(w, H.SAND)
+		var handed := int(t.bridge.ledger.handed.get(H.SAND, 0))
+		if sand0 < 0:
+			sand0 = sand_all + handed
+			for cell in range(w.cell_count):
+				var p := probe.sand_powder(w, cell)
+				if p > 0:
+					pile0[cell] = p
+		if sand_all + handed == sand0:
+			conserved += 1
+		var settled_sand := 0
+		for cell in range(w.cell_count):
+			if w.settled[cell] == 1:
+				settled_sand += probe.sand_powder(w, cell)
+		if index == 0:
+			settled0 = settled_sand
+		var in_window := index >= on_tick and index < on_tick + WINDOW
+		if index == on_tick + WINDOW - 1:
+			settled_window_end = settled_sand
+		var tick_eroded := 0
+		for e: Array in probe.erosions:
+			tick_eroded += int(e[2])
+			check_fall = check_fall and int(e[2]) == int(e[3]) and int(e[4]) == H.SAND
+			cells_all[e[0]] = true
+			if in_window:
+				cells_window[e[0]] = true
+				if pile0.has(e[0]):
+					eroded_pile_window += int(e[2])
+		eroded_all += tick_eroded
+		if in_window:
+			eroded_window += tick_eroded
+		var tick_sediment := 0
+		for r: Dictionary in w.spawn_requests:
+			if int(r["kind"]) == KIND_SEDIMENT:
+				tick_sediment += int(r["amount"])
+				sediment_rows.append([index, int(r["cell"]), int(r["amount"])])
+		sediment_all += tick_sediment
+		if in_window:
+			sediment_window += tick_sediment
+		for r: Array in probe.rested:
+			rested_total += int(r[1])
+			rested_at[r[0]] = int(rested_at.get(r[0], 0)) + int(r[1])
+		var ratio := probe.best_speed * 1000 / v_crit
+		if in_window:
+			best_ratio = maxi(best_ratio, ratio)
+		var eroded_cells: Array = []
+		for e: Array in probe.erosions:
+			eroded_cells.append("(%d,%d)<-%d" % [int(e[0]) % w.width, int(e[0]) / w.width, int(e[2])])
+		print("JET %s tick %d: eroded %d cell(s) %d quanta %s; exposed %d, fast %d, best v/v_crit %d/1000; sediment requests %d; rested %d; sand powder %d, settled %d, in liquid %d, handed %d; particles %d, largest speed %d; books %d, %d ms" % [
+			arm, index, probe.erosions.size(), tick_eroded, str(eroded_cells), probe.exposed, probe.fast, ratio, tick_sediment,
+			probe.rested.size(), sand_powder, settled_sand, C.owned(t, H.SAND, CellWorld.OWNER_LIQUID), handed, s.live,
+			C.largest_speed(s), (run["books"] as PackedStringArray).size(), Time.get_ticks_msec() - tick_began])
+	var w := t.world
+	print("JET %s SUM window ticks %d to %d: eroded %d quanta (%s cells) from %d distinct cell(s), of it %d from the painted pile; all sediment requests %d; best v/v_crit %d/1000" % [
+		arm, on_tick, on_tick + WINDOW - 1, eroded_window, _cells(eroded_window), cells_window.size(), eroded_pile_window, sediment_window,
+		best_ratio])
+	print("JET %s SUM run ticks 0 to %d: eroded %d quanta (%s cells) from %d distinct cell(s); all sediment requests %d (%s cells)" % [arm,
+		ticks - 1, eroded_all, _cells(eroded_all), cells_all.size(), sediment_all, _cells(sediment_all)])
+	print("JET %s SUM settled sand at tick 0 %d, at the window's last tick %d: fell %d; sand as powder at the end %d of %d; each erosion's amount the cell's fall %s" % [
+		arm, settled0, settled_window_end, settled0 - settled_window_end, C.owned(t, H.SAND, CellWorld.OWNER_POWDER), sand0, str(check_fall)])
+	print("JET %s SUM books: sand conserved at %d of %d hash points; the identity failed at %d; mirror off at %d" % [arm, conserved, ticks,
+		(run["books"] as PackedStringArray).size(), (run["mirror"] as PackedStringArray).size()])
+	for line in (run["books"] as PackedStringArray):
+		print("JET %s BOOKS %s" % [arm, line])
+	var rested_cells: Array = []
+	for cell: int in rested_at:
+		rested_cells.append("(%d,%d)+%d" % [cell % w.width, cell / w.width, int(rested_at[cell])])
+	print("JET %s SUM rested to powder %d quanta in %s" % [arm, rested_total, str(rested_cells)])
+	var moved: Array = []
+	for cell in range(w.cell_count):
+		var p := probe.sand_powder(w, cell)
+		var was := int(pile0.get(cell, 0))
+		if p != was:
+			moved.append("(%d,%d) %d->%d" % [cell % w.width, cell / w.width, was, p])
+	print("JET %s SUM sand powder changed (cell was->now): %s" % [arm, str(moved)])
+	print("JET %s SUM sediment requests [tick, taker, amount]: %s" % [arm, str(sediment_rows)])
+	print("JET %s SUM hash at the last hash point %d; run %d ms" % [arm, t.state_hash(), Time.get_ticks_msec() - began])
+	for line in _picture(t, probe, x0, x1, y0, y1):
+		print("JET %s PIC %s" % [arm, line])
+	return 0
+
+
+func _picture(t: CellTick, probe: ProbeHandoff, x0: int, x1: int, y0: int, y1: int) -> PackedStringArray:
+	## The rows y0 to y1, columns x0 to x1: '#' settled sand powder, '+'
+	## sand powder not settled, ':' liquid-owned sand, '~' liquid (carrier
+	## amount at least LIQ_MIN_Q), '.' open, '=' wall or sky.
+	var w := t.world
+	var lines := PackedStringArray()
+	for y in range(y0, y1 + 1):
+		var row := "%2d " % y
+		for x in range(x0, x1 + 1):
+			var cell := w.idx(x, y)
+			var ch := "."
+			if w.mask[cell] != CellWorld.MASK_OPEN:
+				ch = "="
+			elif probe.sand_powder(w, cell) > 0:
+				ch = "#" if w.settled[cell] == 1 else "+"
+			elif _liquid_sand(w, cell) > 0:
+				ch = ":"
+			elif w.carrier_amount(cell, t.props) >= CellWorld.LIQ_MIN_Q:
+				ch = "~"
+			row += ch
+		lines.append(row)
+	return lines
+
+
+func _liquid_sand(w: CellWorld, cell: int) -> int:
+	var total := 0
+	var base := cell * CellWorld.SLOTS
+	for s in range(w.count[cell]):
+		var i := base + s
+		if w.owner[i] == CellWorld.OWNER_LIQUID and w.substance[i] == H.SAND:
+			total += w.amount[i]
+	return total
+
+
+func _cells(q: int) -> String:
+	## quanta / FRAC_ONE to three decimals, integer arithmetic.
+	var milli := q * 1000 / ONE
+	return "%d.%03d" % [milli / 1000, milli % 1000]
