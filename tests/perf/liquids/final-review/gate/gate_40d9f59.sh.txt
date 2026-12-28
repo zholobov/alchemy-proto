@@ -1,0 +1,27 @@
+#!/bin/zsh
+# The controller's last headless gate before the merge, on 40d9f59 (the
+# head to be merged: 5db4226 plus two commits of records alone, each
+# under a .gdignore), in a scratch copy of the tree (git archive 40d9f59),
+# never the checkout: import (no .translation file may appear), unit,
+# headless integration. The windowed runner is not owed (no stage's text
+# changed since 0dc9f5b). Every run carries a time limit.
+C=/private/tmp/claude-501/s/920716249564/scratchpad/ctl53
+G=$C/tree
+L=$C/logs
+mkdir -p $G $L
+git -C /Users/zholobov/src/gd-alchemy-proto archive 40d9f59 | tar -x -C $G
+cd $G || exit 9
+echo "import: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+timeout 1800 godot --headless --import --path . < /dev/null > $L/import.log 2>&1
+echo "import status $?"
+echo "import ended: $(date '+%H:%M:%S'); translation files: $(find . -name '*.translation' | wc -l | tr -d ' '); ERROR lines: $(grep -c ERROR $L/import.log)"
+echo "unit: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null > $L/unit.log 2>&1
+echo "unit status $?"
+grep "^Total:" $L/unit.log; echo "FAIL lines: $(grep -c '\[FAIL\]' $L/unit.log)  WARNING lines: $(grep -c WARNING $L/unit.log)"; grep "godot_safe:" $L/unit.log
+echo "integration headless: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/integ.log 2>&1
+echo "integration headless status $?"
+grep "^Total:" $L/integ.log; echo "ERROR lines: $(grep -c ERROR $L/integ.log)"; grep "godot_safe:" $L/integ.log
+echo "ended: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+echo GATE_DONE

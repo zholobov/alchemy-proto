@@ -45,3 +45,9 @@ Done on 2026-12-28 at 03:15, after the archives' commit (`c992041`) and its chec
 - **Then deleted**: `.superpowers/sdd/2026-11-02-liquids-integer-solver/` and `.superpowers/sdd/2026-11-23-liquid-settling/` (381 MB as `du` counts it); the nine worktrees removed with `git worktree remove --force` (the owner's word covers the force: what git refused over is exactly what the third archive holds) and one stale registration (`spike1`, its directory long gone) pruned. `git worktree list` now shows the main checkout and the owner's worktree.
 
 Not deleted: my scratch copies of the gates under the session's temporary folder (plain copies of the tree made with `git archive`, no worktree; a reboot clears them), and `.superpowers/brainstorm/`, which is not of these plans.
+
+## After the merge (written into the first commit behind it)
+
+- **The last headless gate, on `40d9f59`** (the head that was merged; scratch copy made with `git archive`; 03:17 to 03:27, the machine's load 19 to 26): import status 0, no ERROR line, no `.translation` file; unit `Total: 1077  Passed: 1077  Failed: 0`, no `[FAIL]`, no `WARNING`, no script error; headless integration `Total: 12  Passed: 1  Failed: 0  Skipped: 11`, 50 ERROR lines, no script error (`gate/gate_40d9f59_*.log`, `gate_40d9f59.sh.txt`, `gate_40d9f59_summary.txt`). No new crash report at 03:27.
+- **The merge, 2026-12-28 03:28**: `git merge --ff-only feature/liquids` in the owner's worktree, whose tree was clean before and after. `experiment/blocky-grid` went from `a098718` to `40d9f59`, 260 commits, none made by the merge; the merged tree's hash equals the gated tree's (`01d35f26546156355b786dd25f4717bbbf048a7e`). Nothing was pushed.
+- **The branches after it**: the main checkout is on `feature/pass-speed` (made at `40d9f59`) for the performance work; `feature/liquids` is deleted (`git branch -d`, merged). `main`, `experiment/pic-flip` and `wip/mediator-timing` are as they were.
