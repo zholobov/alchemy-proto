@@ -54,16 +54,20 @@ tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd
 
 # Integration tests (the liquid solver's GPU parities and its 96x72
 # scenarios): windowed, on both drivers at every change of a stage's text
-# (a change of comments alone owes none), Vulkan then Metal, never with
-# --generate-spirv-debug-info; a run counts for a driver only by the driver
-# line at the head of its log. Headless, the GPU tests print a counted SKIP line
+# (a change shown to be of comments alone, the text with comments stripped
+# byte-equal and the include-hash lines equal, owes none), Vulkan then Metal,
+# never with --generate-spirv-debug-info; a run counts for a driver only by
+# the driver line at the head of its log. Headless, the GPU tests print a
+# counted SKIP line
 tests/godot_safe.sh --path . --rendering-driver vulkan -d --script tests/integration/run_integration_tests.gd
 tests/godot_safe.sh --path . -d --script tests/integration/run_integration_tests.gd
 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd
 
 # Liquid probes of record (tests/perf/liquids/REPORT.md holds the record):
-# the device probe windowed, the bridge and idle probes headless; no -d
+# the device probe windowed on both drivers, the bridge and idle probes
+# headless; no -d
 godot --path . --script tests/perf/liquids/gpu_probe.gd
+godot --path . --rendering-driver vulkan --script tests/perf/liquids/gpu_probe.gd
 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd
 godot --path . --headless --script tests/perf/liquids/idle_probe.gd
 
@@ -86,4 +90,5 @@ tests/godot_safe.sh --path . -d --script tests/perf/exact_arith/gpu_integer.gd
 # it answers "does this driver keep a value read from a buffer across a
 # store to its word"
 tests/godot_safe.sh --path . -d --script tests/perf/exact_arith/gpu_reread_forms.gd
+tests/godot_safe.sh --path . -d --rendering-driver vulkan --script tests/perf/exact_arith/gpu_reread_forms.gd
 ```
