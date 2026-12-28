@@ -198,8 +198,11 @@ extends RefCounted
 ## through div_oriented64 on the GPU, the native product through
 ## LiquidMath.div_oriented_i64 on the twin (R7, R13), the magnitude
 ## divided and the sign restored (B5), the quotient at most 3276. vel_y
-## plus the quotient is a capped velocity plus at most 3276, one word; the
-## cap keeps the stored word inside design 4's range.
+## is any word an upload put there, not a capped one (ruling R111 of
+## 2026-11-11), so the sum is formed in 64 bits and clamped to the cap,
+## which keeps the stored word inside design 4's range; the GLSL compares
+## before it adds and stores this clamp's word for every vel_y
+## (liq_g2p.glsl).
 
 
 static func run(s: LiquidState) -> void:
