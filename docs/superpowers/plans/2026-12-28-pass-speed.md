@@ -245,7 +245,7 @@ func _live(world: CellWorld, cell: int) -> void:
 - Produces: `PowderPass.pass_by_empty: bool = true`; `PowderPass.walked_chunks: int`, set to 0 at the head of `run`, counted in `_rest`; `func _find_holders(world: CellWorld, sleep: ChunkSleep) -> void`, called at the head of each substep by `run` and by the double's `run`.
 
 - [ ] **Step 1: Declare** `pass_by_empty`; `walked_chunks`, reset at the head of `run` and counted in `_rest` for every chunk it walks; `_holds` and `_find_holders` filling it with 1.
-- [ ] **Step 2: Write the tests.** `inc` below is the carry a full grain of sand gains a substep falling through air, derived in the tests' comments from `_speed_factor` and `_advance`.
+- [ ] **Step 2: Write the tests.** `inc` below is the carry a full grain of sand gains a substep falling through air, derived in the tests' comments from `_speed_factor` and `_advance`; it comes out as `POS_ONE`, so such a grain falls one cell a substep and keeps its remainder.
   - `powder_walked_chunks_count` (E3). A 24 by 16 world of air (six chunks), every chunk awake, one run; then the same with sand ONE at (0, 15), which has no exit.
 
 ```gdscript
@@ -254,7 +254,7 @@ pp_off.walked_chunks == 18          # pass_by_empty = false: six chunks, three s
 pp_sand.walked_chunks == 3          # the grain's chunk, three substeps
 # and each world's hash equal to its off run's
 ```
-  - `powder_entry_into_empty_chunk_rest_rule` (E2; L12). Sand ONE at (3, 7) with `fall_carry` preset to `POS_ONE - 2 * inc - 1`, so the grain crosses into (3, 8) in the tick's third substep with the remainder `inc - 1`. Scene A, 8 by 9: (3, 8) is the bottom row, the rest rule clears the remainder: `w.fall_carry[w.idx(3, 8)] == 0` and the lower chunk is marked. Scene B, 8 by 16: (3, 8) has an exit, the remainder is kept: `w.fall_carry[w.idx(3, 8)] == inc - 1`. In each scene four runs (rule on and off, both unit orders) end at equal hashes. Break: a grain's entry does not set its chunk's flag (scene A keeps `inc - 1`).
+  - `powder_entry_into_empty_chunk_rest_rule` (E2; L12). Sand ONE at (3, 5) with `fall_carry` preset to `POS_ONE - 1`: the grain falls to (3, 6), to (3, 7) and, in the tick's third substep, across the chunk border into (3, 8), with the remainder `POS_ONE - 1` each time. (The plan first asked for a preset of `POS_ONE - 2 * inc - 1` at (3, 7); at `inc = POS_ONE` that is -65_537, a carry no world holds. Ledger ruling PS-R13.) Scene A, 8 by 9: (3, 8) is the bottom row, the rest rule clears the remainder: `w.fall_carry[w.idx(3, 8)] == 0` and the lower chunk is marked. Scene B, 8 by 16: (3, 8) has an exit, the remainder is kept: `w.fall_carry[w.idx(3, 8)] == POS_ONE - 1`. In each scene four runs (rule on and off, both unit orders) end at equal hashes. Break: a grain's entry does not set its chunk's flag (scene A keeps `POS_ONE - 1`).
   - `powder_stale_carry_in_empty_chunk_cleared` (E2). A 16 by 8 world of air with `w.fall_carry[w.idx(10, 3)] = 1234` and no powder, every chunk awake (`H.awake`), one run:
 
 ```gdscript
@@ -263,10 +263,10 @@ pp.walked_chunks == 1               # chunk 1 in the first substep, by its carry
 w.state_hash() == w_off.state_hash()
 ```
     Break: the flag found from the owners alone.
-  - `powder_chunk_emptied_in_first_substep` (E2, risk 3). The 8 by 16 scene with the carry preset to `POS_ONE - 1`: the grain leaves the upper chunk in the first substep. Rule on and off, both unit orders, three ticks: equal hashes after every tick and equal `settled`; after the first tick `pp.walked_chunks == 4` (both chunks in the first substep, the lower one in the second and third) against 6 off. Break (the test is not vacuous): the flags found once a run (the count reads 6).
+  - `powder_chunk_emptied_in_first_substep` (E2, risk 3). An 8 by 16 world with sand ONE at (3, 7) and the carry preset to `POS_ONE - 1`: the grain leaves the upper chunk in the first substep. Rule on and off, both unit orders, three ticks: equal hashes after every tick and equal `settled`; after the first tick `pp.walked_chunks == 4` (both chunks in the first substep, the lower one in the second and third) against 6 off. Break (the test is not vacuous): the flags found once a run (the count reads 6).
   - `powder_pass_by_empty_pour_exact` (Review Focus 2). The suite's `_pour_scenario` at 24 by 16 and at 13 by 11 (30 ticks, 20 grains, mixed), each with the rule on and off, sleeping and all awake, and the rule on with `reverse_units`: equal hashes and equal handed energy across the runs of a size; the on runs' `walked_chunks` summed is below the off runs'.
   - `powder_second_world_resizes` (Review Focus 3). One `PowderPass` runs the 13 by 11 pour's first five ticks (four chunks), then the 24 by 16 pour's (six), then a new 13 by 11 pour's, every chunk awake in all three: each world's hash equals a fresh pass's. Break: `_holds` sized at the pass's first world alone (the second pour reads past its end).
-- [ ] **Step 3: Run `-- --suite=test_powder_pass`:** `powder_walked_chunks_count` fails (18, not 0), and so do the counts of `powder_stale_carry_in_empty_chunk_cleared` and `powder_chunk_emptied_in_first_substep` (6 each, not 1 and 4).
+- [ ] **Step 3: Run `-- --suite=test_powder_pass`:** `powder_walked_chunks_count` fails (18, not 0), and so do the counts of `powder_stale_carry_in_empty_chunk_cleared` and `powder_chunk_emptied_in_first_substep` (6 each, not 1 and 4), and `powder_pass_by_empty_pour_exact` on its "below" alone (the two sums are equal before the rule exists).
 - [ ] **Step 4: Implement.**
 
 ```gdscript
@@ -285,7 +285,7 @@ func _find_holders(world: CellWorld, sleep: ChunkSleep) -> void:
 ```
     `_fall_column`, `_roll_pair` (each side of the pair), `_rest` and `_settle` pass by a chunk whose `_holds` is 0 exactly as they pass by one that is not active; `_mark` sets `_holds` of the destination's chunk. `TimedPowderPass.run` gains the reset of `walked_chunks` and the call of `_find_holders` at each substep's head.
 - [ ] **Step 5: Run the whole suite.** Expected `Total: 1097  Passed: 1097  Failed: 0`.
-- [ ] **Step 6: Mutation checks:** the four breaks named above (the sizing one ends as an invalid run with `powder_second_world_resizes` listed as failed).
+- [ ] **Step 6: Mutation checks:** the four breaks named above (the sizing one ends as an invalid run with `powder_second_world_resizes` listed as failed; its reads past the array's end are some hundreds of script errors, more than the wrapper's default cap of 100, so that one run is made with the wrapper's own cap raised, `GODOT_SAFE_MAX_ERRORS=100000`; ledger ruling PS-R14).
 - [ ] **Step 7: Commit:** `feat(passes): W1, the powder pass passes by a chunk that holds no powder`.
 
 ---
