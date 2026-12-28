@@ -28,13 +28,14 @@ extends RefCounted
 ##                         (ruling R108). No stage of the readback writes
 ##                         it: the apply's spawn stage stores it there
 ##                         (plan Task 21b) and it stands until the next
-##                         apply, as the twin's count does. An apply that
-##                         hands entries first writes RB_NOT_TAKEN there,
-##                         a word no count is: it stands when a fault
-##                         halted that apply before its spawn stage, and
-##                         is then read as no entry taken (spawns_taken;
-##                         ruling R140: the count the apply before left
-##                         belongs to another list);
+##                         apply, as the twin's count does. Every apply
+##                         that is dispatched first writes RB_NOT_TAKEN
+##                         there, whether or not it hands an entry (ruling
+##                         R154 (6)), a word no count is: it stands when a
+##                         fault halted that apply before its spawn stage,
+##                         and is then read as no entry taken
+##                         (spawns_taken; ruling R140: the count the apply
+##                         before left belongs to another list);
 ##     RB_OVERFLOW_COUNT   the overflow entries the merge logged, counted
 ##                         by atomic adds; more than the list's room when
 ##                         the list did not hold them all;
