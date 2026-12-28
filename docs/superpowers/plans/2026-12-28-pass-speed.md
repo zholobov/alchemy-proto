@@ -54,7 +54,7 @@ Input classes the design implies and its own test list does not name, most likel
 
 ## What the design left to the plan, decided here
 
-- **L1 The unit runner takes one suite's name (Task 0).** The runner can only run every suite, 8 to 9 minutes on the loaded machine, and this plan owes some forty failing-first and mutation runs. A partial run says so at its head and before its totals and is never a run of record. Not in the design; the plan's own call, for the owner's correction.
+- **L1 The unit runner takes one suite's name, and quits when a test met a script error (Task 0).** The runner can only run every suite, 8 to 9 minutes on the loaded machine, and this plan owes some forty failing-first and mutation runs. A partial run says so at its head and before its totals and is never a run of record. A test that meets a script error today leaves the runner unable to quit (spike 2 met it); the runner now lists it as failed and ends. Not in the design; the plan's own call, for the owner's correction.
 - **L2 Names.** Switches: `PowderPass.pass_by_empty`, `GasPass.pass_by_dead` (handed to `GasAdvection.pass_by_dead` at every run), `GasPass.sole_first`, `HeatPass.by_marks`. Counts (design E3): `PowderPass.walked_chunks`, `GasAdvection.passed_segments`, `GasPass.same_sole_pairs`, `HeatPass.visited_chunks`. Scratch: `PowderPass._holds`, `GasAdvection._seg_listed` and `_seg_live`, `GasPass._refresh_cells` and `_refresh_n`, `HeatPass._rule_on`. The sleeper's: `ChunkSleep.neighbour_woken`, `ChunkSleep.heat_cycles`. The field's: `GasField.sole`, `GasField.refresh_list`.
 - **L3 What each count counts.** `walked_chunks`: over the run's three substeps, the chunks the rest rule walked (off: three times the active chunks). `passed_segments`: over the run's ten substeps, the listed segments of listed columns passed by as not live (off: 0). `same_sole_pairs`: the pairs the run's diffusion did not hand to the listing (off: 0). `visited_chunks`: the chunks the run's conduction visited, summed over its cycles (off: as today).
 - **L4 The powder flag's search is not skipped when no chunk is active.** It is the spike's form, with which the resting tick measured unchanged (1.230 to 1.203 ms); M2 measures it again.
@@ -71,7 +71,7 @@ Input classes the design implies and its own test list does not name, most likel
 
 ---
 
-### Task 0: The unit runner takes one suite's name
+### Task 0: The unit runner takes one suite's name, and ends when a test met a script error
 
 **Files:**
 - Modify: `tests/unit/run_unit_tests.gd`
@@ -79,9 +79,11 @@ Input classes the design implies and its own test list does not name, most likel
 - Modify: `CLAUDE.md` (Key Commands: one line under the unit suite's)
 
 **Interfaces:**
-- Produces: `static func suite_of(args: PackedStringArray) -> String` (the value of the first `--suite=<name>` argument, else `""`) and `static func wanted(file_name: String, suite: String) -> bool` on the runner script; the command `... --script tests/unit/run_unit_tests.gd -- --suite=test_heat_pass`.
+- Produces: on the runner script, `static func suite_of(args: PackedStringArray) -> String` (the value of the first `--suite=<name>` argument, else `""`), `static func wanted(file_name: String, suite: String) -> bool`, and `static func checked(r: Variant, suite: String) -> Dictionary` (the result itself when it is a Dictionary holding `name`, `pass` and `msg`; otherwise a failing result named after the suite, its `msg` saying what came back; it takes the place of the loop's `r is Dictionary` test, and `_null_result` stays for a suite that returned no Array); the command `... --script tests/unit/run_unit_tests.gd -- --suite=test_heat_pass`.
 
-- [ ] **Step 1: Declare both functions returning `""` and `true`, and write the failing tests** in `tests/unit/test_unit_runner.gd` (`class_name TestUnitRunner`, `const RUNNER := preload("res://tests/unit/run_unit_tests.gd")`):
+Why `checked`: a test that meets a script error returns an empty Dictionary, the runner's own print loop then meets a second error before its `quit`, and Godot runs on until its time limit. Spike 2 met exactly this (`tests/perf/passes/spike-2/logs/unit-logs-summary.txt`), and this plan's mutation runs can raise script errors.
+
+- [ ] **Step 1: Declare the three functions returning `""`, `true` and a passing result whatever they are given, and write the failing tests** in `tests/unit/test_unit_runner.gd` (`class_name TestUnitRunner`, `const RUNNER := preload("res://tests/unit/run_unit_tests.gd")`):
 
 ```gdscript
 # unit_runner_suite_of_args
@@ -92,13 +94,17 @@ RUNNER.suite_of(PackedStringArray()) == "" and RUNNER.suite_of(PackedStringArray
 RUNNER.wanted("test_heat_pass.gd", "") and RUNNER.wanted("test_heat_pass.gd", "test_heat_pass")
 RUNNER.wanted("test_heat_pass.gd", "test_heat_pass.gd")
 not RUNNER.wanted("test_heat_pass.gd", "test_heat") and not RUNNER.wanted("test_heat_pass.gd", "heat_pass")
+# unit_runner_checked_result
+RUNNER.checked({"name": "a", "pass": true, "msg": "m"}, "test_x.gd") == {"name": "a", "pass": true, "msg": "m"}
+RUNNER.checked({}, "test_x.gd")["pass"] == false and RUNNER.checked({}, "test_x.gd")["name"] == "test_x.gd"
+RUNNER.checked(null, "test_x.gd")["pass"] == false and RUNNER.checked({"name": "a", "pass": true}, "test_x.gd")["pass"] == false
 ```
 
-- [ ] **Step 2: Import, run the whole suite, see both fail by their assertions.** Expected: `Total: 1079  Passed: 1077  Failed: 2`, no script error.
-- [ ] **Step 3: Implement.** `_init` calls `suite_of(OS.get_cmdline_user_args())`; the discovery loop loads a file only when `wanted(file_name, suite)`. With a suite named the runner prints `PARTIAL RUN: suite <name> only; not a run of record` as its first line and again on the line before `Total:`; when no file matched it prints `ERROR: no suite named <name>` and quits with 1. With no `--suite` its output is byte for byte what it is today.
-- [ ] **Step 4: Run the whole suite** (expected `Total: 1079  Passed: 1079  Failed: 0`), **then one suite** with `-- --suite=test_unit_runner` (expected the `PARTIAL RUN` line twice and `Total: 2  Passed: 2  Failed: 0`), **then** `-- --suite=nothing_by_this_name` (expected the `ERROR` line, exit status 1 reported by the wrapper, no script error).
+- [ ] **Step 2: Import, run the whole suite, see the three fail by their assertions.** Expected: `Total: 1080  Passed: 1077  Failed: 3`, no script error.
+- [ ] **Step 3: Implement.** `_init` calls `suite_of(OS.get_cmdline_user_args())`; the discovery loop loads a file only when `wanted(file_name, suite)`, and every result a suite returns goes through `checked` before it is listed. With a suite named the runner prints `PARTIAL RUN: suite <name> only; not a run of record` as its first line and again on the line before `Total:`; when no file matched it prints `ERROR: no suite named <name>` and quits with 1. With no `--suite` its output is byte for byte what it is today.
+- [ ] **Step 4: Run the whole suite** (expected `Total: 1080  Passed: 1080  Failed: 0`), **then one suite** with `-- --suite=test_unit_runner` (expected the `PARTIAL RUN` line twice and `Total: 3  Passed: 3  Failed: 0`), **then** `-- --suite=nothing_by_this_name` (expected the `ERROR` line, exit status 1 reported by the wrapper, no script error). **Then the check that a test's script error no longer holds the run:** with one test of `test_unit_runner.gd` made to call a function that does not exist through `call` (restored after), the one-suite run ends by itself within a minute with a `[FAIL]` line for it and its totals, and the wrapper's last line calls the run invalid.
 - [ ] **Step 5: Add to `CLAUDE.md`, Key Commands,** after the unit suite's command: the one-suite command with the comment "one suite, for a failing-first or mutation run; it prints PARTIAL RUN and is never a run of record".
-- [ ] **Step 6: Commit** `tests/unit/run_unit_tests.gd`, `tests/unit/test_unit_runner.gd`, its `.uid`, `CLAUDE.md`: `test(passes): the unit runner takes one suite's name, for failing-first and mutation runs`.
+- [ ] **Step 6: Commit** `tests/unit/run_unit_tests.gd`, `tests/unit/test_unit_runner.gd`, its `.uid`, `CLAUDE.md`: `test(passes): the unit runner takes one suite's name and ends when a test met a script error`.
 
 ---
 
@@ -139,7 +145,7 @@ for cell in range(w.cell_count):
   - `gas_snapshot_list_second_world` (`test_gas_pass.gd`, Review Focus 3). One `GasPass` runs `_sealed_row_24()`, then a 16 by 16 world of air with one cell of steam, then the row again; after each run every array of its field (the eight of the test above, and `body_of`, `body_cells`, `body_start`, `body_size`, `body_touches_sky`, `body_count`) equals a fresh `GasPass`'s on a copy of the same world, and the two world hashes are equal. It passes before Step 4 as well (a differential test); its break is Step 6's third.
 - [ ] **Step 3: Run `-- --suite=test_gas_field`:** `gas_field_sole_is_sole_gas` and `gas_field_refresh_list_is_refresh_cell` fail by their assertions; no script error. Run `-- --suite=test_gas_pass`: `gas_field_exact_at_tick_end` fails.
 - [ ] **Step 4: Implement.** `refresh_cell` writes `sole[cell]` in its walk of the slots. `refresh_list` is `refresh_cell`'s statements in one loop with no function call a cell beyond the engine's own: the world's and the table's arrays read through locals taken once before the loop; the cell's thermal mass folded into the same walk of the slots (the chains of `CellWorld.mass_of`, `thermal_mass_of`, `thermal_mass` with its wall term, `e_ambient`, `GasField.tau_of`, `_kind_from`, `_density_from`, `_perm_from`, each written in place; `FixedMath.mul_div(a, b, c)` is `a * b / c`). `_snapshot` lists into `_refresh_cells` the cells of every chunk that is active or changed, lists the active chunks' cells into `_active_cells` in today's order, calls `field.refresh_list(world, props, _refresh_cells, _refresh_n)` once, then rebuilds the bodies when `field.kinds_changed`, as today; `_refresh_cells` is sized inside `_snapshot` (L7: the timed double calls `_snapshot` and needs no edit).
-- [ ] **Step 5: Run the whole suite.** Expected `Total: 1082  Passed: 1082  Failed: 0`.
+- [ ] **Step 5: Run the whole suite.** Expected `Total: 1083  Passed: 1083  Failed: 0`.
 - [ ] **Step 6: Mutation checks,** each restored after: the two breaks named above; and `_snapshot` listing only the active chunks' cells for the refresh (expected to fail: `gas_snapshot_refreshes_changed_chunk`).
 - [ ] **Step 7: Commit** the four files by path (two sources, two suites): `feat(passes): W5, the gas field's refresh in one loop over the snapshot's list, and the cached sole gas`.
 
@@ -167,7 +173,7 @@ w.state_hash() == w_off.state_hash()
   - `gas_sole_current_after_exchange` (E2). A 3 by 16 world of air ONE at ambient with the air of (1, 10) replaced by steam ONE at ambient; a fresh `GasPass` with the rule on and one with it off, each on its own copy, three ticks with every chunk awake. After each tick the world hashes are equal and the fields are equal array for array (`sole` included); after tick 1 some cell holds two gas portions (diffusion mixed: the test is not vacuous) and the on run's `same_sole_pairs` is above 0. Why it can fail: steam under air exchanges at the tick's second substep, the cell above then holds steam alone, and its pair with the air beside it must be listed; in ticks 2 and 3 two mixed cells stand side by side and their pair must be listed too. Break: `refresh_cell` leaves `sole` unwritten.
 - [ ] **Step 3: Run `-- --suite=test_gas_pass`:** `gas_same_sole_pairs_count` fails (0, not 23); `gas_sole_current_after_exchange` fails on `same_sole_pairs` above 0 alone.
 - [ ] **Step 4: Implement** in `_diffusion`: for each of the four pairs it forms from a cell, when `sole_first` and the cell's `sole` is 0 or above and equal to the other cell's, add 1 to `same_sole_pairs` and do not call `_list_diffusion`; otherwise as today. `_list_diffusion` keeps its text, its own early return included. Add the count's reset to `TimedGasPass.run`'s head.
-- [ ] **Step 5: Run the whole suite.** Expected `Total: 1084  Passed: 1084  Failed: 0`.
+- [ ] **Step 5: Run the whole suite.** Expected `Total: 1085  Passed: 1085  Failed: 0`.
 - [ ] **Step 6: Mutation checks:** the break named above (expected to fail: `gas_sole_current_after_exchange` and Task 1's `gas_field_sole_is_sole_gas`); and the rule's test without "0 or above" (two cells of -1 passed by; expected to fail: `gas_sole_current_after_exchange` at tick 2 or 3).
 - [ ] **Step 7: Commit:** `feat(passes): W3, diffusion passes by a pair of one sole gas before listing it`.
 
@@ -215,7 +221,7 @@ func _live(world: CellWorld, cell: int) -> void:
 	_seg_live[(cell / world.width / CellWorld.CHUNK) * world.width + cell % world.width] = 1
 ```
     A segment the listing did not walk is never passed by.
-- [ ] **Step 5: Run the whole suite.** Expected `Total: 1089  Passed: 1089  Failed: 0`.
+- [ ] **Step 5: Run the whole suite.** Expected `Total: 1090  Passed: 1090  Failed: 0`.
 - [ ] **Step 6: Mutation checks:** the two breaks named above; and `_process_cell` not setting the live flag of a feeding cell (expected to fail: `advection_passed_segments_count`, carry 364 and count 29).
 - [ ] **Step 7: Commit:** `feat(passes): W2, advection passes by a column segment with no live cell`.
 
@@ -270,7 +276,7 @@ func _find_holders(world: CellWorld, sleep: ChunkSleep) -> void:
 				_holds[sleep.chunk_of(cell)] = 1
 ```
     `_fall_column`, `_roll_pair` (each side of the pair), `_rest` and `_settle` pass by a chunk whose `_holds` is 0 exactly as they pass by one that is not active; `_mark` sets `_holds` of the destination's chunk. `TimedPowderPass.run` gains the reset of `walked_chunks` and the call of `_find_holders` at each substep's head.
-- [ ] **Step 5: Run the whole suite.** Expected `Total: 1095  Passed: 1095  Failed: 0`.
+- [ ] **Step 5: Run the whole suite.** Expected `Total: 1096  Passed: 1096  Failed: 0`.
 - [ ] **Step 6: Mutation checks:** the three breaks named above.
 - [ ] **Step 7: Commit:** `feat(passes): W1, the powder pass passes by a chunk that holds no powder`.
 
@@ -313,7 +319,7 @@ s.heat_cycles == 1 and w.state_hash() == w_off.state_hash()
   - `heat_by_marks_burner_exact`. A 32 by 16 world of air at ambient (four chunks by two), the burner on (`hp.burner_on = true`) under the bottom row's cells x 12 to 19 handed as the burner cells, no boundary cells, the sleeper stepped by `begin_tick` each tick, heat alone, 30 ticks, rule on and off: the world's hash and `heat_active` equal after every tick; at some tick where the hash changed the on run visited fewer chunks than the off run (the corner chunks, woken by a neighbour before any heat reaches them).
 - [ ] **Step 3: Run `-- --suite=test_chunk_sleep` and `-- --suite=test_heat_pass`:** `chunk_sleep_neighbour_woken` and `heat_visited_chunks_count` fail by their assertions, with the counts of the other new tests; no script error.
 - [ ] **Step 4: Implement.** `begin_tick` writes `neighbour_woken` from the `changed` it is about to clear; `mark_all` clears it and `heat_cycles`. `_visits` returns true for a heat-active chunk, false for a chunk that is not active, and for an active one the negation of `_rule_on and sleep.neighbour_woken[chunk] == 1 and sleep.changed[chunk] == 0`. `run` calls `_enter` after sizing its scratch and `_leave` where it copies `_next_active` today, and counts `visited_chunks` where it calls `_conduct_chunk`. `TimedHeatPass.run` calls `_enter` and `_leave` in the same places and counts through `visited_chunks` in place of its own `_chunks`. `mark_cell` does not change.
-- [ ] **Step 5: Run the whole suite.** Expected `Total: 1103  Passed: 1103  Failed: 0`. `git diff 40d9f59 -- tests/unit/cell_test_helpers.gd` is empty, and the texts of `_test_visits_transport_active` and `_test_exact_sleeping` in `tests/unit/test_heat_pass.gd` are unchanged.
+- [ ] **Step 5: Run the whole suite.** Expected `Total: 1104  Passed: 1104  Failed: 0`. `git diff 40d9f59 -- tests/unit/cell_test_helpers.gd` is empty, and the texts of `_test_visits_transport_active` and `_test_exact_sleeping` in `tests/unit/test_heat_pass.gd` are unchanged.
 - [ ] **Step 6: Mutation checks:** the four breaks named above; and `_leave` not recording the cycles (expected to fail: `heat_visited_chunks_count`).
 - [ ] **Step 7: Commit:** `feat(passes): W4, heat passes by a chunk woken by a neighbour's mark alone`.
 
@@ -346,7 +352,7 @@ s.heat_cycles == 1 and w.state_hash() == w_off.state_hash()
 
 - [ ] **Step 2: Import and run `-- --suite=test_pass_speed_soak`.** Expected: nine pass. A difference here is a fault in a rule of Tasks 1 to 5 or a writer of the world that does not mark (risk 2): stop, report the scene, the tick and `what`; do not edit a scene to make it pass. A rule named for a scene whose `passed` reads 0 is reported with the scene's counts, and the controller rules whether the scene or the naming is wrong; it is not dropped silently.
 - [ ] **Step 3: Mutation checks, one a rule,** each through `-- --suite=test_pass_speed_soak`, restored after: W1, a grain's entry not flagging its chunk together with the flags found once a run; W2, the live flag of the cell below an exchange not set; W3, `refresh_cell` leaving `sole` unwritten; W4, `left_sleeps` and `up_sleeps` on the old predicate. The report names, for each, the scene and tick that failed. A mutation no scene catches is a hole in the soak: add the scene that catches it (for W1, a grain crossing a chunk border onto a floor in a tick's third substep) and say so.
-- [ ] **Step 4: Run the whole suite.** Expected `Total: 1112  Passed: 1112  Failed: 0`. Write the suite's wall time beside the last task's in the report.
+- [ ] **Step 4: Run the whole suite.** Expected `Total: 1113  Passed: 1113  Failed: 0`. Write the suite's wall time beside the last task's in the report.
 - [ ] **Step 5: Commit** the two files and their `.uid`s: `test(passes): the differential soak, every rule on against every rule off, tick for tick (E1)`.
 
 ---
@@ -364,7 +370,7 @@ Every probe run of this task carries no `-d`, a `timeout`, `< /dev/null`, and `u
 
 - [ ] **Step 1: Two scratch trees** under the session's scratchpad, `pass-gates/base` (`git archive 40d9f59`) and `pass-gates/head` (`git archive HEAD`), each imported (`timeout 1800 godot --headless --import --path <tree> < /dev/null`, no `ERROR` line).
 - [ ] **Step 2: E4.** In `head`: `timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts < /dev/null` prints, plain and timed, `rest` -5445726393865922208, `moving` 3357900841158740455, `layered` -2226457793012063214, `layered_moving` 974940593262287895, `empty` 4583966146953827430, and its line "the two state hashes are equal" for every scene; `tests/perf/liquids/idle_probe.gd -- --parts` prints -2122350584984973696 in its three rows; `tests/perf/gas_probe.gd` in `head` and in `base` print the same lines once every `<number> ms`, every figure after "every tick" or "the build tick", and the timing gates are taken out. Any other hash or line stops the task.
-- [ ] **Step 3: E5,** in the checkout: the whole unit suite (`Total: 1112  Passed: 1112  Failed: 0`, no `WARNING`, no script error) and `tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null` (12 run, 1 passed, 0 failed, 11 skipped).
+- [ ] **Step 3: E5,** in the checkout: the whole unit suite (`Total: 1113  Passed: 1113  Failed: 0`, no `WARNING`, no script error) and `tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null` (12 run, 1 passed, 0 failed, 11 skipped).
 - [ ] **Step 4: M1.** `bridge_probe.gd -- --parts --only=moving,layered_moving`, `base` then `head`, three rounds. From each log the line "the whole tick on the main thread: mean X ms" of each scene's plain pass (the first of the scene's two). Gate: mean of `head`'s three over mean of `base`'s three at most 0.60, in each scene. `head`'s heat line in `moving` reads 67.3 chunks visited on average and 68 at most; another count stops the task. If a ratio is over 0.60: twelve more rounds, the ratio over all fifteen; if still over with the count as designed, the figures are recorded as they are and the miss is reported to the controller, who brings it to the owner (design 7.3).
 - [ ] **Step 5: M2.** Twelve alternating rounds: `bridge_probe.gd -- --only=rest` (the whole tick's mean a take; gate: `head`'s median over `base`'s at most 1.10); `idle_probe.gd` (its second row, the pool's chunks not marked: the same gate); `gas_probe.gd` (the pour's first tick and the puff's first tick, whole tick: the same gate, L9). A miss means a rule added cost: the task is not done; the probe's parts say where, and the finding goes to the controller.
 - [ ] **Step 6: Write `tests/perf/passes/REPORT.md`:** (1) what was measured, on which trees, by which commands, on which day and at which loads; (2) equality: E4's hashes as a table of expected against printed, the gas probe's comparison, E5's totals; (3) M1: a table of every take (round, tree, load, `moving`, `layered_moving`), the means, the ratios against 0.60, the parts before and after (gas with its snapshot, advection and diffusion; powder; heat; the build) and heat's chunks line; (4) M2: the takes' medians and ratios; (5) misses and findings, or "none"; (6) what is left of the tick, with a pointer to the design's section 9. Write `gates/summary.md` with the same figures in short, and the pointer line into `tests/perf/liquids/REPORT.md`.
@@ -377,8 +383,8 @@ Every probe run of this task carries no `-d`, a `timeout`, `< /dev/null`, and `u
 **Files:**
 - Modify: `tests/COVERAGE.md`, `docs/superpowers/specs/2026-12-28-pass-speed-design.md`, `docs/superpowers/specs/2026-10-11-coarse-grid-core-design.md`, `CLAUDE.md`
 
-- [ ] **Step 1: `tests/COVERAGE.md`.** Its head names the pass-speed design and this part. A new part, "Part E: pass speed (design 2026-12-28)", in the file's row form (`| section | rule | tests | status |`): a row for each of W1 to W5 with every test that holds it (its count's test, its own tests, its Review Focus tests), each test's break named; a row for the soak with its nine tests; a row for E4 and one for M1 to M3 pointing to `tests/perf/passes/REPORT.md`; a row for Task 0's two tests.
-- [ ] **Step 2: The audit.** Every sentence of the design's sections 5 and 7 that states a rule or a gate is matched to a row; every test this plan added (35, by `git diff 40d9f59 --stat` and the suites' `run_tests()` lists) is named in a row; every row's tests exist under those names (`grep`). A sentence with no test is a finding: write the test in the suite that owns it, with its mutation check, or report why none can exist.
+- [ ] **Step 1: `tests/COVERAGE.md`.** Its head names the pass-speed design and this part. A new part, "Part E: pass speed (design 2026-12-28)", in the file's row form (`| section | rule | tests | status |`): a row for each of W1 to W5 with every test that holds it (its count's test, its own tests, its Review Focus tests), each test's break named; a row for the soak with its nine tests; a row for E4 and one for M1 to M3 pointing to `tests/perf/passes/REPORT.md`; a row for Task 0's three tests.
+- [ ] **Step 2: The audit.** Every sentence of the design's sections 5 and 7 that states a rule or a gate is matched to a row; every test this plan added (36, by `git diff 40d9f59 --stat` and the suites' `run_tests()` lists) is named in a row; every row's tests exist under those names (`grep`). A sentence with no test is a finding: write the test in the suite that owns it, with its mutation check, or report why none can exist.
 - [ ] **Step 3: The design.** Its status line reads built, with the date, this plan's path and the record's; section 12's five items each gain what was decided (L2 to L7, L10, L11) in a clause.
 - [ ] **Step 4: The core design.** Where its section on chunk sleeping (6.7) or on a pass says which chunks or cells the pass walks and W1 to W4 now walk fewer, a dated line "(2026-12-28: narrowed by the pass-speed design, section 5.x; the results are unchanged)". No law's text changes.
 - [ ] **Step 5: `CLAUDE.md`, Conventions,** one item: each pass-speed rule (design 2026-12-28) carries a switch, on by default (`PowderPass.pass_by_empty`, `GasPass.pass_by_dead`, `GasPass.sole_first`, `HeatPass.by_marks`), a count, and a scene in `tests/unit/test_pass_speed_soak.gd`; `GasField.refresh_list` repeats `refresh_cell`'s statements and `gas_field_refresh_list_is_refresh_cell` holds the two together, so a change to a law function of the field is made in both; the timed doubles under `tests/perf/liquids/` call the passes' shared methods and `soak_timed_doubles_in_step` holds their counts.
