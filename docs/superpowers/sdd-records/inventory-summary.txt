@@ -1,0 +1,79 @@
+== 2026-11-02-liquids-integer-solver: 2792 files, 249.0 MB
+   ext: files, MB | not in the tree: files, MB
+   log       1551   219.25 |   926   207.66
+   diff        90    17.08 |    86    16.39
+   md         233     5.12 |   206     4.43
+   txt        149     2.49 |    72     1.24
+   gd         182     1.09 |   181     1.09
+   py         150     1.02 |   137     0.96
+   spv        104     0.71 |   104     0.71
+   csv          2     0.68 |     0     0.00
+   metal       88     0.47 |    88     0.47
+   json        52     0.43 |    52     0.43
+   out         69     0.39 |    23     0.31
+   pyc          8     0.12 |     8     0.12
+   sh          85     0.10 |    51     0.07
+   patch        2     0.01 |     2     0.01
+   glsl        24     0.01 |    24     0.01
+   (none)       1     0.00 |     1     0.00
+   timing       1     0.00 |     1     0.00
+   done         1     0.00 |     0     0.00
+== 2026-11-23-liquid-settling: 2927 files, 137.2 MB
+   ext: files, MB | not in the tree: files, MB
+   log       1885    82.64 |   666    48.14
+   diff       190    43.91 |   159    43.79
+   md         288     5.06 |   183     3.14
+   txt        304     3.29 |   232     3.05
+   gz           2     0.55 |     0     0.00
+   patch        5     0.55 |     4     0.55
+   tgz          1     0.39 |     1     0.39
+   py          90     0.35 |    70     0.29
+   gd          76     0.28 |    27     0.08
+   pyc          5     0.08 |     5     0.08
+   sh          33     0.03 |     4     0.00
+   out         26     0.03 |     0     0.00
+   json         8     0.01 |     0     0.00
+   sum          2     0.01 |     0     0.00
+   stat         1     0.00 |     1     0.00
+   uptime       3     0.00 |     3     0.00
+   time         1     0.00 |     1     0.00
+   meta         3     0.00 |     0     0.00
+   godot        1     0.00 |     1     0.00
+   (none)       1     0.00 |     1     0.00
+   sha          1     0.00 |     1     0.00
+   pid          1     0.00 |     1     0.00
+
+== citations in tracked files: 82 distinct paths
+   cited files that exist in a working folder and are NOT in the tree: 15 (1.94 MB)
+      md          12     1.30 MB
+      txt          1     0.43 MB
+      diff         1     0.17 MB
+      patch        1     0.03 MB
+   cited directories: 27
+   cited paths that are in no working folder now: 1
+
+== worktree a3dev: 14 changed tracked files (patch 42.6 KB), 35 untracked files 0.22 MB; untracked found nowhere else: 25 files 0.19 MB
+      gd          13     0.16 MB
+      glsl         2     0.04 MB
+      uid         10     0.00 MB
+== worktree a3rec: 47 changed tracked files (patch 1039.9 KB), 0 untracked files 0.00 MB; untracked found nowhere else: 0 files 0.00 MB
+== worktree chk7: 7 changed tracked files (patch 17.0 KB), 14 untracked files 0.10 MB; untracked found nowhere else: 12 files 0.07 MB
+      gd           6     0.06 MB
+      uid          6     0.00 MB
+== worktree chk8: 7 changed tracked files (patch 18.8 KB), 14 untracked files 0.11 MB; untracked found nowhere else: 12 files 0.07 MB
+      gd           6     0.07 MB
+      uid          6     0.00 MB
+== worktree chk9: 8 changed tracked files (patch 23.1 KB), 14 untracked files 0.11 MB; untracked found nowhere else: 12 files 0.08 MB
+      gd           6     0.08 MB
+      uid          6     0.00 MB
+== worktree chk10: 8 changed tracked files (patch 23.1 KB), 99 untracked files 12.66 MB; untracked found nowhere else: 14 files 0.10 MB
+      gd           7     0.10 MB
+      uid          7     0.00 MB
+== worktree chk11: 9 changed tracked files (patch 24.1 KB), 16 untracked files 0.13 MB; untracked found nowhere else: 14 files 0.10 MB
+      gd           7     0.10 MB
+      uid          7     0.00 MB
+== worktree spike5: 8 changed tracked files (patch 23.1 KB), 257 untracked files 48.70 MB; untracked found nowhere else: 13 files 0.10 MB
+      gd           7     0.10 MB
+      uid          6     0.00 MB
+== worktree f7s33: 2 changed tracked files (patch 10.5 KB), 50 untracked files 7.15 MB; untracked found nowhere else: 1 files 0.01 MB
+      gd           1     0.01 MB

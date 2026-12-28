@@ -1,0 +1,16 @@
+2026-11-02-liquids-integer-solver: 1955 files expected, 1955 unpacked, 0 missing, 0 not expected, 0 differing
+2026-11-23-liquid-settling: 1356 files expected, 1356 unpacked, 0 missing, 0 not expected, 0 differing
+scratch-worktrees: 130 files expected, 130 unpacked, 0 missing, 0 not expected, 0 differing
+2026-11-02-liquids-integer-solver.tar.xz: 4704016 bytes, sha256 3eea35942e5960c981ca0d38afc915ac1baa256c9038b987a24fe06b4ce8eeed; holds 1954 files (233.8 MB unpacked) of the folder's 2792 (249.0 MB); 830 already in the tree with the same bytes, 8 compiled-Python files left out
+2026-11-23-liquid-settling.tar.xz: 3236208 bytes, sha256 6ecae6ede548003105bd5c8d8522950dd4a3e4512acea2c819a892414a34aa9b; holds 1355 files (99.4 MB unpacked) of the folder's 2927 (137.2 MB); 1567 already in the tree with the same bytes, 5 compiled-Python files left out
+scratch-worktrees.tar.xz: 279000 bytes, sha256 311c2976109dd1b0a285a1dbf60afd25b296e8fcaea61327e3b2e4aca1ed375a; 130 files
+  a3dev at 079f573: 49 status lines, patch 42598 bytes, 25 untracked files kept
+  a3rec at f59402d: 47 status lines, patch 1039913 bytes, 0 untracked files kept
+  chk7 at 079f573: 21 status lines, patch 17022 bytes, 12 untracked files kept
+  chk8 at 079f573: 21 status lines, patch 18795 bytes, 12 untracked files kept
+  chk9 at 079f573: 22 status lines, patch 23138 bytes, 12 untracked files kept
+  chk10 at 079f573: 107 status lines, patch 23138 bytes, 14 untracked files kept
+  chk11 at 079f573: 25 status lines, patch 24137 bytes, 14 untracked files kept
+  spike5 at 079f573: 265 status lines, patch 23138 bytes, 13 untracked files kept
+  f7s33 at 3ef76bf: 52 status lines, patch 10490 bytes, 1 untracked files kept
+PACK_FINAL_DONE

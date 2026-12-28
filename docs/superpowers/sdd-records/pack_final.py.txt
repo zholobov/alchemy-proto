@@ -1,0 +1,187 @@
+"""Packs the records of the two plan working folders and of the scratch
+worktrees into three archives, and proves each archive by unpacking it.
+
+Reads the inventory's tsv files (run inventory.py first, on the folders as
+they are to be archived). For each working folder: every file whose bytes
+are not in the repo's HEAD tree, compiled Python left out, plus the
+manifest of the whole folder as `_MANIFEST.tsv` (path, size, git blob hash,
+and the tree's path where the same bytes are). For the worktrees: each
+one's commit and status, its patch against that commit, and its untracked
+files found neither in the tree nor in a working folder.
+
+Each archive is then unpacked into a scratch directory and every file's
+git blob hash compared with the inventory's.
+
+Usage: python3 -B pack_final.py <repo root> <inventory dir> <out dir>
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+
+REPO = sys.argv[1]
+INV = sys.argv[2]
+OUT = sys.argv[3]
+SDD = os.path.join(REPO, ".superpowers", "sdd")
+SCRATCH = "/private/tmp/claude-501/s/920716249564/scratchpad"
+WORKTREES = ["a3dev", "a3rec", "chk7", "chk8", "chk9", "chk10", "chk11", "spike5", "f7s33"]
+PLANS = ["2026-11-02-liquids-integer-solver", "2026-11-23-liquid-settling"]
+
+
+def blob_hash(path):
+    size = os.path.getsize(path)
+    h = hashlib.sha1()
+    h.update(b"blob %d\0" % size)
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            chunk = f.read(1 << 20)
+            if not chunk:
+                break
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def pack(archive, parts):
+    """parts: list of (directory, list file). The first part makes the tar,
+    each further part is appended to it, then the whole goes through xz
+    (one -C and one -T a call: bsdtar reads a second pair in one call as
+    replacing the first)."""
+    plain = archive[:-len(".xz")]
+    if os.path.exists(plain):
+        os.remove(plain)
+    for k, (directory, list_file) in enumerate(parts):
+        mode = "-cf" if k == 0 else "-rf"
+        subprocess.run(["tar", mode, plain, "-C", directory, "-T", list_file], check=True)
+    with open(archive, "wb") as out:
+        subprocess.run(["xz", "-T0", "-9", "-c", plain], stdout=out, check=True)
+    os.remove(plain)
+
+
+def unpack_and_check(archive, expected, label):
+    """expected: {relative path: blob hash}. Returns the count of files checked."""
+    where = os.path.join(OUT, "check-" + label)
+    if os.path.isdir(where):
+        shutil.rmtree(where)
+    os.makedirs(where)
+    subprocess.run(["tar", "-xJf", archive, "-C", where], check=True)
+    found = {}
+    for dirpath, _dirs, files in os.walk(where):
+        for name in files:
+            full = os.path.join(dirpath, name)
+            found[os.path.relpath(full, where)] = blob_hash(full)
+    missing = sorted(set(expected) - set(found))
+    extra = sorted(set(found) - set(expected))
+    differ = sorted(p for p in expected if p in found and found[p] != expected[p])
+    print("%s: %d files expected, %d unpacked, %d missing, %d not expected, %d differing" % (
+        label, len(expected), len(found), len(missing), len(extra), len(differ)))
+    assert not missing and not extra and not differ, (missing[:5], extra[:5], differ[:5])
+    shutil.rmtree(where)
+    return len(found)
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    report = []
+    for plan in PLANS:
+        root = os.path.join(SDD, plan)
+        keep = {}
+        left_out = 0
+        total = 0
+        total_bytes = 0
+        keep_bytes = 0
+        with open(os.path.join(INV, "files-%s.tsv" % plan)) as f:
+            for line in f:
+                rel, size, h, where = line.rstrip("\n").split("\t")
+                total += 1
+                total_bytes += int(size)
+                if where:
+                    continue
+                if rel.endswith(".pyc"):
+                    left_out += 1
+                    continue
+                keep[rel] = h
+                keep_bytes += int(size)
+        stage = os.path.join(OUT, "stage-" + plan)
+        os.makedirs(stage, exist_ok=True)
+        shutil.copyfile(os.path.join(INV, "files-%s.tsv" % plan), os.path.join(stage, "_MANIFEST.tsv"))
+        assert "_MANIFEST.tsv" not in keep
+        keep_list = os.path.join(OUT, plan + ".keep.list")
+        with open(keep_list, "w") as f:
+            for rel in sorted(keep):
+                f.write(rel + "\n")
+        manifest_list = os.path.join(OUT, plan + ".manifest.list")
+        with open(manifest_list, "w") as f:
+            f.write("_MANIFEST.tsv\n")
+        archive = os.path.join(OUT, plan + ".tar.xz")
+        pack(archive, [(root, keep_list), (stage, manifest_list)])
+        expected = dict(keep)
+        expected["_MANIFEST.tsv"] = blob_hash(os.path.join(stage, "_MANIFEST.tsv"))
+        unpack_and_check(archive, expected, plan)
+        report.append("%s.tar.xz: %d bytes, sha256 %s; holds %d files (%.1f MB unpacked) of the folder's %d (%.1f MB); %d already in the tree with the same bytes, %d compiled-Python files left out" % (
+            plan, os.path.getsize(archive), sha256(archive), len(keep), keep_bytes / 1e6, total, total_bytes / 1e6,
+            total - len(keep) - left_out, left_out))
+
+    # The scratch worktrees.
+    stage = os.path.join(OUT, "stage-worktrees")
+    if os.path.isdir(stage):
+        shutil.rmtree(stage)
+    os.makedirs(stage)
+    expected = {}
+    counts = []
+    for name in WORKTREES:
+        root = os.path.join(SCRATCH, name)
+        dest = os.path.join(stage, name)
+        os.makedirs(dest)
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+        status = subprocess.run(["git", "status", "--porcelain", "-uall"], cwd=root, capture_output=True, text=True, check=True).stdout
+        with open(os.path.join(dest, "HEAD.txt"), "w") as f:
+            f.write(head + "\n")
+        with open(os.path.join(dest, "status.txt"), "w") as f:
+            f.write(status)
+        shutil.copyfile(os.path.join(INV, "worktree-%s.patch" % name), os.path.join(dest, "worktree.patch"))
+        copied = 0
+        with open(os.path.join(INV, "worktree-%s-untracked.tsv" % name)) as f:
+            for line in f:
+                rel, _size, in_tree, in_folder = line.rstrip("\n").split("\t")
+                if in_tree or in_folder:
+                    continue
+                src = os.path.join(root, rel.strip('"'))
+                dst = os.path.join(dest, "untracked", rel.strip('"'))
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copyfile(src, dst)
+                copied += 1
+        counts.append("%s at %s: %d status lines, patch %d bytes, %d untracked files kept" % (
+            name, head[:7], len(status.splitlines()), os.path.getsize(os.path.join(dest, "worktree.patch")), copied))
+    listing = os.path.join(OUT, "worktrees.list")
+    with open(listing, "w") as f:
+        for dirpath, _dirs, files in os.walk(stage):
+            for fname in files:
+                full = os.path.join(dirpath, fname)
+                rel = os.path.relpath(full, stage)
+                expected[rel] = blob_hash(full)
+        for rel in sorted(expected):
+            f.write(rel + "\n")
+    archive = os.path.join(OUT, "scratch-worktrees.tar.xz")
+    pack(archive, [(stage, listing)])
+    unpack_and_check(archive, expected, "scratch-worktrees")
+    report.append("scratch-worktrees.tar.xz: %d bytes, sha256 %s; %d files" % (os.path.getsize(archive), sha256(archive), len(expected)))
+    report.extend("  " + c for c in counts)
+    with open(os.path.join(OUT, "pack-report.txt"), "w") as f:
+        f.write("\n".join(report) + "\n")
+    print("\n".join(report))
+    print("PACK_FINAL_DONE")
+
+
+main()
