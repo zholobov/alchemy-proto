@@ -1,0 +1,16 @@
+#!/bin/bash
+# The controller's check behind spike 1 (2026-12-28): the gas probe of record
+# (idle, pour, puff) on the spike's untouched copy and on its combined copy,
+# in turn, twice each, one process at a time, each with a time limit.
+# Usage: gas_side.sh   (no arguments)
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1
+C=/private/tmp/claude-501/s/920716249564/scratchpad/ctl54
+mkdir -p "$C/logs"
+for r in 1 2; do
+  for t in base comb; do
+    cd "$S/$t" || exit 1
+    L="$C/logs/gas-r$r-$t.log"
+    { uptime; timeout 900 godot --path . --headless --script tests/perf/gas_probe.gd < /dev/null; echo "exit $?"; uptime; } > "$L" 2>&1
+    echo "round $r $t done $(date +%H:%M:%S) exit line: $(grep -a '^exit' "$L")"
+  done
+done

@@ -1,0 +1,8 @@
+#!/bin/bash
+# usage: check.sh <tree dir name> <tag>  -- bridge probe all scenes with parts, then idle probe with parts
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1
+cd "$D/$1" || exit 1
+L="$D/logs/$2"
+{ uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts < /dev/null; uptime; } > "$L-bridge.log" 2>&1
+{ uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/idle_probe.gd -- --parts < /dev/null; uptime; } > "$L-idle.log" 2>&1
+grep -h "state hash\|SCRIPT ERROR\|ERROR" "$L-bridge.log" "$L-idle.log" | grep -o "hash after the last tick -\?[0-9]*\|hashes are [A-Z ]*equal\|.*ERROR.*" 

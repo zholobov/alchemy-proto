@@ -1,0 +1,44 @@
+The unit suite's and the import's logs of spike 1 are packed in unit-and-import-logs.tar.xz beside this file.
+For each: its totals line, its count of [FAIL] lines, its count of WARNING lines, the wrapper's last line.
+
+c1-units-first-no-import-files.log
+   Total: 1077  Passed: 1076  Failed: 1
+   [FAIL] lines: 1   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 1).
+c1-units.log
+   Total: 1077  Passed: 1077  Failed: 0
+   [FAIL] lines: 0   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 0).
+c2-units-first-before-fix.log
+   Total: 1077  Passed: 1075  Failed: 2
+   [FAIL] lines: 2   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 1).
+c2-units.log
+   Total: 1077  Passed: 1077  Failed: 0
+   [FAIL] lines: 0   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 0).
+c3-units.log
+   Total: 1077  Passed: 1077  Failed: 0
+   [FAIL] lines: 0   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 0).
+c4-units.log
+   Total: 1077  Passed: 1077  Failed: 0
+   [FAIL] lines: 0   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 0).
+c6-units-first-bench-unguarded.log
+   Total: 1077  Passed: 1076  Failed: 1
+   [FAIL] lines: 1   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 1).
+c6-units.log
+   Total: 1077  Passed: 1077  Failed: 0
+   [FAIL] lines: 0   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 0).
+comb-units.log
+   Total: 1077  Passed: 1077  Failed: 0
+   [FAIL] lines: 0   WARNING lines: 0
+   godot_safe: no script error (Godot's exit status 0).
+
+import_c6.log   ERROR lines: 0
+import_comb.log   ERROR lines: 0
+import_countree.log   ERROR lines: 0
+import_tree.log   ERROR lines: 0

@@ -1,0 +1,13 @@
+#!/bin/bash
+# usage: rounds.sh <round count> <tree> [<tree> ...] -- the timed bridge probe (moving, layered_moving, --parts)
+# on each tree in turn, the base first in every round, one process at a time
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1
+N=$1; shift
+for r in $(seq 1 $N); do
+  for t in base "$@"; do
+    cd "$D/$t" || exit 1
+    L="$D/logs/time-r$r-$t.log"
+    { uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts --only=moving,layered_moving < /dev/null; uptime; } > "$L" 2>&1
+    echo "round $r $t done $(date +%H:%M:%S)"
+  done
+done

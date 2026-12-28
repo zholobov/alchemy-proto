@@ -1,0 +1,168 @@
+--- base/src/cells/gas_advection.gd	2026-12-28 03:17:21
++++ c3/src/cells/gas_advection.gd	2026-12-28 03:41:26
+@@ -81,6 +81,15 @@
+ var _mix_amounts := PackedInt64Array()
+ var _mix_energy := PackedInt64Array()
+ var _mix_n := 0
++## Spike 1, candidate 3: per column segment (a chunk row of one column,
++## index cy * width + x), whether it was walked when the columns were
++## listed, and whether a cell of it may do something this substep (a
++## feeding cell, or a cell an exchange changed or whose target it
++## changed). A listed segment with no live cell is passed by: each of its
++## origin cells has no feeding slot and a carry of 0, so its processing
++## would write nothing.
++var _seg_listed := PackedInt32Array()
++var _seg_live := PackedInt32Array()
+ 
+ 
+ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
+@@ -116,12 +125,19 @@
+ 	## the list holds no carry a substep would have cleared: the list is
+ 	## exact for the tick.
+ 	_columns_n = 0
++	var segs := world.width * sleep.chunks_y
++	if _seg_listed.size() != segs:
++		_seg_listed.resize(segs)
++		_seg_live.resize(segs)
++	_seg_listed.fill(0)
++	_seg_live.fill(0)
+ 	for x in range(world.width):
+ 		var listed := false
+ 		var cx := x / CellWorld.CHUNK
+ 		for cy in range(sleep.chunks_y):
+ 			if not _walks(sleep, cy * sleep.chunks_x + cx):
+ 				continue
++			_seg_listed[cy * world.width + x] = 1
+ 			var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+ 			for y in range(cy * CellWorld.CHUNK, y1):
+ 				var cell := y * world.width + x
+@@ -129,6 +145,7 @@
+ 					continue
+ 				if _feeding_slot(world, props, field, cell, cell - world.width if y > 0 else -1) >= 0:
+ 					listed = true
++					_seg_live[cy * world.width + x] = 1
+ 				else:
+ 					_set_carry(world, sleep, cell, -1, 0)
+ 		if listed:
+@@ -146,6 +163,10 @@
+ 	for cy in range(sleep.chunks_y):
+ 		if not _walks(sleep, cy * sleep.chunks_x + cx):
+ 			continue
++		var seg := cy * world.width + x
++		if _seg_listed[seg] == 1 and _seg_live[seg] == 0:
++			continue
++		_seg_live[seg] = 0
+ 		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+ 		for y in range(cy * CellWorld.CHUNK, y1):
+ 			var cell := y * world.width + x
+@@ -164,6 +185,7 @@
+ 	if s < 0:
+ 		_set_carry(world, sleep, cell, -1, 0)
+ 		return
++	_live(world, cell)
+ 	var f := _lift(props, field, cell, world.substance[cell * CellWorld.SLOTS + s], u)
+ 	_advance(world, props, field, sleep, cell, s, u, f)
+ 
+@@ -201,6 +223,10 @@
+ 	_set_carry(world, sleep, cell, -1, 0)
+ 	if up <= 0:
+ 		return
++	_live(world, u)
++	_live(world, cell)
++	if cell + world.width < world.cell_count:
++		_live(world, cell + world.width)
+ 	world.compact(cell)
+ 	world.compact(u)
+ 	field.refresh_cell(world, props, cell)
+@@ -327,6 +353,11 @@
+ 	return f if f >= LIFT_EPS_Q else 0
+ 
+ 
++func _live(world: CellWorld, cell: int) -> void:
++	## Spike 1: the cell's segment may do something this substep or the next.
++	_seg_live[(cell / world.width / CellWorld.CHUNK) * world.width + cell % world.width] = 1
++
++
+ static func _walks(sleep: ChunkSleep, chunk: int) -> bool:
+ 	## Whether the pass walks the chunk: active this tick, or marked this
+ 	## tick (sleep.changed, read live), a set an all-awake run visits as
+--- base/src/cells/gas_field.gd	2026-12-28 03:17:21
++++ c3/src/cells/gas_field.gd	2026-12-28 03:41:26
+@@ -50,6 +50,9 @@
+ var perm := PackedInt64Array()
+ ## Body label per cell; -1 for every cell that is not free.
+ var body_of := PackedInt32Array()
++## Spike 1, candidate 3: the substance of the cell's one gas-owned slot,
++## -1 when it holds none or several (GasPass._sole_gas's figure, cached).
++var sole := PackedInt32Array()
+ ## 1 where a free cell has a 4-neighbour of kind sky.
+ var sky_adjacent := PackedInt32Array()
+ 
+@@ -91,6 +94,8 @@
+ 	body_of.fill(-1)
+ 	sky_adjacent.resize(cell_count)
+ 	_stamp.resize(cell_count)
++	sole.resize(cell_count)
++	sole.fill(-1)
+ 
+ 
+ static func tau_of(world: CellWorld, cell: int, props: CellProps) -> int:
+@@ -222,6 +227,8 @@
+ 	var q := 0
+ 	var mass := 0
+ 	var weighted := 0
++	var gas_n := 0
++	var gas_sub := -1
+ 	for s in range(world.count[cell]):
+ 		var i := base + s
+ 		var a := world.amount[i]
+@@ -229,6 +236,8 @@
+ 		if own == CellWorld.OWNER_GAS:
+ 			q += a
+ 			mass += world.mass_of(a, world.substance[i], props)
++			gas_n += 1
++			gas_sub = world.substance[i]
+ 			continue
+ 		if own >= CellWorld.OWNER_BODY_BASE:
+ 			body += a
+@@ -240,6 +249,7 @@
+ 			weighted += (a * props.permeability_q[world.substance[i]]) >> FixedMath.FRAC_SHIFT
+ 		elif own == CellWorld.OWNER_LIQUID and props.phase[world.substance[i]] != SubstanceDef.Phase.GAS:
+ 			liquid += a
++	sole[cell] = gas_sub if gas_n == 1 else -1
+ 	var cell_mask := world.mask[cell]
+ 	var room := 0 if cell_mask == CellWorld.MASK_WALL else maxi(0, FixedMath.FRAC_ONE - taken)
+ 	var k := _kind_from(cell_mask, room, liquid, powder + body)
+--- base/src/cells/gas_pass.gd	2026-12-28 03:17:21
++++ c3/src/cells/gas_pass.gd	2026-12-28 03:41:26
+@@ -281,18 +281,24 @@
+ 	## moved marks, compacts and touches both cells.
+ 	_clear_fluxes()
+ 	var w := world.width
++	var sole := field.sole
+ 	for a in range(_active_n):
+ 		var cell := _active_cells[a]
+ 		if not _diffuses(field.kind[cell]):
+ 			continue
+ 		var x := cell % w
+-		if x + 1 < w:
+-			_list_diffusion(world, cell, cell + 1)
+-		if cell + w < field.cell_count:
+-			_list_diffusion(world, cell, cell + w)
+-		if x > 0 and not sleep.is_active(cell - 1):
++		# Spike 1, candidate 3: a pair whose two cells each hold one gas
++		# portion of the same substance lists nothing, whatever else holds
++		# (_list_diffusion's every early return lists nothing), read here
++		# from the field's cache before the call.
++		var sc := sole[cell]
++		if x + 1 < w and (sc < 0 or sc != sole[cell + 1]):
++			_list_diffusion(world, cell, cell + 1)
++		if cell + w < field.cell_count and (sc < 0 or sc != sole[cell + w]):
++			_list_diffusion(world, cell, cell + w)
++		if x > 0 and (sc < 0 or sc != sole[cell - 1]) and not sleep.is_active(cell - 1):
+ 			_list_diffusion(world, cell - 1, cell)
+-		if cell >= w and not sleep.is_active(cell - w):
++		if cell >= w and (sc < 0 or sc != sole[cell - w]) and not sleep.is_active(cell - w):
+ 			_list_diffusion(world, cell - w, cell)
+ 	for k in range(_flux_n):
+ 		var src := _src[k]

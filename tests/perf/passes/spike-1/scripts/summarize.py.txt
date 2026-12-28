@@ -1,0 +1,76 @@
+"""Spike 1: reads the timing rounds' logs (logs/time-r<round>-<tree>.log) and
+prints, per tree and scene, each take's means and their mean and spread."""
+import glob
+import os
+import re
+import sys
+
+D = "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/logs"
+TREES = ["base", "c1", "c2", "c3", "c4", "c6", "comb"]
+SCENES = ["moving", "layered_moving"]
+
+
+def mean_of(text, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", text)
+    return float(m.group(1)) if m else None
+
+
+def parse(path):
+    text = open(path).read()
+    out = {}
+    blocks = re.split(r"\n(?=--- )", text)
+    load = re.findall(r"load averages: ([0-9.]+)", text)
+    for b in blocks:
+        head = b.split("\n", 1)[0]
+        m = re.match(r"--- (\w+)(, the passes timed by their parts)?:", head)
+        if not m:
+            continue
+        scene, timed = m.group(1), bool(m.group(2))
+        d = out.setdefault(scene, {})
+        if not timed:
+            d["tick"] = mean_of(b, "the whole tick on the main thread:")
+            d["build"] = mean_of(b, "the bridge's build alone")
+            d["heat"] = mean_of(b, "; heat")
+            d["powder"] = mean_of(b, "; powder")
+            d["gas"] = mean_of(b, "; gas")
+        else:
+            d["snapshot"] = mean_of(b, "the snapshot")
+            d["advection"] = mean_of(b, "advection")
+            d["diffusion"] = mean_of(b, "diffusion")
+            d["heat_walk"] = mean_of(b, "the pairs' walk")
+    return out, load
+
+
+def main():
+    keys = ["tick", "heat", "powder", "gas", "build", "snapshot", "advection", "diffusion", "heat_walk"]
+    rows = {}
+    for t in TREES:
+        for path in sorted(glob.glob(os.path.join(D, "time-r*-%s.log" % t))):
+            got, load = parse(path)
+            r = re.search(r"time-r(\d+)-", path).group(1)
+            for s in SCENES:
+                rows.setdefault((t, s), []).append((r, got.get(s, {}), load))
+    for s in SCENES:
+        print("\n## scene %s" % s)
+        print("| tree | " + " | ".join(keys) + " |")
+        print("|---|" + "---|" * len(keys))
+        for t in TREES:
+            takes = rows.get((t, s), [])
+            if not takes:
+                continue
+            cells = []
+            for k in keys:
+                vals = [g.get(k) for _, g, _ in takes if g.get(k) is not None]
+                if not vals:
+                    cells.append("-")
+                    continue
+                mean = sum(vals) / len(vals)
+                cells.append("%.1f (%.1f-%.1f; %s)" % (mean, min(vals), max(vals), ", ".join("%.1f" % v for v in vals)))
+            print("| %s | %s |" % (t, " | ".join(cells)))
+    print("\nloads (uptime before, after) per take:")
+    for t in TREES:
+        for r, _, load in rows.get((t, "moving"), []):
+            print("  r%s %s: %s" % (r, t, ", ".join(load)))
+
+
+main()

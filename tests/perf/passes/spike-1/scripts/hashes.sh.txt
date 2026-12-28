@@ -1,0 +1,7 @@
+#!/bin/bash
+# usage: hashes.sh <tag>  -- prints the hash list of a check against the base's
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/logs
+grep -h "hash after the last tick" $D/base_bridge_all_parts.log $D/base_idle_parts.log | grep -o "tick -\?[0-9]*" > /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_base.txt
+grep -h "hash after the last tick" $D/$1-bridge.log $D/$1-idle.log | grep -o "tick -\?[0-9]*" > /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_$1.txt
+if diff /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_base.txt /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_$1.txt > /dev/null; then echo "$1: ALL $(wc -l < /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_base.txt) HASHES EQUAL"; else echo "$1: HASHES DIFFER"; diff /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_base.txt /tmp/claude-501/s/920716249564/scratchpad/pass-spike-1/h_$1.txt; fi
+grep -l "SCRIPT ERROR\|Parse Error" $D/$1-*.log

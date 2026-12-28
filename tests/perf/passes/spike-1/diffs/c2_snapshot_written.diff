@@ -1,0 +1,117 @@
+--- base/src/cells/chunk_sleep.gd	2026-12-28 03:17:21
++++ c2/src/cells/chunk_sleep.gd	2026-12-28 04:12:34
+@@ -29,6 +29,20 @@
+ ## loaded tick has a new sleeper.
+ var ticks := 0
+ 
++## Spike 1, candidate 2: the cells marked since the gas pass's last
++## snapshot, each once (written[cell] 1 while listed), for the snapshot to
++## refresh; all_written after mark_all (every cell counts as written).
++var written := PackedInt32Array()
++var written_list := PackedInt32Array()
++var written_n := 0
++var all_written := true
++## Spike 1, candidate 2, fix round: whether a tick has begun since the last
++## snapshot. A snapshot with none between (a caller that writes the world
++## and runs the pass again under the same flags, as the unit test
++## gas_marking does, unmarked) refreshes every cell of the active and
++## changed chunks, as before.
++var begun_since_snapshot := false
++
+ ## World width in cells, for chunk_of.
+ var _width: int
+ 
+@@ -44,6 +58,8 @@
+ 	changed.resize(chunk_count)
+ 	active.resize(chunk_count)
+ 	heat_active.resize(chunk_count)
++	written.resize(p_width * p_height)
++	written_list.resize(p_width * p_height)
+ 	mark_all()
+ 
+ 
+@@ -59,15 +75,29 @@
+ func mark_cell(cell: int) -> void:
+ 	## Flags the chunk holding cell as changed this tick.
+ 	changed[chunk_of(cell)] = 1
++	if written[cell] == 0:
++		written[cell] = 1
++		written_list[written_n] = cell
++		written_n += 1
+ 
+ 
+ func mark_all() -> void:
+ 	## Every chunk changed, active and heat-active.
+ 	changed.fill(1)
++	all_written = true
+ 	active.fill(1)
+ 	heat_active.fill(1)
+ 
+ 
++func forget_written() -> void:
++	## Spike 1: the snapshot has refreshed every written cell.
++	for k in range(written_n):
++		written[written_list[k]] = 0
++	written_n = 0
++	all_written = false
++	begun_since_snapshot = false
++
++
+ func begin_tick() -> void:
+ 	## Computes active from changed, clears changed and counts the tick.
+ 	for c in range(chunk_count):
+@@ -85,6 +115,7 @@
+ 		active[c] = a
+ 	changed.fill(0)
+ 	ticks += 1
++	begun_since_snapshot = true
+ 
+ 
+ func is_active(cell: int) -> bool:
+--- base/src/cells/gas_pass.gd	2026-12-28 03:17:21
++++ c2/src/cells/gas_pass.gd	2026-12-28 04:12:34
+@@ -119,6 +119,10 @@
+ 	field.begin_tick()
+ 	_active_n = 0
+ 	var w := world.width
++	var every := sleep.all_written or not sleep.begun_since_snapshot
++	if not every:
++		for k in range(sleep.written_n):
++			field.refresh_cell(world, props, sleep.written_list[k])
+ 	for y in range(world.height):
+ 		var row := y * w
+ 		var chunk_row := (y / CellWorld.CHUNK) * sleep.chunks_x
+@@ -128,12 +132,14 @@
+ 			if not active and sleep.changed[c] == 0:
+ 				continue
+ 			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
+-			for x in range(cx * CellWorld.CHUNK, x_end):
+-				var cell := row + x
+-				field.refresh_cell(world, props, cell)
+-				if active:
+-					_active_cells[_active_n] = cell
++			if every:
++				for x in range(cx * CellWorld.CHUNK, x_end):
++					field.refresh_cell(world, props, row + x)
++			if active:
++				for x in range(cx * CellWorld.CHUNK, x_end):
++					_active_cells[_active_n] = row + x
+ 					_active_n += 1
++	sleep.forget_written()
+ 	if field.kinds_changed:
+ 		field.rebuild_bodies(world)
+ 
+--- base/tests/perf/liquids/timed_gas_pass.gd	2026-12-28 03:17:21
++++ c2/tests/perf/liquids/timed_gas_pass.gd	2026-12-28 04:12:34
+@@ -50,7 +50,10 @@
+ 
+ func _refreshed(world: CellWorld, sleep: ChunkSleep) -> int:
+ 	## The cells the snapshot is about to refresh: those of the chunks
+-	## that are active or changed.
++	## that are active or changed. Spike 1, candidate 2: the cells written
++	## since the last snapshot, which are what it refreshes now.
++	if not sleep.all_written and sleep.begun_since_snapshot:
++		return sleep.written_n
+ 	var cells := 0
+ 	for c in range(sleep.chunk_count):
+ 		if sleep.active[c] == 0 and sleep.changed[c] == 0:

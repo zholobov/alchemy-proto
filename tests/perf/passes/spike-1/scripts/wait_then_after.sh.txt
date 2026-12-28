@@ -1,0 +1,8 @@
+#!/bin/bash
+# waits (at most 2 hours) for the queue's last timing take, then runs after.sh
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1
+for i in $(seq 1 720); do
+  grep -q "round 3 comb done" "$D/logs/queue.log" && break
+  sleep 10
+done
+"$D/after.sh"

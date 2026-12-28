@@ -1,0 +1,9 @@
+#!/bin/bash
+# after the queue: the reruns the scratch copies' missing .import files and the candidate 2 fix round call for
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1
+cd "$D"
+./check.sh c2 c2-fix-check > /dev/null; ./hashes.sh c2-fix-check
+./check.sh comb comb-fix-check > /dev/null; ./hashes.sh comb-fix-check
+./units.sh c2; echo "units c2 rerun done $(date +%H:%M:%S)"
+./units.sh c1; echo "units c1 rerun done $(date +%H:%M:%S)"
+./units.sh c6; echo "units c6 rerun done $(date +%H:%M:%S)"

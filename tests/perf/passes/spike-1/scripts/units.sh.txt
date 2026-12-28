@@ -1,0 +1,6 @@
+#!/bin/bash
+# usage: units.sh <tree dir name> -- the unit suite under -d through the wrapper, with a time limit
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-1
+cd "$D/$1" || exit 1
+{ uptime; GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null; echo "exit $?"; uptime; } > "$D/logs/$1-units.log" 2>&1
+tail -4 "$D/logs/$1-units.log"

@@ -1,0 +1,44 @@
+extends SceneTree
+## Spike 1 counting probe (scratch, not of the tree): runs the bridge
+## probe's moving scenes and the idle probe's marked pool, and prints the
+## static counters the scratch copies of the passes keep, per tick.
+
+const TICKS := 40
+const WARM := 20
+
+
+func _init() -> void:
+	for scene_name in ["moving", "layered_moving"]:
+		var t := LaidPools.new_tick()
+		var stub := t.solver as StubLiquidSolver
+		var laid := LaidPools.moving(t, scene_name == "layered_moving")
+		stub.laid = [laid["first"], laid["second"]]
+		_run(scene_name, t, PackedInt32Array())
+	var made: Dictionary = load("res://tests/perf/liquids/idle_probe.gd").scene()
+	_run("idle_marked", made["tick"], made["painted"])
+	quit(0)
+
+
+func _reset() -> void:
+	GasPass.cnt.clear()
+	GasAdvection.cnt.clear()
+	HeatPass.cnt.clear()
+	PowderPass.cnt.clear()
+	LiquidBridge.cnt.clear()
+	ChunkSleep.c_marks = 0
+
+
+func _run(scene_name: String, t: CellTick, painted: PackedInt32Array) -> void:
+	for n in range(WARM + TICKS):
+		if n == WARM:
+			_reset()
+		for cell in painted:
+			t.sleep.mark_cell(cell)
+		t.run_tick()
+	print("--- counts, scene %s, per tick over %d ticks after %d of warm-up (hash %d) ---" % [scene_name, TICKS, WARM, t.world.state_hash()])
+	for d: Dictionary in [GasPass.cnt, GasAdvection.cnt, HeatPass.cnt, PowderPass.cnt, LiquidBridge.cnt]:
+		var keys := d.keys()
+		keys.sort()
+		for k in keys:
+			print("  %s: %.1f" % [k, float(d[k]) / float(TICKS)])
+	print("  sleep_marks: %.1f" % (float(ChunkSleep.c_marks) / float(TICKS)))

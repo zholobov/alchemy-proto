@@ -1,0 +1,213 @@
+--- base/src/cells/gas_field.gd	2026-12-28 03:17:21
++++ c6/src/cells/gas_field.gd	2026-12-28 03:43:14
+@@ -252,6 +252,92 @@
+ 	quantity[cell] = q
+ 	density[cell] = _density_from(mass, q, t)
+ 	perm[cell] = _perm_from(k, weighted, powder + body)
++
++
++func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n: int) -> void:
++	## Spike 1, candidate 6: refresh_cell over the first n cells of cells,
++	## the same statements in one loop: the arrays read through locals
++	## taken once, mass_of, thermal_mass (tau_of's), _kind_from,
++	## _density_from and _perm_from written in place, thermal_mass's
++	## walk of the slots folded into the walk refresh_cell makes.
++	var w_amount := world.amount
++	var w_owner := world.owner
++	var w_sub := world.substance
++	var w_solv := world.solvent
++	var w_count := world.count
++	var w_mask := world.mask
++	var w_energy := world.energy
++	var dens := props.density_q
++	var heat_cap := props.heat_capacity_q
++	var perm_q := props.permeability_q
++	var phase := props.phase
++	var any_changed := false
++	for c in range(n):
++		var cell := cells[c]
++		var base := cell * CellWorld.SLOTS
++		var taken := 0
++		var powder := 0
++		var body := 0
++		var liquid := 0
++		var q := 0
++		var mass := 0
++		var weighted := 0
++		var cap := 0
++		for i in range(base, base + w_count[cell]):
++			var a := w_amount[i]
++			var sub := w_sub[i]
++			var own := w_owner[i]
++			var m := (a * dens[sub]) >> FixedMath.FRAC_SHIFT
++			cap += (m * heat_cap[sub]) >> FixedMath.FRAC_SHIFT
++			if own == CellWorld.OWNER_GAS:
++				q += a
++				mass += m
++				continue
++			if own >= CellWorld.OWNER_BODY_BASE:
++				body += a
++			if w_solv[i] != -1:
++				continue
++			taken += a
++			if own == CellWorld.OWNER_POWDER:
++				powder += a
++				weighted += (a * perm_q[sub]) >> FixedMath.FRAC_SHIFT
++			elif own == CellWorld.OWNER_LIQUID and phase[sub] != SubstanceDef.Phase.GAS:
++				liquid += a
++		var cell_mask := w_mask[cell]
++		var room := 0
++		var solid := powder + body
++		var k := KIND_FREE
++		if cell_mask == CellWorld.MASK_WALL:
++			var ws := world.wall_substance[cell]
++			cap += (dens[ws] * heat_cap[ws]) >> FixedMath.FRAC_SHIFT
++			k = KIND_WALL
++		else:
++			room = maxi(0, FixedMath.FRAC_ONE - taken)
++			if cell_mask == CellWorld.MASK_SKY:
++				k = KIND_SKY
++			elif room == 0 and liquid >= CellWorld.LIQ_MIN_Q:
++				k = KIND_CLOSED
++			elif solid >= PowderPass.POWDER_SOLID_Q:
++				k = KIND_PILE
++		if k != kind[cell]:
++			kind[cell] = k
++			any_changed = true
++		var e := w_energy[cell]
++		var t := FixedMath.FRAC_ONE
++		if cap != 0 and e != 0:
++			t = (((cap * CellWorld.T_AMBIENT_Q) >> 22) * FixedMath.FRAC_ONE) / e
++		tau[cell] = t
++		capacity[cell] = (maxi(room, CellWorld.R_MIN_Q) * t) >> FixedMath.FRAC_SHIFT
++		quantity[cell] = q
++		density[cell] = 0 if q == 0 else (((mass * FixedMath.FRAC_ONE) / q) * t) >> FixedMath.FRAC_SHIFT
++		if k == KIND_WALL or k == KIND_CLOSED:
++			perm[cell] = 0
++		elif k != KIND_PILE or solid <= 0:
++			perm[cell] = FixedMath.FRAC_ONE
++		else:
++			perm[cell] = (weighted * FixedMath.FRAC_ONE) / solid
++	if any_changed:
++		kinds_changed = true
+ 
+ 
+ func refresh_all(world: CellWorld, props: CellProps) -> void:
+--- base/src/cells/gas_pass.gd	2026-12-28 03:17:21
++++ c6/src/cells/gas_pass.gd	2026-12-28 03:43:14
+@@ -53,6 +53,10 @@
+ ## snapshot for the tick's sweeps; _active_n filled.
+ var _active_cells := PackedInt32Array()
+ var _active_n := 0
++## Spike 1, candidate 6: the cells the snapshot refreshes, listed for
++## GasField.refresh_list; _refresh_n filled.
++var _refresh_cells := PackedInt32Array()
++var _refresh_n := 0
+ ## The flux list of the step being applied, one entry per move: source cell,
+ ## destination cell, substance (-1 for the source's whole mix) and quantity
+ ## (FRAC); _flux_n filled.
+@@ -118,22 +122,30 @@
+ 	## bodies when a refresh changed a kind.
+ 	field.begin_tick()
+ 	_active_n = 0
++	_refresh_n = 0
++	if _refresh_cells.size() < world.cell_count:
++		_refresh_cells.resize(world.cell_count)
+ 	var w := world.width
++	var s_active := sleep.active
++	var s_changed := sleep.changed
++	var chunks_x := sleep.chunks_x
+ 	for y in range(world.height):
+ 		var row := y * w
+-		var chunk_row := (y / CellWorld.CHUNK) * sleep.chunks_x
+-		for cx in range(sleep.chunks_x):
+-			var c := chunk_row + cx
+-			var active := sleep.active[c] == 1
+-			if not active and sleep.changed[c] == 0:
++		var chunk_row := (y >> 3) * chunks_x
++		for cx in range(chunks_x):
++			var c := chunk_row + cx
++			var active := s_active[c] == 1
++			if not active and s_changed[c] == 0:
+ 				continue
+-			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
+-			for x in range(cx * CellWorld.CHUNK, x_end):
+-				var cell := row + x
+-				field.refresh_cell(world, props, cell)
++			var x0 := row + cx * CellWorld.CHUNK
++			var x_end := row + mini((cx + 1) * CellWorld.CHUNK, w)
++			for cell in range(x0, x_end):
++				_refresh_cells[_refresh_n] = cell
++				_refresh_n += 1
+ 				if active:
+ 					_active_cells[_active_n] = cell
+ 					_active_n += 1
++	field.refresh_list(world, props, _refresh_cells, _refresh_n)
+ 	if field.kinds_changed:
+ 		field.rebuild_bodies(world)
+ 
+--- /dev/null	2026-12-28 03:49:51
++++ c6/tests/perf/spike_refresh_bench.gd	2026-12-28 03:43:43
+@@ -0,0 +1,62 @@
++extends SceneTree
++## Spike 1, candidate 6 (scratch, not of the tree): the gas snapshot's
++## per-cell refresh, GasField.refresh_cell called a cell at a time (the
++## base's loop) against GasField.refresh_list (the same statements in one
++## loop), on the bridge probe's `moving` world after 20 ticks, taken in
++## turn in one process so that the machine's load falls on both alike;
++## and the two fields compared word for word over every cell. Also
++## rebuild_bodies alone, the other part of the snapshot's figure.
++
++const REPS := 30
++
++
++func _init() -> void:
++	var t := LaidPools.new_tick()
++	var stub := t.solver as StubLiquidSolver
++	var laid := LaidPools.moving(t, false)
++	stub.laid = [laid["first"], laid["second"]]
++	for _n in range(20):
++		t.run_tick()
++	var w := t.world
++	var p := t.props
++	var cells := PackedInt32Array()
++	for y in range(w.height):
++		for x in range(w.width):
++			var c := (y / CellWorld.CHUNK) * t.sleep.chunks_x + x / CellWorld.CHUNK
++			if t.sleep.active[c] == 1 or t.sleep.changed[c] == 1:
++				cells.append(y * w.width + x)
++	var every := PackedInt32Array()
++	for cell in range(w.cell_count):
++		every.append(cell)
++	print("=== spike 1, candidate 6: the snapshot's refresh, %d cells of active or changed chunks (load %s) ===" % [cells.size(), ProbeLines.load_average()])
++	var fa := GasField.new(w)
++	var fb := GasField.new(w)
++	for cell in every:
++		fa.refresh_cell(w, p, cell)
++	fb.refresh_list(w, p, every, every.size())
++	var same := (fa.kind == fb.kind and fa.tau == fb.tau and fa.capacity == fb.capacity and fa.quantity == fb.quantity
++		and fa.density == fb.density and fa.perm == fb.perm and fa.kinds_changed == fb.kinds_changed)
++	print("  the two fields over all %d cells, fresh: %s" % [every.size(), "EQUAL word for word" if same else "DIFFER"])
++	var a_us := PackedInt64Array()
++	var b_us := PackedInt64Array()
++	var r_us := PackedInt64Array()
++	for _r in range(REPS):
++		var t0 := Time.get_ticks_usec()
++		for cell in cells:
++			fa.refresh_cell(w, p, cell)
++		var t1 := Time.get_ticks_usec()
++		fb.refresh_list(w, p, cells, cells.size())
++		var t2 := Time.get_ticks_usec()
++		fa.rebuild_bodies(w)
++		var t3 := Time.get_ticks_usec()
++		a_us.append(t1 - t0)
++		b_us.append(t2 - t1)
++		r_us.append(t3 - t2)
++	same = same and fa.kind == fb.kind and fa.tau == fb.tau and fa.capacity == fb.capacity and fa.quantity == fb.quantity and fa.density == fb.density and fa.perm == fb.perm
++	print("  after %d turns the two fields are %s" % [REPS, "EQUAL" if same else "DIFFERENT"])
++	var n := float(cells.size())
++	print("  refresh_cell a cell at a time: %s; %.3f us a cell; takes %s" % [ProbeLines.time(a_us), ProbeLines.mean(a_us) / n, str(a_us)])
++	print("  refresh_list, one loop:        %s; %.3f us a cell; takes %s" % [ProbeLines.time(b_us), ProbeLines.mean(b_us) / n, str(b_us)])
++	print("  rebuild_bodies alone:          %s; takes %s" % [ProbeLines.time(r_us), str(r_us)])
++	print("=== done (load %s) ===" % ProbeLines.load_average())
++	quit(0)

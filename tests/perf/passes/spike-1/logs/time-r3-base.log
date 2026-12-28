@@ -1,0 +1,52 @@
+ 5:10  up 11 days, 16:27, 7 users, load averages: 33.17 29.37 23.14
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 31.87 29.17 23.11
+--- moving: the cauldron half full and moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 3357900841158740455
+  the whole tick on the main thread: mean 267.897 ms, max 334.081 ms (CellTick's own total, the inputs out: mean 267.882 ms, max 334.063 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.004 ms, max 0.016 ms
+    the bridge's build alone (the world's side): mean 37.287 ms, max 59.123 ms; 15.69 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 9.400 ms, max 19.178 ms; 3.95 us a cell of liquid
+    the handoffs: mean 1.681 ms, max 13.341 ms; heat mean 28.211 ms, max 45.757 ms; powder mean 45.655 ms, max 73.530 ms; gas mean 145.464 ms, max 210.598 ms; the sleep flags mean 0.170 ms, max 0.577 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 950.1, max 1003; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 27.89 28.45 23.06)
+--- moving, the passes timed by their parts: the cauldron half full and moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 3357900841158740455
+  the whole tick on the main thread: mean 254.759 ms, max 344.345 ms (CellTick's own total, the inputs out: mean 254.744 ms, max 344.293 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.005 ms, max 0.043 ms
+    the bridge's build alone (the world's side): mean 35.932 ms, max 72.762 ms; 15.12 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 9.172 ms, max 26.728 ms; 3.86 us a cell of liquid
+    the handoffs: mean 1.546 ms, max 10.136 ms; heat mean 27.642 ms, max 45.895 ms; powder mean 43.593 ms, max 135.002 ms; gas mean 136.682 ms, max 181.900 ms; the sleep flags mean 0.161 ms, max 0.241 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 950.1, max 1003; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 25.02 27.70 22.97)
+  heat by its parts: the pairs' walk mean 26.450 ms, max 45.003 ms (mean 99.6, max 100 chunks visited, mean 6514.3, max 6540 cells prepared: 4.06 us a cell); the fluxes applied mean 0.904 ms, max 10.054 ms (mean 926.9, max 1038 cells changed); the burner mean 0.000 ms, max 0.001 ms; the boundary mean 0.266 ms, max 0.518 ms
+  powder by its parts: the vertical phase mean 15.498 ms, max 48.037 ms; the diagonal phase mean 21.813 ms, max 53.989 ms; the rest rule mean 2.842 ms, max 8.264 ms; settle mean 3.417 ms, max 30.690 ms; the requests' sort mean 0.011 ms, max 0.067 ms (mean 99.6, max 100 chunks active, mean 0.0, max 0 cells of them hold powder: 6.84 us a cell of an active chunk a tick, the three substeps together)
+  gas by its steps: the snapshot mean 29.116 ms, max 46.072 ms (mean 6371.8, max 6400 cells refreshed: 4.57 us a cell; a kind changed and the bodies were rebuilt in 100 of 100 ticks); links mean 7.694 ms, max 17.830 ms; advection mean 63.846 ms, max 102.005 ms; diffusion mean 19.671 ms, max 30.854 ms; the trap mean 0.978 ms, max 9.516 ms (mean 948.0, max 948 closed cells read); the touched cells' refresh mean 5.949 ms, max 19.375 ms; pooling mean 8.978 ms, max 22.866 ms; the sky mean 0.359 ms, max 5.750 ms; the requests' sort mean 0.003 ms, max 0.009 ms (mean 6371.8, max 6400 cells listed for the sweeps)
+  the timed passes ran the scene's own ticks: the two state hashes are equal (3357900841158740455 and 3357900841158740455)
+--- layered_moving: the layered pool moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 974940593262287895
+  the whole tick on the main thread: mean 271.508 ms, max 399.851 ms (CellTick's own total, the inputs out: mean 271.478 ms, max 399.838 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.004 ms, max 0.007 ms
+    the bridge's build alone (the world's side): mean 38.253 ms, max 68.971 ms; 16.09 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 9.679 ms, max 28.416 ms; 4.07 us a cell of liquid
+    the handoffs: mean 1.695 ms, max 13.244 ms; heat mean 29.615 ms, max 64.527 ms; powder mean 46.267 ms, max 93.229 ms; gas mean 145.628 ms, max 220.578 ms; the sleep flags mean 0.326 ms, max 9.141 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 969.9, max 1004; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 24.19 27.21 22.95)
+--- layered_moving, the passes timed by their parts: the layered pool moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 974940593262287895
+  the whole tick on the main thread: mean 255.724 ms, max 435.374 ms (CellTick's own total, the inputs out: mean 255.709 ms, max 435.356 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.005 ms, max 0.009 ms
+    the bridge's build alone (the world's side): mean 37.534 ms, max 149.395 ms; 15.79 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 9.779 ms, max 23.489 ms; 4.11 us a cell of liquid
+    the handoffs: mean 1.338 ms, max 5.564 ms; heat mean 26.508 ms, max 47.371 ms; powder mean 42.403 ms, max 63.369 ms; gas mean 137.938 ms, max 310.623 ms; the sleep flags mean 0.194 ms, max 2.986 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 969.9, max 1004; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 23.97 26.80 22.97)
+  heat by its parts: the pairs' walk mean 25.473 ms, max 46.458 ms (mean 99.6, max 100 chunks visited, mean 6514.3, max 6540 cells prepared: 3.91 us a cell); the fluxes applied mean 0.700 ms, max 7.049 ms (mean 946.4, max 1040 cells changed); the burner mean 0.000 ms, max 0.001 ms; the boundary mean 0.312 ms, max 5.322 ms
+  powder by its parts: the vertical phase mean 14.927 ms, max 32.112 ms; the diagonal phase mean 21.401 ms, max 40.397 ms; the rest rule mean 2.859 ms, max 11.530 ms; settle mean 3.193 ms, max 12.094 ms; the requests' sort mean 0.011 ms, max 0.021 ms (mean 99.6, max 100 chunks active, mean 0.0, max 0 cells of them hold powder: 6.65 us a cell of an active chunk a tick, the three substeps together)
+  gas by its steps: the snapshot mean 27.730 ms, max 48.169 ms (mean 6371.8, max 6400 cells refreshed: 4.35 us a cell; a kind changed and the bodies were rebuilt in 100 of 100 ticks); links mean 7.646 ms, max 24.272 ms; advection mean 64.965 ms, max 159.732 ms; diffusion mean 20.818 ms, max 70.861 ms; the trap mean 1.105 ms, max 9.209 ms (mean 948.0, max 948 closed cells read); the touched cells' refresh mean 5.534 ms, max 14.645 ms; pooling mean 9.745 ms, max 73.939 ms; the sky mean 0.332 ms, max 5.825 ms; the requests' sort mean 0.003 ms, max 0.005 ms (mean 6371.8, max 6400 cells listed for the sweeps)
+  the timed passes ran the scene's own ticks: the two state hashes are equal (974940593262287895 and 974940593262287895)
+=== done (load 23.97 26.80 22.97) ===
+Loaded 19 substances
+ 5:12  up 11 days, 16:29, 7 users, load averages: 23.97 26.80 22.97

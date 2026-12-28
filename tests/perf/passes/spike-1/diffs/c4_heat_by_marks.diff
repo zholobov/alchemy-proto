@@ -1,0 +1,93 @@
+--- base/src/cells/chunk_sleep.gd	2026-12-28 03:17:21
++++ c4/src/cells/chunk_sleep.gd	2026-12-28 03:42:00
+@@ -29,6 +29,13 @@
+ ## loaded tick has a new sleeper.
+ var ticks := 0
+ 
++## Spike 1, candidate 4: per chunk, the heat epoch of its last mark;
++## the heat pass steps epoch at each run's entry, so a chunk whose
++## mark_epoch equals the epoch a run finds was marked since the run before
++## began (that run's own marks included).
++var mark_epoch := PackedInt32Array()
++var epoch := 1
++
+ ## World width in cells, for chunk_of.
+ var _width: int
+ 
+@@ -44,6 +51,7 @@
+ 	changed.resize(chunk_count)
+ 	active.resize(chunk_count)
+ 	heat_active.resize(chunk_count)
++	mark_epoch.resize(chunk_count)
+ 	mark_all()
+ 
+ 
+@@ -58,12 +66,15 @@
+ 
+ func mark_cell(cell: int) -> void:
+ 	## Flags the chunk holding cell as changed this tick.
+-	changed[chunk_of(cell)] = 1
++	var c := chunk_of(cell)
++	changed[c] = 1
++	mark_epoch[c] = epoch
+ 
+ 
+ func mark_all() -> void:
+ 	## Every chunk changed, active and heat-active.
+ 	changed.fill(1)
++	mark_epoch.fill(epoch)
+ 	active.fill(1)
+ 	heat_active.fill(1)
+ 
+--- base/src/cells/heat_pass.gd	2026-12-28 03:17:21
++++ c4/src/cells/heat_pass.gd	2026-12-28 03:42:12
+@@ -57,6 +57,11 @@
+ ## heat_active for the next tick, assembled during the run and copied out at
+ ## the end so _visits keeps reading this tick's flags.
+ var _next_active := PackedInt32Array()
++## Spike 1, candidate 4: the sleeper's heat epoch at this run's entry, and
++## whether the run may pass by an active chunk that nothing marked since
++## the run before began (one conduction cycle a tick only).
++var _entry_epoch := 0
++var _by_marks := false
+ 
+ 
+ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+@@ -72,6 +77,7 @@
+ 	boundary_energy_out = 0
+ 	_size_scratch(world.cell_count, sleep.chunk_count)
+ 	_next_active.fill(0)
++	_enter_epoch(sleep)
+ 	for _step in range(substeps):
+ 		_substep_id += 1
+ 		_touched_n = 0
+@@ -103,8 +109,18 @@
+ 		_next_active.resize(chunk_count)
+ 
+ 
+-static func _visits(sleep: ChunkSleep, chunk: int) -> bool:
++func _enter_epoch(sleep: ChunkSleep) -> void:
++	## Spike 1: takes the epoch and steps it, so this run's own marks
++	## count for the next run.
++	_entry_epoch = sleep.epoch
++	sleep.epoch += 1
++	_by_marks = substeps == 1
++
++
++func _visits(sleep: ChunkSleep, chunk: int) -> bool:
+ 	## Whether the pass visits chunk: heat-active, or active from transport.
++	if _by_marks:
++		return sleep.heat_active[chunk] == 1 or (sleep.active[chunk] == 1 and sleep.mark_epoch[chunk] == _entry_epoch)
+ 	return sleep.heat_active[chunk] == 1 or sleep.active[chunk] == 1
+ 
+ 
+--- base/tests/perf/liquids/timed_heat_pass.gd	2026-12-28 03:17:21
++++ c4/tests/perf/liquids/timed_heat_pass.gd	2026-12-28 03:42:00
+@@ -51,6 +51,7 @@
+ 	boundary_energy_out = 0
+ 	_size_scratch(world.cell_count, sleep.chunk_count)
+ 	_next_active.fill(0)
++	_enter_epoch(sleep)
+ 	for _step in range(substeps):
+ 		var t0 := Time.get_ticks_usec()
+ 		_substep_id += 1

@@ -1,0 +1,12 @@
+ 3:49  up 11 days, 15:07, 7 users, load averages: 11.65 13.62 18.79
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 1, candidate 6: the snapshot's refresh, 6400 cells of active or changed chunks (load 11.59 13.58 18.74) ===
+  the two fields over all 6912 cells, fresh: EQUAL word for word
+  after 30 turns the two fields are EQUAL
+  refresh_cell a cell at a time: mean 21.537 ms, max 22.744 ms; 3.365 us a cell; takes [21588, 21396, 21242, 22685, 20920, 21408, 21840, 20852, 21296, 21381, 22117, 20875, 21680, 21111, 20926, 21843, 21226, 21052, 21719, 20942, 22591, 21529, 21112, 21488, 21657, 22744, 21554, 21640, 22188, 21513]
+  refresh_list, one loop:        mean 5.791 ms, max 6.904 ms; 0.905 us a cell; takes [6029, 6158, 5366, 5876, 5921, 5389, 6309, 5917, 5759, 5448, 6051, 6119, 5374, 5594, 5966, 6012, 6101, 5728, 5649, 5535, 5775, 5327, 6904, 5648, 5499, 6052, 5290, 5452, 6201, 5285]
+  rebuild_bodies alone:          mean 6.968 ms, max 8.525 ms; takes [8525, 6626, 6533, 7038, 6602, 6627, 7495, 6572, 6570, 7149, 6630, 6600, 7301, 6954, 6639, 8319, 6595, 6602, 7134, 8054, 6633, 7230, 7125, 6599, 7182, 6643, 6627, 7284, 6577, 6579]
+=== done (load 11.59 13.58 18.74) ===
+Loaded 19 substances
+ 3:49  up 11 days, 15:07, 7 users, load averages: 11.59 13.58 18.74

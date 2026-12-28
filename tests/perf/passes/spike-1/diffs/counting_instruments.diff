@@ -1,0 +1,331 @@
+--- base/src/cells/chunk_sleep.gd	2026-12-28 03:17:21
++++ countree/src/cells/chunk_sleep.gd	2026-12-28 03:34:22
+@@ -28,6 +28,9 @@
+ ## Task 22b, ruling R164). Not state: nothing hashes or saves it, and a
+ ## loaded tick has a new sleeper.
+ var ticks := 0
++var last_changed := PackedInt32Array()
++var dirty := PackedInt32Array()
++static var c_marks := 0
+ 
+ ## World width in cells, for chunk_of.
+ var _width: int
+@@ -44,6 +47,8 @@
+ 	changed.resize(chunk_count)
+ 	active.resize(chunk_count)
+ 	heat_active.resize(chunk_count)
++	dirty.resize(p_width * p_height)
++	last_changed.resize(chunk_count)
+ 	mark_all()
+ 
+ 
+@@ -59,11 +64,15 @@
+ func mark_cell(cell: int) -> void:
+ 	## Flags the chunk holding cell as changed this tick.
+ 	changed[chunk_of(cell)] = 1
++	c_marks += 1
++	if dirty.size() > cell:
++		dirty[cell] = 1
+ 
+ 
+ func mark_all() -> void:
+ 	## Every chunk changed, active and heat-active.
+ 	changed.fill(1)
++	dirty.fill(1)
+ 	active.fill(1)
+ 	heat_active.fill(1)
+ 
+@@ -83,6 +92,7 @@
+ 				if changed[ny * chunks_x + nx] == 1:
+ 					a = 1
+ 		active[c] = a
++	last_changed = changed.duplicate()
+ 	changed.fill(0)
+ 	ticks += 1
+ 
+--- base/src/cells/gas_pass.gd	2026-12-28 03:17:21
++++ countree/src/cells/gas_pass.gd	2026-12-28 03:34:43
+@@ -71,6 +71,9 @@
+ ## Substance ids of the pair being diffused, each once; _union_n filled.
+ var _union := PackedInt32Array()
+ var _union_n := 0
++static var cnt: Dictionary = {}
++static func ci(k: String, v: int = 1) -> void:
++	cnt[k] = int(cnt.get(k, 0)) + v
+ 
+ 
+ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+@@ -128,14 +131,39 @@
+ 			if not active and sleep.changed[c] == 0:
+ 				continue
+ 			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
++			var in_b := sleep.last_changed[c] == 1 or sleep.changed[c] == 1
+ 			for x in range(cx * CellWorld.CHUNK, x_end):
+ 				var cell := row + x
++				var k0 := field.kind[cell]
++				var t0 := field.tau[cell]
++				var c0 := field.capacity[cell]
++				var q0 := field.quantity[cell]
++				var d0 := field.density[cell]
++				var p0 := field.perm[cell]
+ 				field.refresh_cell(world, props, cell)
++				var differ := k0 != field.kind[cell] or t0 != field.tau[cell] or c0 != field.capacity[cell] or q0 != field.quantity[cell] or d0 != field.density[cell] or p0 != field.perm[cell]
++				ci("snap_refreshed")
++				if differ:
++					ci("snap_differ")
++				if k0 != field.kind[cell]:
++					ci("snap_kind_changed_cells")
++				if in_b:
++					ci("snap_in_marked_chunks")
++				elif differ:
++					ci("snap_differ_outside_marked_chunks")
++				if sleep.dirty[cell] == 1:
++					ci("snap_dirty_cells")
++				elif differ:
++					ci("snap_differ_not_dirty")
+ 				if active:
+ 					_active_cells[_active_n] = cell
+ 					_active_n += 1
+ 	if field.kinds_changed:
++		ci("snap_rebuilds")
+ 		field.rebuild_bodies(world)
++	ci("snap_runs")
++	ci("active_cells", _active_n)
++	sleep.dirty.fill(0)
+ 
+ 
+ func _clear_fluxes() -> void:
+@@ -283,6 +311,11 @@
+ 	var w := world.width
+ 	for a in range(_active_n):
+ 		var cell := _active_cells[a]
++		ci("dif_active_cells")
++		var kk := field.kind[cell]
++		ci("dif_kind_%d" % kk)
++		if kk == GasField.KIND_FREE and field.quantity[cell] == 0:
++			ci("dif_free_no_gas")
+ 		if not _diffuses(field.kind[cell]):
+ 			continue
+ 		var x := cell % w
+@@ -321,18 +354,25 @@
+ 	##   d     = (scale * (x_hi - x_lo)) >> FRAC_SHIFT                        FRAC, floor
+ 	## listed when d is at least one quantum (R3: no MOVE_EPS). min(Q_a, Q_b)
+ 	## times perm_pair stays in 64 bits for a quantity below 2^43.
++	ci("dif_pairs")
+ 	if not _diffuses(field.kind[a]) or not _diffuses(field.kind[b]):
++		ci("dif_out_kind")
+ 		return
+ 	var perm_pair := mini(field.perm[a], field.perm[b])
+ 	if perm_pair <= 0:
++		ci("dif_out_perm")
+ 		return
+ 	var sole_a := _sole_gas(world, a)
+ 	if sole_a >= 0 and sole_a == _sole_gas(world, b):
++		ci("dif_out_sole")
+ 		return
+ 	var qa := _scan_gas(world, a, 0)
+ 	var qb := _scan_gas(world, b, 1)
+ 	if qa <= 0 or qb <= 0:
++		ci("dif_out_noq")
+ 		return
++	ci("dif_scanned")
++	var fl0 := _flux_n
+ 	var scale := ((mini(qa, qb) * perm_pair) >> FixedMath.FRAC_SHIFT) / DIFF_DIVISOR
+ 	_union_n = 0
+ 	_collect_union(0)
+@@ -349,6 +389,9 @@
+ 			var d := (scale * (xb - xa)) >> FixedMath.FRAC_SHIFT
+ 			if d >= 1:
+ 				_push(b, a, sub, d)
++	if _flux_n > fl0:
++		ci("dif_pairs_with_flux")
++	ci("dif_fluxes", _flux_n - fl0)
+ 
+ 
+ static func _sole_gas(world: CellWorld, cell: int) -> int:
+--- base/src/cells/gas_advection.gd	2026-12-28 03:17:21
++++ countree/src/cells/gas_advection.gd	2026-12-28 03:34:43
+@@ -81,6 +81,9 @@
+ var _mix_amounts := PackedInt64Array()
+ var _mix_energy := PackedInt64Array()
+ var _mix_n := 0
++static var cnt: Dictionary = {}
++static func ci(k: String, v: int = 1) -> void:
++	cnt[k] = int(cnt.get(k, 0)) + v
+ 
+ 
+ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
+@@ -90,6 +93,8 @@
+ 	_size_scratch(world.width)
+ 	_list_columns(world, props, field, sleep)
+ 	visited_columns = _columns_n
++	ci("adv_runs")
++	ci("adv_columns", _columns_n)
+ 	for _k in range(RISE_SUBSTEPS):
+ 		for u in range(_columns_n):
+ 			_rise_column(world, props, field, sleep, _columns[(_columns_n - 1 - u) if reverse_units else u])
+@@ -149,7 +154,9 @@
+ 		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+ 		for y in range(cy * CellWorld.CHUNK, y1):
+ 			var cell := y * world.width + x
++			ci("adv_cells_walked")
+ 			if _is_origin(field, cell):
++				ci("adv_origin_processed")
+ 				_process_cell(world, props, field, sleep, cell, cell - world.width if y > 0 else -1)
+ 
+ 
+@@ -162,8 +169,11 @@
+ 	## holds parcels at rest, which carry nothing: its carry is cleared.
+ 	var s := _feeding_slot(world, props, field, cell, u)
+ 	if s < 0:
++		if world.rise_carry[cell] != 0 or world.rise_carry_sub[cell] != -1:
++			ci("adv_nonfeeding_carry_reset")
+ 		_set_carry(world, sleep, cell, -1, 0)
+ 		return
++	ci("adv_feeding")
+ 	var f := _lift(props, field, cell, world.substance[cell * CellWorld.SLOTS + s], u)
+ 	_advance(world, props, field, sleep, cell, s, u, f)
+ 
+@@ -198,9 +208,11 @@
+ 		_set_carry(world, sleep, cell, sub, carry)
+ 		return
+ 	var up := _exchange(world, props, cell, u, s, mini(field.perm[cell], field.perm[u]))
++	ci("adv_exchange_tried")
+ 	_set_carry(world, sleep, cell, -1, 0)
+ 	if up <= 0:
+ 		return
++	ci("adv_exchanged")
+ 	world.compact(cell)
+ 	world.compact(u)
+ 	field.refresh_cell(world, props, cell)
+--- base/src/cells/heat_pass.gd	2026-12-28 03:17:21
++++ countree/src/cells/heat_pass.gd	2026-12-28 03:34:43
+@@ -57,6 +57,11 @@
+ ## heat_active for the next tick, assembled during the run and copied out at
+ ## the end so _visits keeps reading this tick's flags.
+ var _next_active := PackedInt32Array()
++static var cnt: Dictionary = {}
++static func ci(k: String, v: int = 1) -> void:
++	cnt[k] = int(cnt.get(k, 0)) + v
++var _chunk_moved := false
++var _chunk_diff := false
+ 
+ 
+ func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+@@ -66,6 +71,7 @@
+ 	## tick, one apply (S1); then the burner, then the boundary. Marks every cell whose energy changed and
+ 	## replaces sleep.heat_active with the chunks where a pair moved at least
+ 	## one quantum or a burner cell changed (R5, P5).
++	ci("heat_runs")
+ 	burner_energy_in = 0
+ 	burner_energy_out = 0
+ 	boundary_energy_in = 0
+@@ -77,7 +83,15 @@
+ 		_touched_n = 0
+ 		for c in range(sleep.chunk_count):
+ 			if _visits(sleep, c):
++				_chunk_moved = false
++				_chunk_diff = false
+ 				_conduct_chunk(world, props, sleep, c)
++				ci("heat_chunks")
++				if not _chunk_diff:
++					ci("heat_chunks_all_pairs_equal_or_cap0")
++				if not _chunk_moved:
++					ci("heat_chunks_no_quantum")
++		ci("heat_prepped", _touched_n)
+ 		_apply(world, sleep)
+ 	if burner_on:
+ 		_burn(world, props, burner_cells, sleep)
+@@ -167,8 +181,14 @@
+ 	## both its chunks heat-active for the next tick (R5).
+ 	_prep(world, props, a)
+ 	_prep(world, props, b)
+-	if _cap[a] == 0 or _cap[b] == 0 or _temp[a] == _temp[b]:
++	ci("heat_pairs")
++	if _cap[a] == 0 or _cap[b] == 0:
++		ci("heat_pair_cap0")
+ 		return
++	if _temp[a] == _temp[b]:
++		ci("heat_pair_equal_temp")
++		return
++	_chunk_diff = true
+ 	var h := a
+ 	var c := b
+ 	if _temp[a] < _temp[b]:
+@@ -179,7 +199,10 @@
+ 	var clamp_q := FixedMath.mul_div(_cap[h], _cap[c], 4 * (_cap[h] + _cap[c]))
+ 	var q := (mini(k, clamp_q) * diff) >> 22
+ 	if q == 0:
++		ci("heat_pair_q0")
+ 		return
++	ci("heat_pair_moved")
++	_chunk_moved = true
+ 	_delta[h] -= q
+ 	_delta[c] += q
+ 	_next_active[sleep.chunk_of(h)] = 1
+--- base/src/cells/powder_pass.gd	2026-12-28 03:17:21
++++ countree/src/cells/powder_pass.gd	2026-12-28 03:34:43
+@@ -69,6 +69,9 @@
+ ## 1 where a portion took this substep's increment or arrived by a move (the
+ ## diagonal phase adds nothing to such a cell; see _advance).
+ var _fed := PackedInt32Array()
++static var cnt: Dictionary = {}
++static func ci(k: String, v: int = 1) -> void:
++	cnt[k] = int(cnt.get(k, 0)) + v
+ 
+ 
+ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
+@@ -79,6 +82,12 @@
+ 	## order so it does not depend on the order of units.
+ 	_size_scratch(world.cell_count)
+ 	_moved.fill(0)
++	ci("powder_runs")
++	ci("powder_owner_slots_world", world.owner.count(CellWorld.OWNER_POWDER))
++	ci("powder_nonzero_carry_world", world.cell_count - world.fall_carry.count(0))
++	for ch in range(sleep.chunk_count):
++		if sleep.active[ch] == 1:
++			ci("powder_active_chunks")
+ 	for k in range(FALL_SUBSTEPS):
+ 		var g := tick_index * FALL_SUBSTEPS + k
+ 		_fed.fill(0)
+--- base/src/cells/liquid_bridge.gd	2026-12-28 03:17:21
++++ countree/src/cells/liquid_bridge.gd	2026-12-28 03:34:43
+@@ -472,6 +472,9 @@
+ ## bridge was made: counts for the tests, the probes and the inspector.
+ var builds_run := 0
+ var builds_skipped := 0
++static var cnt: Dictionary = {}
++static func ci(k: String, v: int = 1) -> void:
++	cnt[k] = int(cnt.get(k, 0)) + v
+ ## The cells the last build that ran left a liquid-owned portion in,
+ ## ascending (plan Task 22b): the cells step 1 of the next build drops,
+ ## the cells the apply forms its SET_ENERGY figures for and the cells
+@@ -647,6 +650,7 @@
+ 		builds_skipped += 1
+ 		return
+ 	builds_run += 1
++	ci("build_runs")
+ 	var said_from := messages.size()
+ 	_refused_energy.fill(0)
+ 	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
+@@ -672,7 +676,11 @@
+ 			var e := carried[carried_at]
+ 			_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
+ 			carried_at += 1
++		ci("build_cells_entered")
++		var m0 := ChunkSleep.c_marks
+ 		var entered := _enter_alone(cell, escaped_at, sleep)
++		if entered >= 0:
++			ci("build_enter_alone")
+ 		if entered < 0:
+ 			_enter_slots(cell, refused, messages)
+ 			escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
+@@ -681,6 +689,8 @@
+ 			if _changed(cell):
+ 				sleep.mark_cell(cell)
+ 			entered = 1 if _holds_liquid(cell) else 0
++		if ChunkSleep.c_marks == m0:
++			ci("build_cells_unchanged")
+ 		if entered > 0:
+ 			liquid.append(cell)
+ 	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")

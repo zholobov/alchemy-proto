@@ -1,0 +1,74 @@
+"""The controller's check behind spike 1 (2026-12-28): reads the gas probe's
+logs of the untouched copy (base) and the combined copy (comb), says whether
+every line agrees once the milliseconds and the timing gates are taken out,
+and prints the median and the range of the gas pass's and the whole tick's
+milliseconds line by line. Usage: gas_side_sum.py <logs dir> <rounds>"""
+import re
+import statistics
+import sys
+
+logs = sys.argv[1]
+rounds = int(sys.argv[2])
+
+
+def load(name):
+    return [l.rstrip("\n") for l in open(name, errors="replace") if "load averages" not in l]
+
+
+def behaviour(line):
+    line = re.sub(r"[0-9]+\.[0-9]+ ms", "X ms", line)
+    line = re.sub(r"at tick [0-9]+", "at tick T", line)
+    line = re.sub(r"(every tick|the build tick) [0-9.]+", r"\1 X", line)
+    return re.sub(r"\s+", " ", line).strip()
+
+
+def ms(line):
+    g = re.search(r"gas +([0-9.]+) ms, total +([0-9.]+) ms", line)
+    return (float(g.group(1)), float(g.group(2))) if g else None
+
+
+runs = {}
+for r in range(1, rounds + 1):
+    for t in ("base", "comb"):
+        runs[(r, t)] = load("%s/gas-r%d-%s.log" % (logs, r, t))
+
+ref = [behaviour(l) for l in runs[(1, "base")] if not l.startswith("GATE")]
+differing = 0
+for key, lines in runs.items():
+    got = [behaviour(l) for l in lines if not l.startswith("GATE")]
+    if got != ref:
+        differing += 1
+        print("DIFFERS from round 1's base beyond milliseconds and gates:", key)
+        for a, b in zip(ref, got):
+            if a != b:
+                print("   ", a[:160])
+                print("   ", b[:160])
+print("logs read: %d; logs whose lines differ from round 1's base beyond the milliseconds and the timing gates: %d" % (len(runs), differing))
+print()
+print("median (min-max) of %d takes each, milliseconds" % rounds)
+print("%-22s | %-28s | %-28s | %-28s | %-28s" % ("line", "base gas", "comb gas", "base total", "comb total"))
+scene = ""
+for i, line in enumerate(runs[(1, "base")]):
+    if line.startswith("---"):
+        scene = line.strip("- ").split(":")[0]
+        continue
+    if ms(line) is None:
+        continue
+    label = scene + " " + line.split(":")[0].strip()
+    cols = []
+    for which in (0, 1):
+        for t in ("base", "comb"):
+            vals = [ms(runs[(r, t)][i])[which] for r in range(1, rounds + 1)]
+            cols.append("%6.1f (%5.1f-%5.1f)" % (statistics.median(vals), min(vals), max(vals)))
+    print("%-22s | %-28s | %-28s | %-28s | %-28s" % (label, cols[0], cols[1], cols[2], cols[3]))
+
+print()
+print("the idle scene's resting ticks (100 a take), milliseconds: median (min-max) of the takes' means")
+for t in ("base", "comb"):
+    gas = []; tot = []
+    for r in range(1, rounds + 1):
+        for line in runs[(r, t)]:
+            g = re.search(r"gas mean ([0-9.]+) ms, max ([0-9.]+) ms; total mean ([0-9.]+) ms, max ([0-9.]+) ms", line)
+            if g:
+                gas.append(float(g.group(1))); tot.append(float(g.group(3)))
+    print("  %s: gas mean %.3f (%.3f-%.3f); total mean %.3f (%.3f-%.3f); takes %d" % (t, statistics.median(gas), min(gas), max(gas), statistics.median(tot), min(tot), max(tot), len(tot)))

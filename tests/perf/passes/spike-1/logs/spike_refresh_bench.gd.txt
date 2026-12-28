@@ -1,0 +1,62 @@
+extends SceneTree
+## Spike 1, candidate 6 (scratch, not of the tree): the gas snapshot's
+## per-cell refresh, GasField.refresh_cell called a cell at a time (the
+## base's loop) against GasField.refresh_list (the same statements in one
+## loop), on the bridge probe's `moving` world after 20 ticks, taken in
+## turn in one process so that the machine's load falls on both alike;
+## and the two fields compared word for word over every cell. Also
+## rebuild_bodies alone, the other part of the snapshot's figure.
+
+const REPS := 30
+
+
+func _init() -> void:
+	var t := LaidPools.new_tick()
+	var stub := t.solver as StubLiquidSolver
+	var laid := LaidPools.moving(t, false)
+	stub.laid = [laid["first"], laid["second"]]
+	for _n in range(20):
+		t.run_tick()
+	var w := t.world
+	var p := t.props
+	var cells := PackedInt32Array()
+	for y in range(w.height):
+		for x in range(w.width):
+			var c := (y / CellWorld.CHUNK) * t.sleep.chunks_x + x / CellWorld.CHUNK
+			if t.sleep.active[c] == 1 or t.sleep.changed[c] == 1:
+				cells.append(y * w.width + x)
+	var every := PackedInt32Array()
+	for cell in range(w.cell_count):
+		every.append(cell)
+	print("=== spike 1, candidate 6: the snapshot's refresh, %d cells of active or changed chunks (load %s) ===" % [cells.size(), ProbeLines.load_average()])
+	var fa := GasField.new(w)
+	var fb := GasField.new(w)
+	for cell in every:
+		fa.refresh_cell(w, p, cell)
+	fb.refresh_list(w, p, every, every.size())
+	var same := (fa.kind == fb.kind and fa.tau == fb.tau and fa.capacity == fb.capacity and fa.quantity == fb.quantity
+		and fa.density == fb.density and fa.perm == fb.perm and fa.kinds_changed == fb.kinds_changed)
+	print("  the two fields over all %d cells, fresh: %s" % [every.size(), "EQUAL word for word" if same else "DIFFER"])
+	var a_us := PackedInt64Array()
+	var b_us := PackedInt64Array()
+	var r_us := PackedInt64Array()
+	for _r in range(REPS):
+		var t0 := Time.get_ticks_usec()
+		for cell in cells:
+			fa.refresh_cell(w, p, cell)
+		var t1 := Time.get_ticks_usec()
+		fb.refresh_list(w, p, cells, cells.size())
+		var t2 := Time.get_ticks_usec()
+		fa.rebuild_bodies(w)
+		var t3 := Time.get_ticks_usec()
+		a_us.append(t1 - t0)
+		b_us.append(t2 - t1)
+		r_us.append(t3 - t2)
+	same = same and fa.kind == fb.kind and fa.tau == fb.tau and fa.capacity == fb.capacity and fa.quantity == fb.quantity and fa.density == fb.density and fa.perm == fb.perm
+	print("  after %d turns the two fields are %s" % [REPS, "EQUAL" if same else "DIFFERENT"])
+	var n := float(cells.size())
+	print("  refresh_cell a cell at a time: %s; %.3f us a cell; takes %s" % [ProbeLines.time(a_us), ProbeLines.mean(a_us) / n, str(a_us)])
+	print("  refresh_list, one loop:        %s; %.3f us a cell; takes %s" % [ProbeLines.time(b_us), ProbeLines.mean(b_us) / n, str(b_us)])
+	print("  rebuild_bodies alone:          %s; takes %s" % [ProbeLines.time(r_us), str(r_us)])
+	print("=== done (load %s) ===" % ProbeLines.load_average())
+	quit(0)
