@@ -3,7 +3,9 @@ extends RefCounted
 ## Unit tests for the sandbox's filter of the tick's messages (plan Task
 ## 23): a line that repeats but for its figures is logged once and then at
 ## most once every REPEAT_MS = 5000 ms; "tick N did not run: ..." is
-## logged once, followed once by the stopped line. The times are given.
+## logged once, followed once by the stopped line, and so is "tick N lost
+## its solver in its apply: ..." (the liquids plan's final review). The
+## times are given.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -12,6 +14,7 @@ static func run_tests() -> Array:
 	return [
 		_test_message_filter_repeats(),
 		_test_message_filter_stopped(),
+		_test_message_filter_stopped_by_a_loss_in_the_apply(),
 	]
 
 
@@ -68,3 +71,41 @@ static func _test_message_filter_stopped() -> Dictionary:
 	var ok := got == want and f.stopped and TickMessageFilter.STOPPED_LINE == "liquids stopped: press R to reset"
 	var msg := "expected %s and stopped; got %s, stopped %s" % [str(want), str(got), str(f.stopped)]
 	return H.result("message_filter_stopped", ok, msg)
+
+
+static func _test_message_filter_stopped_by_a_loss_in_the_apply() -> Dictionary:
+	## The line of a tick that ran and lost its solver in its apply
+	## (CellTick.LOST_IN_APPLY; the liquids plan's final review) stops the
+	## filter as a "did not run" line does, and once: at 1_000 ms "tick 7
+	## lost its solver in its apply: the solver is lost: in apply, a proof
+	## was refused" is logged with STOPPED_LINE behind it and stopped turns
+	## true; the next tick's "tick 8 did not run: the solver is lost: in
+	## apply, a proof was refused" at 1_100 adds nothing (no second stop
+	## line); the loss's line again at 60_000 (past any window) adds
+	## nothing; a line of another shape is still judged by the window
+	## (logged at 61_000). And the stop rests on the tick's own words: the
+	## line formed from CellTick.LOST_IN_APPLY is the line above. Break:
+	## leave the second pattern out (the loss's line is windowed as any
+	## line, logged without the stop line, and stopped stays false until
+	## the "did not run" line, which then logs a stop line of its own).
+	var f := TickMessageFilter.new()
+	var why := "the solver is lost: in apply, a proof was refused"
+	var line := "tick 7 lost its solver in its apply: " + why
+	var next := "tick 8 did not run: " + why
+	var formed := "tick %d%s%s" % [7, CellTick.LOST_IN_APPLY, why]
+	var got := [
+		f.lines_of(PackedStringArray([line]), 1_000),
+		f.lines_of(PackedStringArray([next]), 1_100),
+		f.lines_of(PackedStringArray([line]), 60_000),
+		f.lines_of(PackedStringArray(["tick 9: 1 portion overflows"]), 61_000),
+	]
+	var stopped_after_first := TickMessageFilter.new()
+	stopped_after_first.lines_of(PackedStringArray([line]), 0)
+	var want := [
+		PackedStringArray([line, "liquids stopped: press R to reset"]), PackedStringArray(), PackedStringArray(),
+		PackedStringArray(["tick 9: 1 portion overflows"]),
+	]
+	var ok := got == want and f.stopped and stopped_after_first.stopped and formed == line
+	var msg := "expected %s, stopped after the first line alone, and the tick's form \"%s\"; got %s, stopped %s and %s, the form \"%s\"" % [
+		str(want), line, str(got), str(f.stopped), str(stopped_after_first.stopped), formed]
+	return H.result("message_filter_stopped_by_a_loss_in_the_apply", ok, msg)

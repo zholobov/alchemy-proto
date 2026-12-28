@@ -99,6 +99,7 @@ static func run_tests() -> Array:
 		_test_apply_mask_from_settled_powder(),
 		_test_kind_agrees(),
 		_test_save_load_carried_over(),
+		_test_carried_rows_hashed(),
 		_test_load_uploads_mask(),
 		_test_save_is_a_copy(),
 		_test_save_load_assert_the_hash_point(),
@@ -2481,6 +2482,87 @@ static func _test_save_load_carried_over() -> Dictionary:
 			str(row), ONE / 8, ONE / 4, ONE / 8, str(saved_rows), str(saved), saved_hash, loaded_hash, str(loaded_rows), str(after),
 			str(c_after), t.state_hash(), c.state_hash(), c.tick_index, str(books), str(c_books)]
 	return H.result("bridge_save_load_carried_over", ok, msg)
+
+
+static func _test_carried_rows_hashed() -> Dictionary:
+	## Exact P7 with the liquids plan's final review (I1, 2026-12-27): the
+	## state hash covers the bridge's carried rows, as it covers what waits
+	## (ruling R108), since they are matter held in neither the world nor
+	## the solver at the hash point. The carried scene (_carried_scene),
+	## tick 0's hash point: the bridge carries the one row [cell, steam,
+	## KIND_GAS, amount, energy] = [50, 5, 1, 131_072, 5000] (cell (2, 6)
+	## of the 8-wide world is 6 * 8 + 2 = 50; the escaped steam ONE / 8 =
+	## 2^20 / 8 = 131_072 at 5000, which the first build found no slot for)
+	## and nothing waits. CellTick.state_hash folds after what waits
+	## (LiquidBridge.fold_waiting) the mark CARRIED_MARK and the row's five
+	## words (LiquidBridge.fold_carried), so:
+	##   - the hash with the row, with its amount raised by one quantum
+	##     (131_073) and with the list emptied by hand are three different
+	##     numbers;
+	##   - with nothing carried the hash is the head's (c50c3cf) form, the
+	##     world's hash folded with the solver's and with what waits alone:
+	##     a bridge with nothing carried folds nothing, so no hash without a
+	##     carried row moves;
+	##   - the two lists are not confusable: the row put in the waiting
+	##     list with none carried (folds [waiting_first, row]) hashes
+	##     otherwise than the row carried with none waiting ([-1, row]),
+	##     and the row both waiting and carried ([waiting_first, row, -1,
+	##     row]) otherwise than the row waiting twice with none carried
+	##     ([waiting_first, row, row], the same words as the former but for
+	##     the mark);
+	##   - the lists restored give the first hash again, and the tick saved
+	##     and loaded at that point (LiquidTestHelpers.loaded over a bare
+	##     vessel) hashes as it does.
+	## Break: leave the carried rows out of the hash (the three hashes are
+	## one number), leave the mark out (the row waiting and carried hashes
+	## as the row waiting twice), leave the amount out of the row's words,
+	## or fold the mark for an empty list (the hash with nothing carried is
+	## not the head's).
+	var t := _carried_scene()
+	var books := PackedStringArray()
+	L.tick_booked(t, _carried_start(t), books)
+	var rows := _carried_rows(t.bridge)
+	var waited := t.bridge.waiting.size()
+	var head := t.bridge.fold_waiting(FixedMath.fnv1a64(t.world.state_hash(), t.solver.state_hash()))
+	var with_row := t.state_hash()
+	var kept := t.bridge.carried_over
+	var waits := t.bridge.waiting
+	var row: Dictionary = kept[0]
+	row["amount"] = int(row["amount"]) + 1
+	var raised := t.state_hash()
+	row["amount"] = int(row["amount"]) - 1
+	var none: Array[Dictionary] = []
+	t.bridge.carried_over = none
+	var emptied := t.state_hash()
+	var one_row: Array[Dictionary] = [row]
+	t.bridge.waiting = one_row
+	var waiting_alone := t.state_hash()
+	t.bridge.carried_over = kept
+	var waiting_and_carried := t.state_hash()
+	var two_rows: Array[Dictionary] = [row, row]
+	t.bridge.waiting = two_rows
+	t.bridge.carried_over = none
+	var waiting_twice := t.state_hash()
+	t.bridge.waiting = waits
+	t.bridge.carried_over = kept
+	var restored := t.state_hash()
+	var c := L.loaded(t, "", Vessel.new())
+	var loaded := c.state_hash()
+	var loaded_rows := _carried_rows(c.bridge)
+	var expected_rows := [[50, H.STEAM, KIND_GAS, ONE / 8, 5000]]
+	var ok := (rows == expected_rows and H.STEAM == 5 and KIND_GAS == 1 and ONE / 8 == 131_072 and waited == 0
+		and with_row != raised and with_row != emptied and raised != emptied and emptied == head
+		and waiting_alone != with_row and waiting_and_carried != waiting_twice
+		and restored == with_row and loaded == with_row and loaded_rows == expected_rows and books.is_empty())
+	var msg := ("expected at tick 0's hash point the carried rows %s and nothing waiting, the hashes with the row, with its "
+		+ "amount raised by 1 and with the list emptied three different numbers, the emptied one the head's form, the row "
+		+ "waiting alone not hashing as the row carried alone, the row waiting and carried not as the row waiting twice, the "
+		+ "lists restored and the loaded copy hashing as the first, and the books ok; got rows %s, %d waiting, hashes %d, %d "
+		+ "and %d, the head's form %d, waiting alone %d, waiting and carried %d against waiting twice %d, restored %d, "
+		+ "loaded %d with rows %s, books %s") % [
+			str(expected_rows), str(rows), waited, with_row, raised, emptied, head, waiting_alone, waiting_and_carried,
+			waiting_twice, restored, loaded, str(loaded_rows), str(books)]
+	return H.result("bridge_carried_rows_hashed", ok, msg)
 
 
 static func _test_load_uploads_mask() -> Dictionary:

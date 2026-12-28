@@ -64,6 +64,11 @@ var why := ""
 ## What unusable() answers from the readback's call on, when not "": the
 ## solver that a read of its device loses in that very call.
 var why_behind_readback := ""
+## What unusable() answers from the apply's call on, when not "": the
+## solver that loses itself in its apply (a proof refused there; the
+## liquids plan's final review, ruling R160). The apply is still counted
+## and changes nothing else.
+var why_behind_apply := ""
 ## The word state_hash() answers from a stub that can be used, any fixed
 ## word: a stub holds no state.
 var hash_word := 77
@@ -108,7 +113,11 @@ func set_obstacles(_mask: PackedInt32Array) -> void:
 
 
 func apply(_edits: LiquidEdits, _spawns: Array[Dictionary], _spigot: Dictionary, _tick_index: int) -> void:
+	## Counted; from here on the solver cannot be used, when the test said
+	## so (why_behind_apply).
 	calls.append("apply")
+	if why_behind_apply != "":
+		why = why_behind_apply
 
 
 func run_substeps(_first: int, _count: int) -> void:

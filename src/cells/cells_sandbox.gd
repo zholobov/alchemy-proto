@@ -39,9 +39,10 @@ extends Node2D
 ## (the last count and the most since reset) and the proofs the solver
 ## asked (LiquidGpuSolver.proofs).
 ## The tick's messages go through a TickMessageFilter; once a tick did not
-## run (the solver cannot be used) the sandbox runs no more substeps until
-## R: the tick, which asks the solver only whether it can be used
-## (unusable), does not run again, so the world stands still. The sandbox
+## run (the solver cannot be used), or ran and lost its solver in its
+## apply, the sandbox runs no more substeps and no more ticks until R: a
+## tick frame takes the pending events, drops them and returns (_run_tick),
+## so the world stands still and nothing queues. The sandbox
 ## never asks a solver for its state or its hash. Display code: the mouse-to-cell and mouse-to-position mappings
 ## and the timings are the floats here.
 
@@ -255,6 +256,19 @@ func _run_tick() -> void:
 	## lines, the filtered messages, then the cell layer and, while no
 	## layer of the solver's own is drawn (LiquidLayerPacer.
 	## needs_readback_layer), the liquid layer of the bridge's readback.
+	## Once the filter says the liquids stopped (a tick that did not run,
+	## or lost its solver in its apply), the frame takes the pending
+	## events, drops them and returns before run_tick (ruling R476; the
+	## liquids plan's final review, I2): the stop holds until R makes a
+	## new tick, so nothing is lost that would have been applied, and
+	## neither CellTick.pending nor the encoding of a readback that cannot
+	## change grows frame after frame. The frame that sets stopped has run
+	## its tick and logged its lines before this test can fire. Held by
+	## reading: the sandbox does not load in a script run
+	## (tests/COVERAGE.md, D3).
+	if _filter.stopped:
+		_take_pending_events()
+		return
 	tick.apply_inputs(_take_pending_events())
 	tick.run_tick()
 	for key: String in ["heat", "powder", "gas", "total", "bridge", "handoffs"]:

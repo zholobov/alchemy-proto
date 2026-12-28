@@ -8,14 +8,20 @@ extends RefCounted
 ## ("tick N did not run: ...", CellTick.run_tick) is logged once, followed
 ## once by STOPPED_LINE, and stopped turns true: such a tick changes
 ## nothing and is asked again every tick, so the sandbox stops driving the
-## solver and waits for R, which makes a new filter. The time is the
+## solver and waits for R, which makes a new filter. The line of a tick
+## that ran and lost its solver in its apply ("tick N lost its solver in
+## its apply: ...", CellTick.LOST_IN_APPLY; the liquids plan's final
+## review) is a stop line too, judged as the other: whichever comes first
+## is logged with STOPPED_LINE and turns stopped true, and no later line
+## of either kind is logged, so the sandbox stops in the tick of the loss
+## and the next tick's "did not run" adds nothing. The time is the
 ## caller's (the sandbox reads the clock at its display boundary).
 
 const REPEAT_MS := 5000
 const STOPPED_LINE := "liquids stopped: press R to reset"
 const DID_NOT_RUN := " did not run: "
 
-## True once a tick did not run.
+## True once a tick did not run or lost its solver in its apply.
 var stopped := false
 ## A shape's time when it was last logged, in the caller's ms.
 var _last_ms: Dictionary = {}
@@ -26,7 +32,7 @@ func lines_of(messages: PackedStringArray, now_ms: int) -> PackedStringArray:
 	## turn as the header says.
 	var out := PackedStringArray()
 	for line in messages:
-		if line.begins_with("tick ") and line.contains(DID_NOT_RUN):
+		if line.begins_with("tick ") and (line.contains(DID_NOT_RUN) or line.contains(CellTick.LOST_IN_APPLY)):
 			if not stopped:
 				stopped = true
 				out.append(line)

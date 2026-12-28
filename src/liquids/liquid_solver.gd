@@ -3,17 +3,17 @@ extends RefCounted
 ## The liquid solver's interface (liquids design 2026-11-02, sections 3,
 ## 6.4, 7 and 8): what the bridge drives at the tick boundary and between
 ## boundaries, implemented twice, by the twin (LiquidTwinSolver,
-## src/liquids/twin, GDScript, the reference) and by the GPU solver (plan
-## Tasks 17 to 22), which must match it bit for bit (exact S6, T8). The
+## src/liquids/twin, GDScript, the reference) and by the GPU solver
+## (LiquidGpuSolver, src/liquids/liquid_gpu_solver.gd, its stages under
+## src/shaders/liquids), which must match it bit for bit (exact S6, T8).
+## Both implement every method below. The
 ## boundary's order (design 3): readback, the build, the cell tick, then
 ## apply (edits, compaction, spawns, the mask, the spigot), then the
 ## substeps of the next tick in calls of run_substeps; the hash and the
 ## save read the solver between the apply and the first substep (P6,
 ## P7). Every method here pushes an error: the base is the contract, and
-## a method a solver has not implemented yet fails loudly instead of
-## returning a silent default (the twin of this task leaves readback,
-## save, load, prepare_layer and layer_bytes to the plan's Tasks 10 and
-## 23). The
+## a solver that leaves a method out fails loudly instead of returning a
+## silent default. The
 ## parameters are named with a leading underscore here because the base
 ## reads none of them.
 
@@ -59,10 +59,12 @@ func unusable() -> String:
 	## the state it holds is out of the range its stages index by (the GPU
 	## solver's: a state uploaded so, or one its device's own scalars name;
 	## ruling R154 (5) of 2026-11-15). The one answer to "can this solver
-	## be used": the tick asks it before it takes the readback and again
-	## behind a readback that was not handed out, and a tick whose solver
-	## cannot be used does not run and says why by these words
-	## (CellTick.run_tick); each solver's own refusals are worded by it.
+	## be used": the tick asks it before it takes the readback, again
+	## behind a readback that was not handed out, and once behind the
+	## apply of a tick that ran; a tick whose solver cannot be used does
+	## not run and says why by these words, and a tick that lost its
+	## solver in its apply says so in its own messages (CellTick.run_tick);
+	## each solver's own refusals are worded by it.
 	push_error("LiquidSolver.unusable: not implemented")
 	return ""
 

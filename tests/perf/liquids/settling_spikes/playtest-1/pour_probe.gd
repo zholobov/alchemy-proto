@@ -16,6 +16,10 @@ var solver: LiquidTwinSolver
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	var a := OS.get_cmdline_user_args()
 	var liquid_name: String = a[0] if a.size() > 0 else "Mercury"
 	var pour := int(a[1]) if a.size() > 1 else 60

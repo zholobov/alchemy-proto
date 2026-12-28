@@ -78,6 +78,14 @@ extends RefCounted
 ## world as a pool with no liquid. Taking the readback first moves no
 ## result: the solver's readback reads nothing of the world, and the
 ## world's begin and the ledger's clear touch nothing of the solver.
+## A tick that runs and loses its solver in its apply (a proof the apply
+## or the mask's upload was refused, ruling R160; the liquids plan's final
+## review) says so in its own messages: behind the bridge's apply the
+## tick asks solver.unusable() once and, when it gives a reason, appends
+## "tick N lost its solver in its apply: " and the reason. Nothing else
+## of such a tick changes (its passes have run and the books are as they
+## are); the next tick then does not run, as above, and says so again.
+## TickMessageFilter stops the sandbox on either line.
 ##
 ## The liquid inputs (liquids design 6.7 and 7.3; plan Task 15; rulings
 ## R42 to R44 and R74). A spigot event replaces pending_spigot, the
@@ -98,6 +106,11 @@ extends RefCounted
 ## tick's build returns through the merge, where the liquid displaces the
 ## cell's gas. Both inputs are logged, so the log replays the run; the
 ## spigot's figure of a tick is a function of the state and is not logged.
+
+## The words between "tick N" and the reason in the line of a tick that
+## lost its solver in its apply (the class header; TickMessageFilter
+## reads them).
+const LOST_IN_APPLY := " lost its solver in its apply: "
 
 ## The arrays every pass reads and writes.
 var world: CellWorld
@@ -226,7 +239,9 @@ func run_tick() -> void:
 	## the tick, formed just before it on the world as the passes left it
 	## (_spigot_of_tick, ruling R74); then the timings and the messages of
 	## the tick. Without a solver there is no readback and no build and
-	## the inputs are the tick's first act, as before. The same state and
+	## the inputs are the tick's first act, as before. Behind the apply the
+	## solver is asked once whether it can still be used, and a reason is
+	## the tick's message (the class header). The same state and
 	## events give the same arrays. The time of the inputs is kept out of
 	## every figure of timings_us: total is the readback's span and the
 	## span from the build's start to the apply's end less the inputs'.
@@ -261,6 +276,10 @@ func run_tick() -> void:
 	if solver != null:
 		bridge.apply(solver, tick_index, _spigot_of_tick(), sleep)
 	var t7 := Time.get_ticks_usec()
+	if solver != null:
+		var lost_in_apply := solver.unusable()
+		if lost_in_apply != "":
+			messages.append("tick %d%s%s" % [tick_index, LOST_IN_APPLY, lost_in_apply])
 	timings_us = {
 		"sleep": t2 - t_inputs,
 		"heat": t3 - t2,
@@ -297,18 +316,24 @@ func state_hash() -> int:
 	## solver, and are folded after the solver's hash
 	## (LiquidBridge.fold_waiting, ruling R108); nothing is folded while
 	## nothing waits, which is every tick whose pool is not near its bound.
+	## Behind them the bridge's carried rows (escaped gas a full cell
+	## refused at the build, in neither side either) are folded the same
+	## way (LiquidBridge.fold_carried, after a mark that keeps the two
+	## lists apart; the liquids plan's final review, I1, 2026-12-27);
+	## nothing is folded while nothing is carried.
 	## Over a solver that cannot hash (LiquidSolver.state_hash: one that
 	## is lost, was refused its table or failed the read, each with its
 	## error line; one with no device, in silence) the number is the
-	## world's hash folded with 0 and with what waits: the signature of
-	## no state, equal from tick to tick while the tick does not run and
-	## equal to no hash a solver that could be read gives but by chance.
+	## world's hash folded with 0, with what waits and with what is
+	## carried: the signature of no state, equal from tick to tick while
+	## the tick does not run and equal to no hash a solver that could be
+	## read gives but by chance.
 	## A caller that compares hashes asks solver.unusable() first (ruling
 	## R154 (3) of 2026-11-15; what the sandbox shows of it is the plan's
 	## Task 23).
 	if solver == null:
 		return world.state_hash()
-	return bridge.fold_waiting(FixedMath.fnv1a64(world.state_hash(), solver.state_hash()))
+	return bridge.fold_carried(bridge.fold_waiting(FixedMath.fnv1a64(world.state_hash(), solver.state_hash())))
 
 
 func _apply_due() -> void:

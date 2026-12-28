@@ -6,6 +6,10 @@ const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
 
 
 func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh (CLAUDE.md, Key Commands): under a debugger (-d) a script error with no terminal aborts the engine.")
+		quit(2)
+		return
 	for with_boundary: bool in [false, true]:
 		var began := Time.get_ticks_msec()
 		var solver := SettlingScenes.build_twin("width:16:Oil")

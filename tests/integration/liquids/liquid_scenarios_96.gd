@@ -316,12 +316,14 @@ static func state_of(t: CellTick) -> LiquidState:
 static func hash_of(t: CellTick, s: LiquidState) -> int:
 	## CellTick.state_hash formed from a state already read (s, state_of's
 	## at this hash point): the world's hash folded with the solver's, the
-	## twin's own fold over s, and what waits in the bridge. The scenarios
-	## that read a hash at every tick use it to read the device once a
-	## tick, and each holds it equal to t.state_hash() at its last tick.
+	## twin's own fold over s, what waits in the bridge and what it
+	## carries (fold_carried, the liquids plan's final review). The
+	## scenarios that read a hash at every tick use it to read the device
+	## once a tick, and each holds it equal to t.state_hash() at its last
+	## tick.
 	var twin := LiquidTwinSolver.new()
 	twin.state = s
-	return t.bridge.fold_waiting(FixedMath.fnv1a64(t.world.state_hash(), twin.state_hash()))
+	return t.bridge.fold_carried(t.bridge.fold_waiting(FixedMath.fnv1a64(t.world.state_hash(), twin.state_hash())))
 
 
 static func moving(s: LiquidState) -> int:

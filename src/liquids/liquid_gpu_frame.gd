@@ -25,8 +25,8 @@ extends RefCounted
 ## machine with no GPU, leaves the frame without it: available() is false
 ## and the solver makes every method a no-op that returns the neutral
 ## value. The shape and the push constant block are the frame's either
-## way. The doors (write, read, record, submit) are for a frame that is
-## available: the solver asks first.
+## way. The doors (write, read, record) and submit are for a frame that
+## is available: the solver asks first.
 ##
 ## The buffers (design 13: the builder's layouts). buffer_rows is the one
 ## list: a row per LiquidState array with the words its buffer holds, read
@@ -95,13 +95,20 @@ extends RefCounted
 ## and cell_particles' under its length, every other array whole; a read
 ## the device fails is an error and no state at all, never a state with
 ## an array missing or one of words the device did not hand (the seal,
-## below: every one of its reads is checked by itself). Both are the
-## parity harness's and the hash's; neither runs per tick (design 8, P7).
+## below: every one of its reads is checked by itself). read_state is
+## the download's (the parity harness's), the hash's, the save's, the
+## load's and the slow readback's (LiquidGpuSolver._download); write_state
+## is the slow readback's alone, which alone of them runs within a tick
+## (a readback whose dispatches did not cover the state: the merge run on
+## the CPU and the state written back), and an upload goes up by
+## write_state_over (design 8, P7: the hash and the save never per tick).
 ## A readback or a save walks the state's rows (buffer_rows), never every
 ## buffer the frame holds.
 ##
 ## The buffers that are no state (non_state_rows; exact S5: sized once).
-## Ten buffers beside the state's. u_src and v_src, a word per u face
+## Twelve buffers beside the state's: the ten below and the liquid
+## layer's two, LAYER_MERGE and LAYER (the paragraph on the liquid layer's
+## two buffers, below). u_src and v_src, a word per u face
 ## and per v face: the copies of the two lattices that the twin's
 ## viscosity takes before it writes a face (LiqViscosity.run's
 ## duplicates), which a stage can only keep in a buffer; the stage that
@@ -137,8 +144,12 @@ extends RefCounted
 ## The stages (plan Tasks 18 to 21a). A stage file is
 ## res://src/shaders/liquids/<name>.glsl (LiquidDispatchPlan.STAGE_FILES),
 ## compiled at setup by LiquidShaders with one pipeline each and one
-## uniform set, or two for a file whose dispatches exchange two of its
-## buffers (the pressure's, below). What a stage binds is read from its
+## uniform set, the declared one (SET_DECLARED), and a second of one of
+## three kinds where the plan asks it: the exchanged set of a file whose
+## dispatches exchange two of its buffers (SET_EXCHANGED, the pressure's,
+## below), the layer's set of each of the two merge files (SET_LAYER, the
+## liquid layer's paragraph) and, for the stamp's stage, a set a buffer it
+## stamps (LiquidDispatchPlan.SEAL_FILE, the seal's paragraph). What a stage binds is read from its
 ## own text (LiquidShaders.bindings_of): the buffer declared at binding b
 ## of set 0 is named by the array it declares, the name of a LiquidState
 ## array and so of a buffer here (the Scalars block is the scalars'
@@ -170,8 +181,8 @@ extends RefCounted
 ## The layer is made by the merge's scatter and compaction and then
 ## liq_layer (LiquidDispatchPlan.layer_rows). The two merge files declare
 ## the readback buffer, where a readback's build packs its slots; the
-## layer's runs of them go on a third uniform set of each
-## (LiquidDispatchPlan.LAYER_SETS, SET_LAYER), in which LAYER_MERGE, a
+## layer's runs of them go on a second uniform set of each, the plan's
+## third kind of set (LiquidDispatchPlan.LAYER_SETS, SET_LAYER), in which LAYER_MERGE, a
 ## buffer of the readback's size that no readback reads, is bound where
 ## they declare `readback`: so a layer writes no word of the readback
 ## buffer, whose words a held readback and the build's seal are read from.
@@ -202,7 +213,7 @@ extends RefCounted
 ## returns no result, and a read behind a failed wait comes back at its
 ## full size all the same. What it then holds was put on record by a probe
 ## that stalls the device (tests/perf/liquids/device_stall/stall_probe.gd;
-## REPORT.md beside it): on Metal, whose driver gives a wait up after a
+## its record tests/perf/liquids/REPORT.md, the stall probe's sections): on Metal, whose driver gives a wait up after a
 ## second, every byte 0 in most reads and the buffer's true words in some
 ## (a read of a buffer the stalled work leaves alone may be answered all
 ## the same); and on Vulkan, where no wait gave up, a read the driver
@@ -260,8 +271,9 @@ extends RefCounted
 ## proves that the device ran the stamp's dispatch and, behind it, the
 ## read's copy; and since the device orders its work by the buffers each
 ## step uses, that every step submitted before them and using that
-## buffer has run. It does not prove more. The readback's stamp is the
-## first store of the build's last dispatch and not its last act: it
+## buffer has run. It does not prove more. The readback's stamp is
+## among the first stores of the build's last dispatch (the header's, in
+## the invocation of row 0) and not its last act: it
 ## tells a build the device never reached from one it did, and not a
 ## last dispatch that ended midway (a submit that ended in an error
 ## would carry the stamp; no record shows such an end). And the engine
@@ -276,7 +288,8 @@ extends RefCounted
 ## and takes a wait that gave up for a frame that ended: the next write
 ## staged then lies on the block's first bytes again, where the bytes of a
 ## write the device has not taken yet may still lie (the record:
-## REPORT.md, part 4). The device does not say that a wait gave up. The
+## tests/perf/liquids/REPORT.md, the stall probe's "Part 4: a write that
+## waits"). The device does not say that a wait gave up. The
 ## sign taken is the wait's length: on the driver on record a wait that
 ## gave up took the engine's whole second, 1000 to 1002 ms each time, and
 ## on the other none gives up. A wait of DOUBT_USEC, half a second, or

@@ -13,7 +13,8 @@ extends RefCounted
 ## them does, under the word of an earlier read; and _giving_up, the
 ## waits to come that are taken for waits that gave up): what a stalled
 ## device really hands is the stall probe's record
-## (tests/perf/liquids/device_stall/stall_probe.gd; REPORT.md beside it),
+## (tests/perf/liquids/device_stall/stall_probe.gd; its record
+## tests/perf/liquids/REPORT.md),
 ## which this test's seam repeats. Every expected value is the twin's, an
 ## integer, or a line of text compared by equality or by its fixed parts.
 ## Twenty-two clauses:

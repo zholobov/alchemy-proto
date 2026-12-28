@@ -342,7 +342,11 @@ extends RefCounted
 ## is state at the hash point, like carried_over: the save holds it,
 ## CellTick.state_hash folds it after the solver's hash (fold_waiting; a
 ## bridge with nothing waiting folds nothing, so the hash of a tick whose
-## pool is not near its bound is as it was) and the load restores it. The
+## pool is not near its bound is as it was) and the load restores it.
+## The carried rows are folded behind what waits, for the same reason
+## (fold_carried; the liquids plan's final review, I1, 2026-12-27): they
+## too are matter held in neither the world nor the solver at the hash
+## point, and a bridge with nothing carried folds nothing for them. The
 ## spigot is kept inside the pool by the tick, which cuts the rate it
 ## hands the solver to the room the pool is sure to have (pool_room,
 ## CellTick._spigot_of_tick).
@@ -395,6 +399,11 @@ extends RefCounted
 ## holding an overflow entry (a fifth key, the path the build logs at
 ## every tick) is sent a SET_ENERGY at every tick: the figure counts the
 ## entry, the merge's sum does not, and the figure is the right one.
+
+## The word fold_carried folds before the carried rows: below every word
+## that begins what waits or an entry of it (waiting_first and a cell are
+## 0 or more), so the fold of one list cannot be read as the other's.
+const CARRIED_MARK := -1
 
 var world: CellWorld
 var props: CellProps
@@ -1015,6 +1024,35 @@ func fold_waiting(h: int) -> int:
 	for entry in waiting:
 		for key: String in ["cell", "substance", "kind", "amount", "energy"]:
 			var word: int = entry[key]
+			h = FixedMath.fnv1a64(h, word)
+	return h
+
+
+func fold_carried(h: int) -> int:
+	## Folds the carried rows into the hash h by FixedMath.fnv1a64 (exact
+	## P7, as fold_waiting does for what waits; the liquids plan's final
+	## review, I1, 2026-12-27): CARRIED_MARK, then each row's cell,
+	## substance, kind, amount and energy in the list's order. Nothing is
+	## folded while nothing is carried, so h comes back as it was.
+	## CellTick.state_hash calls it behind fold_waiting. The mark keeps the
+	## two lists apart: what waits begins with waiting_first and each of
+	## its entries with a cell, all 0 or more, and the mark (-1) stands
+	## where one of those would, so the words folded for one state can
+	## never be the words folded for a state that holds the same rows in
+	## the other list (one row waiting and none carried folds
+	## [waiting_first, row], one carried and none waiting [-1, row]; a row
+	## waiting and a row carried [waiting_first, row, -1, row], two waiting
+	## [waiting_first, row, row], which without the mark would be the same
+	## words). Two different sequences of words hash alike only by a 64-bit
+	## chance, and two of one length that differ in one word alone never:
+	## each fold x -> (x ^ v) * FNV_PRIME is a bijection of x for a given v
+	## and of v for a given x.
+	if carried_over.is_empty():
+		return h
+	h = FixedMath.fnv1a64(h, CARRIED_MARK)
+	for row in carried_over:
+		for key: String in ["cell", "substance", "kind", "amount", "energy"]:
+			var word: int = row[key]
 			h = FixedMath.fnv1a64(h, word)
 	return h
 

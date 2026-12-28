@@ -47,6 +47,8 @@ const PAINTS := 10
 ## The pool far from its bound (the source review's probe H4): 100 of the
 ## 256 slots in use, 156 free.
 const LAID_FAR := 100
+## The words of a stub that loses itself in its apply (why_behind_apply).
+const LOST_IN_APPLY_LINE := "the solver is lost: in apply, the proof of the edits was refused"
 const LOST_LINE := "the solver is lost: in readback, the read of 15200 words of `readback` brought 0 in its word 9 where 37 was chosen for this read (zeros: the device did not complete the read)"
 
 
@@ -62,6 +64,7 @@ static func run_tests() -> Array:
 		_test_build_consumes_the_readback_taken(),
 		_test_stub_says_what_it_was_told(),
 		_test_stub_hands_the_readbacks_laid(),
+		_test_tick_says_a_solver_lost_in_its_apply(),
 		_test_tick_over_a_solver_with_no_device(),
 	]
 
@@ -162,8 +165,9 @@ static func _test_tick_without_a_readback_changes_nothing() -> Dictionary:
 	##     and every other reading are as they were.
 	## In every case the tick's hash behind the call is the world's hash
 	## folded with what the solver then answers, 0 from a solver that
-	## cannot be read and the stub's word from one that hands null, and
-	## with what waits (CellTick.state_hash).
+	## cannot be read and the stub's word from one that hands null, with
+	## what waits and with the carried row (CellTick.state_hash; the
+	## carried rows folded since the liquids plan's final review, I1).
 	## After each, nothing of _standing differs but that hash in the fourth
 	## case, the timings included (the
 	## tick that did not run kept none), and the stub was called for
@@ -208,14 +212,14 @@ static func _test_tick_without_a_readback_changes_nothing() -> Dictionary:
 		var calls: Array = row[4]
 		var reads_otherwise: Array = row[5]
 		var solver_word: int = row[6]
-		var hash_behind := t.bridge.fold_waiting(FixedMath.fnv1a64(t.world.state_hash(), solver_word))
+		var hash_behind := t.bridge.fold_carried(t.bridge.fold_waiting(FixedMath.fnv1a64(t.world.state_hash(), solver_word)))
 		if (differing != PackedStringArray(reads_otherwise) or not later.is_empty() or int(after["hash"]) != hash_behind
 				or said != PackedStringArray([String(row[3])]) or asked != PackedStringArray(calls) or behind != PackedStringArray(["run_substeps"])):
 			wrong.append("%s: changed %s and then %s, hash %d against %d, messages %s, calls %s then %s" % [String(row[0]), str(differing), str(later),
 				int(after["hash"]), hash_behind, str(said), str(asked), str(behind)])
 	OS.remove_logger(counter)
 	var ok := wrong.is_empty() and counter.count() == 0
-	var msg := "expected, for a solver that is lost, one whose table was refused, one that hands null and one its readback loses, nothing of the standing tick changed by run_tick (but the tick's hash where the readback lost the solver: the solver's part of it reads 0 from then on) nor by run_substeps behind it, the hash behind the call the world's folded with the solver's answer and what waits, the one message `tick 3 did not run: <why>`, the solver asked [unusable] or [unusable, readback, unusable] and then for the substeps alone, and nothing logged; got %d wrong: %s; logged %s" % [
+	var msg := "expected, for a solver that is lost, one whose table was refused, one that hands null and one its readback loses, nothing of the standing tick changed by run_tick (but the tick's hash where the readback lost the solver: the solver's part of it reads 0 from then on) nor by run_substeps behind it, the hash behind the call the world's folded with the solver's answer, what waits and what is carried, the one message `tick 3 did not run: <why>`, the solver asked [unusable] or [unusable, readback, unusable] and then for the substeps alone, and nothing logged; got %d wrong: %s; logged %s" % [
 		wrong.size(), "; ".join(wrong), str(counter.logged().slice(0, 3))]
 	return H.result("lost_tick_without_a_readback_changes_nothing", ok, msg)
 
@@ -698,8 +702,10 @@ static func _test_stub_hands_the_readbacks_laid() -> Dictionary:
 	## under a CellTick whose solver is the stub with the one readback
 	## laid: run_tick says nothing, tick_index is 1, the cell holds the
 	## water as OWNER_LIQUID and the calls are [unusable, readback,
-	## set_obstacles, apply]: the first apply's mask and the apply, no
-	## substep. Break: hand the held readback with its flows left on it
+	## set_obstacles, apply, unusable]: the first apply's mask and the
+	## apply, then the one question behind the apply (the liquids plan's
+	## final review: the tick says a solver lost in its apply in that
+	## tick), no substep. Break: hand the held readback with its flows left on it
 	## (the bridge books the spigot's 11 quanta at every tick), or hand a
 	## copy at each call (no readback is ever the held one).
 	var w := CellWorld.new(4, 4)
@@ -737,11 +743,82 @@ static func _test_stub_hands_the_readbacks_laid() -> Dictionary:
 	var ok := (answers == ["", "", ""] and handed == [true, true, true] and flows == [[1, 11, 5], [0, 0, 0], [0, 0, 0]] and merge_kept
 		and turns == [[1, 1, 11], [2, 1, 11], [1, 1, 11]] and none and refused and t.messages.is_empty() and t.tick_index == 1
 		and L.liquid_portions(w, 5) == [H.WATER, ONE / 4]
-		and driven.calls == PackedStringArray(["unusable", "readback", "set_obstacles", "apply"]))
-	var msg := "expected a stub told nothing to answer [lost, table_fault, unusable] = three empty texts; one readback laid handed three times as the same object with [escaped entries, spigot amount, spigot energy] = [1, 11, 5] then [0, 0, 0] twice and its merge kept; two laid handed [1, 2, 1], each with its flows; none laid and a lost stub null; and a tick over the stub to say nothing, reach tick 1, hold [water, ONE / 4] in cell 5 and call [unusable, readback, set_obstacles, apply]; got %s, same object %s, flows %s, merge kept %s, turns %s, null %s and %s, messages %s, tick %d, portions %s, calls %s" % [
+		and driven.calls == PackedStringArray(["unusable", "readback", "set_obstacles", "apply", "unusable"]))
+	var msg := "expected a stub told nothing to answer [lost, table_fault, unusable] = three empty texts; one readback laid handed three times as the same object with [escaped entries, spigot amount, spigot energy] = [1, 11, 5] then [0, 0, 0] twice and its merge kept; two laid handed [1, 2, 1], each with its flows; none laid and a lost stub null; and a tick over the stub to say nothing, reach tick 1, hold [water, ONE / 4] in cell 5 and call [unusable, readback, set_obstacles, apply, unusable]; got %s, same object %s, flows %s, merge kept %s, turns %s, null %s and %s, messages %s, tick %d, portions %s, calls %s" % [
 		str(answers), str(handed), str(flows), str(merge_kept), str(turns), str(none), str(refused), str(t.messages), t.tick_index,
 		str(L.liquid_portions(w, 5)), str(driven.calls)]
 	return H.result("lost_stub_hands_the_readbacks_laid", ok, msg)
+
+
+static func _test_tick_says_a_solver_lost_in_its_apply() -> Dictionary:
+	## Ruling R160 (carried Q1 and U3; the liquids plan's final review): a
+	## tick that runs and loses its solver in its apply says so in its own
+	## messages, not one tick late. Behind the bridge's apply the tick asks
+	## unusable() once and appends "tick N" + CellTick.LOST_IN_APPLY + the
+	## reason. The 4x4 world of the test above under a CellTick whose
+	## solver is a stub with one readback laid, twice:
+	##   - a stub that turns unusable inside its apply (why_behind_apply =
+	##     LOST_IN_APPLY_LINE): the tick runs whole (tick_index 0 to 1,
+	##     cell 5 holds the water laid, [water, ONE / 4]) and its messages
+	##     are exactly ["tick 0 lost its solver in its apply: the solver is
+	##     lost: in apply, the proof of the edits was refused"]; the calls
+	##     are [unusable, readback, set_obstacles, apply, unusable]. The
+	##     next tick does not run and says so ("tick 1 did not run: " and
+	##     the same words), the stub asked [unusable] alone, tick_index
+	##     still 1. And the sandbox's filter (TickMessageFilter) stops on
+	##     the first tick's line, logging it with the stop line, and logs
+	##     nothing of the second's: the sandbox stops driving the solver in
+	##     the tick of the loss;
+	##   - a stub that stays usable: the same tick says nothing and its
+	##     calls are the same five (the question is asked at every tick
+	##     that runs, and a solver that can be used answers "").
+	## Break: leave the question out (the first tick says nothing, the
+	## loss shows in the next tick's line alone), or ask it before the
+	## apply (the stub has not lost itself yet: the first tick says
+	## nothing).
+	var w := CellWorld.new(4, 4)
+	var p := L.props()
+	H.fill_air(w, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	var losing := StubLiquidSolver.new()
+	losing.laid = [_laid_readback(w, 5, ONE / 4, 1000)]
+	losing.why_behind_apply = LOST_IN_APPLY_LINE
+	t.solver = losing
+	t.run_tick()
+	var said := t.messages.duplicate()
+	var first_calls := losing.calls.duplicate()
+	var first_index := t.tick_index
+	var portions := L.liquid_portions(w, 5)
+	var filter := TickMessageFilter.new()
+	var logged := filter.lines_of(said, 0)
+	var stopped_at_first := filter.stopped
+	var from := losing.calls.size()
+	t.run_tick()
+	var next_said := t.messages.duplicate()
+	var next_calls := losing.calls.slice(from)
+	var next_logged := filter.lines_of(next_said, 100)
+	var w2 := CellWorld.new(4, 4)
+	H.fill_air(w2, p)
+	var t2 := CellTick.new(w2, p, Vessel.new())
+	var healthy := StubLiquidSolver.new()
+	healthy.laid = [_laid_readback(w2, 5, ONE / 4, 1000)]
+	t2.solver = healthy
+	t2.run_tick()
+	var five := PackedStringArray(["unusable", "readback", "set_obstacles", "apply", "unusable"])
+	var line := "tick 0 lost its solver in its apply: " + LOST_IN_APPLY_LINE
+	var ok := (said == PackedStringArray([line]) and first_calls == five and first_index == 1 and portions == [H.WATER, ONE / 4]
+		and logged == PackedStringArray([line, TickMessageFilter.STOPPED_LINE]) and stopped_at_first
+		and next_said == PackedStringArray(["tick 1 did not run: " + LOST_IN_APPLY_LINE]) and next_calls == PackedStringArray(["unusable"])
+		and t.tick_index == 1 and next_logged.is_empty()
+		and t2.messages.is_empty() and healthy.calls == five and t2.tick_index == 1)
+	var msg := ("expected the losing stub's tick to say [%s], call %s, reach tick 1 with [water, ONE / 4] in cell 5, the filter "
+		+ "to log the line and the stop line and stop; the next tick to say [tick 1 did not run: <the same words>], ask "
+		+ "[unusable] alone, stay at 1 and log nothing; and the usable stub's tick to say nothing, call the same five and "
+		+ "reach tick 1; got %s, calls %s, tick %d, portions %s, logged %s (stopped %s); then %s, calls %s, tick %d, logged "
+		+ "%s; the usable one %s, calls %s, tick %d") % [
+			line, str(five), str(said), str(first_calls), first_index, str(portions), str(logged), str(stopped_at_first),
+			str(next_said), str(next_calls), t.tick_index, str(next_logged), str(t2.messages), str(healthy.calls), t2.tick_index]
+	return H.result("lost_in_the_apply_said_in_its_tick", ok, msg)
 
 
 static func _test_tick_over_a_solver_with_no_device() -> Dictionary:

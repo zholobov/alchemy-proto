@@ -1528,7 +1528,10 @@ static func _test_merge_cell_of_a_cell_ends_with_sixteen() -> Dictionary:
 	## seventeen: index 0 of 65_536 and sixteen of 65_537, 1_114_128
 	## quanta, 65_552 above a cell: no two sum within 131_072 (131_073 at
 	## the least), run returns false and no word changes. Its relief is
-	## the density correction's, not the merge's. Break: hold the sum to a
+	## not the merge's: since the settling plan's Task 14 it is the settle
+	## stage's (stage 14b's compression term, LiqSettlePotential, relieves
+	## an over-full cell; the density correction that relieved it before
+	## left the solver then, LiqDivergence's header). Break: hold the sum to a
 	## cell (the first cell ends with index 0 at 557_056 and fifteen of
 	## 32_768; the third merges), or stop a walk at the first index without
 	## a partner (the first cell keeps 29).
