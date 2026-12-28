@@ -637,12 +637,26 @@ static func _test_seal_in_no_hash_or_save() -> Dictionary:
 	## downloaded holds it. The hash and the save of the GPU solver are the
 	## twin's own code over that state: read here on the text of
 	## src/liquids/liquid_gpu_solver.gd with the static guards' scanner,
-	## the bodies of state_hash and save name no seal (no RB_NONCE, no
-	## nonce, no seal, no _stamp); state_hash ends in one call of
-	## `_twin_over(s).state_hash()`, save takes `_twin_over(s).save()` once
-	## and adds to it exactly the keys "tick" and "spawns_taken" (the
-	## lines that write `data[...]`, strings kept: two, one each). Break:
-	## add the seal's word to the save as a key, or fold it into the hash.
+	## which matches a pattern on one line at a time (so `$` is the line's
+	## end). The two bodies as they stand, counted by hand:
+	##   - names of the seal (RB_NONCE, nonce, seal, _stamp) in the code of
+	##     state_hash: 0; of save: 0;
+	##   - state_hash's last line, whole: `return _twin_over(s).state_hash()`
+	##     with nothing after it: 1;
+	##   - save's `_twin_over(s).save()`: 1;
+	##   - save's lines that write `data[...] =` (strings kept): 2, and of
+	##     them each whole: `data["tick"] = _tick`: 1, and
+	##     `data["spawns_taken"] = LiquidReadbackLayout.taken_of(head[
+	##     LiquidReadbackLayout.RB_SPAWNS_TAKEN])`: 1;
+	##   - save's lines that name `data` at all: its `var`, the two writes
+	##     and the `return`: 4;
+	##   - save's lines that name `head`: its `var`, the `is_empty` test
+	##     and the `taken_of` line: 3.
+	## So [0, 0, 1, 1, 2, 1, 1, 4, 3]. Breaks: the seal's word added to the
+	## save as a key (keys 3), mixed into the hash's return (`^ <word>`:
+	## the return's line 0), into a key's value (`_tick ^ head[0]`: the
+	## tick's line 0, head 4), or merged in by another call (`data.merge`:
+	## data 5).
 	var text := FileAccess.get_file_as_string("res://src/liquids/liquid_gpu_solver.gd")
 	var hash_body := L.body_of(text, "func state_hash(")
 	var save_body := L.body_of(text, "func save(")
@@ -650,16 +664,20 @@ static func _test_seal_in_no_hash_or_save() -> Dictionary:
 	var counts: Array[int] = [
 		TestStaticGuards.findings(hash_body, seal, "state_hash").size(),
 		TestStaticGuards.findings(save_body, seal, "save").size(),
-		TestStaticGuards.findings(hash_body, ["\\breturn _twin_over\\(s\\)\\.state_hash\\(\\)"], "state_hash").size(),
+		TestStaticGuards.findings(hash_body, ["^\\s*return _twin_over\\(s\\)\\.state_hash\\(\\)\\s*$"], "state_hash").size(),
 		TestStaticGuards.findings(save_body, ["\\b_twin_over\\(s\\)\\.save\\(\\)"], "save").size(),
 		TestStaticGuards.text_findings(save_body, ["\\bdata\\[[^\\]]*\\]\\s*="], "save").size(),
-		TestStaticGuards.text_findings(save_body, ["\\bdata\\[\"tick\"\\]\\s*="], "save").size(),
-		TestStaticGuards.text_findings(save_body, ["\\bdata\\[\"spawns_taken\"\\]\\s*="], "save").size(),
+		TestStaticGuards.text_findings(save_body, ["^\\s*data\\[\"tick\"\\] = _tick\\s*$"], "save").size(),
+		TestStaticGuards.text_findings(save_body,
+			["^\\s*data\\[\"spawns_taken\"\\] = LiquidReadbackLayout\\.taken_of\\(head\\[LiquidReadbackLayout\\.RB_SPAWNS_TAKEN\\]\\)\\s*$"],
+			"save").size(),
+		TestStaticGuards.findings(save_body, ["\\bdata\\b"], "save").size(),
+		TestStaticGuards.findings(save_body, ["\\bhead\\b"], "save").size(),
 	]
-	var want: Array[int] = [0, 0, 1, 1, 2, 1, 1]
+	var want: Array[int] = [0, 0, 1, 1, 2, 1, 1, 4, 3]
 	var ok := counts == want and not hash_body.is_empty() and not save_body.is_empty()
-	var msg := ("expected [seal names in state_hash, in save, the twin's hash returned, the twin's save taken, keys written, "
-		+ "\"tick\", \"spawns_taken\"] = %s; got %s") % [str(want), str(counts)]
+	var msg := ("expected [seal names in state_hash, in save, the twin's hash returned whole, the twin's save taken, keys written, "
+		+ "\"tick\" whole, \"spawns_taken\" whole, lines naming data, lines naming head] = %s; got %s") % [str(want), str(counts)]
 	return H.result("gpu_seal_in_no_hash_or_save", ok, msg)
 
 

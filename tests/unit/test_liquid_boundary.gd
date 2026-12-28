@@ -2610,20 +2610,30 @@ static func _test_sediment_carries_no_solutes() -> Dictionary:
 	## it): an ADD_SOLUTE shares among the solvent's live KIND_LIQUID
 	## particles alone. A 5x4 state, cell (1, 1) = 6: index 0 a water of
 	## 100_000 as liquid carrying IRON 40 in its slot A, index 1 a sand of
-	## 100_000 as sediment. The edits on cell 6, sorted: scale_solute(IRON,
-	## 1 / 2), then add_solute(WATER, IRON, 10).
-	##   the scale: index 0's IRON floor(40 * 1 / 2) = 20; index 1 holds
-	##     no IRON and is left;
-	##   the add: the solvent's liquid particles are index 0 alone, its
-	##     amount 100_000 of 100_000: the share floor(10 * 100_000 /
-	##     100_000) = 10, nothing over: index 0's IRON 20 + 10 = 30.
+	## 100_000 as sediment (another substance's sediment), index 2 a water
+	## of 100_000 as sediment (the solvent's own sediment). The edits on
+	## cell 6, sorted: scale_solute(IRON, 1 / 2), then add_solute(WATER,
+	## IRON, 10).
+	##   the scale: index 0's IRON floor(40 * 1 / 2) = 20; indices 1 and 2
+	##     hold no IRON and are left;
+	##   the add: the solvent's liquid particles are index 0 alone (index 2
+	##     is water but sediment), the solvent's total 100_000: the share
+	##     floor(10 * 100_000 / 100_000) = 10, nothing over: index 0's IRON
+	##     20 + 10 = 30.
 	## So index 0 reads [solute A, its amount, solute B, its amount] =
-	## [IRON, 30, 0, 0] and the sediment [0, 0, 0, 0]. Break: share the add
-	## among every live particle of the cell (each 5: the sediment claims
-	## IRON 5 and the water reads 25).
+	## [IRON, 30, 0, 0] and both sediments [0, 0, 0, 0]. Breaks:
+	##   - the add shared among every live particle of the cell (the sand
+	##     and both waters, 300_000): each floor(10 * 100_000 / 300_000) =
+	##     3, the remainder 1 to index 0: [IRON, 24, 0, 0, IRON, 3, 0, 0,
+	##     IRON, 3, 0, 0];
+	##   - the kind dropped from the solvent's test, or the solvent's own
+	##     sediment accepted beside its liquid: the two waters, 200_000,
+	##     each floor(10 * 100_000 / 200_000) = 5, nothing over: [IRON, 25,
+	##     0, 0, 0, 0, 0, 0, IRON, 5, 0, 0].
 	var s := L.state(5, 4)
 	_add_at(s, 1, 1, H.WATER, LIQUID, 100_000, 0)
 	_add_at(s, 1, 1, H.SAND, SEDIMENT, 100_000, 0)
+	_add_at(s, 1, 1, H.WATER, SEDIMENT, 100_000, 0)
 	s.set_particle(0, W_SOLUTE_A, H.IRON)
 	s.set_particle(0, W_SOLUTE_AMT_A, 40)
 	var e := LiquidEdits.new()
@@ -2636,9 +2646,10 @@ static func _test_sediment_carries_no_solutes() -> Dictionary:
 	for i in range(s.live):
 		words.append_array([s.particle(i, W_SOLUTE_A), s.particle(i, W_SOLUTE_AMT_A), s.particle(i, W_SOLUTE_B),
 			s.particle(i, W_SOLUTE_AMT_B)])
-	var want: Array[int] = [H.IRON, 30, 0, 0, 0, 0, 0, 0]
-	var ok := words == want and s.particle(1, W_KIND) == SEDIMENT
-	var msg := "expected the solute words [the water's four, the sediment's four] = %s; got %s" % [str(want), str(words)]
+	var want: Array[int] = [H.IRON, 30, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+	var ok := words == want and s.particle(1, W_KIND) == SEDIMENT and s.particle(2, W_KIND) == SEDIMENT
+	var msg := ("expected the solute words [the liquid water's four, the sand sediment's four, the water sediment's four] = %s; "
+		+ "got %s") % [str(want), str(words)]
 	return H.result("apply_sediment_carries_no_solutes", ok, msg)
 
 
@@ -2686,13 +2697,15 @@ static func _test_apply_assert_lines_guard() -> Dictionary:
 	##   - LiqApply._set_energy (src/liquids/twin/stage_apply.gd) asserts
 	##     a figure of 0 or more, and a live particle to take a figure
 	##     above 0 (design 7.3, set_energy: "the twin asserts both").
+	## Each pattern runs to the comma that ends the condition, so a
+	## condition widened after it (fits_word(value) or true) is no match.
 	## It holds that the asserts are written, not that they fire. Break:
-	## drop any of the three lines.
+	## drop any of the three lines, or weaken its condition.
 	var state_text := FileAccess.get_file_as_string("res://src/liquids/liquid_state.gd")
 	var apply_text := FileAccess.get_file_as_string("res://src/liquids/twin/stage_apply.gd")
 	var set_energy := L.body_of(apply_text, "static func _set_energy(")
 	var counts: Array[int] = [
-		TestStaticGuards.findings(L.body_of(state_text, "func set_particle("), ["\\bassert\\(fits_word\\(value\\)"], "set_particle").size(),
+		TestStaticGuards.findings(L.body_of(state_text, "func set_particle("), ["\\bassert\\(fits_word\\(value\\),"], "set_particle").size(),
 		TestStaticGuards.findings(set_energy, ["\\bassert\\(energy >= 0,"], "_set_energy").size(),
 		TestStaticGuards.findings(set_energy, ["\\bassert\\(lowest >= 0 or energy == 0,"], "_set_energy").size(),
 	]
