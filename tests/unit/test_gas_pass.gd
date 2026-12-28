@@ -81,6 +81,7 @@ static func run_tests() -> Array:
 		_test_no_cap_at_tick_dt(),
 		_test_snapshot_refreshes_changed_chunk(),
 		_test_field_exact_at_tick_end(),
+		_test_snapshot_list_second_world(),
 		_test_diffusion_scales_with_permeability(),
 		_test_diffusion_cross_sleeping_pair(),
 		_test_link_pile_pair_cross_sleeping(),
@@ -1463,7 +1464,7 @@ static func _test_field_exact_at_tick_end() -> Dictionary:
 	var exact := true
 	for cell in range(w.cell_count):
 		exact = (exact and f.quantity[cell] == w.gas_quantity(cell)
-			and f.capacity[cell] == GasField.capacity_of(w, cell, p))
+			and f.capacity[cell] == GasField.capacity_of(w, cell, p) and f.sole[cell] == GasPass._sole_gas(w, cell))
 	var ok := (e_puff == 1515 and f.touched.is_empty() and exact and f.quantity[23] == ONE + 4369
 		and f.capacity[23] == 1_050_090 and w.gas_quantity(23) == ONE + 4369 and w.gas_quantity(0) == ONE + 4370
 		and H.total_amount(w, H.AIR) == 24 * ONE + 104_857 and s.changed == PackedInt32Array([1, 1, 1]))
@@ -1474,6 +1475,57 @@ static func _test_field_exact_at_tick_end() -> Dictionary:
 			e_puff, f.touched.size(), str(exact), f.quantity[23], f.capacity[23], w.gas_quantity(23),
 			w.gas_quantity(0), H.total_amount(w, H.AIR), str(s.changed)]
 	return H.result("gas_field_exact_at_tick_end", ok, msg)
+
+
+static func _second_world_case(gp: GasPass, w: CellWorld, p: CellProps) -> bool:
+	## Runs gp on w and a fresh pass on a copy of w, each with every chunk
+	## active; whether the two fields agree array for array (the caches,
+	## sole, kinds_changed and the bodies) and the two worlds hash equal.
+	var copy := CellWorld.new(w.width, w.height)
+	copy.copy_from(w)
+	var fresh := GasPass.new()
+	gp.run(w, p, NO_SKY, H.all_active(w))
+	fresh.run(copy, p, NO_SKY, H.all_active(copy))
+	var a := gp.field
+	var b := fresh.field
+	return (a.kind == b.kind and a.tau == b.tau and a.capacity == b.capacity and a.quantity == b.quantity
+		and a.density == b.density and a.perm == b.perm and a.sole == b.sole and a.kinds_changed == b.kinds_changed
+		and a.body_of == b.body_of and a.body_cells == b.body_cells and a.body_start == b.body_start
+		and a.body_size == b.body_size and a.body_touches_sky == b.body_touches_sky and a.body_count == b.body_count
+		and w.state_hash() == copy.state_hash())
+
+
+static func _test_snapshot_list_second_world() -> Dictionary:
+	## A pass handed a second world of another size gives what a fresh pass
+	## gives (Review Focus 3): its scratch, sized for the first world, grows
+	## for the second. One GasPass runs the 24x1 sealed row (24 cells), then a
+	## 16x16 world of air ONE with steam ONE added at (8,8) (256 cells, the
+	## steam diffusing), then the row again (24 cells, the scratch now longer
+	## than the world); before each run the world is copied and a fresh
+	## GasPass runs the copy, every chunk active in both. After each run the
+	## two fields are equal array for array (kind, tau, capacity, quantity,
+	## density, perm, sole, kinds_changed, body_of, body_cells, body_start,
+	## body_size, body_touches_sky, body_count) and the two worlds' state
+	## hashes are equal. A differential test: it passes on any snapshot that
+	## lists the cells it should, and fails on a pass whose scratch kept the
+	## first world's size. Break: _refresh_cells sized at the pass's first
+	## world alone (the second run writes past its end).
+	var p := H.make_props()
+	var row := _sealed_row_24()
+	row.reset_energy_ambient(p)
+	var square := CellWorld.new(16, 16)
+	H.fill_air(square, p)
+	_gas(square, 8, 8, H.STEAM, ONE)
+	square.set_ambient(square.idx(8, 8), p)
+	var gp := GasPass.new()
+	var first := _second_world_case(gp, row, p)
+	var second := _second_world_case(gp, square, p)
+	var third := _second_world_case(gp, row, p)
+	var ok := first and second and third and gp.field.cell_count == 24
+	var msg := ("expected the pass's field equal to a fresh pass's and the world hashes equal after the 24x1 row, "
+		+ "the 16x16 square and the row again, the field sized 24 at the end; got %s, %s, %s, sized %d") % [
+			str(first), str(second), str(third), gp.field.cell_count]
+	return H.result("gas_snapshot_list_second_world", ok, msg)
 
 
 static func _test_diffusion_scales_with_permeability() -> Dictionary:

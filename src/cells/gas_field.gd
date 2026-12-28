@@ -10,11 +10,12 @@ extends RefCounted
 ## the static definitions of tau, capacity and the density index (the float
 ## gas pass kept them on the pass), so the gas pass, pooling and advection
 ## read one chain. The gas pass owns one field per world and writes the
-## caches through refresh_cell, refresh_touched and rebuild_bodies alone; the
-## field never writes the world (R3: a zero-amount slot is compacted by the
-## pass that emptied it, not here). Every body here is integer-only:
-## products stay in 64 bits, divisions have non-negative operands and floor
-## (D1, D4), and each chain is written in its function's comment.
+## caches through refresh_cell, refresh_list, refresh_touched and
+## rebuild_bodies alone; the field never writes the world (R3: a zero-amount
+## slot is compacted by the pass that emptied it, not here). Every body here
+## is integer-only: products stay in 64 bits, divisions have non-negative
+## operands and floor (D1, D4), and each chain is written in its function's
+## comment.
 
 const KIND_FREE := 0
 const KIND_PILE := 1
@@ -48,6 +49,10 @@ var density := PackedInt64Array()
 ## Link permeability per cell, FRAC (design 4.1): FRAC_ONE free or sky, 0
 ## wall or closed, the amount-weighted powder permeability of a pile.
 var perm := PackedInt64Array()
+## The substance of the cell's one gas-owned slot, -1 when it holds none or
+## several, the slot counted whatever its amount (GasPass._sole_gas's figure,
+## cached by the refresh). Not state: nothing hashes or saves it.
+var sole := PackedInt32Array()
 ## Body label per cell; -1 for every cell that is not free.
 var body_of := PackedInt32Array()
 ## 1 where a free cell has a 4-neighbour of kind sky.
@@ -87,6 +92,8 @@ func _init(world: CellWorld) -> void:
 	quantity.resize(cell_count)
 	density.resize(cell_count)
 	perm.resize(cell_count)
+	sole.resize(cell_count)
+	sole.fill(-1)
 	body_of.resize(cell_count)
 	body_of.fill(-1)
 	sky_adjacent.resize(cell_count)
@@ -212,8 +219,11 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 	## room and counts for nothing as liquid) and the chains of capacity_of,
 	## density_index_of and _perm_from, tau through tau_of. Nothing is
 	## compacted: a zero-amount slot adds nothing to any sum and is the
-	## business of the pass that emptied it (R3). Raises kinds_changed when
-	## the kind differs from the cached one.
+	## business of the pass that emptied it (R3), but it counts as a gas
+	## slot for sole, which reads no amount (GasPass._sole_gas's figure: the
+	## one gas-owned slot's substance, -1 for none or several). Raises
+	## kinds_changed when the kind differs from the cached one. refresh_list
+	## writes these statements a second time: a change here is a change there.
 	var base := cell * CellWorld.SLOTS
 	var taken := 0
 	var powder := 0
@@ -222,6 +232,8 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 	var q := 0
 	var mass := 0
 	var weighted := 0
+	var gas_n := 0
+	var gas_sub := -1
 	for s in range(world.count[cell]):
 		var i := base + s
 		var a := world.amount[i]
@@ -229,6 +241,8 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 		if own == CellWorld.OWNER_GAS:
 			q += a
 			mass += world.mass_of(a, world.substance[i], props)
+			gas_n += 1
+			gas_sub = world.substance[i]
 			continue
 		if own >= CellWorld.OWNER_BODY_BASE:
 			body += a
@@ -240,6 +254,7 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 			weighted += (a * props.permeability_q[world.substance[i]]) >> FixedMath.FRAC_SHIFT
 		elif own == CellWorld.OWNER_LIQUID and props.phase[world.substance[i]] != SubstanceDef.Phase.GAS:
 			liquid += a
+	sole[cell] = gas_sub if gas_n == 1 else -1
 	var cell_mask := world.mask[cell]
 	var room := 0 if cell_mask == CellWorld.MASK_WALL else maxi(0, FixedMath.FRAC_ONE - taken)
 	var k := _kind_from(cell_mask, room, liquid, powder + body)
@@ -252,6 +267,115 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 	quantity[cell] = q
 	density[cell] = _density_from(mass, q, t)
 	perm[cell] = _perm_from(k, weighted, powder + body)
+
+
+## refresh_list is refresh_cell's statements written a second time, in one
+## loop over a list (rule W5 of the pass-speed design, measured 3.7 times
+## faster a cell than a call of refresh_cell a cell): a change to either is
+## a change to both. The test gas_field_refresh_list_is_refresh_cell
+## (tests/unit/test_gas_field.gd) holds the two texts together, field
+## against field and against the static laws, over a world that reaches
+## every branch of the law.
+func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n: int) -> void:
+	## Refreshes the first n cells of cells, in list order, as refresh_cell
+	## would: kind, tau, capacity, quantity, density, perm and sole, raising
+	## kinds_changed when a kind differs from the cached one. No function is
+	## called a cell beyond the engine's own: the world's and the table's
+	## arrays are read through locals taken once, and each chain is written
+	## in place, the names being the functions whose chains they are:
+	##   mass_of(a, sub)          = (a * density_q[sub]) >> FRAC_SHIFT
+	##   thermal_mass_of(a, sub)  = (mass_of * heat_capacity_q[sub]) >> FRAC_SHIFT
+	##   thermal_mass(cell)       = Σ over every slot of thermal_mass_of, plus
+	##                              (density_q[w] * heat_capacity_q[w]) >> FRAC_SHIFT
+	##                              for a wall of material w: folded into the
+	##                              same walk of the slots
+	##   e_ambient(cap)           = (cap * T_AMBIENT_Q) >> 22
+	##   tau_of                   = FRAC_ONE when cap or energy is 0, else
+	##                              mul_div(e_ambient(cap), FRAC_ONE, energy)
+	##   _kind_from, _density_from, _perm_from as written there
+	## with FixedMath.mul_div(a, b, c) = a * b / c.
+	var w_amount := world.amount
+	var w_owner := world.owner
+	var w_sub := world.substance
+	var w_solv := world.solvent
+	var w_count := world.count
+	var w_mask := world.mask
+	var w_wall := world.wall_substance
+	var w_energy := world.energy
+	var dens := props.density_q
+	var heat_cap := props.heat_capacity_q
+	var perm_q := props.permeability_q
+	var phase := props.phase
+	for c in range(n):
+		var cell := cells[c]
+		var base := cell * CellWorld.SLOTS
+		var taken := 0
+		var powder := 0
+		var body := 0
+		var liquid := 0
+		var q := 0
+		var mass := 0
+		var weighted := 0
+		var gas_n := 0
+		var gas_sub := -1
+		var cap := 0
+		for i in range(base, base + w_count[cell]):
+			var a := w_amount[i]
+			var sub := w_sub[i]
+			var own := w_owner[i]
+			var m := (a * dens[sub]) >> FixedMath.FRAC_SHIFT
+			cap += (m * heat_cap[sub]) >> FixedMath.FRAC_SHIFT
+			if own == CellWorld.OWNER_GAS:
+				q += a
+				mass += m
+				gas_n += 1
+				gas_sub = sub
+				continue
+			if own >= CellWorld.OWNER_BODY_BASE:
+				body += a
+			if w_solv[i] != -1:
+				continue
+			taken += a
+			if own == CellWorld.OWNER_POWDER:
+				powder += a
+				weighted += (a * perm_q[sub]) >> FixedMath.FRAC_SHIFT
+			elif own == CellWorld.OWNER_LIQUID and phase[sub] != SubstanceDef.Phase.GAS:
+				liquid += a
+		sole[cell] = gas_sub if gas_n == 1 else -1
+		var cell_mask := w_mask[cell]
+		var room := 0
+		if cell_mask == CellWorld.MASK_WALL:
+			var ws := w_wall[cell]
+			cap += (dens[ws] * heat_cap[ws]) >> FixedMath.FRAC_SHIFT
+		else:
+			room = maxi(0, FixedMath.FRAC_ONE - taken)
+		var solid := powder + body
+		var k := KIND_FREE
+		if cell_mask == CellWorld.MASK_WALL:
+			k = KIND_WALL
+		elif cell_mask == CellWorld.MASK_SKY:
+			k = KIND_SKY
+		elif room == 0 and liquid >= CellWorld.LIQ_MIN_Q:
+			k = KIND_CLOSED
+		elif solid >= PowderPass.POWDER_SOLID_Q:
+			k = KIND_PILE
+		if k != kind[cell]:
+			kind[cell] = k
+			kinds_changed = true
+		var e := w_energy[cell]
+		var t := FixedMath.FRAC_ONE
+		if cap != 0 and e != 0:
+			t = ((cap * CellWorld.T_AMBIENT_Q) >> 22) * FixedMath.FRAC_ONE / e
+		tau[cell] = t
+		capacity[cell] = (maxi(room, CellWorld.R_MIN_Q) * t) >> FixedMath.FRAC_SHIFT
+		quantity[cell] = q
+		density[cell] = 0 if q == 0 else ((mass * FixedMath.FRAC_ONE / q) * t) >> FixedMath.FRAC_SHIFT
+		if k == KIND_WALL or k == KIND_CLOSED:
+			perm[cell] = 0
+		elif k != KIND_PILE or solid <= 0:
+			perm[cell] = FixedMath.FRAC_ONE
+		else:
+			perm[cell] = weighted * FixedMath.FRAC_ONE / solid
 
 
 func refresh_all(world: CellWorld, props: CellProps) -> void:

@@ -53,6 +53,11 @@ var _world: CellWorld = null
 ## snapshot for the tick's sweeps; _active_n filled.
 var _active_cells := PackedInt32Array()
 var _active_n := 0
+## Cells of the active and changed chunks, in the snapshot's order, listed
+## for its one GasField.refresh_list; _refresh_n filled. Sized in _snapshot,
+## grown only upward.
+var _refresh_cells := PackedInt32Array()
+var _refresh_n := 0
 ## The flux list of the step being applied, one entry per move: source cell,
 ## destination cell, substance (-1 for the source's whole mix) and quantity
 ## (FRAC); _flux_n filled.
@@ -115,9 +120,15 @@ func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## that is active (marked last tick, the sandbox's paint included) or
 	## changed (this tick's heat and powder marks), lists the active chunks'
 	## cells for the sweeps, rows top-down and x ascending, and rebuilds the
-	## bodies when a refresh changed a kind.
+	## bodies when a refresh changed a kind. The cells to refresh are listed
+	## in the same walk and refreshed by one GasField.refresh_list (rule W5:
+	## a refresh reads the world alone and writes its own cell, so refreshing
+	## after the walk gives what a refresh in the walk gave).
 	field.begin_tick()
 	_active_n = 0
+	_refresh_n = 0
+	if _refresh_cells.size() < world.cell_count:
+		_refresh_cells.resize(world.cell_count)
 	var w := world.width
 	for y in range(world.height):
 		var row := y * w
@@ -130,10 +141,12 @@ func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
 			for x in range(cx * CellWorld.CHUNK, x_end):
 				var cell := row + x
-				field.refresh_cell(world, props, cell)
+				_refresh_cells[_refresh_n] = cell
+				_refresh_n += 1
 				if active:
 					_active_cells[_active_n] = cell
 					_active_n += 1
+	field.refresh_list(world, props, _refresh_cells, _refresh_n)
 	if field.kinds_changed:
 		field.rebuild_bodies(world)
 

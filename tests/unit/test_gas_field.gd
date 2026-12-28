@@ -35,6 +35,8 @@ static func run_tests() -> Array:
 		_test_density_index(),
 		_test_tau_range(),
 		_test_ledger_integers(),
+		_test_sole_is_sole_gas(),
+		_test_refresh_list_is_refresh_cell(),
 	]
 
 
@@ -654,3 +656,170 @@ static func _test_ledger_integers() -> Dictionary:
 		+ "after add_entered(5, 4, 1): entered[5] 4, energy_entered 1, net(5) 10, energy_net 5, net(1) 0; after "
 		+ "clear: empty, 0, 0, net(5) 0; got %s; %s; %s") % [left, entered, cleared]
 	return H.result("ledger_integers", left_ok and entered_ok and cleared_ok, msg)
+
+
+static func _test_sole_is_sole_gas() -> Dictionary:
+	## The cache sole holds GasPass._sole_gas's figure, the substance of the
+	## cell's one gas-owned slot, -1 for none or several, the slot counted
+	## whatever its amount. A 7x1 row, each case in a cell of its own:
+	## (0,0) nothing: -1; (1,0) air ONE: AIR (1); (2,0) air ONE and steam
+	## ONE: two gas slots, -1; (3,0) air ONE and a steam gas slot of amount 0
+	## left in place (emptied, not yet compacted, Review Focus 4: count stays
+	## 2): two gas-owned slots, -1; (4,0) water ONE as liquid and no gas: -1;
+	## (5,0) sand ONE as powder with air 2 * R_MIN_Q = 104_856 in its pores:
+	## the air is its one gas slot, AIR (1); (6,0) a wall holding nothing: -1.
+	## After refresh_all every cached value equals _sole_gas, and the row is
+	## pinned at [-1, 1, -1, -1, -1, 1, -1]. Break: refresh_cell counts a gas
+	## slot only when its amount is above 0 ((3,0) cached AIR, _sole_gas -1).
+	var w := CellWorld.new(7, 1)
+	var p := H.make_props()
+	_add(w, 1, 0, H.AIR, ONE, GAS)
+	_add(w, 2, 0, H.AIR, ONE, GAS)
+	_add(w, 2, 0, H.STEAM, ONE, GAS)
+	_add(w, 3, 0, H.AIR, ONE, GAS)
+	_add(w, 3, 0, H.STEAM, 0, GAS)
+	_add(w, 4, 0, H.WATER, ONE, LIQUID)
+	_add(w, 5, 0, H.SAND, ONE, POWDER)
+	_add(w, 5, 0, H.AIR, 2 * CellWorld.R_MIN_Q, GAS)
+	w.mask[w.idx(6, 0)] = CellWorld.MASK_WALL
+	w.reset_energy_ambient(p)
+	var f := GasField.new(w)
+	f.refresh_all(w, p)
+	var agree := true
+	var laws := PackedInt32Array()
+	for cell in range(w.cell_count):
+		agree = agree and f.sole[cell] == GasPass._sole_gas(w, cell)
+		laws.append(GasPass._sole_gas(w, cell))
+	var expected := PackedInt32Array([-1, H.AIR, -1, -1, -1, H.AIR, -1])
+	var ok := agree and f.sole == expected and w.count[w.idx(3, 0)] == 2
+	var msg := ("expected sole %s (nothing, air, air and steam, air and a zero steam slot, water, sand with air, "
+		+ "wall), equal to _sole_gas cell for cell, the zero slot kept (count 2); got sole %s, _sole_gas %s, "
+		+ "agree %s, count %d") % [str(expected), str(f.sole), str(laws), str(agree), w.count[w.idx(3, 0)]]
+	return H.result("gas_field_sole_is_sole_gas", ok, msg)
+
+
+static func _fields_equal(a: GasField, b: GasField) -> bool:
+	## Whether two fields hold the same per-cell caches, sole and kinds_changed.
+	return (a.kind == b.kind and a.tau == b.tau and a.capacity == b.capacity and a.quantity == b.quantity
+		and a.density == b.density and a.perm == b.perm and a.sole == b.sole and a.kinds_changed == b.kinds_changed)
+
+
+static func _cell_equal(a: GasField, b: GasField, cell: int) -> bool:
+	## Whether two fields hold the same caches and sole at one cell.
+	return (a.kind[cell] == b.kind[cell] and a.tau[cell] == b.tau[cell] and a.capacity[cell] == b.capacity[cell]
+		and a.quantity[cell] == b.quantity[cell] and a.density[cell] == b.density[cell]
+		and a.perm[cell] == b.perm[cell] and a.sole[cell] == b.sole[cell])
+
+
+static func _test_refresh_list_is_refresh_cell() -> Dictionary:
+	## refresh_list is refresh_cell's law written a second time in one loop;
+	## this test holds the two texts together over a 13x1 row reaching every
+	## branch of the law, with permeability_q[SAND] ONE / 2 = 524_288:
+	##   (0,0)  wall of iron holding nothing: WALL by mask; thermal mass the
+	##          wall term (8_252_293 * 115_343) >> 20 = 907_749, e_ambient =
+	##          floor(907_749 * 293 / 64) = 4_155_788, its energy set to twice
+	##          that, 8_311_576: tau = mul_div(4_155_788, ONE, 8_311_576) =
+	##          524_288 (ONE / 2; without the wall term tau would be ONE)
+	##   (1,0)  sky holding air ONE: SKY by mask
+	##   (2,0)  sand 917_504 + water LIQ_MIN_Q 131_072: taken ONE, room 0,
+	##          liquid exactly LIQ_MIN_Q: CLOSED
+	##   (3,0)  sand 917_505 + water LIQ_MIN_Q - 1 = 131_071: room 0, liquid
+	##          short by one: not closed; solid 917_505 >= POWDER_SOLID_Q: PILE
+	##   (4,0)  water ONE - 1: room 1, liquid above LIQ_MIN_Q: not closed
+	##          (room is not 0), solid 0: FREE
+	##   (5,0)  sand POWDER_SOLID_Q 524_288 + air ONE / 2 in its pores: PILE
+	##   (6,0)  sand 524_287, one quantum short: FREE
+	##   (7,0)  sand 314_572 + an iron body slot 314_572: solid 629_144: PILE,
+	##          perm = mul_div((314_572 * 524_288) >> 20 = 157_286, ONE,
+	##          629_144) = 262_144, the body counting 0 in the numerator
+	##   (8,0)  water ONE / 2 (slot 0) + ash ONE / 16 dissolved in it (liquid-
+	##          owned, solvent slot 0) + air ONE / 2: the ash takes no room and
+	##          is no liquid: room 524_288: FREE
+	##   (9,0)  air ONE + steam ONE at 333 K, gas only and hot: thermal mass
+	##          301 + 314 = 615, energy floor(615 * 333 / 64) = 3199, tau =
+	##          mul_div(floor(615 * 293 / 64) = 2815, ONE, 3199) = 922_707: FREE
+	##   (10,0) air ONE with energy 0: tau ONE by the zero-energy rule: FREE
+	##   (11,0) empty: thermal mass 0, tau ONE, density 0: FREE
+	##   (12,0) water ONE / 16 = 65_536 + a steam bubble 983_040 (liquid-owned,
+	##          gas-phase): room 0, the liquid figure 65_536 under LIQ_MIN_Q
+	##          (the bubble is not liquid): FREE
+	## so the kinds are pinned at [wall, sky, closed, pile, free, pile, free,
+	## pile, free, free, free, free, free] = [3, 4, 2, 1, 0, 1, 0, 1, 0, 0, 0,
+	## 0, 0]. Field A is refreshed cell by cell with refresh_cell, field B by
+	## one refresh_list over [0, 1, ..., 12]: every array and kinds_changed
+	## (true in both: a fresh field's kinds are -1) are equal, and B equals
+	## the static laws and _sole_gas at every cell; tau[0] 524_288, tau[9]
+	## 922_707, tau[10] ONE, perm[7] 262_144. The list's length: field C,
+	## refresh_list over the first 3 cells, equals A at cells 0 to 2 and a
+	## fresh GasField at every later cell, kinds_changed raised; field D,
+	## refresh_list over 0 cells, equals a fresh field whole. Break: the
+	## closed rule's >= written > in refresh_list ((2,0) PILE in B, CLOSED in A
+	## and kind_of).
+	var w := CellWorld.new(13, 1)
+	var p := H.make_props()
+	p.permeability_q[H.SAND] = ONE / 2
+	w.mask[w.idx(0, 0)] = CellWorld.MASK_WALL
+	w.wall_substance[w.idx(0, 0)] = H.IRON
+	w.mask[w.idx(1, 0)] = CellWorld.MASK_SKY
+	_add(w, 1, 0, H.AIR, ONE, GAS)
+	_add(w, 2, 0, H.SAND, 7 * ONE / 8, POWDER)
+	_add(w, 2, 0, H.WATER, CellWorld.LIQ_MIN_Q, LIQUID)
+	_add(w, 3, 0, H.SAND, ONE - CellWorld.LIQ_MIN_Q + 1, POWDER)
+	_add(w, 3, 0, H.WATER, CellWorld.LIQ_MIN_Q - 1, LIQUID)
+	_add(w, 4, 0, H.WATER, ONE - 1, LIQUID)
+	_add(w, 5, 0, H.SAND, PowderPass.POWDER_SOLID_Q, POWDER)
+	_add(w, 5, 0, H.AIR, ONE / 2, GAS)
+	_add(w, 6, 0, H.SAND, PowderPass.POWDER_SOLID_Q - 1, POWDER)
+	_add(w, 7, 0, H.SAND, 314_572, POWDER)
+	_add(w, 7, 0, H.IRON, 314_572, BODY)
+	var water_slot := w.add_portion(w.idx(8, 0), H.WATER, ONE / 2, LIQUID)
+	w.add_portion(w.idx(8, 0), H.ASH, ONE / 16, LIQUID, water_slot)
+	_add(w, 8, 0, H.AIR, ONE / 2, GAS)
+	_add(w, 9, 0, H.AIR, ONE, GAS)
+	_add(w, 9, 0, H.STEAM, ONE, GAS)
+	_add(w, 10, 0, H.AIR, ONE, GAS)
+	_add(w, 12, 0, H.WATER, ONE / 16, LIQUID)
+	_add(w, 12, 0, H.STEAM, 15 * ONE / 16, LIQUID)
+	w.reset_energy_ambient(p)
+	w.energy[0] = 2 * w.energy[0]
+	w.energy[9] = w.energy_at(w.thermal_mass(9, p), 333 << FixedMath.TEMP_SHIFT)
+	w.energy[10] = 0
+	var cells := PackedInt32Array()
+	for cell in range(w.cell_count):
+		cells.append(cell)
+	var a := GasField.new(w)
+	for cell in range(w.cell_count):
+		a.refresh_cell(w, p, cell)
+	var b := GasField.new(w)
+	b.refresh_list(w, p, cells, w.cell_count)
+	var ok := _fields_equal(a, b)
+	var laws := true
+	for cell in range(w.cell_count):
+		laws = (laws and b.kind[cell] == GasField.kind_of(w, p, cell) and b.tau[cell] == GasField.tau_of(w, cell, p)
+			and b.capacity[cell] == GasField.capacity_of(w, cell, p) and b.quantity[cell] == w.gas_quantity(cell)
+			and b.density[cell] == GasField.density_index_of(w, p, cell)
+			and b.perm[cell] == GasField.perm_of(w, p, cell, b.kind[cell])
+			and b.sole[cell] == GasPass._sole_gas(w, cell))
+	var expected_kind := PackedInt32Array([GasField.KIND_WALL, GasField.KIND_SKY, GasField.KIND_CLOSED,
+		GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_PILE, GasField.KIND_FREE, GasField.KIND_PILE,
+		GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE, GasField.KIND_FREE])
+	var pinned := (b.kind == expected_kind and b.tau[0] == 524_288 and b.tau[9] == 922_707 and b.tau[10] == ONE
+		and b.perm[7] == 262_144 and b.kinds_changed)
+	var fresh := GasField.new(w)
+	var c := GasField.new(w)
+	c.refresh_list(w, p, cells, 3)
+	var first_three := c.kinds_changed
+	for cell in range(w.cell_count):
+		first_three = first_three and _cell_equal(c, a if cell < 3 else fresh, cell)
+	var d := GasField.new(w)
+	d.refresh_list(w, p, cells, 0)
+	var none := _fields_equal(d, fresh)
+	ok = ok and laws and pinned and first_three and none
+	var msg := ("expected kinds %s (wall, sky, closed, pile, free, pile, free, pile, free, free, free, free, free), "
+		+ "field B by refresh_list equal to field A by refresh_cell and to the laws, tau[0] 524_288, tau[9] "
+		+ "922_707, tau[10] %d, perm[7] 262_144, kinds_changed; the first 3 cells listed alone equal to A there "
+		+ "and fresh elsewhere; 0 cells leaving a fresh field; got kinds A %s B %s, A equals B %s, laws %s, "
+		+ "tau %d / %d / %d, perm[7] %d, kinds_changed %s; first three %s; none %s") % [
+			str(expected_kind), ONE, str(a.kind), str(b.kind), str(_fields_equal(a, b)), str(laws), b.tau[0],
+			b.tau[9], b.tau[10], b.perm[7], str(b.kinds_changed), str(first_three), str(none)]
+	return H.result("gas_field_refresh_list_is_refresh_cell", ok, msg)
