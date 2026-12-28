@@ -1,0 +1,15 @@
+#!/bin/zsh
+# Opens the project's main scene (the legacy float game, src/main.tscn)
+# windowed under -d through the project's wrapper for 120 frames and
+# leaves, in a scratch copy of the tree. Usage: main_scene.sh <tree> <log>
+C=/private/tmp/claude-501/s/920716249564/scratchpad/ctl51
+mkdir -p $C/logs
+cd $1 || exit 9
+echo "start $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=120 tests/godot_safe.sh --path . -d --quit-after 120 src/main.tscn < /dev/null > $C/logs/$2 2>&1
+echo "status $?"
+echo "end $(date '+%H:%M:%S')"
+head -4 $C/logs/$2 | cut -c1-160
+echo "WARNING lines: $(grep -c 'WARNING' $C/logs/$2)  ERROR lines: $(grep -c 'ERROR' $C/logs/$2)  integer-division mentions: $(grep -ci 'integer.division' $C/logs/$2)"
+grep "WARNING\|ERROR" $C/logs/$2 | cut -c1-200 | sort | uniq -c | head -12
+tail -2 $C/logs/$2 | cut -c1-200

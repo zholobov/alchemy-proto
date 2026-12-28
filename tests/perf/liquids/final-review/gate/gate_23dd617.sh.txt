@@ -1,0 +1,22 @@
+#!/bin/zsh
+# The controller's headless gate on the head the liquids plan closes on
+# (the record commit on afa0f48 (records alone under a .gdignore), on
+# 0dc9f5b), in a scratch copy of the tree (git archive afa0f48), never the
+# checkout: import (no .translation file may appear), unit, headless
+# integration. The windowed runs are the gate of 0dc9f5b (scratch ctl47):
+# no line outside tests/unit and tests/COVERAGE.md differs between the two.
+# Every run carries a time limit.
+G=/private/tmp/claude-501/s/920716249564/scratchpad/ctl49/tree
+L=/private/tmp/claude-501/s/920716249564/scratchpad/ctl49/logs
+cd $G || exit 9
+echo "import: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+timeout 1800 godot --headless --import --path . < /dev/null > $L/import.log 2>&1
+echo "import status $?"
+echo "import ended: $(date '+%H:%M:%S'); translation files: $(find . -name '*.translation' | wc -l | tr -d ' ')"
+echo "unit: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null > $L/unit.log 2>&1
+echo "unit status $?"
+echo "integration headless: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/integ.log 2>&1
+echo "integration headless status $?"
+echo "ended: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"

@@ -2,7 +2,7 @@
 
 The plan `docs/superpowers/plans/2026-11-02-liquids-integer-solver.md` was reviewed as a whole after its last task (the settling plan, which ran inside it, has its own record: `tests/perf/liquids/settling/diagnosis/final-review/`). These files are the review's record, copied from the plan's working folder (git-ignored) so that they outlive it. The empty `.gdignore` keeps the engine from scanning the folder.
 
-Start with `report-to-owner.md`: the closing list in plain words.
+Start with `report-to-owner.md`: the closing list in plain words. The owner answered its open questions on 2026-12-28: `owner-decisions-2026-12-28.md` has each answer and what was done (the gates of that day are in `gate/`, named in that file).
 
 ## What was reviewed and how
 

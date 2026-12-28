@@ -1,0 +1,34 @@
+#!/bin/zsh
+# The controller's gate on 5db4226 (the owner's decisions of 2026-12-28:
+# the six suppressions of src/main.gd removed, the guard widened, the
+# decision text), in a scratch copy of the tree (git archive 5db4226),
+# never the checkout: import (no .translation file may appear), unit,
+# headless integration, and the project's main scene opened windowed for
+# 120 frames. No stage's text changed, so the windowed integration runner
+# is not owed (CLAUDE.md, Key Commands); its results on 0dc9f5b stand.
+# Every run carries a time limit.
+C=/private/tmp/claude-501/s/920716249564/scratchpad/ctl52
+G=$C/tree
+L=$C/logs
+mkdir -p $G $L
+git -C /Users/zholobov/src/gd-alchemy-proto archive 5db4226 | tar -x -C $G
+cd $G || exit 9
+echo "import: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+timeout 1800 godot --headless --import --path . < /dev/null > $L/import.log 2>&1
+echo "import status $?"
+echo "import ended: $(date '+%H:%M:%S'); translation files: $(find . -name '*.translation' | wc -l | tr -d ' '); ERROR lines: $(grep -c ERROR $L/import.log)"
+echo "unit: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null > $L/unit.log 2>&1
+echo "unit status $?"
+grep "^Total:" $L/unit.log; echo "FAIL lines: $(grep -c '\[FAIL\]' $L/unit.log)  WARNING lines: $(grep -c WARNING $L/unit.log)"; grep "godot_safe:" $L/unit.log
+echo "integration headless: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/integration/run_integration_tests.gd < /dev/null > $L/integ.log 2>&1
+echo "integration headless status $?"
+grep "^Total:" $L/integ.log; echo "ERROR lines: $(grep -c ERROR $L/integ.log)"; grep "godot_safe:" $L/integ.log
+echo "main scene: $(date '+%H:%M:%S')"
+GODOT_SAFE_TIMEOUT=120 tests/godot_safe.sh --path . -d --quit-after 120 src/main.tscn < /dev/null > $L/main_scene.log 2>&1
+echo "main scene status $?"
+sed -n 2p $L/main_scene.log
+echo "main scene WARNING lines: $(grep -c WARNING $L/main_scene.log)  ERROR lines: $(grep -c ERROR $L/main_scene.log)"; grep "godot_safe:" $L/main_scene.log
+echo "ended: $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+echo GATE_DONE

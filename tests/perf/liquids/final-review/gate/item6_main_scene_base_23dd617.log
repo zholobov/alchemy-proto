@@ -1,0 +1,9 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+
+Loaded 19 substances
+GPU simulation initialized: 200x150 grid, dispatch 13x10
+ParticleFluidSolver initialized: 200x150, max 262144 particles
+VaporSim initialized: 200x150
+Renderer switched to: Debug Pixel
+godot_safe: no script error (Godot's exit status 0).

@@ -1,0 +1,20 @@
+import: 03:01:58 load averages: 9.25 7.75 6.75
+import status 0
+import ended: 03:02:17; translation files: 0; ERROR lines: 0
+unit: 03:02:18
+unit status 0
+Total: 1077  Passed: 1077  Failed: 0
+FAIL lines: 0  WARNING lines: 0
+godot_safe: no script error (Godot's exit status 0).
+integration headless: 03:10:34
+integration headless status 0
+Total: 12  Passed: 1  Failed: 0  Skipped: 11
+ERROR lines: 50
+godot_safe: no script error (Godot's exit status 0).
+main scene: 03:10:38
+main scene status 0
+Metal 4.0 - Forward+ - Using Device #0: Apple - Apple M5 Max (Apple9)
+main scene WARNING lines: 0  ERROR lines: 0
+godot_safe: no script error (Godot's exit status 0).
+ended: 03:10:47 load averages: 25.24 21.40 14.28
+GATE_DONE

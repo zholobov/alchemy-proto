@@ -1,0 +1,14 @@
+#!/bin/zsh
+# Runs one unit suite in the scratch copy ctl51/tree through the project's
+# wrapper, with a time limit. Usage: suite.sh <suite file> <log name>
+C=/private/tmp/claude-501/s/920716249564/scratchpad/ctl51
+cd $C/tree || exit 9
+mkdir -p $C/logs
+echo "start $(date '+%H:%M:%S') $(uptime | sed 's/.*load/load/')"
+REV_SUITE=$1 GODOT_SAFE_TIMEOUT=900 tests/godot_safe.sh --path . --headless -d --script $C/run_one.gd < /dev/null > $C/logs/$2 2>&1
+echo "status $?"
+echo "end $(date '+%H:%M:%S')"
+grep -c "\[PASS\]" $C/logs/$2
+grep "\[FAIL\]" $C/logs/$2 | cut -c1-1500
+grep -c "WARNING" $C/logs/$2
+grep "^Suite \|godot_safe:" $C/logs/$2
