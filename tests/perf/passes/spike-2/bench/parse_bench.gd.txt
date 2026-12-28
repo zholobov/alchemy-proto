@@ -1,0 +1,9 @@
+extends SceneTree
+## Spike 2 (scratch): compiles the bench scripts named after "--" and quits.
+
+
+func _init() -> void:
+	for f in OS.get_cmdline_user_args():
+		var s: Script = load(f)
+		print("%s: %s" % [f.get_file(), "ok" if s != null and s.can_instantiate() else "PARSE FAIL"])
+	quit(0)

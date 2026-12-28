@@ -1,0 +1,33 @@
+"""compare.py <tag> [<ref tag>]: the state hashes of <tag>'s bridge and idle logs against the reference's
+(start-check by default), and the gas probe's lines with the milliseconds and the timing gates taken out."""
+import re, sys
+D = "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/logs/"
+tag = sys.argv[1]
+ref = sys.argv[2] if len(sys.argv) > 2 else "start-check"
+def hashes(t):
+    out = []
+    for part in ("bridge", "idle"):
+        for l in open(D + "%s-%s.log" % (t, part), errors="replace"):
+            out += re.findall(r"last tick (-?[0-9]+)", l)
+    return out
+def gas(t):
+    out = []
+    for l in open(D + "%s-gas.log" % t, errors="replace"):
+        if "load averages" in l or l.startswith("GATE"):
+            continue
+        l = re.sub(r"[0-9]+\.[0-9]+ ms", "X ms", l)
+        l = re.sub(r"at tick [0-9]+", "at tick T", l)
+        l = re.sub(r"(every tick|the build tick) [0-9.]+", r"\1 X", l)
+        out.append(re.sub(r"\s+", " ", l).strip())
+    return out
+a, b = hashes(ref), hashes(tag)
+print("%s: %d of %d state hashes equal to %s's%s" % (tag, sum(1 for x, y in zip(a, b) if x == y), len(a), ref, "" if len(a) == len(b) else " (COUNT DIFFERS %d)" % len(b)))
+ga, gb = gas(ref), gas(tag)
+print("%s: gas probe lines %s (%d lines)" % (tag, "EQUAL" if ga == gb else "DIFFER", len(gb)))
+if ga != gb:
+    for x, y in zip(ga, gb):
+        if x != y: print("  ref:", x, "\n  got:", y)
+for part in ("bridge", "idle", "gas"):
+    for l in open(D + "%s-%s.log" % (tag, part), errors="replace"):
+        if "SCRIPT ERROR" in l or "Parse Error" in l or "ERROR:" in l:
+            print("  ERROR LINE in %s: %s" % (part, l.strip())); break

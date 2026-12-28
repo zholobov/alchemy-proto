@@ -1,0 +1,13 @@
+extends SceneTree
+## Spike 2 (scratch): loads the cell world's scripts and says which fail to compile; always quits.
+
+
+func _init() -> void:
+	var bad := 0
+	for f in ["liquid_bridge", "gas_displacement", "gas_advection", "heat_pass", "gas_pass", "gas_pooling", "gas_field", "powder_pass"]:
+		var s: Script = load("res://src/cells/%s.gd" % f)
+		if s == null or not s.can_instantiate():
+			print("PARSE FAIL ", f)
+			bad += 1
+	print("parse check: %d failing" % bad)
+	quit(0)

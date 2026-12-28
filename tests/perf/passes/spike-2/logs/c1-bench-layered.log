@@ -1,0 +1,15 @@
+ 6:55  up 11 days, 18:13, 7 users, load averages: 14.61 14.16 15.10
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: the bridge, layered_moving, start form against the tree's form, 30 turns (load 14.48 14.14 15.09) ===
+  the two worlds' state hashes (and the edits sent) equal after 50 of 50 ticks; last hashes 2247583208691021043 and 2247583208691021043
+  bridge_build: start form mean 23.689 ms, max 32.817 ms (9.97 us a cell of liquid); tree's form mean 11.140 ms, max 14.835 ms (4.69 us a cell); ratio 2.13
+    takes start [29995, 29102, 20918, 21334, 19551, 25029, 21528, 20688, 19267, 23833, 16636, 22534, 18475, 20837, 20601, 21302, 21612, 22197, 21750, 22218, 22547, 22864, 24020, 25048, 26280, 27458, 28377, 30384, 31455, 32817]
+    takes tree  [13795, 13076, 10397, 9709, 11269, 9431, 10781, 9136, 10199, 9824, 9717, 9742, 9474, 9035, 10104, 9971, 10804, 10283, 10416, 10537, 10814, 11640, 10966, 11803, 12165, 12057, 12854, 14807, 14835, 14554]
+  apply: start form mean 6.025 ms, max 8.022 ms (2.53 us a cell of liquid); tree's form mean 6.124 ms, max 8.220 ms (2.58 us a cell); ratio 0.98
+    takes start [7370, 7346, 5286, 5026, 5939, 5953, 5545, 5325, 5906, 4780, 5360, 4678, 5201, 4780, 5264, 5383, 5812, 5963, 5802, 5367, 6060, 5902, 6487, 6084, 6750, 6894, 6912, 7840, 7726, 8022]
+    takes tree  [7446, 7228, 6403, 5237, 5883, 5351, 6370, 5641, 5272, 5993, 4276, 4282, 5393, 3932, 5768, 5700, 5949, 5813, 5326, 5463, 6297, 6615, 6515, 6510, 6661, 6733, 8220, 7836, 7873, 7738]
+  the start form's profile, a build's mean over 30 builds: drop_alone 948.0; us_drop 6787.7; blob_cells 238.0; us_disp_run 5470.5; enter_general 1428.0; us_list_and_drop 7181.6; us_displace 7312.9; us_enter 8788.4; cells_walked 2377.0; cells_liquid 2377.0; builds 1.0; ap_us_set_energy 4314.9; ap_us_sort_book_keep 143.5; ap_us_mask 1555.7; ap_us_solver 6.9; ap_edits 970.9;
+=== done (load 14.36 14.12 15.08) ===
+Loaded 19 substances
+ 6:55  up 11 days, 18:13, 7 users, load averages: 14.36 14.12 15.08

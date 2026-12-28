@@ -1,0 +1,18 @@
+extends GasAdvection
+## Spike 2 bench: the tree's advection with a clock around its run.
+var us := PackedInt64Array()
+
+
+func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, field, sleep)
+	us.append(Time.get_ticks_usec() - t0)
+
+
+var list_us := PackedInt64Array()
+
+
+func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, field, sleep)
+	list_us.append(Time.get_ticks_usec() - t0)

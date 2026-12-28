@@ -1,0 +1,22 @@
+ 6:54  up 11 days, 18:11, 7 users, load averages: 13.95 13.94 15.12
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids probe 6: idle_probe (the idle cost of a pool in the cell world's passes) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 13.95 13.94 15.12
+--- the pool's chunks marked changed before every tick (the plan's probe): 2193 cells of water in rows 40 to 70, 100 ticks after 5 of warm-up ---
+  the whole tick: mean 12.507 ms, max 18.413 ms; heat mean 5.559 ms, max 11.278 ms; powder mean 0.655 ms, max 1.085 ms; gas mean 6.189 ms, max 11.586 ms; sleep flags mean 0.104 ms, max 0.323 ms
+  chunks active in a tick's passes mean 60.0, max 60 of 108; messages a tick mean 0.0, max 0; the world's state hash after the last tick -2122350584984973696 (load 13.95 13.94 15.12)
+GATE probe 6, the whole tick with the pool's chunks marked changed (mean 12.507 ms, max 18.413 ms over 100, budget 2.000 ms): FAIL
+--- the same pool with no chunk marked (a merge that did not change wakes nothing): 2193 cells of water in rows 40 to 70, 100 ticks after 5 of warm-up ---
+  the whole tick: mean 0.878 ms, max 1.347 ms; heat mean 0.199 ms, max 0.371 ms; powder mean 0.572 ms, max 0.938 ms; gas mean 0.004 ms, max 0.033 ms; sleep flags mean 0.102 ms, max 0.185 ms
+  chunks active in a tick's passes mean 0.0, max 0 of 108; messages a tick mean 0.0, max 0; the world's state hash after the last tick -2122350584984973696 (load 13.95 13.94 15.12)
+GATE the same pool, no chunk marked (mean 0.878 ms, max 1.347 ms over 100, budget 2.000 ms): PASS
+--- the pool's chunks marked changed, the passes timed by their parts: 2193 cells of water in rows 40 to 70, 100 ticks after 5 of warm-up ---
+  the whole tick: mean 16.286 ms, max 19.620 ms; heat mean 7.183 ms, max 8.841 ms; powder mean 0.881 ms, max 1.265 ms; gas mean 8.083 ms, max 9.942 ms; sleep flags mean 0.139 ms, max 0.368 ms
+  chunks active in a tick's passes mean 60.0, max 60 of 108; messages a tick mean 0.0, max 0; the world's state hash after the last tick -2122350584984973696 (load 13.95 13.94 15.12)
+  heat by its parts: the pairs' walk mean 6.840 ms, max 8.435 ms (mean 42.0, max 42 chunks visited, mean 2844.0, max 2844 cells prepared: 2.41 us a cell); the fluxes applied mean 0.098 ms, max 0.162 ms (mean 0.0, max 0 cells changed); the burner mean 0.000 ms, max 0.001 ms; the boundary mean 0.226 ms, max 0.525 ms
+  powder by its parts: the vertical phase mean 0.469 ms, max 0.789 ms; the diagonal phase mean 0.361 ms, max 0.606 ms; the rest rule mean 0.026 ms, max 0.071 ms; settle mean 0.009 ms, max 0.015 ms; the requests' sort mean 0.008 ms, max 0.191 ms (mean 60.0, max 60 chunks active, mean 0.0, max 0 cells of them hold powder: 0.23 us a cell of an active chunk a tick, the three substeps together)
+  gas by its steps: the snapshot mean 1.739 ms, max 2.204 ms (mean 2193.0, max 2193 cells refreshed: 0.79 us a cell; a kind changed and the bodies were rebuilt in 0 of 100 ticks); links mean 1.162 ms, max 1.552 ms; advection mean 2.029 ms, max 2.590 ms; diffusion mean 0.462 ms, max 0.698 ms; the trap mean 0.948 ms, max 1.307 ms (mean 2193.0, max 2193 closed cells read); the touched cells' refresh mean 0.002 ms, max 0.005 ms; pooling mean 1.489 ms, max 1.869 ms; the sky mean 0.228 ms, max 0.582 ms; the requests' sort mean 0.002 ms, max 0.005 ms (mean 3840.0, max 3840 cells listed for the sweeps)
+=== done (load 13.95 13.94 15.12) ===
+Loaded 19 substances
+ 6:54  up 11 days, 18:12, 7 users, load averages: 13.95 13.94 15.12

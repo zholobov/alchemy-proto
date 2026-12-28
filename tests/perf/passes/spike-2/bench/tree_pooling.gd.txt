@@ -1,0 +1,9 @@
+extends GasPooling
+## Spike 2 bench: the tree's pooling with a clock around its run.
+var us := PackedInt64Array()
+
+
+func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, field, sleep, ledger)
+	us.append(Time.get_ticks_usec() - t0)

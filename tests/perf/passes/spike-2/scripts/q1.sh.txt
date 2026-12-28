@@ -1,0 +1,11 @@
+#!/bin/bash
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/scripts
+$S/check.sh c1 c1-check
+python3 $S/compare.py c1-check
+$S/bench.sh c1 bench_bridge.gd c1-bench-moving --turns=30
+$S/bench.sh c2 bench_adv.gd c2-count-moving --turns=10 --count
+$S/bench.sh c2 bench_adv.gd c2-bench-moving --turns=30
+$S/bench.sh c3 bench_pass.gd c3-bench-moving --turns=30 --pass=heat
+$S/bench.sh start count_gas.gd count-gas-moving --ticks=10
+$S/bench.sh start count_gas.gd count-gas-layered --ticks=10 --layered
+$S/units.sh c1 c1

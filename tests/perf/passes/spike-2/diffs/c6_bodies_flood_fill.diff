@@ -1,0 +1,121 @@
+--- start/src/cells/gas_field.gd	2026-12-28 06:05:21
++++ c6/src/cells/gas_field.gd	2026-12-28 06:28:53
+@@ -393,52 +393,94 @@
+ 	## sky-adjacent members; then a counting pass lays each body's cells in
+ 	## body_cells in ascending order and flags the bodies with a sky-adjacent
+ 	## member. Clears kinds_changed.
++	## Spike 2, candidate 6: the same flood fill with _scan_neighbour
++	## written in place and the arrays read through locals taken once; the
++	## stack kept with its own top (an array grown once, not resized at
++	## every pop), which pops the same cells in the same order.
+ 	var w := world.width
+-	body_of.fill(-1)
+-	sky_adjacent.fill(0)
++	var n_cells := cell_count
++	var kind_a := kind
++	var body_a := body_of
++	var sky_a := sky_adjacent
++	body_a.fill(-1)
++	sky_a.fill(0)
+ 	body_count = 0
+ 	var stack := PackedInt32Array()
+-	for origin in range(cell_count):
+-		if kind[origin] != KIND_FREE or body_of[origin] != -1:
++	stack.resize(n_cells + 1)
++	var top := 0
++	for origin in range(n_cells):
++		if kind_a[origin] != KIND_FREE or body_a[origin] != -1:
+ 			continue
+ 		var b := body_count
+ 		body_count += 1
+-		body_of[origin] = b
+-		stack.push_back(origin)
+-		while not stack.is_empty():
+-			var cell: int = stack[stack.size() - 1]
+-			stack.resize(stack.size() - 1)
++		body_a[origin] = b
++		stack[top] = origin
++		top += 1
++		while top > 0:
++			top -= 1
++			var cell := stack[top]
+ 			var x := cell % w
+ 			if x + 1 < w:
+-				_scan_neighbour(cell, cell + 1, b, stack)
+-			if cell + w < cell_count:
+-				_scan_neighbour(cell, cell + w, b, stack)
+-			if x > 0:
+-				_scan_neighbour(cell, cell - 1, b, stack)
++				var n := cell + 1
++				var k := kind_a[n]
++				if k == KIND_SKY:
++					sky_a[cell] = 1
++				elif k == KIND_FREE and body_a[n] == -1:
++					body_a[n] = b
++					stack[top] = n
++					top += 1
++			if cell + w < n_cells:
++				var n := cell + w
++				var k := kind_a[n]
++				if k == KIND_SKY:
++					sky_a[cell] = 1
++				elif k == KIND_FREE and body_a[n] == -1:
++					body_a[n] = b
++					stack[top] = n
++					top += 1
++			if x > 0:
++				var n := cell - 1
++				var k := kind_a[n]
++				if k == KIND_SKY:
++					sky_a[cell] = 1
++				elif k == KIND_FREE and body_a[n] == -1:
++					body_a[n] = b
++					stack[top] = n
++					top += 1
+ 			if cell >= w:
+-				_scan_neighbour(cell, cell - w, b, stack)
++				var n := cell - w
++				var k := kind_a[n]
++				if k == KIND_SKY:
++					sky_a[cell] = 1
++				elif k == KIND_FREE and body_a[n] == -1:
++					body_a[n] = b
++					stack[top] = n
++					top += 1
+ 	body_start.resize(body_count)
+ 	body_size.resize(body_count)
+ 	body_size.fill(0)
+ 	body_touches_sky.resize(body_count)
+ 	body_touches_sky.fill(0)
+-	for cell in range(cell_count):
+-		var b := body_of[cell]
++	var size_a := body_size
++	var touches := body_touches_sky
++	for cell in range(n_cells):
++		var b := body_a[cell]
+ 		if b < 0:
+ 			continue
+-		body_size[b] += 1
+-		if sky_adjacent[cell] == 1:
+-			body_touches_sky[b] = 1
++		size_a[b] += 1
++		if sky_a[cell] == 1:
++			touches[b] = 1
+ 	var offset := 0
+ 	for b in range(body_count):
+ 		body_start[b] = offset
+-		offset += body_size[b]
++		offset += size_a[b]
+ 	body_cells.resize(offset)
++	var cells_a := body_cells
+ 	var cursor := body_start.duplicate()
+-	for cell in range(cell_count):
+-		var b := body_of[cell]
++	for cell in range(n_cells):
++		var b := body_a[cell]
+ 		if b >= 0:
+-			body_cells[cursor[b]] = cell
++			cells_a[cursor[b]] = cell
+ 			cursor[b] += 1
+ 	kinds_changed = false
+ 

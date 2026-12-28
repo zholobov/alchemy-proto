@@ -1,0 +1,69 @@
+extends GasField
+## Spike 2 bench (scratch, outside the tree): the start tree's src/cells/gas_field.gd, named _o_*.
+
+func rebuild_bodies(world: CellWorld) -> void:
+	## Relabels the bodies from the cached kinds (design 4.2): an iterative
+	## flood fill (explicit stack, 4-neighbours right, down, left, up) from
+	## every unlabelled free cell in ascending order, which also flags the
+	## sky-adjacent members; then a counting pass lays each body's cells in
+	## body_cells in ascending order and flags the bodies with a sky-adjacent
+	## member. Clears kinds_changed.
+	var w := world.width
+	body_of.fill(-1)
+	sky_adjacent.fill(0)
+	body_count = 0
+	var stack := PackedInt32Array()
+	for origin in range(cell_count):
+		if kind[origin] != KIND_FREE or body_of[origin] != -1:
+			continue
+		var b := body_count
+		body_count += 1
+		body_of[origin] = b
+		stack.push_back(origin)
+		while not stack.is_empty():
+			var cell: int = stack[stack.size() - 1]
+			stack.resize(stack.size() - 1)
+			var x := cell % w
+			if x + 1 < w:
+				_scan_neighbour(cell, cell + 1, b, stack)
+			if cell + w < cell_count:
+				_scan_neighbour(cell, cell + w, b, stack)
+			if x > 0:
+				_scan_neighbour(cell, cell - 1, b, stack)
+			if cell >= w:
+				_scan_neighbour(cell, cell - w, b, stack)
+	body_start.resize(body_count)
+	body_size.resize(body_count)
+	body_size.fill(0)
+	body_touches_sky.resize(body_count)
+	body_touches_sky.fill(0)
+	for cell in range(cell_count):
+		var b := body_of[cell]
+		if b < 0:
+			continue
+		body_size[b] += 1
+		if sky_adjacent[cell] == 1:
+			body_touches_sky[b] = 1
+	var offset := 0
+	for b in range(body_count):
+		body_start[b] = offset
+		offset += body_size[b]
+	body_cells.resize(offset)
+	var cursor := body_start.duplicate()
+	for cell in range(cell_count):
+		var b := body_of[cell]
+		if b >= 0:
+			body_cells[cursor[b]] = cell
+			cursor[b] += 1
+	kinds_changed = false
+
+func _scan_neighbour(cell: int, n: int, b: int, stack: PackedInt32Array) -> void:
+	## One 4-neighbour n of the body member cell: a sky neighbour flags the
+	## member sky-adjacent; an unlabelled free neighbour joins body b and the
+	## stack.
+	var k := kind[n]
+	if k == KIND_SKY:
+		sky_adjacent[cell] = 1
+	elif k == KIND_FREE and body_of[n] == -1:
+		body_of[n] = b
+		stack.push_back(n)

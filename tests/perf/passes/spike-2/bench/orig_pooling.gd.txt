@@ -1,0 +1,113 @@
+extends GasPooling
+## Spike 2 bench (scratch, outside the tree): the start tree's src/cells/gas_pooling.gd, named _o_*.
+
+func _pool_body(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger,
+		start: int, stop: int, p: int, sky: bool) -> void:
+	## The body algorithm over the segment [start, stop) of field.body_cells
+	## at the body pressure p (FRAC_ONE for a sky body). Nothing happens
+	## unless a cell is out of band; then every cell with a non-zero delta
+	## takes part. A sealed body without a surplus cell, or without an
+	## eligible deficit cell, is left as it is: no removal, no mark, and in
+	## the first case no slot check either, so a settled body full of matter
+	## does not report an overflow every tick. A sky body goes on whenever
+	## either side is there. A sealed body ends by returning the pool's
+	## remainder to the lowest-index surplus cell; a sky body by pushing it
+	## out through the exits and booking what is left.
+	if not _classify(field, start, stop, p):
+		return
+	_collect_sides(field, start, stop)
+	if not sky and _surplus_n == 0:
+		return
+	_collect_pool_subs(world, props.air_id if sky else 0)
+	var deficit_sum := _drop_ineligible(world)
+	if not sky and _deficit_n == 0:
+		return
+	var moved := _remove_surplus(world, props, field, sleep)
+	_distribute(world, props, field, sleep, ledger, sky, moved, deficit_sum)
+	if sky:
+		_exit_leftover(world, props, field, sleep, ledger, start, stop)
+	else:
+		_return_remainder(world, props, field, sleep)
+
+func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> int:
+	## Step 4: every surplus cell gives its delta out of its cached quantity
+	## Q, taken from each gas portion in slot order (R1: the floor's
+	## remainder stays, so the cell keeps up to a quantum per portion):
+	##   share = mul_div(amount_i, delta, Q)                      FRAC, floor
+	##   s     = thermal_mass_fine_of(share, sub)                 FINE (2^30)
+	##   e     = energy_share(cell, s)                            ENERGY, R2, from the cell as it then is
+	## and the share with e goes into the pool, the cell's amount and energy
+	## reduced before its next portion is read (the same sequence as
+	## CellWorld.move_amount per portion). A cell that gave is compacted,
+	## touched and marked. Returns what left the cells, FRAC. amount_i *
+	## delta stays in 64 bits for both below 2^31.
+	if _pool_amount.size() < _pool_n:
+		_pool_amount.resize(_pool_n)
+	for k in range(_pool_n):
+		_pool_amount[k] = 0
+	_pool_energy = 0
+	var moved := 0
+	for k in range(_surplus_n):
+		var cell := _surplus[k]
+		var delta := _delta[cell]
+		var q := field.quantity[cell]
+		var base := cell * CellWorld.SLOTS
+		var given := 0
+		for s in range(world.count[cell]):
+			var i := base + s
+			if world.owner[i] != CellWorld.OWNER_GAS:
+				continue
+			var share := FixedMath.mul_div(world.amount[i], delta, q)
+			if share <= 0:
+				continue
+			var sub := world.substance[i]
+			var e := world.energy_share(cell, world.thermal_mass_fine_of(share, sub, props), props)
+			world.amount[i] -= share
+			world.energy[cell] -= e
+			_pool_amount[_pool_index(sub)] += share
+			_pool_energy += e
+			given += share
+		if given > 0:
+			world.compact(cell)
+			_note_change(field, sleep, cell, given)
+			moved += given
+	return moved
+
+func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger,
+		sky: bool, moved: int, deficit_sum: int) -> void:
+	## Step 5 over the eligible deficit cells in ascending order. A sealed
+	## body gives cell i
+	##   give = mul_div(deficit_i, moved, D)   FRAC, floor
+	## of the pool mix, no cell taking the rest (R1: the pool's remainder
+	## returns to the lowest-index giver afterwards); the floors of p and of
+	## the targets leave moved at or above D, so a cell may land a few quanta
+	## over its target. A sky body gives min(deficit_i, pool left), then the
+	## rest of the deficit after what the pool delivered as ambient air
+	## through add_with_energy with
+	##   e = ambient_energy_of(rest, air)   ENERGY, the fine proportion of a full cell's creation energy
+	## recorded as entered, so the cell lands on its target exactly.
+	## deficit_i * moved stays in 64 bits while the body moves fewer than 2^32
+	## quanta (4096 cells of gas) against a deficit below 2^31.
+	var pool_left := moved
+	var air := props.air_id
+	for k in range(_deficit_n):
+		var cell := _deficit[k]
+		var deficit := -_delta[cell]
+		var give := mini(deficit, pool_left) if sky else FixedMath.mul_div(deficit, moved, deficit_sum)
+		var received := _deliver(world, props, cell, give, pool_left)
+		pool_left = _pool_total()
+		if sky and air > 0 and deficit > received:
+			var rest := deficit - received
+			var e := world.ambient_energy_of(rest, air, props)
+			if world.add_with_energy(cell, air, rest, CellWorld.OWNER_GAS, e) >= 0:
+				ledger.add_entered(air, rest, e)
+				received += rest
+		_note_change(field, sleep, cell, received)
+
+var us := PackedInt64Array()
+
+
+func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, field, sleep, ledger)
+	us.append(Time.get_ticks_usec() - t0)

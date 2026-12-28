@@ -1,0 +1,15 @@
+ 6:50  up 11 days, 18:08, 7 users, load averages: 13.18 13.84 15.49
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: the bridge, moving, start form against the tree's form, 30 turns (load 13.16 13.83 15.48) ===
+  the two worlds' state hashes (and the edits sent) equal after 50 of 50 ticks; last hashes -3755651382562484656 and -3755651382562484656
+  bridge_build: start form mean 20.872 ms, max 23.602 ms (8.78 us a cell of liquid); tree's form mean 20.313 ms, max 22.801 ms (8.55 us a cell); ratio 1.03
+    takes start [20592, 21059, 21467, 22096, 21896, 22353, 22627, 21546, 20929, 20625, 21081, 21582, 20501, 20251, 19892, 20461, 19066, 19126, 19377, 19071, 18089, 20002, 19733, 21685, 20750, 20933, 21400, 21444, 22916, 23602]
+    takes tree  [19648, 20748, 20780, 21133, 21077, 22122, 22173, 21406, 20267, 20351, 20463, 20461, 20261, 20422, 19273, 18995, 18830, 18834, 19290, 17460, 17256, 18136, 20907, 20783, 20589, 20751, 21092, 21356, 21719, 22801]
+  apply: start form mean 4.317 ms, max 4.912 ms (1.82 us a cell of liquid); tree's form mean 2.034 ms, max 2.396 ms (0.86 us a cell); ratio 2.12
+    takes start [4258, 4341, 4325, 4434, 4483, 4268, 4912, 4576, 4384, 4408, 4474, 4254, 4422, 4564, 4336, 4376, 4143, 3863, 3904, 3745, 4027, 3899, 4431, 4411, 4359, 4401, 4307, 4384, 4463, 4363]
+    takes tree  [2051, 2047, 2045, 2091, 2081, 2101, 2292, 2396, 2035, 2063, 2044, 2013, 2092, 2113, 1955, 1863, 1821, 1963, 1844, 1780, 1703, 1841, 1945, 1953, 2136, 2067, 2055, 2060, 2290, 2295]
+  the start form's profile, a build's mean over 30 builds: drop_alone 948.0; us_drop 5851.1; blob_cells 238.0; us_disp_run 4936.1; enter_general 1428.0; us_list_and_drop 6213.6; us_displace 6614.2; us_enter 7675.2; cells_walked 2377.0; cells_liquid 2377.0; builds 1.0; ap_us_set_energy 3758.0; ap_us_sort_book_keep 127.3; ap_us_mask 422.6; ap_us_solver 5.2; ap_edits 951.3;
+=== done (load 12.99 13.78 15.45) ===
+Loaded 19 substances
+ 6:50  up 11 days, 18:08, 7 users, load averages: 12.99 13.78 15.45

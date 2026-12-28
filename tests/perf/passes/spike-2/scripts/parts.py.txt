@@ -1,0 +1,23 @@
+"""parts.py <tag>...: from <tag>-bridge.log (a check's one take), for moving and layered_moving, the whole tick
+(plain run) and the parts (the build, the apply, heat's walk, gas's steps, powder)."""
+import re, sys
+D = "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/logs/"
+def m(b, label):
+    g = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", b)
+    return g.group(1) if g else "-"
+keys = [("tick", "the whole tick on the main thread:", False), ("build", "the bridge's build alone", True), ("apply", "the bridge's apply", True),
+        ("heat walk", "the pairs' walk", True), ("snapshot", "the snapshot", True), ("links", "links", True), ("advection", "advection", True),
+        ("diffusion", "diffusion", True), ("refresh", "the touched cells' refresh", True), ("pooling", "pooling", True), ("powder", "; powder", True), ("gas", "; gas", True)]
+print("| take | scene | " + " | ".join(k for k, _, _ in keys) + " |")
+print("|---|---|" + "---|" * len(keys))
+for tag in sys.argv[1:]:
+    text = open(D + tag + "-bridge.log").read()
+    blocks = re.split(r"\n(?=--- )", text)
+    for scene in ("moving", "layered_moving"):
+        plain = [b for b in blocks if b.startswith("--- %s:" % scene)]
+        timed = [b for b in blocks if b.startswith("--- %s, the passes timed" % scene)]
+        row = []
+        for k, label, t in keys:
+            b = (timed if t else plain)
+            row.append(m(b[0], label) if b else "-")
+        print("| %s | %s | %s |" % (tag, scene, " | ".join(row)))

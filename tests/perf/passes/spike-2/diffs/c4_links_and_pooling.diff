@@ -1,0 +1,320 @@
+--- start/src/cells/gas_pass.gd	2026-12-28 06:05:21
++++ c4/src/cells/gas_pass.gd	2026-12-28 06:21:19
+@@ -191,15 +191,32 @@
+ 	## moved.
+ 	_clear_fluxes()
+ 	var w := world.width
++	# Spike 2, candidate 4: a free cell lists a link toward a pile alone
++	# (_list_link's own rule), so its neighbours' kinds are read here
++	# first, through a local taken once, and _list_link is called for a
++	# pile neighbour only; a pile cell's four go to _list_link as before.
++	var kind := field.kind
++	var n_cells := field.cell_count
+ 	for a in range(_active_n):
+ 		var cell := _active_cells[a]
+-		var kc := field.kind[cell]
+-		if kc != GasField.KIND_FREE and kc != GasField.KIND_PILE:
++		var kc := kind[cell]
++		if kc == GasField.KIND_FREE:
++			var xf := cell % w
++			if xf + 1 < w and kind[cell + 1] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell + 1, kc, true)
++			if cell + w < n_cells and kind[cell + w] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell + w, kc, true)
++			if xf > 0 and kind[cell - 1] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell - 1, kc, false)
++			if cell >= w and kind[cell - w] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell - w, kc, false)
+ 			continue
++		if kc != GasField.KIND_PILE:
++			continue
+ 		var x := cell % w
+ 		if x + 1 < w:
+ 			_list_link(sleep, cell, cell + 1, kc, true)
+-		if cell + w < field.cell_count:
++		if cell + w < n_cells:
+ 			_list_link(sleep, cell, cell + w, kc, true)
+ 		if x > 0:
+ 			_list_link(sleep, cell, cell - 1, kc, false)
+--- start/src/cells/gas_pooling.gd	2026-12-28 06:05:21
++++ c4/src/cells/gas_pooling.gd	2026-12-28 06:48:47
+@@ -111,9 +111,8 @@
+ 	## either side is there. A sealed body ends by returning the pool's
+ 	## remainder to the lowest-index surplus cell; a sky body by pushing it
+ 	## out through the exits and booking what is left.
+-	if not _classify(field, start, stop, p):
++	if not _classify_and_collect(field, start, stop, p):
+ 		return
+-	_collect_sides(field, start, stop)
+ 	if not sky and _surplus_n == 0:
+ 		return
+ 	_collect_pool_subs(world, props.air_id if sky else 0)
+@@ -148,6 +147,43 @@
+ 	return triggered
+ 
+ 
++func _classify_and_collect(field: GasField, start: int, stop: int, p: int) -> bool:
++	## Spike 2, candidate 4: _classify and _collect_sides in one walk of the
++	## body, the arrays read through locals taken once. The sides are the
++	## pass's scratch, read only behind a body that triggered, so forming
++	## them for every body leaves every result as it was.
++	var size := stop - start
++	if _surplus.size() < size:
++		_surplus.resize(size)
++	if _deficit.size() < size:
++		_deficit.resize(size)
++	var cells := field.body_cells
++	var cap_a := field.capacity
++	var q_a := field.quantity
++	var delta_a := _delta
++	var surplus := _surplus
++	var deficit := _deficit
++	var sn := 0
++	var dn := 0
++	var triggered := false
++	for k in range(start, stop):
++		var cell := cells[k]
++		var c := cap_a[cell]
++		var d := q_a[cell] - ((p * c) >> FixedMath.FRAC_SHIFT)
++		delta_a[cell] = d
++		if absi(d) > (GasField.PRESSURE_EPS_Q * c) >> FixedMath.FRAC_SHIFT:
++			triggered = true
++		if d > 0:
++			surplus[sn] = cell
++			sn += 1
++		elif d < 0:
++			deficit[dn] = cell
++			dn += 1
++	_surplus_n = sn
++	_deficit_n = dn
++	return triggered
++
++
+ func _collect_sides(field: GasField, start: int, stop: int) -> void:
+ 	## Step 2's cell lists for a triggered body, ascending: the surplus cells,
+ 	## delta above 0, and the deficit cells, delta below 0, before the slot
+@@ -221,46 +257,95 @@
+ 
+ 
+ func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> int:
+-	## Step 4: every surplus cell gives its delta out of its cached quantity
+-	## Q, taken from each gas portion in slot order (R1: the floor's
+-	## remainder stays, so the cell keeps up to a quantum per portion):
+-	##   share = mul_div(amount_i, delta, Q)                      FRAC, floor
+-	##   s     = thermal_mass_fine_of(share, sub)                 FINE (2^30)
+-	##   e     = energy_share(cell, s)                            ENERGY, R2, from the cell as it then is
+-	## and the share with e goes into the pool, the cell's amount and energy
+-	## reduced before its next portion is read (the same sequence as
+-	## CellWorld.move_amount per portion). A cell that gave is compacted,
+-	## touched and marked. Returns what left the cells, FRAC. amount_i *
+-	## delta stays in 64 bits for both below 2^31.
++	## Spike 2, candidate 4: the same statements with energy_share (its
++	## thermal_mass_fine formed afresh for every share, the cell's amounts
++	## as they then stand), thermal_mass_fine_of, _pool_index, the
++	## compaction of a cell with no dissolved slot and _note_change written
++	## in place, the arrays read through locals taken once.
+ 	if _pool_amount.size() < _pool_n:
+ 		_pool_amount.resize(_pool_n)
+ 	for k in range(_pool_n):
+ 		_pool_amount[k] = 0
+ 	_pool_energy = 0
+ 	var moved := 0
++	var count_a := world.count
++	var own_a := world.owner
++	var amt_a := world.amount
++	var sub_a := world.substance
++	var solv_a := world.solvent
++	var energy_a := world.energy
++	var mask_a := world.mask
++	var dq := props.density_q
++	var hc := props.heat_capacity_q
++	var q_a := field.quantity
++	var pool_subs := _pool_subs
++	var pool_amount := _pool_amount
++	var pool_n := _pool_n
+ 	for k in range(_surplus_n):
+ 		var cell := _surplus[k]
+ 		var delta := _delta[cell]
+-		var q := field.quantity[cell]
++		var q := q_a[cell]
+ 		var base := cell * CellWorld.SLOTS
+ 		var given := 0
+-		for s in range(world.count[cell]):
++		var held := count_a[cell]
++		for s in range(held):
+ 			var i := base + s
+-			if world.owner[i] != CellWorld.OWNER_GAS:
++			if own_a[i] != CellWorld.OWNER_GAS:
+ 				continue
+-			var share := FixedMath.mul_div(world.amount[i], delta, q)
++			var share := amt_a[i] * delta / q
+ 			if share <= 0:
+ 				continue
+-			var sub := world.substance[i]
+-			var e := world.energy_share(cell, world.thermal_mass_fine_of(share, sub, props), props)
+-			world.amount[i] -= share
+-			world.energy[cell] -= e
+-			_pool_amount[_pool_index(sub)] += share
++			var sub := sub_a[i]
++			var product := dq[sub] * hc[sub]
++			var s_moved := share * (product >> CellWorld.FINE_SHIFT) + ((share * (product & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
++			var c := 0
++			for t in range(held):
++				var jt := base + t
++				var pt := dq[sub_a[jt]] * hc[sub_a[jt]]
++				c += amt_a[jt] * (pt >> CellWorld.FINE_SHIFT) + ((amt_a[jt] * (pt & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
++			if mask_a[cell] == CellWorld.MASK_WALL:
++				var pw := dq[world.wall_substance[cell]] * hc[world.wall_substance[cell]]
++				c += FixedMath.FRAC_ONE * (pw >> CellWorld.FINE_SHIFT) + ((FixedMath.FRAC_ONE * (pw & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
++			var e := 0
++			if c != 0:
++				e = energy_a[cell] if s_moved >= c else FixedMath.mul_div_wide(energy_a[cell], s_moved, c)
++			amt_a[i] -= share
++			energy_a[cell] -= e
++			var at := 0
++			while at < pool_n and pool_subs[at] != sub:
++				at += 1
++			pool_amount[at if at < pool_n else -1] += share
+ 			_pool_energy += e
+ 			given += share
+ 		if given > 0:
+-			world.compact(cell)
+-			_note_change(field, sleep, cell, given)
++			var plain := true
++			for t in range(held):
++				if solv_a[base + t] != -1:
++					plain = false
++					break
++			if plain:
++				var to := 0
++				for t in range(held):
++					var it := base + t
++					if amt_a[it] == 0:
++						continue
++					if to != t:
++						sub_a[base + to] = sub_a[it]
++						amt_a[base + to] = amt_a[it]
++						own_a[base + to] = own_a[it]
++					to += 1
++				if to != held:
++					for t in range(to, CellWorld.SLOTS):
++						var it := base + t
++						sub_a[it] = 0
++						amt_a[it] = 0
++						own_a[it] = CellWorld.OWNER_NONE
++						solv_a[it] = -1
++					count_a[cell] = to
++			else:
++				world.compact(cell)
++			field.touch(cell)
++			sleep.mark_cell(cell)
+ 			moved += given
+ 	return moved
+ 
+@@ -311,36 +396,90 @@
+ 
+ func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger,
+ 		sky: bool, moved: int, deficit_sum: int) -> void:
+-	## Step 5 over the eligible deficit cells in ascending order. A sealed
+-	## body gives cell i
+-	##   give = mul_div(deficit_i, moved, D)   FRAC, floor
+-	## of the pool mix, no cell taking the rest (R1: the pool's remainder
+-	## returns to the lowest-index giver afterwards); the floors of p and of
+-	## the targets leave moved at or above D, so a cell may land a few quanta
+-	## over its target. A sky body gives min(deficit_i, pool left), then the
+-	## rest of the deficit after what the pool delivered as ambient air
+-	## through add_with_energy with
+-	##   e = ambient_energy_of(rest, air)   ENERGY, the fine proportion of a full cell's creation energy
+-	## recorded as entered, so the cell lands on its target exactly.
+-	## deficit_i * moved stays in 64 bits while the body moves fewer than 2^32
+-	## quanta (4096 cells of gas) against a deficit below 2^31.
++	## Spike 2, candidate 4: the same statements; _pool_total summed in
++	## place and _deliver's walk written with locals (_deliver_fast).
+ 	var pool_left := moved
+ 	var air := props.air_id
++	var pool_amount := _pool_amount
++	var pool_n := _pool_n
+ 	for k in range(_deficit_n):
+ 		var cell := _deficit[k]
+ 		var deficit := -_delta[cell]
+ 		var give := mini(deficit, pool_left) if sky else FixedMath.mul_div(deficit, moved, deficit_sum)
+-		var received := _deliver(world, props, cell, give, pool_left)
+-		pool_left = _pool_total()
++		var received := _deliver_fast(world, props, cell, give, pool_left)
++		pool_left = 0
++		for t in range(pool_n):
++			pool_left += pool_amount[t]
+ 		if sky and air > 0 and deficit > received:
+ 			var rest := deficit - received
+ 			var e := world.ambient_energy_of(rest, air, props)
+ 			if world.add_with_energy(cell, air, rest, CellWorld.OWNER_GAS, e) >= 0:
+ 				ledger.add_entered(air, rest, e)
+ 				received += rest
+-		_note_change(field, sleep, cell, received)
++		if received > 0:
++			field.touch(cell)
++			sleep.mark_cell(cell)
+ 
+ 
++func _deliver_fast(world: CellWorld, props: CellProps, cell: int, give: int, pool_left: int) -> int:
++	## Spike 2, candidate 4: _deliver's words with _pool_thermal_mass,
++	## thermal_mass_fine_of and add_portion (find_portion, then a new slot
++	## when one is free) written in place.
++	if give <= 0 or pool_left <= 0:
++		return 0
++	give = mini(give, pool_left)
++	var dq := props.density_q
++	var hc := props.heat_capacity_q
++	var pool_amount := _pool_amount
++	var pool_subs := _pool_subs
++	var c_pool := 0
++	for k in range(_pool_n):
++		var pk := dq[pool_subs[k]] * hc[pool_subs[k]]
++		var ak := pool_amount[k]
++		c_pool += ak * (pk >> CellWorld.FINE_SHIFT) + ((ak * (pk & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
++	var received := 0
++	var s_given := 0
++	var count_a := world.count
++	var sub_a := world.substance
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var amt_a := world.amount
++	var base := cell * CellWorld.SLOTS
++	for k in range(_pool_n):
++		var held := pool_amount[k]
++		if held <= 0:
++			continue
++		var q := give * held / pool_left
++		if q <= 0:
++			continue
++		var sub := pool_subs[k]
++		var n := count_a[cell]
++		var s := 0
++		while s < n and not (sub_a[base + s] == sub and own_a[base + s] == CellWorld.OWNER_GAS and solv_a[base + s] == -1):
++			s += 1
++		if s < n:
++			amt_a[base + s] += q
++		elif n >= CellWorld.SLOTS:
++			world.overflow_count += 1
++			continue
++		else:
++			sub_a[base + n] = sub
++			amt_a[base + n] = q
++			own_a[base + n] = CellWorld.OWNER_GAS
++			solv_a[base + n] = -1
++			count_a[cell] = n + 1
++		pool_amount[k] = held - q
++		received += q
++		var pq := dq[sub] * hc[sub]
++		s_given += q * (pq >> CellWorld.FINE_SHIFT) + ((q * (pq & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
++	if received == 0:
++		return 0
++	var e := _pool_energy_share(s_given, c_pool)
++	world.energy[cell] += e
++	_pool_energy -= e
++	return received
++
++
+ func _deliver(world: CellWorld, props: CellProps, cell: int, give: int, pool_left: int) -> int:
+ 	## Adds give of the pool mix to the cell, per substance in proportion to
+ 	## what the pool holds (R3: no dust skip; a share that floors to 0 stays

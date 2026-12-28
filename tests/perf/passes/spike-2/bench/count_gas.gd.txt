@@ -1,0 +1,71 @@
+extends SceneTree
+## Spike 2 count (scratch, outside the tree): on the bridge probe's scene (moving, or --layered),
+## 20 ticks of warm-up then --ticks=N ticks: pooling's steps (count_pooling.gd), the links' kinds
+## (cells listed for the sweeps by kind; pile cells in the world), and the bodies: kinds changed a
+## tick, and whether the full rebuild's numbering (body_of) differs from the tick before.
+
+const CP := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/count_pooling.gd")
+
+
+func _init() -> void:
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var ticks := 10
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--ticks="):
+			ticks = int(arg.substr(8))
+	var t := LaidPools.new_tick()
+	var laid := LaidPools.moving(t, layered)
+	(t.solver as StubLiquidSolver).laid = [laid["first"], laid["second"]]
+	t.run_tick()
+	var cp = CP.new()
+	t.gas.pooling = cp
+	for _n in range(19):
+		t.run_tick()
+	cp.cnt.clear()
+	var c := {}
+	var f: GasField = t.gas.field
+	var kind_before := f.kind.duplicate()
+	var body_before := f.body_of.duplicate()
+	var count_before := f.body_count
+	for _n in range(ticks):
+		t.run_tick()
+		var kc := 0
+		for cell in range(f.cell_count):
+			if f.kind[cell] != kind_before[cell]:
+				kc += 1
+		c["kind_changes"] = int(c.get("kind_changes", 0)) + kc
+		c["body_of_differs"] = int(c.get("body_of_differs", 0)) + (0 if f.body_of == body_before else 1)
+		c["body_count_differs"] = int(c.get("body_count_differs", 0)) + (0 if f.body_count == count_before else 1)
+		var cells_moved := 0
+		for cell in range(f.cell_count):
+			if f.body_of[cell] != body_before[cell]:
+				cells_moved += 1
+		c["cells_whose_body_of_differs"] = int(c.get("cells_whose_body_of_differs", 0)) + cells_moved
+		var piles := 0
+		var free := 0
+		var closed := 0
+		for cell in range(f.cell_count):
+			if f.kind[cell] == GasField.KIND_PILE:
+				piles += 1
+			elif f.kind[cell] == GasField.KIND_FREE:
+				free += 1
+			elif f.kind[cell] == GasField.KIND_CLOSED:
+				closed += 1
+		c["pile_cells"] = int(c.get("pile_cells", 0)) + piles
+		c["free_cells"] = int(c.get("free_cells", 0)) + free
+		c["closed_cells"] = int(c.get("closed_cells", 0)) + closed
+		c["bodies"] = int(c.get("bodies", 0)) + f.body_count
+		kind_before = f.kind.duplicate()
+		body_before = f.body_of.duplicate()
+		count_before = f.body_count
+	print("=== spike 2 count: gas, %s, %d ticks after 20 (load %s) ===" % ["layered_moving" if layered else "moving", ticks, ProbeLines.load_average()])
+	var line := "  pooling, a tick's mean:"
+	for k: String in cp.cnt:
+		line += " %s %.1f;" % [k, float(cp.cnt[k]) / float(ticks)]
+	print(line)
+	line = "  field, a tick's mean:"
+	for k: String in c:
+		line += " %s %.1f;" % [k, float(c[k]) / float(ticks)]
+	print(line)
+	print("=== done ===")
+	quit(0)

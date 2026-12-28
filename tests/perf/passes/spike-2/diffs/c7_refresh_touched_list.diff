@@ -1,0 +1,14 @@
+--- start/src/cells/gas_field.gd	2026-12-28 06:05:21
++++ c7/src/cells/gas_field.gd	2026-12-28 06:27:24
+@@ -380,8 +380,10 @@
+ 	## Refreshes every listed cell in touch order and empties the list. A
+ 	## refreshed cell may be touched again within the tick, so a pass that
+ 	## refreshes between its steps sees every change.
++	# Spike 2, candidate 7: the list form (refresh_list, refresh_cell's
++	# words in one loop), then the stamps cleared.
++	refresh_list(world, props, touched, touched.size())
+ 	for cell in touched:
+-		refresh_cell(world, props, cell)
+ 		_stamp[cell] = 0
+ 	touched.clear()
+ 

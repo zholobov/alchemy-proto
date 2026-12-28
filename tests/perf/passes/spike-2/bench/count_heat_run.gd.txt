@@ -1,0 +1,25 @@
+extends SceneTree
+## Spike 2 count (scratch): heat's pairs a tick on the bridge probe's `moving` scene (or --layered),
+## 10 ticks after 20 of warm-up, in the start tree.
+
+const CH := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/count_heat.gd")
+
+
+func _init() -> void:
+	var t := LaidPools.new_tick()
+	var laid := LaidPools.moving(t, OS.get_cmdline_user_args().has("--layered"))
+	(t.solver as StubLiquidSolver).laid = [laid["first"], laid["second"]]
+	var ch = CH.new()
+	t.heat = ch
+	for _n in range(20):
+		t.run_tick()
+	ch.cnt.clear()
+	for _n in range(10):
+		t.run_tick()
+	var line := "  heat, a tick's mean:"
+	for k: String in ch.cnt:
+		line += " %s %.1f;" % [k, float(ch.cnt[k]) / 10.0]
+	print("=== spike 2 count: heat's pairs, start tree (load %s) ===" % ProbeLines.load_average())
+	print(line)
+	print("=== done; state hash %d ===" % t.world.state_hash())
+	quit(0)

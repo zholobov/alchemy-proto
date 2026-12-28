@@ -1,0 +1,154 @@
+--- start/src/cells/liquid_bridge.gd	2026-12-28 06:05:21
++++ c5/src/cells/liquid_bridge.gd	2026-12-28 06:33:57
+@@ -579,6 +579,11 @@
+ ## The solver's particle pool (LiquidState.capacity_of over the world's
+ ## grid; ruling R108).
+ var _capacity := 0
++## Spike 2, candidate 1: CellWorld.thermal_mass_fine_of's product split per
++## substance (product >> FINE_SHIFT and product & FINE_MASK), formed at
++## each build that runs.
++var _fine_hi := PackedInt64Array()
++var _fine_lo := PackedInt64Array()
+ 
+ 
+ func _init(p_world: CellWorld, p_props: CellProps) -> void:
+@@ -955,31 +960,63 @@
+ 	for i in range(edits.size()):
+ 		if edits.kind[i] != LiquidEdits.SET_ENERGY:
+ 			_amount_edited[edits.cell[i]] = 1
++	# Spike 2, candidate 5: the walk of the cell's slots, liquid_energy_share
++	# (liquid_fine_mass, energy_share, thermal_mass_fine) and the merge's sum
++	# written in one loop, the arrays read through locals taken once; a
++	# wall or a cell with a dissolved portion by the general functions.
++	if _fine_hi.size() != props.density_q.size():
++		_fine_tables()
++	var fine_hi := _fine_hi
++	var fine_lo := _fine_lo
++	var count_a := world.count
++	var mask_a := world.mask
++	var energy_a := world.energy
++	var sub_a := world.substance
++	var amt_a := world.amount
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var r_e := readback.slot_energy
+ 	for cell in _liquid_cells:
+ 		var base := cell * CellWorld.SLOTS
+ 		var holds := false
+-		var alone := world.mask[cell] != CellWorld.MASK_WALL
+-		var massive := false
+-		for s in range(world.count[cell]):
+-			var i := base + s
+-			if world.owner[i] != CellWorld.OWNER_LIQUID:
++		var wall := mask_a[cell] == CellWorld.MASK_WALL
++		var alone := not wall
++		var plain := not wall
++		var massive := false
++		var liquid_fine := 0
++		var whole_fine := 0
++		for s in range(count_a[cell]):
++			var i := base + s
++			var a := amt_a[i]
++			var sub := sub_a[i]
++			var fine := a * fine_hi[sub] + ((a * fine_lo[sub]) >> CellWorld.FINE_SHIFT)
++			whole_fine += fine
++			if own_a[i] != CellWorld.OWNER_LIQUID:
+ 				alone = false
++				if solv_a[i] != -1:
++					plain = false
+ 				continue
+ 			holds = true
+-			if world.solvent[i] != -1:
++			liquid_fine += fine
++			if solv_a[i] != -1:
+ 				alone = false
+-			elif alone and not massive and world.thermal_mass_fine_of(world.amount[i], world.substance[i], props) > 0:
++				plain = false
++			elif alone and not massive and fine > 0:
+ 				massive = true
+ 		if not holds:
+ 			continue
+ 		var figure := _refused_energy[cell]
+ 		if not alone:
+-			figure += world.liquid_energy_share(cell, props)
++			if plain:
++				if whole_fine != 0:
++					var e := energy_a[cell]
++					figure += e if liquid_fine >= whole_fine else FixedMath.mul_div_wide(e, liquid_fine, whole_fine)
++			else:
++				figure += world.liquid_energy_share(cell, props)
+ 		elif massive:
+-			figure += world.energy[cell]
++			figure += energy_a[cell]
+ 		var at := cell * LiquidConstants.MERGE_SLOTS
+-		if _amount_edited[cell] == 1 or figure != (readback.slot_energy[at] + readback.slot_energy[at + 1] + readback.slot_energy[at + 2]
+-				+ readback.slot_energy[at + 3]):
++		if _amount_edited[cell] == 1 or figure != (r_e[at] + r_e[at + 1] + r_e[at + 2] + r_e[at + 3]):
+ 			edits.add_set_energy(cell, figure)
+ 
+ 
+@@ -1243,17 +1280,39 @@
+ 				obstacle_mask[cell] = entry
+ 				differs = true
+ 		return differs
++	# Spike 2, candidate 5: is_obstacle written in the loop, the arrays
++	# read through locals taken once; the powder amount (owner_amount) is
++	# summed only for a settled cell, as is_obstacle's `and` asks.
++	var mask_a := world.mask
++	var settled_a := world.settled
++	var count_a := world.count
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var amt_a := world.amount
++	var om := obstacle_mask
++	var width := world.width
++	var height := world.height
+ 	for chunk in range(sleep.chunk_count):
+ 		if sleep.active[chunk] == 0 and sleep.changed[chunk] == 0:
+ 			continue
+ 		var x0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
+ 		var y0 := (chunk / sleep.chunks_x) * CellWorld.CHUNK
+-		for y in range(y0, mini(y0 + CellWorld.CHUNK, world.height)):
+-			for x in range(x0, mini(x0 + CellWorld.CHUNK, world.width)):
+-				var cell := y * world.width + x
+-				var entry := 1 if is_obstacle(cell) else 0
+-				if obstacle_mask[cell] != entry:
+-					obstacle_mask[cell] = entry
++		for y in range(y0, mini(y0 + CellWorld.CHUNK, height)):
++			for x in range(x0, mini(x0 + CellWorld.CHUNK, width)):
++				var cell := y * width + x
++				var entry := 0
++				if mask_a[cell] == CellWorld.MASK_WALL:
++					entry = 1
++				elif settled_a[cell] == 1:
++					var powder := 0
++					var base := cell * CellWorld.SLOTS
++					for s in range(count_a[cell]):
++						if own_a[base + s] == CellWorld.OWNER_POWDER and solv_a[base + s] == -1:
++							powder += amt_a[base + s]
++					if powder >= PowderPass.POWDER_SOLID_Q:
++						entry = 1
++				if om[cell] != entry:
++					om[cell] = entry
+ 					differs = true
+ 	return differs
+ 
+@@ -1390,6 +1449,18 @@
+ 	if blob.is_empty():
+ 		return
+ 	GasDisplacement.run(world, props, sleep, blob, false, func(c: int) -> bool: return not _closes(c))
++
++
++func _fine_tables() -> void:
++	## Spike 2, candidate 1: _fine_hi and _fine_lo for every substance of
++	## the props, CellWorld.thermal_mass_fine_of's product split.
++	var n := props.density_q.size()
++	_fine_hi.resize(n)
++	_fine_lo.resize(n)
++	for sub in range(n):
++		var product := props.density_q[sub] * props.heat_capacity_q[sub]
++		_fine_hi[sub] = product >> CellWorld.FINE_SHIFT
++		_fine_lo[sub] = product & CellWorld.FINE_MASK
+ 
+ 
+ func _closes(cell: int) -> bool:

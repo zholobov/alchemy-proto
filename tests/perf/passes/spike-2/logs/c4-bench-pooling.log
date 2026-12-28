@@ -1,0 +1,11 @@
+ 6:49  up 11 days, 18:07, 7 users, load averages: 14.50 14.13 15.68
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: pooling, moving, start form against the tree's form, 30 turns (load 14.11 14.06 15.63) ===
+  the two worlds' state hashes equal after 50 of 50 ticks; last hashes -7651964295449128480 and -7651964295449128480
+  pooling: start form mean 4.586 ms, max 5.336 ms; tree's form mean 2.976 ms, max 3.539 ms; ratio 1.54
+    takes start [5298, 4220, 4942, 4307, 4788, 4026, 5208, 3854, 5313, 4035, 4967, 3995, 5149, 4526, 4838, 4336, 4863, 4302, 4745, 4438, 5336, 4183, 4731, 3904, 4980, 4134, 5027, 4039, 5029, 4072]
+    takes tree  [3409, 2562, 3329, 2541, 3345, 2656, 3084, 2550, 3418, 2724, 3247, 2569, 3496, 2808, 3539, 2635, 3466, 2609, 3402, 2712, 3239, 2697, 3451, 2534, 3228, 2509, 3204, 2692, 3193, 2421]
+=== done (load 14.11 14.06 15.63) ===
+Loaded 19 substances
+ 6:49  up 11 days, 18:07, 7 users, load averages: 14.11 14.06 15.63

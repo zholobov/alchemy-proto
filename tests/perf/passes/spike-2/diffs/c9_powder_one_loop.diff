@@ -1,0 +1,124 @@
+--- start/src/cells/powder_pass.gd	2026-12-28 06:05:21
++++ c9/src/cells/powder_pass.gd	2026-12-28 06:32:06
+@@ -128,16 +128,41 @@
+ 	## The vertical phase of one column unit: its cells bottom up, a chunk
+ 	## row skipped whole while asleep, each origin cell's powder portions
+ 	## stepped toward the cell below (none on the bottom row).
++	## Spike 2, candidate 9: _fall_cell and is_powder written in the loop,
++	## the arrays read through locals taken once (_has and _fed are read
++	## live: _advance writes them).
+ 	var cx := x / CellWorld.CHUNK
++	var width := world.width
++	var height := world.height
++	var chunks_x := sleep.chunks_x
++	var active := sleep.active
++	var has := _has
++	var count_a := world.count
++	var mask_a := world.mask
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var amt_a := world.amount
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+-		if sleep.active[cy * sleep.chunks_x + cx] == 0 or _has[cy * sleep.chunks_x + cx] == 0:
++		if active[cy * chunks_x + cx] == 0 or has[cy * chunks_x + cx] == 0:
+ 			continue
+-		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
++		var y1 := mini((cy + 1) * CellWorld.CHUNK, height)
+ 		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+-			var cell := y * world.width + x
+-			if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
++			var cell := y * width + x
++			var held := count_a[cell]
++			if held == 0 or mask_a[cell] == CellWorld.MASK_WALL:
+ 				continue
+-			_fall_cell(world, props, sleep, cell, cell + world.width if y + 1 < world.height else -1)
++			var below := cell + width if y + 1 < height else -1
++			var base := cell * CellWorld.SLOTS
++			for s in range(held):
++				var i := base + s
++				if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
++					continue
++				var f := _speed_factor(world, props, cell, s, below)
++				if f > 0:
++					_advance(world, props, sleep, cell, s, below, f)
++					if amt_a[i] == 0:
++						world.compact(cell)
++					break
+ 
+ 
+ func _fall_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int,
+@@ -149,6 +174,7 @@
+ 	## carry is the cell's and grows once per substep). Slots added by the
+ 	## move (gas pushed back, powder swapped up) are not stepped in this
+ 	## phase. Compacts the cell when the portion left it entirely.
++	## (Spike 2: kept for its callers; the column walk above writes it in place.)
+ 	for s in range(world.count[cell]):
+ 		var i := cell * CellWorld.SLOTS + s
+ 		if not world.is_powder(i):
+@@ -168,20 +194,58 @@
+ 	## portions are stepped toward the partner column's cell one row down,
+ 	## or straight down where a roll earlier in this walk has freed the cell
+ 	## below (_roll_cell).
++	## Spike 2, candidate 9: _roll_cell and is_powder written in the loop,
++	## the arrays read through locals taken once (_fed and _has read live).
+ 	var left_cx := x0 / CellWorld.CHUNK
+ 	var right_cx := (x0 + 1) / CellWorld.CHUNK
++	var width := world.width
++	var height := world.height
++	var chunks_x := sleep.chunks_x
++	var active := sleep.active
++	var has := _has
++	var fed := _fed
++	var count_a := world.count
++	var mask_a := world.mask
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var amt_a := world.amount
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+-		var chunk_row := cy * sleep.chunks_x
+-		var left_awake := sleep.active[chunk_row + left_cx] == 1 and _has[chunk_row + left_cx] == 1
+-		var right_awake := sleep.active[chunk_row + right_cx] == 1 and _has[chunk_row + right_cx] == 1
++		var chunk_row := cy * chunks_x
++		var left_awake := active[chunk_row + left_cx] == 1 and has[chunk_row + left_cx] == 1
++		var right_awake := active[chunk_row + right_cx] == 1 and has[chunk_row + right_cx] == 1
+ 		if not left_awake and not right_awake:
+ 			continue
+-		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
++		var y1 := mini((cy + 1) * CellWorld.CHUNK, height)
+ 		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+-			if left_awake:
+-				_roll_cell(world, props, sleep, x0, y, x0 + 1)
+-			if right_awake:
+-				_roll_cell(world, props, sleep, x0 + 1, y, x0)
++			for side in range(2):
++				if (side == 0 and not left_awake) or (side == 1 and not right_awake):
++					continue
++				var x := x0 if side == 0 else x0 + 1
++				var partner_x := x0 + 1 if side == 0 else x0
++				var cell := y * width + x
++				var held := count_a[cell]
++				if held == 0 or mask_a[cell] == CellWorld.MASK_WALL or fed[cell] == 1:
++					continue
++				var below := -1
++				var target := -1
++				if y + 1 < height:
++					below = cell + width
++					target = (y + 1) * width + partner_x
++				var base := cell * CellWorld.SLOTS
++				for s in range(held):
++					var i := base + s
++					if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
++						continue
++					var dst := below
++					var f := _speed_factor(world, props, cell, s, below)
++					if f == 0:
++						dst = target
++						f = _speed_factor(world, props, cell, s, target)
++					if f > 0:
++						_advance(world, props, sleep, cell, s, dst, f)
++						if amt_a[i] == 0:
++							world.compact(cell)
++						break
+ 
+ 
+ func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y: int,

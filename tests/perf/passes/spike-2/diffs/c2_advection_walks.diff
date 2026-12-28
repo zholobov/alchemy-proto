@@ -1,0 +1,153 @@
+--- start/src/cells/gas_advection.gd	2026-12-28 06:05:21
++++ c2/src/cells/gas_advection.gd	2026-12-28 06:34:14
+@@ -131,23 +131,71 @@
+ 		_seg_live.resize(segs)
+ 	_seg_listed.fill(0)
+ 	_seg_live.fill(0)
+-	for x in range(world.width):
++	# Spike 2, candidate 2: _walks, _is_origin, _feeding_slot (as a test:
++	# some slot lifts), _lift and _set_carry's clearing written in the
++	# loop, the arrays read through locals taken once; a cell whose upper
++	# neighbour alone rules a lift out (off the grid, wall or closed, a
++	# pair permeability of 0, no gas above) is out before its slots are
++	# walked, which _lift says of every slot alike.
++	var width := world.width
++	var height := world.height
++	var chunks_x := sleep.chunks_x
++	var active := sleep.active
++	var changed := sleep.changed
++	var kind := field.kind
++	var perm := field.perm
++	var density := field.density
++	var tau := field.tau
++	var count_a := world.count
++	var own_a := world.owner
++	var amt_a := world.amount
++	var sub_a := world.substance
++	var density_q := props.density_q
++	var carry_a := world.rise_carry
++	var carry_sub := world.rise_carry_sub
++	var seg_listed := _seg_listed
++	var seg_live := _seg_live
++	for x in range(width):
+ 		var listed := false
+ 		var cx := x / CellWorld.CHUNK
+ 		for cy in range(sleep.chunks_y):
+-			if not _walks(sleep, cy * sleep.chunks_x + cx):
++			var chunk := cy * chunks_x + cx
++			if active[chunk] != 1 and changed[chunk] != 1:
+ 				continue
+-			_seg_listed[cy * world.width + x] = 1
+-			var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
++			var seg := cy * width + x
++			seg_listed[seg] = 1
++			var y1 := mini((cy + 1) * CellWorld.CHUNK, height)
+ 			for y in range(cy * CellWorld.CHUNK, y1):
+-				var cell := y * world.width + x
+-				if not _is_origin(field, cell):
++				var cell := y * width + x
++				var k := kind[cell]
++				if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
+ 					continue
+-				if _feeding_slot(world, props, field, cell, cell - world.width if y > 0 else -1) >= 0:
++				var feeds := false
++				if y > 0:
++					var u := cell - width
++					var ku := kind[u]
++					var d_u := density[u]
++					if ku != GasField.KIND_WALL and ku != GasField.KIND_CLOSED and mini(perm[cell], perm[u]) != 0 and d_u > 0:
++						var t := tau[cell]
++						var base := cell * CellWorld.SLOTS
++						for s in range(count_a[cell]):
++							var i := base + s
++							if own_a[i] != CellWorld.OWNER_GAS or amt_a[i] <= 0:
++								continue
++							var w := (density_q[sub_a[i]] * t) >> FixedMath.FRAC_SHIFT
++							if w >= d_u:
++								continue
++							var f := clampi(FixedMath.mul_div(d_u - w, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
++							if f >= LIFT_EPS_Q:
++								feeds = true
++								break
++				if feeds:
+ 					listed = true
+-					_seg_live[cy * world.width + x] = 1
+-				else:
+-					_set_carry(world, sleep, cell, -1, 0)
++					seg_live[seg] = 1
++				elif carry_a[cell] != 0 or carry_sub[cell] != -1:
++					carry_a[cell] = 0
++					carry_sub[cell] = -1
++					sleep.mark_cell(cell)
+ 		if listed:
+ 			_columns[_columns_n] = x
+ 			_columns_n += 1
+@@ -159,19 +207,45 @@
+ 	## (_walks, read live: a parcel that entered a sleeping chunk in an
+ 	## earlier substep marked it, so this substep walks it on), each stepped
+ 	## toward the cell above (none on row 0).
++	# Spike 2, candidate 2: _walks, _is_origin and _process_cell written in
++	# the loop (its clearing of a carry by _set_carry's test), the arrays
++	# read through locals taken once (the flags and the field read live).
+ 	var cx := x / CellWorld.CHUNK
++	var width := world.width
++	var height := world.height
++	var chunks_x := sleep.chunks_x
++	var active := sleep.active
++	var changed := sleep.changed
++	var kind := field.kind
++	var carry_a := world.rise_carry
++	var carry_sub := world.rise_carry_sub
++	var seg_listed := _seg_listed
++	var seg_live := _seg_live
+ 	for cy in range(sleep.chunks_y):
+-		if not _walks(sleep, cy * sleep.chunks_x + cx):
++		var chunk := cy * chunks_x + cx
++		if active[chunk] != 1 and changed[chunk] != 1:
+ 			continue
+-		var seg := cy * world.width + x
+-		if _seg_listed[seg] == 1 and _seg_live[seg] == 0:
++		var seg := cy * width + x
++		if seg_listed[seg] == 1 and seg_live[seg] == 0:
+ 			continue
+-		_seg_live[seg] = 0
+-		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
++		seg_live[seg] = 0
++		var y1 := mini((cy + 1) * CellWorld.CHUNK, height)
+ 		for y in range(cy * CellWorld.CHUNK, y1):
+-			var cell := y * world.width + x
+-			if _is_origin(field, cell):
+-				_process_cell(world, props, field, sleep, cell, cell - world.width if y > 0 else -1)
++			var cell := y * width + x
++			var k := kind[cell]
++			if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
++				continue
++			var u := cell - width if y > 0 else -1
++			var s := _feeding_slot(world, props, field, cell, u)
++			if s < 0:
++				if carry_a[cell] != 0 or carry_sub[cell] != -1:
++					carry_a[cell] = 0
++					carry_sub[cell] = -1
++					sleep.mark_cell(cell)
++				continue
++			_live(world, cell)
++			var f := _lift(props, field, cell, world.substance[cell * CellWorld.SLOTS + s], u)
++			_advance(world, props, field, sleep, cell, s, u, f)
+ 
+ 
+ func _process_cell(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int,
+@@ -311,6 +385,14 @@
+ 	## gas feeds the carry and rises first (the Task 10 ruling).
+ 	var best := -1
+ 	var best_f := 0
++	# Spike 2, candidate 2: what _lift rules out for every slot alike
++	# (the upper neighbour's kind, the pair permeability, no gas above),
++	# asked once before the slots are walked.
++	if u < 0:
++		return -1
++	var ku := field.kind[u]
++	if ku == GasField.KIND_WALL or ku == GasField.KIND_CLOSED or mini(field.perm[cell], field.perm[u]) == 0 or field.density[u] <= 0:
++		return -1
+ 	var base := cell * CellWorld.SLOTS
+ 	for s in range(world.count[cell]):
+ 		var i := base + s

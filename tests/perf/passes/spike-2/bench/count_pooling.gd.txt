@@ -1,0 +1,85 @@
+extends GasPooling
+## Spike 2 count (scratch): the start tree's pooling with clocks and counts around its steps (super).
+var cnt := {}
+
+
+func _c(key: String, v: int) -> void:
+	cnt[key] = int(cnt.get(key, 0)) + v
+
+
+func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger) -> void:
+	var t0 := Time.get_ticks_usec()
+	_c("bodies", field.body_count)
+	for b in range(field.body_count):
+		_c("body_cells", field.body_size[b])
+		if field.body_touches_sky[b] == 1:
+			_c("sky_bodies", 1)
+			_c("sky_body_cells", field.body_size[b])
+	super(world, props, field, sleep, ledger)
+	_c("us_run", Time.get_ticks_usec() - t0)
+	_c("ticks", 1)
+
+
+func _holds_active(f: GasField, s: ChunkSleep, start: int, stop: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var r := super(f, s, start, stop)
+	_c("us_holds_active", Time.get_ticks_usec() - t0)
+	return r
+
+
+func _sealed_pressure_if_active(f: GasField, s: ChunkSleep, start: int, stop: int) -> int:
+	var t0 := Time.get_ticks_usec()
+	var r := super(f, s, start, stop)
+	_c("us_sealed_pressure", Time.get_ticks_usec() - t0)
+	_c("sealed_cells_summed", stop - start)
+	return r
+
+
+func _classify(f: GasField, start: int, stop: int, p: int) -> bool:
+	var t0 := Time.get_ticks_usec()
+	var r := super(f, start, stop, p)
+	_c("us_classify", Time.get_ticks_usec() - t0)
+	_c("classified_cells", stop - start)
+	_c("triggered_bodies", 1 if r else 0)
+	return r
+
+
+func _collect_sides(f: GasField, start: int, stop: int) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(f, start, stop)
+	_c("us_collect_sides", Time.get_ticks_usec() - t0)
+	_c("surplus_cells", _surplus_n)
+	_c("deficit_cells", _deficit_n)
+
+
+func _remove_surplus(world: CellWorld, props: CellProps, f: GasField, s: ChunkSleep) -> int:
+	var t0 := Time.get_ticks_usec()
+	var r := super(world, props, f, s)
+	_c("us_remove_surplus", Time.get_ticks_usec() - t0)
+	return r
+
+
+func _distribute(world: CellWorld, props: CellProps, f: GasField, s: ChunkSleep, ledger: GasLedger,
+		sky: bool, moved: int, deficit_sum: int) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, f, s, ledger, sky, moved, deficit_sum)
+	_c("us_distribute", Time.get_ticks_usec() - t0)
+
+
+func _exit_leftover(world: CellWorld, props: CellProps, f: GasField, s: ChunkSleep, ledger: GasLedger,
+		start: int, stop: int) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, f, s, ledger, start, stop)
+	_c("us_exit_leftover", Time.get_ticks_usec() - t0)
+
+
+func _return_remainder(world: CellWorld, props: CellProps, f: GasField, s: ChunkSleep) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, f, s)
+	_c("us_return_remainder", Time.get_ticks_usec() - t0)
+
+
+func _note_change(f: GasField, s: ChunkSleep, cell: int, q: int) -> void:
+	if q > 0:
+		_c("cells_changed", 1)
+	super(f, s, cell, q)

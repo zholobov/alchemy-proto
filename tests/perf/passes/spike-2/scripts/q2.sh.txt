@@ -1,0 +1,16 @@
+#!/bin/bash
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/scripts
+$S/bench.sh c2 bench_adv.gd c2-bench2-moving --turns=30
+$S/check.sh c2 c2-check; python3 $S/compare.py c2-check
+$S/check.sh c3 c3-check; python3 $S/compare.py c3-check
+$S/bench.sh c4 bench_pass.gd c4-bench-pooling --turns=30 --pass=pooling
+$S/check.sh c4 c4-check; python3 $S/compare.py c4-check
+$S/bench.sh c5 bench_bridge.gd c5-bench-moving --turns=30
+$S/check.sh c5 c5-check; python3 $S/compare.py c5-check
+$S/bench.sh c6 bench_bodies.gd c6-bench-bodies
+$S/check.sh c6 c6-check; python3 $S/compare.py c6-check
+$S/check.sh c7 c7-check; python3 $S/compare.py c7-check
+$S/check.sh c8 c8-check; python3 $S/compare.py c8-check
+$S/bench.sh c9 bench_powder.gd c9-bench-powder
+$S/check.sh c9 c9-check; python3 $S/compare.py c9-check
+$S/bench.sh c1 bench_bridge.gd c1-bench-layered --turns=30 --layered

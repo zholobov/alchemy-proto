@@ -1,0 +1,13 @@
+ 7:47  up 11 days, 19:04, 7 users, load averages: 9.37 9.29 10.43
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: powder falling into the moving pool, 60 ticks, timed from tick 5 (load 9.35 9.29 10.41) ===
+  the two ticks' state hashes equal after 60 of 60 ticks; the state hash after the last tick 529707129695229941 and 529707129695229941; cells holding powder at the end 0
+  active chunks holding powder at a tick's start: mean 27.1 (1734 cells of them)
+  powder pass: start form mean 16.577 ms, max 37.497 ms, 9.56 us a cell of those chunks; tree's form mean 16.460 ms, max 37.933 ms, 9.49 us a cell; ratio 1.01
+  the search for powder (_find_powder_chunks, spike 1's candidate 1), the tree's form, three a tick: mean 0.086 ms, max 0.272 ms a call, 0.257 ms a tick
+    takes start [37497, 34384, 26128, 27790, 24226, 17885, 15614, 24027, 22054, 19070, 16137, 23076, 24088, 18745, 17211, 25249, 23196, 17694, 16433, 24962, 23842, 18110, 15669, 23178, 23356, 17847, 16643, 24540, 22610, 17661, 15601, 24925, 23219, 17802, 16082, 22570, 23514, 18220, 17124, 16704, 15796, 9050, 9649, 8328, 7178, 1782, 560, 610, 525, 546, 632, 627, 574, 631, 576]
+    takes tree  [37933, 31600, 26750, 28240, 24159, 18782, 15346, 22285, 22913, 18296, 16063, 23677, 23046, 18678, 15981, 23371, 22763, 17740, 17023, 24407, 23609, 18460, 16502, 24509, 22186, 18605, 16751, 24066, 23388, 18153, 16109, 23453, 23152, 18989, 16218, 23036, 22116, 17580, 15597, 16700, 15430, 8973, 8948, 8117, 8181, 1958, 613, 607, 613, 629, 628, 548, 577, 644, 576]
+=== done (load 9.35 9.29 10.41) ===
+Loaded 19 substances
+ 7:47  up 11 days, 19:04, 7 users, load averages: 9.35 9.29 10.41

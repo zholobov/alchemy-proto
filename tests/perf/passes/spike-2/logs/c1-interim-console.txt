@@ -1,0 +1,19 @@
+Spike 2, candidate 1: three interim runs of bench/bench_bridge.gd (10 turns, `moving`) whose output went to the
+console only, not to a log. Transcribed here by hand from the session's console, 2026-12-28 about 06:10 to 06:14;
+kept because the report cites the profile of the fast form at an interim stage. Not figures of record.
+
+1. c1 with the first fast form (drop's plain path, the blob's test in one walk, GasDisplacement with arrays,
+   _enter_open as a function), temporary timers in the tree's build:
+   the two worlds' state hashes (and the edits sent) equal after 30 of 30 ticks
+   bridge_build: start form mean 41.173 ms; tree's form mean 25.945 ms; ratio 1.59
+   the tree's form's profile, a build's mean: us_list_and_drop 6965.4; us_displace 7784.4; us_enter 10756.9; us_disp_run 6615.7
+   (the start form in the same process: us_list_and_drop 12609.6; us_displace 12967.5; us_enter 15291.2; us_disp_run 9522.1,
+   from the run just before it)
+
+2. The same tree with temporary timers inside GasDisplacement.run (bench_bridge_prof.gd):
+   bridge_build: start form mean 35.399 ms; tree's form mean 16.080 ms; ratio 2.20 (by then the loops were hoisted)
+   displacement (tree's form), a run's mean: listing and walk 945.1 us; the moves' phase 5024.6 us, of which
+   move_amount 1889.8 us over 687.6 moves, compact 391.5 us over 237.8 compactions; 237.8 cells at distance 0
+
+3. The same tree with is_target memoised a run (tried, then taken out: no gain):
+   bridge_build: start form mean 35.599 ms; tree's form mean 17.327 ms; ratio 2.05

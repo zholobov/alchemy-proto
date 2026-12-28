@@ -1,0 +1,54 @@
+ 6:43  up 11 days, 18:01, 7 users, load averages: 13.77 15.57 16.88
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SCRIPT ERROR: Parse Error: Function "_deliver()" not found in base self.
+          at: GDScript::reload (res://src/cells/gas_pooling.gd:521)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "received" variable because the value doesn't have a set type.
+          at: GDScript::reload (res://src/cells/gas_pooling.gd:521)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://src/cells/gas_pass.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://src/cells/cell_tick.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (res://tests/perf/liquids/laid_pools.gd:0)
+SCRIPT ERROR: Compile Error: Failed to compile depended scripts.
+          at: GDScript::reload (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:0)
+ERROR: Failed to load script "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd" with error "Compilation failed".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: GasPass.run (res://src/cells/gas_pass.gd:93)
+          GDScript backtrace (most recent call first):
+              [0] run (res://src/cells/gas_pass.gd:93)
+              [1] run_tick (res://src/cells/cell_tick.gd:271)
+              [2] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:34)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: GasPass.run (res://src/cells/gas_pass.gd:93)
+          GDScript backtrace (most recent call first):
+              [0] run (res://src/cells/gas_pass.gd:93)
+              [1] run_tick (res://src/cells/cell_tick.gd:271)
+              [2] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:35)
+SCRIPT ERROR: Parse Error: Could not resolve class "GasPooling".
+          at: GDScript::reload (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_pooling.gd:1)
+          GDScript backtrace (most recent call first):
+              [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+SCRIPT ERROR: Parse Error: Function "_deliver()" not found in base self.
+          at: GDScript::reload (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_pooling.gd:97)
+          GDScript backtrace (most recent call first):
+              [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "received" variable because the value doesn't have a set type.
+          at: GDScript::reload (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_pooling.gd:97)
+          GDScript backtrace (most recent call first):
+              [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+SCRIPT ERROR: Parse Error: Cannot infer the type of "rest" variable because the value doesn't have a set type.
+          at: GDScript::reload (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_pooling.gd:100)
+          GDScript backtrace (most recent call first):
+              [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+ERROR: Failed to load script "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_pooling.gd" with error "Parse error".
+   at: load (modules/gdscript/gdscript_resource_format.cpp:50)
+   GDScript backtrace (most recent call first):
+       [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+SCRIPT ERROR: Invalid call. Nonexistent function 'new' in base 'GDScript'.
+          at: _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+          GDScript backtrace (most recent call first):
+              [0] _init (/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/bench_pass.gd:36)
+Loaded 19 substances

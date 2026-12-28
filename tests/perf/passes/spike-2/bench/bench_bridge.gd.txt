@@ -1,0 +1,70 @@
+extends SceneTree
+## Spike 2 bench (scratch, outside the tree): the bridge's build and apply, the start tree's form
+## (orig_bridge.gd, the original statements) against the tree's own (TimedLiquidBridge), each on its
+## own tick of the same scene, ticked in turn in one process so that the machine's load falls on
+## both alike; the two worlds compared by state hash after every tick. Args: -- --layered, --turns=N.
+
+const OB := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_bridge.gd")
+const WARM := 20
+
+
+func _init() -> void:
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var turns := 30
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--turns="):
+			turns = int(arg.substr(8))
+	var ta := LaidPools.new_tick()
+	ta.bridge = OB.new(ta.world, ta.props)
+	var tb := LaidPools.new_tick()
+	var la := LaidPools.moving(ta, layered)
+	(ta.solver as StubLiquidSolver).laid = [la["first"], la["second"]]
+	var lb := LaidPools.moving(tb, layered)
+	(tb.solver as StubLiquidSolver).laid = [lb["first"], lb["second"]]
+	var equal := 0
+	for n in range(WARM):
+		ta.run_tick()
+		tb.run_tick()
+		if ta.world.state_hash() == tb.world.state_hash() and ta.bridge.sent.size() == tb.bridge.sent.size():
+			equal += 1
+	var oa := ta.bridge as TimedLiquidBridge
+	var ob := tb.bridge as TimedLiquidBridge
+	oa.take()
+	ob.take()
+	ta.bridge.set("prof", {})
+	print("=== spike 2 bench: the bridge, %s, start form against the tree's form, %d turns (load %s) ===" % [
+		"layered_moving" if layered else "moving", turns, ProbeLines.load_average()])
+	for n in range(turns):
+		ta.run_tick()
+		tb.run_tick()
+		if ta.world.state_hash() == tb.world.state_hash() and ta.bridge.sent.size() == tb.bridge.sent.size():
+			equal += 1
+	var sa := oa.take()
+	var sb := ob.take()
+	var liquid := 0
+	for cell in range(ta.world.cell_count):
+		if ta.world.liquid_amount(cell, ta.props) > 0:
+			liquid += 1
+	print("  the two worlds' state hashes (and the edits sent) equal after %d of %d ticks; last hashes %d and %d" % [
+		equal, WARM + turns, ta.world.state_hash(), tb.world.state_hash()])
+	for key: String in ["bridge_build", "apply"]:
+		var a := sa[key]
+		var b := sb[key]
+		print("  %s: start form %s (%.2f us a cell of liquid); tree's form %s (%.2f us a cell); ratio %.2f" % [key,
+			ProbeLines.time(a), ProbeLines.mean(a) / float(liquid), ProbeLines.time(b), ProbeLines.mean(b) / float(liquid),
+			ProbeLines.mean(a) / maxf(1.0, ProbeLines.mean(b))])
+		print("    takes start %s" % str(a))
+		print("    takes tree  %s" % str(b))
+	var prof: Dictionary = ta.bridge.get("prof")
+	var line := "  the start form's profile, a build's mean over %d builds:" % int(prof.get("builds", 1))
+	for k: String in prof:
+		line += " %s %.1f;" % [k, float(prof[k]) / float(maxi(1, int(prof.get("builds", 1))))]
+	print(line)
+	var tp: Variant = tb.bridge.get("tprof")
+	if tp != null:
+		var l2 := "  the tree's form's profile, a build's mean:"
+		for k: String in tp:
+			l2 += " %s %.1f;" % [k, float(tp[k]) / float(turns + WARM)]
+		print(l2)
+	print("=== done (load %s) ===" % ProbeLines.load_average())
+	quit(0)

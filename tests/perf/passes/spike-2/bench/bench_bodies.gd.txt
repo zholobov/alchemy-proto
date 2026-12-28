@@ -1,0 +1,42 @@
+extends SceneTree
+## Spike 2 bench (scratch, outside the tree): GasField.rebuild_bodies, the start tree's form
+## (orig_field.gd) against the tree's, on the field of the bridge probe's `moving` world after 20
+## ticks, taken in turn 30 times in one process; the bodies compared word for word.
+
+const OF := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_field.gd")
+
+
+func _same(a: GasField, b: GasField) -> bool:
+	return (a.body_of == b.body_of and a.sky_adjacent == b.sky_adjacent and a.body_cells == b.body_cells and a.body_start == b.body_start
+		and a.body_size == b.body_size and a.body_touches_sky == b.body_touches_sky and a.body_count == b.body_count)
+
+
+func _init() -> void:
+	var t := LaidPools.new_tick()
+	var laid := LaidPools.moving(t, OS.get_cmdline_user_args().has("--layered"))
+	(t.solver as StubLiquidSolver).laid = [laid["first"], laid["second"]]
+	for _n in range(20):
+		t.run_tick()
+	var fa: GasField = t.gas.field
+	var fb: GasField = OF.new(t.world)
+	fb.kind = fa.kind.duplicate()
+	fa.rebuild_bodies(t.world)
+	fb.rebuild_bodies(t.world)
+	var same := _same(fa, fb)
+	var ua := PackedInt64Array()
+	var ub := PackedInt64Array()
+	for _r in range(30):
+		var t0 := Time.get_ticks_usec()
+		fb.rebuild_bodies(t.world)
+		var t1 := Time.get_ticks_usec()
+		fa.rebuild_bodies(t.world)
+		ub.append(t1 - t0)
+		ua.append(Time.get_ticks_usec() - t1)
+	same = same and _same(fa, fb)
+	print("=== spike 2 bench: rebuild_bodies, %d bodies, %d cells in them (load %s) ===" % [fa.body_count, fa.body_cells.size(), ProbeLines.load_average()])
+	print("  the two forms' bodies: %s word for word" % ("EQUAL" if same else "DIFFER"))
+	print("  start form %s; tree's form %s; ratio %.2f" % [ProbeLines.time(ub), ProbeLines.time(ua), ProbeLines.mean(ub) / maxf(1.0, ProbeLines.mean(ua))])
+	print("    takes start %s" % str(ub))
+	print("    takes tree  %s" % str(ua))
+	print("=== done (load %s) ===" % ProbeLines.load_average())
+	quit(0)

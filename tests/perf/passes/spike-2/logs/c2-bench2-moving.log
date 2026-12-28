@@ -1,0 +1,12 @@
+ 6:55  up 11 days, 18:13, 7 users, load averages: 14.36 14.12 15.08
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: gas advection, moving, start form against the tree's form, 30 turns (load 13.90 14.03 15.03) ===
+  the two worlds' state hashes equal after 50 of 50 ticks; last hashes -3755651382562484656 and -3755651382562484656
+  advection: start form mean 12.858 ms, max 21.664 ms; tree's form mean 7.502 ms, max 13.739 ms; ratio 1.71
+  of which the listing: start form mean 6.010 ms, max 7.791 ms; tree's form mean 1.775 ms, max 2.255 ms
+    takes start [11214, 11183, 10801, 10813, 11383, 11373, 17916, 19659, 20309, 21664, 17312, 15629, 15198, 13155, 12513, 9601, 11094, 10221, 10828, 9933, 9693, 12530, 13868, 14113, 14186, 10837, 10290, 9550, 9305, 9567]
+    takes tree  [5945, 6439, 6980, 6243, 6578, 7956, 11607, 12063, 13739, 13499, 10891, 10194, 9745, 7743, 7142, 5306, 5731, 6028, 5789, 5114, 5586, 7034, 7964, 7404, 5879, 5413, 5395, 5126, 5175, 5351]
+=== done (load 13.90 14.03 15.03) ===
+Loaded 19 substances
+ 6:55  up 11 days, 18:13, 7 users, load averages: 13.90 14.03 15.03

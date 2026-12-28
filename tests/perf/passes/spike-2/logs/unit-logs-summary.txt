@@ -1,0 +1,18 @@
+The packed logs (unit-logs-and-failed-runs.tar.xz), what each holds:
+c1-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c2-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c3-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c4-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c5-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c6-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c7-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c8-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+c9-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+comb-units.log: Total: 1077  Passed: 1077  Failed: 0 | [FAIL] lines 0 | WARNING lines 0 | SCRIPT ERROR lines 0 | godot_safe: no script error (Godot's exit status 0).
+
+c1-units-first-enter-alone-removed.log (the run that met a script error and did not quit; stopped by the seat through its own task): 502 lines; its script errors:
+   1 SCRIPT ERROR: Invalid access to property or key 'pass' on a base object of type 'Dictionary'.
+   1 SCRIPT ERROR: Invalid call. Nonexistent function '_enter_alone (via call)' in base 'RefCounted (LiquidBridge)'.
+
+c2-bench2-moving-recursion-in-my-bench.log (a bench script of the seat's that called itself; 11 MB of the same error): first error line:
+SCRIPT ERROR: Stack overflow. Check for infinite recursion in your script.

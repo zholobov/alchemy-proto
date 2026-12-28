@@ -1,0 +1,46 @@
+The controller's own checks of spike 2's record, 2026-12-28, 07:56 to 08:00 (read off the seat's logs; nothing was rerun).
+
+1. The state hashes (the bridge probe's ten and the idle probe's three), each tree's file against the start tree's, by cmp:
+   h_c1-check.txt: byte-equal
+   h_c2-check.txt: byte-equal
+   h_c3-check.txt: byte-equal
+   h_c4-check.txt: byte-equal
+   h_c5-check.txt: byte-equal
+   h_c6-check.txt: byte-equal
+   h_c7-check.txt: byte-equal
+   h_c8-check.txt: byte-equal
+   h_c9-check.txt: byte-equal
+   h_comb-check.txt: byte-equal
+   h_start-check.txt against spike 1's hashes/h_base.txt (the untouched base, 40d9f59): byte-equal
+
+2. The gas probe's lines, each tree's log against the start tree's, with every '<number> ms', every figure after 'every tick' or 'the build tick', and runs of spaces taken out; what is left differing:
+   c1: 38 lines, 0 differing, all of them timing gates
+   c2: 38 lines, 2 differing, all of them timing gates
+        start: GATE pour throughput: FAIL   |   c2: GATE pour throughput: PASS
+        start: GATE puff throughput: FAIL   |   c2: GATE puff throughput: PASS
+   c3: 38 lines, 1 differing, all of them timing gates
+        start: GATE pour throughput: FAIL   |   c3: GATE pour throughput: PASS
+   c4: 38 lines, 0 differing, all of them timing gates
+   c5: 38 lines, 0 differing, all of them timing gates
+   c6: 38 lines, 0 differing, all of them timing gates
+   c7: 38 lines, 1 differing, all of them timing gates
+        start: GATE pour throughput: FAIL   |   c7: GATE pour throughput: PASS
+   c8: 38 lines, 0 differing, all of them timing gates
+   c9: 38 lines, 0 differing, all of them timing gates
+   comb: 38 lines, 3 differing, all of them timing gates
+        start: GATE pour: FAIL   |   comb: GATE pour: PASS
+        start: GATE pour throughput: FAIL   |   comb: GATE pour throughput: PASS
+        start: GATE puff throughput: FAIL   |   comb: GATE puff throughput: PASS
+
+3. The whole tick on the main thread, plain pass, mean ms of 'moving' then 'layered_moving', with the load at the take's head (rounds 4 to 6):
+   r4 base1 116.766 118.552 | load 9.72 9.39 10.39
+   r4 start 58.572 58.671 | load 9.35 9.29 10.41
+   r4 comb  29.728 30.155 | load 9.52 9.34 10.39
+   r5 base1 101.624 102.229 | load 8.40 9.12 10.18
+   r5 start 58.664 58.868 | load 9.20 9.31 10.29
+   r5 comb  26.751 26.035 | load 9.02 9.26 10.24
+   r6 base1 105.651 106.672 | load 5.58 7.96 9.62
+   r6 start 51.164 51.890 | load 6.23 8.41 9.85
+   r6 comb  26.021 26.629 | load 5.59 8.08 9.69
+
+4. In the eighteen timing takes: 18 lines 'the two state hashes are equal' for moving (3357900841158740455) and 18 for layered_moving (974940593262287895).

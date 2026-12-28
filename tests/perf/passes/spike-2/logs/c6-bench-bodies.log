@@ -1,0 +1,11 @@
+ 6:51  up 11 days, 18:08, 7 users, load averages: 12.71 13.59 15.29
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: rebuild_bodies, 43 bodies, 4855 cells in them (load 12.71 13.59 15.29) ===
+  the two forms' bodies: EQUAL word for word
+  start form mean 4.282 ms, max 4.622 ms; tree's form mean 2.657 ms, max 2.884 ms; ratio 1.61
+    takes start [4343, 4604, 4324, 4504, 4455, 4314, 4507, 4217, 4064, 4104, 4540, 4128, 4184, 4541, 4117, 4243, 4529, 4097, 4092, 4521, 4120, 4102, 4622, 4073, 4146, 4536, 3909, 4078, 4549, 3899]
+    takes tree  [2614, 2641, 2648, 2765, 2624, 2752, 2773, 2482, 2486, 2761, 2789, 2490, 2746, 2716, 2489, 2807, 2628, 2489, 2771, 2799, 2483, 2779, 2823, 2488, 2784, 2676, 2374, 2760, 2884, 2377]
+=== done (load 12.71 13.59 15.29) ===
+Loaded 19 substances
+ 6:51  up 11 days, 18:08, 7 users, load averages: 12.71 13.59 15.29

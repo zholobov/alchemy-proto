@@ -1,0 +1,51 @@
+--- start/src/cells/gas_pass.gd	2026-12-28 06:05:21
++++ c8/src/cells/gas_pass.gd	2026-12-28 06:27:49
+@@ -301,9 +301,18 @@
+ 	_clear_fluxes()
+ 	var w := world.width
+ 	var sole := field.sole
++	# Spike 2, candidate 8: _diffuses read for both cells of a pair here,
++	# through locals taken once (_list_diffusion's first return lists
++	# nothing for a pair one of whose cells does not diffuse), and
++	# sleep.is_active written in place.
++	var kind := field.kind
++	var n_cells := field.cell_count
++	var active := sleep.active
++	var chunks_x := sleep.chunks_x
+ 	for a in range(_active_n):
+ 		var cell := _active_cells[a]
+-		if not _diffuses(field.kind[cell]):
++		var kc := kind[cell]
++		if kc != GasField.KIND_FREE and kc != GasField.KIND_PILE and kc != GasField.KIND_SKY:
+ 			continue
+ 		var x := cell % w
+ 		# Spike 1, candidate 3: a pair whose two cells each hold one gas
+@@ -312,13 +321,21 @@
+ 		# from the field's cache before the call.
+ 		var sc := sole[cell]
+ 		if x + 1 < w and (sc < 0 or sc != sole[cell + 1]):
+-			_list_diffusion(world, cell, cell + 1)
+-		if cell + w < field.cell_count and (sc < 0 or sc != sole[cell + w]):
+-			_list_diffusion(world, cell, cell + w)
+-		if x > 0 and (sc < 0 or sc != sole[cell - 1]) and not sleep.is_active(cell - 1):
+-			_list_diffusion(world, cell - 1, cell)
+-		if cell >= w and (sc < 0 or sc != sole[cell - w]) and not sleep.is_active(cell - w):
+-			_list_diffusion(world, cell - w, cell)
++			var kn := kind[cell + 1]
++			if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
++				_list_diffusion(world, cell, cell + 1)
++		if cell + w < n_cells and (sc < 0 or sc != sole[cell + w]):
++			var kn := kind[cell + w]
++			if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
++				_list_diffusion(world, cell, cell + w)
++		if x > 0 and (sc < 0 or sc != sole[cell - 1]):
++			var kn := kind[cell - 1]
++			if (kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY) and active[((cell - 1) / w / CellWorld.CHUNK) * chunks_x + (x - 1) / CellWorld.CHUNK] != 1:
++				_list_diffusion(world, cell - 1, cell)
++		if cell >= w and (sc < 0 or sc != sole[cell - w]):
++			var kn := kind[cell - w]
++			if (kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY) and active[((cell - w) / w / CellWorld.CHUNK) * chunks_x + x / CellWorld.CHUNK] != 1:
++				_list_diffusion(world, cell - w, cell)
+ 	for k in range(_flux_n):
+ 		var src := _src[k]
+ 		var dst := _dst[k]

@@ -1,0 +1,18 @@
+extends PowderPass
+## Spike 2 bench: the tree's powder pass with a clock around its run.
+var us := PackedInt64Array()
+
+
+func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, sleep, tick_index)
+	us.append(Time.get_ticks_usec() - t0)
+
+
+var find_us := PackedInt64Array()
+
+
+func _find_powder_chunks(world: CellWorld, sleep: ChunkSleep) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, sleep)
+	find_us.append(Time.get_ticks_usec() - t0)

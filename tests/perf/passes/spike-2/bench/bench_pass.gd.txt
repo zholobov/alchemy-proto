@@ -1,0 +1,63 @@
+extends SceneTree
+## Spike 2 bench (scratch, outside the tree): one pass, the start tree's form against the tree's own,
+## each on its own tick of the same scene, ticked in turn in one process; the two worlds compared by
+## state hash after every tick. Args: --pass=heat|advection, --layered, --turns=N.
+
+const WARM := 20
+const B := "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/"
+
+
+func _init() -> void:
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var turns := 30
+	var which := "heat"
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--turns="):
+			turns = int(arg.substr(8))
+		if arg.begins_with("--pass="):
+			which = arg.substr(7)
+	var ta := LaidPools.new_tick()
+	var tb := LaidPools.new_tick()
+	var la := LaidPools.moving(ta, layered)
+	(ta.solver as StubLiquidSolver).laid = [la["first"], la["second"]]
+	var lb := LaidPools.moving(tb, layered)
+	(tb.solver as StubLiquidSolver).laid = [lb["first"], lb["second"]]
+	var oa: Object = null
+	var tr: Object = null
+	match which:
+		"heat":
+			oa = load(B + "orig_heat.gd").new()
+			tr = load(B + "tree_heat.gd").new()
+			ta.heat = oa
+			tb.heat = tr
+		"pooling":
+			ta.run_tick()
+			tb.run_tick()
+			oa = load(B + "orig_pooling.gd").new()
+			tr = load(B + "tree_pooling.gd").new()
+			ta.gas.pooling = oa
+			tb.gas.pooling = tr
+		"powder":
+			oa = load(B + "orig_powder.gd").new()
+			tr = load(B + "tree_powder.gd").new()
+			ta.powder = oa
+			tb.powder = tr
+	var equal := 0
+	for n in range(WARM + turns):
+		if n == WARM:
+			oa.get("us").clear()
+			tr.get("us").clear()
+		ta.run_tick()
+		tb.run_tick()
+		if ta.world.state_hash() == tb.world.state_hash():
+			equal += 1
+	var ua: PackedInt64Array = oa.get("us")
+	var ub: PackedInt64Array = tr.get("us")
+	print("=== spike 2 bench: %s, %s, start form against the tree's form, %d turns (load %s) ===" % [which,
+		"layered_moving" if layered else "moving", turns, ProbeLines.load_average()])
+	print("  the two worlds' state hashes equal after %d of %d ticks; last hashes %d and %d" % [equal, WARM + turns, ta.world.state_hash(), tb.world.state_hash()])
+	print("  %s: start form %s; tree's form %s; ratio %.2f" % [which, ProbeLines.time(ua), ProbeLines.time(ub), ProbeLines.mean(ua) / maxf(1.0, ProbeLines.mean(ub))])
+	print("    takes start %s" % str(ua))
+	print("    takes tree  %s" % str(ub))
+	print("=== done (load %s) ===" % ProbeLines.load_average())
+	quit(0)

@@ -1,0 +1,12 @@
+#!/bin/bash
+# usage: check.sh <tree dir name> <tag> -- bridge probe all scenes with parts, idle probe with parts, gas probe; one process at a time
+D=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2
+cd "$D/$1" || exit 1
+L="$D/logs/$2"
+{ uptime; timeout 400 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts < /dev/null; uptime; } > "$L-bridge.log" 2>&1
+{ uptime; timeout 400 godot --path . --headless --script tests/perf/liquids/idle_probe.gd -- --parts < /dev/null; uptime; } > "$L-idle.log" 2>&1
+{ uptime; timeout 400 godot --path . --headless --script tests/perf/gas_probe.gd < /dev/null; uptime; } > "$L-gas.log" 2>&1
+grep -h "hash after the last tick" "$L-bridge.log" "$L-idle.log" | grep -o "tick -\?[0-9]*" > "$D/logs/h_$2.txt"
+grep -c "" "$D/logs/h_$2.txt"
+grep -l "SCRIPT ERROR\|Parse Error" "$L"-*.log
+echo "check $2 done $(date +%H:%M:%S)"

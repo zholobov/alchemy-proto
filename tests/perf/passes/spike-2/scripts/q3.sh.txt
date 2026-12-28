@@ -1,0 +1,11 @@
+#!/bin/bash
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/scripts
+$S/bench.sh c2 bench_adv.gd c2-bench2-moving --turns=30
+$S/bench.sh start count_heat_run.gd count-heat-moving
+$S/check.sh comb comb-check; python3 $S/compare.py comb-check
+$S/units.sh comb comb
+$S/rounds.sh 1 3 start comb base1
+for c in c2 c3 c4 c5 c6 c7 c8 c9; do $S/units.sh $c $c; done
+$S/bench.sh c9 bench_powder.gd c9-bench-powder-2
+$S/bench.sh start bench_powder.gd start-bench-powder-search
+$S/rounds.sh 4 6 start comb base1

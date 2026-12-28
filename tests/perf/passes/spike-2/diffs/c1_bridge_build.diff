@@ -1,0 +1,537 @@
+--- start/src/cells/liquid_bridge.gd	2026-12-28 06:05:21
++++ c1/src/cells/liquid_bridge.gd	2026-12-28 06:30:37
+@@ -579,6 +579,11 @@
+ ## The solver's particle pool (LiquidState.capacity_of over the world's
+ ## grid; ruling R108).
+ var _capacity := 0
++## Spike 2, candidate 1: CellWorld.thermal_mass_fine_of's product split per
++## substance (product >> FINE_SHIFT and product & FINE_MASK), formed at
++## each build that runs.
++var _fine_hi := PackedInt64Array()
++var _fine_lo := PackedInt64Array()
+ 
+ 
+ func _init(p_world: CellWorld, p_props: CellProps) -> void:
+@@ -660,6 +665,7 @@
+ 	_fill_count = 0
+ 	_fill_largest = 0
+ 	_slots_handed = 0
++	_fine_tables()
+ 	_index_overflow()
+ 	var cells := _drop_and_list(carried)
+ 	assert(world.owner.find(CellWorld.OWNER_LIQUID) < 0, "LiquidBridge.build: a liquid-owned portion stands in a cell step 1 did not drop (the list of the cells that hold liquid is not complete)")
+@@ -667,12 +673,126 @@
+ 	var escaped_at := 0
+ 	var carried_at := 0
+ 	var liquid := PackedInt32Array()
++	# Spike 2, candidate 1: step 3's two direct paths (_enter_alone's and
++	# _enter_open's words) written in the loop, the arrays read through
++	# locals taken once; every other cell by the general functions.
++	var esc := readback.escaped_cell
++	var esc_n := esc.size()
++	var no_overflow := _overflow_of.is_empty()
++	var r_sub := readback.slot_substance
++	var r_amt := readback.slot_amount
++	var r_kind := readback.slot_kind
++	var r_e := readback.slot_energy
++	var count_a := world.count
++	var mask_a := world.mask
++	var energy_a := world.energy
++	var sub_a := world.substance
++	var amt_a := world.amount
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var carried_n := carried.size()
+ 	for cell in cells:
+-		while carried_at < carried.size() and int(carried[carried_at]["cell"]) == cell:
++		while carried_at < carried_n and int(carried[carried_at]["cell"]) == cell:
+ 			var e := carried[carried_at]
+ 			_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
+ 			carried_at += 1
+-		var entered := _enter_alone(cell, escaped_at, sleep)
++		var entered := -1
++		if mask_a[cell] == CellWorld.MASK_OPEN and not (escaped_at < esc_n and esc[escaped_at] == cell) and (no_overflow or not _overflow_of.has(cell)):
++			var at := cell * LiquidConstants.MERGE_SLOTS
++			var fill := 0
++			var used := 0
++			var positive := true
++			for k in range(LiquidConstants.MERGE_SLOTS):
++				if r_sub[at + k] != 0:
++					if r_amt[at + k] <= 0:
++						positive = false
++						break
++					fill += r_amt[at + k]
++					used += 1
++			var held := count_a[cell]
++			var base := cell * CellWorld.SLOTS
++			if positive and held == 0 and fill <= CellWorld.PORTION_MAX_Q:
++				_slots_handed += used
++				var n := 0
++				var energy := energy_a[cell]
++				for k in range(LiquidConstants.MERGE_SLOTS):
++					var sub := r_sub[at + k]
++					if sub == 0:
++						continue
++					assert(kind_agrees(props, sub, r_kind[at + k]),
++						"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
++					var into := 0
++					while into < n and sub_a[base + into] != sub:
++						into += 1
++					if into < n:
++						amt_a[base + into] += r_amt[at + k]
++					else:
++						sub_a[base + n] = sub
++						amt_a[base + n] = r_amt[at + k]
++						own_a[base + n] = CellWorld.OWNER_LIQUID
++						solv_a[base + n] = -1
++						n += 1
++					energy += r_e[at + k]
++				count_a[cell] = n
++				energy_a[cell] = energy
++				var changed := energy != _energy_before[cell] or n != _dropped_n[cell]
++				if not changed:
++					for k in range(n):
++						if _dropped_sub[base + k] != sub_a[base + k] or _dropped_amt[base + k] != amt_a[base + k]:
++							changed = _changed(cell)
++							break
++				if changed:
++					sleep.mark_cell(cell)
++				entered = n
++			elif positive and held + used <= CellWorld.SLOTS:
++				var energy := energy_a[cell]
++				for k in range(LiquidConstants.MERGE_SLOTS):
++					var sub := r_sub[at + k]
++					if sub == 0:
++						continue
++					assert(kind_agrees(props, sub, r_kind[at + k]),
++						"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
++					_slots_handed += 1
++					var amount := r_amt[at + k]
++					var s := 0
++					while s < held and not (sub_a[base + s] == sub and own_a[base + s] == CellWorld.OWNER_LIQUID and solv_a[base + s] == -1):
++						s += 1
++					var figure := amount
++					if s < held:
++						amt_a[base + s] += amount
++						figure = amt_a[base + s]
++					else:
++						sub_a[base + held] = sub
++						amt_a[base + held] = amount
++						own_a[base + held] = CellWorld.OWNER_LIQUID
++						solv_a[base + held] = -1
++						held += 1
++					energy += r_e[at + k]
++					if cell != _fill_cell:
++						_fill_cell = cell
++						_fill = 0
++					var before := _fill
++					_fill += amount
++					if _fill > CellWorld.PORTION_MAX_Q:
++						if before <= CellWorld.PORTION_MAX_Q:
++							_fill_count += 1
++						if _fill > _fill_largest:
++							_fill_largest = _fill
++							_fill_largest_cell = cell
++					if figure > CellWorld.PORTION_MAX_Q:
++						_note_portion(cell, sub, r_kind[at + k], figure, amount)
++				count_a[cell] = held
++				energy_a[cell] = energy
++				var plain := true
++				for k in range(held):
++					if amt_a[base + k] == 0 or solv_a[base + k] != -1:
++						plain = false
++						break
++				if not plain:
++					world.compact(cell)
++				if energy != _energy_before[cell] or _changed(cell):
++					sleep.mark_cell(cell)
++				entered = 1 if used > 0 or _holds_liquid(cell) else 0
+ 		if entered < 0:
+ 			_enter_slots(cell, refused, messages)
+ 			escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
+@@ -1280,9 +1400,98 @@
+ 	var cells := PackedInt32Array()
+ 	if _liquid_known:
+ 		cells = _liquid_cells
++		# Spike 2, candidate 1: _drop_plain's words in the loop, the arrays
++		# read through locals taken once; a wall or a cell with a dissolved
++		# portion by _drop_liquid.
++		var sub_a := world.substance
++		var amt_a := world.amount
++		var own_a := world.owner
++		var solv_a := world.solvent
++		var count_a := world.count
++		var mask_a := world.mask
++		var energy_a := world.energy
++		var fine_hi := _fine_hi
++		var fine_lo := _fine_lo
++		var listed := _listed
++		var number := _build_number
+ 		for cell in cells:
+-			_drop_liquid(cell)
+-			_listed[cell] = _build_number
++			listed[cell] = number
++			var base := cell * CellWorld.SLOTS
++			var held := count_a[cell]
++			var plain := mask_a[cell] != CellWorld.MASK_WALL
++			var alone := true
++			var massive := false
++			var liquid_fine := 0
++			var whole_fine := 0
++			for k in range(held):
++				var i := base + k
++				if solv_a[i] != -1:
++					plain = false
++					break
++				var sub := sub_a[i]
++				var a := amt_a[i]
++				var fine := a * fine_hi[sub] + ((a * fine_lo[sub]) >> CellWorld.FINE_SHIFT)
++				whole_fine += fine
++				if own_a[i] == CellWorld.OWNER_LIQUID:
++					liquid_fine += fine
++					if fine > 0:
++						massive = true
++				else:
++					alone = false
++			if not plain:
++				_drop_liquid(cell)
++				continue
++			var e := energy_a[cell]
++			_energy_before[cell] = e
++			if alone:
++				for k in range(held):
++					var i := base + k
++					_dropped_sub[i] = sub_a[i]
++					_dropped_amt[i] = amt_a[i]
++					sub_a[i] = 0
++					amt_a[i] = 0
++					own_a[i] = CellWorld.OWNER_NONE
++				_dropped_n[cell] = held
++				count_a[cell] = 0
++				if massive:
++					energy_a[cell] = 0
++				continue
++			var share := 0
++			if whole_fine != 0:
++				share = e if liquid_fine >= whole_fine else FixedMath.mul_div_wide(e, liquid_fine, whole_fine)
++			var n := 0
++			var kept := 0
++			for k in range(held):
++				var i := base + k
++				if own_a[i] != CellWorld.OWNER_LIQUID:
++					if amt_a[i] != 0:
++						kept += 1
++					continue
++				_dropped_sub[base + n] = sub_a[i]
++				_dropped_amt[base + n] = amt_a[i]
++				n += 1
++				amt_a[i] = 0
++			_dropped_n[cell] = n
++			energy_a[cell] = e - share
++			if kept == held:
++				continue
++			var to := 0
++			for k in range(held):
++				var i := base + k
++				if amt_a[i] == 0:
++					continue
++				if to != k:
++					sub_a[base + to] = sub_a[i]
++					amt_a[base + to] = amt_a[i]
++					own_a[base + to] = own_a[i]
++				to += 1
++			for k in range(to, CellWorld.SLOTS):
++				var i := base + k
++				sub_a[i] = 0
++				amt_a[i] = 0
++				own_a[i] = CellWorld.OWNER_NONE
++				solv_a[i] = -1
++			count_a[cell] = to
+ 	else:
+ 		for cell in range(world.cell_count):
+ 			if _holds_liquid(cell):
+@@ -1291,8 +1500,9 @@
+ 				cells.append(cell)
+ 	var named := PackedInt32Array()
+ 	var at := 0
++	var r_sub := readback.slot_substance
+ 	for cell in range(world.cell_count):
+-		if readback.slot_substance[at] != 0 and _listed[cell] != _build_number:
++		if r_sub[at] != 0 and _listed[cell] != _build_number:
+ 			_listed[cell] = _build_number
+ 			named.append(cell)
+ 		at += LiquidConstants.MERGE_SLOTS
+@@ -1339,6 +1549,8 @@
+ 	_energy_before[cell] = world.energy[cell]
+ 	var base := cell * CellWorld.SLOTS
+ 	var held := world.count[cell]
++	if world.mask[cell] != CellWorld.MASK_WALL and _drop_plain(cell, base, held):
++		return
+ 	var alone := world.mask[cell] != CellWorld.MASK_WALL
+ 	var massive := false
+ 	var s := 0
+@@ -1383,15 +1595,151 @@
+ 	## keep 0 and the exits the merge does not close. The blob's cells are
+ 	## among `cells`, the cells of steps 2 and 3: the merge closes no cell
+ 	## it does not name.
++	## Spike 2, candidate 1: the blob's test in one walk of the cell's slots
++	## (gas_quantity, room and _closes' merge sums written in place); a cell
++	## with an overflow entry is tested by _closes itself.
+ 	var blob := PackedInt32Array()
++	var count_a := world.count
++	var mask_a := world.mask
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var amt_a := world.amount
++	var r_sub := readback.slot_substance
++	var r_amt := readback.slot_amount
++	var r_kind := readback.slot_kind
++	var no_overflow := _overflow_of.is_empty()
+ 	for cell in cells:
+-		if world.count[cell] != 0 and world.mask[cell] != CellWorld.MASK_WALL and world.gas_quantity(cell) > 0 and _closes(cell):
++		var held := count_a[cell]
++		var m := mask_a[cell]
++		if held == 0 or m == CellWorld.MASK_WALL:
++			continue
++		var base := cell * CellWorld.SLOTS
++		var gas := 0
++		var taken := 0
++		for k in range(held):
++			var i := base + k
++			if own_a[i] == CellWorld.OWNER_GAS:
++				gas += amt_a[i]
++			elif solv_a[i] == -1:
++				taken += amt_a[i]
++		if gas <= 0:
++			continue
++		if not no_overflow:
++			if _closes(cell):
++				blob.append(cell)
++			continue
++		if m == CellWorld.MASK_SKY:
++			continue
++		var at := cell * LiquidConstants.MERGE_SLOTS
++		var merge_room := 0
++		var merge_liquid := 0
++		for k in range(LiquidConstants.MERGE_SLOTS):
++			if r_sub[at + k] != 0:
++				merge_room += r_amt[at + k]
++				if r_kind[at + k] != LiquidConstants.KIND_GAS:
++					merge_liquid += r_amt[at + k]
++		if maxi(0, FixedMath.FRAC_ONE - taken) - merge_room <= 0 and merge_liquid >= CellWorld.LIQ_MIN_Q:
+ 			blob.append(cell)
+ 	if blob.is_empty():
+ 		return
+ 	GasDisplacement.run(world, props, sleep, blob, false, func(c: int) -> bool: return not _closes(c))
+ 
+ 
++func _fine_tables() -> void:
++	## Spike 2, candidate 1: _fine_hi and _fine_lo for every substance of
++	## the props, CellWorld.thermal_mass_fine_of's product split.
++	var n := props.density_q.size()
++	_fine_hi.resize(n)
++	_fine_lo.resize(n)
++	for sub in range(n):
++		var product := props.density_q[sub] * props.heat_capacity_q[sub]
++		_fine_hi[sub] = product >> CellWorld.FINE_SHIFT
++		_fine_lo[sub] = product & CellWorld.FINE_MASK
++
++
++func _drop_plain(cell: int, base: int, held: int) -> bool:
++	## Spike 2, candidate 1: step 1 on a cell that is no wall and whose
++	## slots hold no dissolved portion, in one walk of the slots and with
++	## the compaction written in place: the same words as the general
++	## path below (liquid_energy_share, compact). Returns false, having
++	## done nothing, for a cell that holds a dissolved portion.
++	if _fine_hi.size() != props.density_q.size():
++		_fine_tables()
++	var sub_a := world.substance
++	var amt_a := world.amount
++	var own_a := world.owner
++	var solv_a := world.solvent
++	var alone := true
++	var massive := false
++	var liquid_fine := 0
++	var whole_fine := 0
++	for k in range(held):
++		var i := base + k
++		if solv_a[i] != -1:
++			return false
++		var sub := sub_a[i]
++		var a := amt_a[i]
++		var fine := a * _fine_hi[sub] + ((a * _fine_lo[sub]) >> CellWorld.FINE_SHIFT)
++		whole_fine += fine
++		if own_a[i] == CellWorld.OWNER_LIQUID:
++			liquid_fine += fine
++			if fine > 0:
++				massive = true
++		else:
++			alone = false
++	if alone:
++		for k in range(held):
++			var i := base + k
++			_dropped_sub[i] = sub_a[i]
++			_dropped_amt[i] = amt_a[i]
++			sub_a[i] = 0
++			amt_a[i] = 0
++			own_a[i] = CellWorld.OWNER_NONE
++		_dropped_n[cell] = held
++		world.count[cell] = 0
++		if massive:
++			world.energy[cell] = 0
++		return true
++	var e := world.energy[cell]
++	var share := 0
++	if whole_fine != 0:
++		share = e if liquid_fine >= whole_fine else FixedMath.mul_div_wide(e, liquid_fine, whole_fine)
++	var n := 0
++	var kept := 0
++	for k in range(held):
++		var i := base + k
++		if own_a[i] != CellWorld.OWNER_LIQUID:
++			if amt_a[i] != 0:
++				kept += 1
++			continue
++		_dropped_sub[base + n] = sub_a[i]
++		_dropped_amt[base + n] = amt_a[i]
++		n += 1
++		amt_a[i] = 0
++	_dropped_n[cell] = n
++	world.energy[cell] = e - share
++	if kept == held:
++		return true
++	var to := 0
++	for k in range(held):
++		var i := base + k
++		if amt_a[i] == 0:
++			continue
++		if to != k:
++			sub_a[base + to] = sub_a[i]
++			amt_a[base + to] = amt_a[i]
++			own_a[base + to] = own_a[i]
++		to += 1
++	for k in range(to, CellWorld.SLOTS):
++		var i := base + k
++		sub_a[i] = 0
++		amt_a[i] = 0
++		own_a[i] = CellWorld.OWNER_NONE
++		solv_a[i] = -1
++	world.count[cell] = to
++	return true
++
++
+ func _closes(cell: int) -> bool:
+ 	## Whether the merge closes the cell, the gas pass's closed rule on the
+ 	## merged content: the room after step 1 less the merge's room-taking
+--- start/src/cells/gas_displacement.gd	2026-12-28 06:05:21
++++ c1/src/cells/gas_displacement.gd	2026-12-28 06:15:34
+@@ -51,12 +51,30 @@
+ 	## Gas in a blob with no way out stays where it is. Every cell that gave
+ 	## or received is marked; a cell that gave is compacted. The distances
+ 	## are read by key only (P3).
+-	var distance := {}
++	## Spike 2, candidate 1: the same statements with the blob's membership
++	## and the distances in arrays a cell (blob.has and the dictionary were
++	## a walk of the blob a test), the neighbours formed in place, and the
++	## cells of each distance taken in blob order from a stable bucketing
++	## (the walk over the whole blob at each distance).
++	var w := world.width
++	var h := world.height
++	var mask_a := world.mask
++	var in_blob := PackedByteArray()
++	in_blob.resize(world.cell_count)
++	for cell in blob:
++		in_blob[cell] = 1
++	var dist := PackedInt32Array()
++	dist.resize(world.cell_count)
++	dist.fill(-1)
++	var nbs := PackedInt32Array()
++	nbs.resize(4)
+ 	var frontier := PackedInt32Array()
+ 	for cell in blob:
+-		for nb in _open_neighbours(world, cell):
+-			if _is_exit(blob, nb, is_target):
+-				distance[cell] = 0
++		var nn := _neighbours_into(nbs, cell, w, h, mask_a)
++		for k in range(nn):
++			var nb := nbs[k]
++			if in_blob[nb] == 0 and bool(is_target.call(nb)):
++				dist[cell] = 0
+ 				frontier.append(cell)
+ 				break
+ 	var head := 0
+@@ -64,19 +82,37 @@
+ 	while head < frontier.size():
+ 		var cell := frontier[head]
+ 		head += 1
+-		var next: int = distance[cell] + 1
+-		for nb in _open_neighbours(world, cell):
+-			if blob.has(nb) and not distance.has(nb):
+-				distance[nb] = next
++		var next: int = dist[cell] + 1
++		var nn := _neighbours_into(nbs, cell, w, h, mask_a)
++		for k in range(nn):
++			var nb := nbs[k]
++			if in_blob[nb] == 1 and dist[nb] < 0:
++				dist[nb] = next
+ 				farthest = maxi(farthest, next)
+ 				frontier.append(nb)
++	var at_d := PackedInt32Array()
++	at_d.resize(farthest + 2)
++	for cell in blob:
++		if dist[cell] >= 0:
++			at_d[dist[cell] + 1] += 1
++	for d in range(1, farthest + 2):
++		at_d[d] += at_d[d - 1]
++	var order := PackedInt32Array()
++	order.resize(at_d[farthest + 1])
++	var fill := at_d.duplicate()
++	for cell in blob:
++		var dc := dist[cell]
++		if dc >= 0:
++			order[fill[dc]] = cell
++			fill[dc] += 1
+ 	for d in range(farthest, -1, -1):
+-		for cell in blob:
+-			if not distance.has(cell) or int(distance[cell]) != d:
+-				continue
++		for o in range(at_d[d], at_d[d + 1]):
++			var cell := order[o]
+ 			var targets := PackedInt32Array()
+-			for nb in _open_neighbours(world, cell):
+-				var downhill := _is_exit(blob, nb, is_target) if d == 0 else (distance.has(nb) and int(distance[nb]) == d - 1)
++			var nn := _neighbours_into(nbs, cell, w, h, mask_a)
++			for k in range(nn):
++				var nb := nbs[k]
++				var downhill := (in_blob[nb] == 0 and bool(is_target.call(nb))) if d == 0 else dist[nb] == d - 1
+ 				if downhill:
+ 					targets.append(nb)
+ 			if targets.is_empty():
+@@ -105,6 +141,27 @@
+ 				world.compact(cell)
+ 
+ 
++static func _neighbours_into(into: PackedInt32Array, cell: int, w: int, h: int, mask_a: PackedInt32Array) -> int:
++	## Spike 2, candidate 1: _open_neighbours' cells written into `into`,
++	## in its order (up, down, left, right); returns how many.
++	var x := cell % w
++	var y := cell / w
++	var n := 0
++	if y > 0 and mask_a[cell - w] != CellWorld.MASK_WALL:
++		into[n] = cell - w
++		n += 1
++	if y + 1 < h and mask_a[cell + w] != CellWorld.MASK_WALL:
++		into[n] = cell + w
++		n += 1
++	if x > 0 and mask_a[cell - 1] != CellWorld.MASK_WALL:
++		into[n] = cell - 1
++		n += 1
++	if x + 1 < w and mask_a[cell + 1] != CellWorld.MASK_WALL:
++		into[n] = cell + 1
++		n += 1
++	return n
++
++
+ static func _is_exit(blob: PackedInt32Array, cell: int, is_target: Callable) -> bool:
+ 	## Whether an open neighbour is an exit of the blob: outside it and
+ 	## accepted by is_target.

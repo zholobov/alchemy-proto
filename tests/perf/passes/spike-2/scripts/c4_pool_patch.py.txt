@@ -1,0 +1,247 @@
+"""c4_pool_patch.py <file>: candidate 4's pooling walks, the same statements with fewer calls."""
+import sys
+p = sys.argv[1]
+s = open(p).read()
+
+
+def rep(a, b):
+    global s
+    assert s.count(a) == 1, a[:70]
+    s = s.replace(a, b)
+
+
+# 1. _classify and _collect_sides in one walk (the sides are scratch, read only behind a trigger).
+rep("""	if not _classify(field, start, stop, p):
+		return
+	_collect_sides(field, start, stop)""", """	if not _classify_and_collect(field, start, stop, p):
+		return""")
+rep("""func _collect_sides(field: GasField, start: int, stop: int) -> void:""", """func _classify_and_collect(field: GasField, start: int, stop: int, p: int) -> bool:
+	## Spike 2, candidate 4: _classify and _collect_sides in one walk of the
+	## body, the arrays read through locals taken once. The sides are the
+	## pass's scratch, read only behind a body that triggered, so forming
+	## them for every body leaves every result as it was.
+	var size := stop - start
+	if _surplus.size() < size:
+		_surplus.resize(size)
+	if _deficit.size() < size:
+		_deficit.resize(size)
+	var cells := field.body_cells
+	var cap_a := field.capacity
+	var q_a := field.quantity
+	var delta_a := _delta
+	var surplus := _surplus
+	var deficit := _deficit
+	var sn := 0
+	var dn := 0
+	var triggered := false
+	for k in range(start, stop):
+		var cell := cells[k]
+		var c := cap_a[cell]
+		var d := q_a[cell] - ((p * c) >> FixedMath.FRAC_SHIFT)
+		delta_a[cell] = d
+		if absi(d) > (GasField.PRESSURE_EPS_Q * c) >> FixedMath.FRAC_SHIFT:
+			triggered = true
+		if d > 0:
+			surplus[sn] = cell
+			sn += 1
+		elif d < 0:
+			deficit[dn] = cell
+			dn += 1
+	_surplus_n = sn
+	_deficit_n = dn
+	return triggered
+
+
+func _collect_sides(field: GasField, start: int, stop: int) -> void:""")
+
+# 2. _remove_surplus: energy_share, thermal_mass_fine(_of), _pool_index, compact (no dissolved slot) and _note_change written in place.
+i = s.index("func _remove_surplus(")
+j = s.index("func _pool_thermal_mass(")
+s = s[:i] + """func _remove_surplus(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep) -> int:
+	## Spike 2, candidate 4: the same statements with energy_share (its
+	## thermal_mass_fine formed afresh for every share, the cell's amounts
+	## as they then stand), thermal_mass_fine_of, _pool_index, the
+	## compaction of a cell with no dissolved slot and _note_change written
+	## in place, the arrays read through locals taken once.
+	if _pool_amount.size() < _pool_n:
+		_pool_amount.resize(_pool_n)
+	for k in range(_pool_n):
+		_pool_amount[k] = 0
+	_pool_energy = 0
+	var moved := 0
+	var count_a := world.count
+	var own_a := world.owner
+	var amt_a := world.amount
+	var sub_a := world.substance
+	var solv_a := world.solvent
+	var energy_a := world.energy
+	var mask_a := world.mask
+	var dq := props.density_q
+	var hc := props.heat_capacity_q
+	var q_a := field.quantity
+	var pool_subs := _pool_subs
+	var pool_amount := _pool_amount
+	var pool_n := _pool_n
+	for k in range(_surplus_n):
+		var cell := _surplus[k]
+		var delta := _delta[cell]
+		var q := q_a[cell]
+		var base := cell * CellWorld.SLOTS
+		var given := 0
+		var held := count_a[cell]
+		for s in range(held):
+			var i := base + s
+			if own_a[i] != CellWorld.OWNER_GAS:
+				continue
+			var share := amt_a[i] * delta / q
+			if share <= 0:
+				continue
+			var sub := sub_a[i]
+			var product := dq[sub] * hc[sub]
+			var s_moved := share * (product >> CellWorld.FINE_SHIFT) + ((share * (product & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
+			var c := 0
+			for t in range(held):
+				var jt := base + t
+				var pt := dq[sub_a[jt]] * hc[sub_a[jt]]
+				c += amt_a[jt] * (pt >> CellWorld.FINE_SHIFT) + ((amt_a[jt] * (pt & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
+			if mask_a[cell] == CellWorld.MASK_WALL:
+				var pw := dq[world.wall_substance[cell]] * hc[world.wall_substance[cell]]
+				c += FixedMath.FRAC_ONE * (pw >> CellWorld.FINE_SHIFT) + ((FixedMath.FRAC_ONE * (pw & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
+			var e := 0
+			if c != 0:
+				e = energy_a[cell] if s_moved >= c else FixedMath.mul_div_wide(energy_a[cell], s_moved, c)
+			amt_a[i] -= share
+			energy_a[cell] -= e
+			var at := 0
+			while at < pool_n and pool_subs[at] != sub:
+				at += 1
+			pool_amount[at if at < pool_n else -1] += share
+			_pool_energy += e
+			given += share
+		if given > 0:
+			var plain := true
+			for t in range(held):
+				if solv_a[base + t] != -1:
+					plain = false
+					break
+			if plain:
+				var to := 0
+				for t in range(held):
+					var it := base + t
+					if amt_a[it] == 0:
+						continue
+					if to != t:
+						sub_a[base + to] = sub_a[it]
+						amt_a[base + to] = amt_a[it]
+						own_a[base + to] = own_a[it]
+					to += 1
+				if to != held:
+					for t in range(to, CellWorld.SLOTS):
+						var it := base + t
+						sub_a[it] = 0
+						amt_a[it] = 0
+						own_a[it] = CellWorld.OWNER_NONE
+						solv_a[it] = -1
+					count_a[cell] = to
+			else:
+				world.compact(cell)
+			field.touch(cell)
+			sleep.mark_cell(cell)
+			moved += given
+	return moved
+
+
+""" + s[j:]
+
+# 3. _distribute and _deliver: _pool_total, _pool_thermal_mass, add_portion's find, thermal_mass_fine_of written in place.
+i = s.index("func _distribute(")
+j = s.index("func _exit_leftover(")
+s = s[:i] + """func _distribute(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, ledger: GasLedger,
+		sky: bool, moved: int, deficit_sum: int) -> void:
+	## Spike 2, candidate 4: the same statements; _pool_total summed in
+	## place and _deliver's walk written with locals (_deliver_fast).
+	var pool_left := moved
+	var air := props.air_id
+	var pool_amount := _pool_amount
+	var pool_n := _pool_n
+	for k in range(_deficit_n):
+		var cell := _deficit[k]
+		var deficit := -_delta[cell]
+		var give := mini(deficit, pool_left) if sky else FixedMath.mul_div(deficit, moved, deficit_sum)
+		var received := _deliver_fast(world, props, cell, give, pool_left)
+		pool_left = 0
+		for t in range(pool_n):
+			pool_left += pool_amount[t]
+		if sky and air > 0 and deficit > received:
+			var rest := deficit - received
+			var e := world.ambient_energy_of(rest, air, props)
+			if world.add_with_energy(cell, air, rest, CellWorld.OWNER_GAS, e) >= 0:
+				ledger.add_entered(air, rest, e)
+				received += rest
+		if received > 0:
+			field.touch(cell)
+			sleep.mark_cell(cell)
+
+
+func _deliver_fast(world: CellWorld, props: CellProps, cell: int, give: int, pool_left: int) -> int:
+	## Spike 2, candidate 4: _deliver's words with _pool_thermal_mass,
+	## thermal_mass_fine_of and add_portion (find_portion, then a new slot
+	## when one is free) written in place.
+	if give <= 0 or pool_left <= 0:
+		return 0
+	give = mini(give, pool_left)
+	var dq := props.density_q
+	var hc := props.heat_capacity_q
+	var pool_amount := _pool_amount
+	var pool_subs := _pool_subs
+	var c_pool := 0
+	for k in range(_pool_n):
+		var pk := dq[pool_subs[k]] * hc[pool_subs[k]]
+		var ak := pool_amount[k]
+		c_pool += ak * (pk >> CellWorld.FINE_SHIFT) + ((ak * (pk & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
+	var received := 0
+	var s_given := 0
+	var count_a := world.count
+	var sub_a := world.substance
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var amt_a := world.amount
+	var base := cell * CellWorld.SLOTS
+	for k in range(_pool_n):
+		var held := pool_amount[k]
+		if held <= 0:
+			continue
+		var q := give * held / pool_left
+		if q <= 0:
+			continue
+		var sub := pool_subs[k]
+		var n := count_a[cell]
+		var s := 0
+		while s < n and not (sub_a[base + s] == sub and own_a[base + s] == CellWorld.OWNER_GAS and solv_a[base + s] == -1):
+			s += 1
+		if s < n:
+			amt_a[base + s] += q
+		elif n >= CellWorld.SLOTS:
+			world.overflow_count += 1
+			continue
+		else:
+			sub_a[base + n] = sub
+			amt_a[base + n] = q
+			own_a[base + n] = CellWorld.OWNER_GAS
+			solv_a[base + n] = -1
+			count_a[cell] = n + 1
+		pool_amount[k] = held - q
+		received += q
+		var pq := dq[sub] * hc[sub]
+		s_given += q * (pq >> CellWorld.FINE_SHIFT) + ((q * (pq & CellWorld.FINE_MASK)) >> CellWorld.FINE_SHIFT)
+	if received == 0:
+		return 0
+	var e := _pool_energy_share(s_given, c_pool)
+	world.energy[cell] += e
+	_pool_energy -= e
+	return received
+
+
+""" + s[j:]
+open(p, "w").write(s)
+print("patched", p)

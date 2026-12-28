@@ -1,0 +1,9 @@
+ 6:32  up 11 days, 17:50, 7 users, load averages: 14.43 16.30 16.71
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 count: gas, layered_moving, 10 ticks after 20 (load 14.64 16.31 16.71) ===
+  pooling, a tick's mean: bodies 35.5; body_cells 4855.0; sky_bodies 1.0; sky_body_cells 4775.0; us_holds_active 3.9; us_classify 1446.2; classified_cells 4855.0; triggered_bodies 4.5; us_collect_sides 595.9; surplus_cells 577.5; deficit_cells 715.5; cells_changed 1352.5; us_remove_surplus 3494.5; us_distribute 3680.2; us_exit_leftover 1009.5; us_sealed_pressure 70.6; sealed_cells_summed 80.0; us_return_remainder 17.1; us_run 11411.0; ticks 1.0;
+  field, a tick's mean: kind_changes 476.0; body_of_differs 1.0; body_count_differs 1.0; cells_whose_body_of_differs 550.0; pile_cells 0.0; free_cells 4855.0; closed_cells 948.0; bodies 35.5;
+=== done ===
+Loaded 19 substances
+ 6:32  up 11 days, 17:50, 7 users, load averages: 14.64 16.31 16.71

@@ -1,0 +1,38 @@
+extends HeatPass
+## Spike 2 count (scratch): the start tree's heat pass with its pairs counted (super does the work).
+var cnt := {}
+
+
+func _c(key: String, v: int) -> void:
+	cnt[key] = int(cnt.get(key, 0)) + v
+
+
+func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk: int) -> void:
+	_c("chunks", 1)
+	super(world, props, sleep, chunk)
+
+
+func _exchange(world: CellWorld, props: CellProps, sleep: ChunkSleep, a: int, b: int) -> void:
+	_prep(world, props, a)
+	_prep(world, props, b)
+	_c("pairs", 1)
+	if _cap[a] == 0 or _cap[b] == 0:
+		_c("pairs_no_mass", 1)
+	elif _temp[a] == _temp[b]:
+		_c("pairs_one_temperature", 1)
+	else:
+		_c("pairs_needing_conductivity", 1)
+		var h := a if _temp[a] >= _temp[b] else b
+		var c := b if h == a else a
+		var k := mini(_cond[h], _cond[c]) / (FixedMath.TICK_HZ * substeps)
+		var clamp_q := FixedMath.mul_div(_cap[h], _cap[c], 4 * (_cap[h] + _cap[c]))
+		if ((mini(k, clamp_q) * (_temp[h] - _temp[c])) >> 22) != 0:
+			_c("pairs_moving_a_quantum", 1)
+	super(world, props, sleep, a, b)
+
+
+func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	super(world, props, burner_cells, boundary_cells, sleep)
+	_c("cells_prepared", _touched_n)
+	_c("ticks", 1)

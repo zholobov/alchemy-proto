@@ -1,0 +1,30 @@
+"""extract_orig.py: writes bench/orig_bridge.gd, the start tree's build road of LiquidBridge with
+its helpers renamed _o_*, as a subclass of TimedLiquidBridge (the original form for the one-process bench)."""
+import re
+S = "/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/start/src/cells/liquid_bridge.gd"
+src = open(S).read().split("\n")
+names = ["build", "_drop_and_list", "_drop_liquid", "_displace", "_closes", "_merge_room_taking", "_merge_liquid",
+         "_enter_alone", "_changed", "_holds_liquid", "_add_gas", "_enter_slots", "_enter_escaped", "_enter_overflow",
+         "_take", "_note_fill", "_note_portion", "_add_liquid", "_index_overflow", "apply", "_form_set_energy"]
+funcs = {}
+i = 0
+while i < len(src):
+    m = re.match(r"^func (\w+)\(", src[i])
+    if m and m.group(1) in names:
+        j = i + 1
+        while j < len(src) and not re.match(r"^(func|static func|var|const|class_name|extends) ", src[j]):
+            j += 1
+        funcs[m.group(1)] = "\n".join(src[i:j]).rstrip() + "\n"
+        i = j
+    else:
+        i += 1
+out = ["extends TimedLiquidBridge", "## Spike 2 bench (scratch, outside the tree): the start tree's build and apply roads,",
+       "## helpers renamed _o_*, called through build_o / apply_o.", ""]
+for n in names:
+    body = funcs[n]
+    for k in names:
+        body = re.sub(r"(?<![\w.])%s\(" % re.escape(k), "_o%s(" % (k if k.startswith("_") else "_" + k), body)
+    body = re.sub(r"\bsuper\(", "super(", body)
+    out.append(body)
+open("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_bridge.gd", "w").write("\n".join(out))
+print(sorted(funcs))

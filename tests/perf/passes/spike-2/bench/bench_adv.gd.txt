@@ -1,0 +1,57 @@
+extends SceneTree
+## Spike 2 bench (scratch, outside the tree): gas advection, the start tree's form (orig_advection.gd)
+## against the tree's own, each in its own tick of the same scene, ticked in turn in one process; the
+## two worlds compared by state hash after every tick. Args: --layered, --turns=N, --count.
+
+const OA := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/orig_advection.gd")
+const TA := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-2/bench/tree_advection.gd")
+const WARM := 20
+
+
+func _init() -> void:
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var counting := OS.get_cmdline_user_args().has("--count")
+	var turns := 30
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--turns="):
+			turns = int(arg.substr(8))
+	var ta := LaidPools.new_tick()
+	var tb := LaidPools.new_tick()
+	var la := LaidPools.moving(ta, layered)
+	(ta.solver as StubLiquidSolver).laid = [la["first"], la["second"]]
+	var lb := LaidPools.moving(tb, layered)
+	(tb.solver as StubLiquidSolver).laid = [lb["first"], lb["second"]]
+	ta.run_tick()
+	tb.run_tick()
+	var oa = OA.new()
+	var tr = TA.new()
+	ta.gas.advection = oa
+	tb.gas.advection = tr
+	var equal := 1 if ta.world.state_hash() == tb.world.state_hash() else 0
+	for n in range(WARM - 1 + turns):
+		if n == WARM - 1:
+			oa.us.clear()
+			tr.us.clear()
+			oa.list_us.clear()
+			tr.list_us.clear()
+			oa.cnt.clear()
+		if counting and n == WARM - 1:
+			oa.counting = true
+		ta.run_tick()
+		tb.run_tick()
+		if ta.world.state_hash() == tb.world.state_hash():
+			equal += 1
+	print("=== spike 2 bench: gas advection, %s, start form against the tree's form, %d turns (load %s) ===" % [
+		"layered_moving" if layered else "moving", turns, ProbeLines.load_average()])
+	print("  the two worlds' state hashes equal after %d of %d ticks; last hashes %d and %d" % [equal, WARM + turns, ta.world.state_hash(), tb.world.state_hash()])
+	print("  advection: start form %s; tree's form %s; ratio %.2f" % [ProbeLines.time(oa.us), ProbeLines.time(tr.us), ProbeLines.mean(oa.us) / maxf(1.0, ProbeLines.mean(tr.us))])
+	print("  of which the listing: start form %s; tree's form %s" % [ProbeLines.time(oa.list_us), ProbeLines.time(tr.list_us)])
+	print("    takes start %s" % str(oa.us))
+	print("    takes tree  %s" % str(tr.us))
+	if counting:
+		var line := "  counts a tick (start form, the listing's walk as the run finds the field, read before it):"
+		for k: String in oa.cnt:
+			line += " %s %.1f;" % [k, float(oa.cnt[k]) / float(maxi(1, int(oa.cnt["ticks"])))]
+		print(line)
+	print("=== done (load %s) ===" % ProbeLines.load_average())
+	quit(0)

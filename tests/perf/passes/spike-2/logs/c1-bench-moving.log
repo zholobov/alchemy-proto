@@ -1,0 +1,15 @@
+ 6:31  up 11 days, 17:49, 7 users, load averages: 13.64 16.63 16.85
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== spike 2 bench: the bridge, moving, start form against the tree's form, 30 turns (load 13.51 16.55 16.82) ===
+  the two worlds' state hashes (and the edits sent) equal after 50 of 50 ticks; last hashes -3755651382562484656 and -3755651382562484656
+  bridge_build: start form mean 35.429 ms, max 40.516 ms (14.90 us a cell of liquid); tree's form mean 16.682 ms, max 19.461 ms (7.02 us a cell); ratio 2.12
+    takes start [34689, 33379, 36479, 35668, 34234, 34420, 35957, 35842, 32823, 34441, 32529, 37927, 37609, 35277, 36777, 35305, 32252, 31142, 34284, 30862, 35404, 35991, 32754, 37144, 40516, 40000, 37138, 37826, 37701, 36497]
+    takes tree  [15284, 16081, 16244, 16018, 15958, 16641, 14836, 16481, 16828, 17338, 15818, 18149, 15985, 15704, 17233, 16040, 13799, 15014, 16093, 17351, 16240, 17134, 17513, 17255, 16969, 19058, 19461, 17627, 17617, 18683]
+  apply: start form mean 8.997 ms, max 12.386 ms (3.79 us a cell of liquid); tree's form mean 8.796 ms, max 10.206 ms (3.70 us a cell); ratio 1.02
+    takes start [8749, 8901, 8758, 8703, 9360, 8476, 7726, 8522, 9287, 7821, 8150, 10054, 12386, 8302, 8318, 8857, 7859, 7696, 8223, 8974, 9212, 8776, 9441, 9605, 9759, 9211, 8946, 9436, 9284, 11119]
+    takes tree  [8836, 8544, 7661, 8527, 8890, 9407, 8034, 7849, 9697, 8235, 9010, 8941, 7732, 8202, 8543, 8088, 7553, 8686, 8980, 8967, 9094, 8296, 9853, 10051, 8969, 9641, 8721, 9322, 9330, 10206]
+  the start form's profile, a build's mean over 30 builds: drop_alone 948.0; us_drop 9918.7; blob_cells 238.0; us_disp_run 8558.4; enter_general 1428.0; us_list_and_drop 10569.0; us_displace 11269.9; us_enter 12973.6; cells_walked 2377.0; cells_liquid 2377.0; builds 1.0; ap_us_set_energy 6461.8; ap_us_sort_book_keep 225.4; ap_us_mask 2283.4; ap_us_solver 10.2; ap_edits 951.3;
+=== done (load 13.59 16.47 16.79) ===
+Loaded 19 substances
+ 6:31  up 11 days, 17:49, 7 users, load averages: 13.59 16.47 16.79

@@ -1,0 +1,10 @@
+extends HeatPass
+## Spike 2 bench: the tree's heat pass with a clock around its run.
+var us := PackedInt64Array()
+
+
+func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	var t0 := Time.get_ticks_usec()
+	super(world, props, burner_cells, boundary_cells, sleep)
+	us.append(Time.get_ticks_usec() - t0)
