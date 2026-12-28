@@ -44,6 +44,15 @@ extends RefCounted
 ## (the Task 9 ruling of 2026-10-27); so does a lift under LIFT_EPS_Q.
 ## Heavy gas sinks because the lighter gas beneath it rises through it:
 ## there is no downward walk.
+##
+## Rule W2 (pass_by_dead, the gas pass's switch handed on before every
+## run): a segment is one column's cells within one chunk row, and it is
+## live while a cell of it may feed an exchange (a feeding cell, or a cell
+## an exchange changed or whose target it changed). A substep passes by a
+## segment that the listing walked and that is not live, counting it in
+## passed_segments: its origins hold no feeding slot and no carry, so
+## walking them would write nothing. A segment the listing did not walk
+## (one a mark woke during the tick) is never passed by.
 
 ## Substeps per tick: 100 cells per second over TICK_HZ 10, one cell per
 ## substep at full lift (gas design 4.4's RISE_SPEED).
@@ -236,7 +245,9 @@ func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkS
 	## exchange that moved something makes live (rule W2) the segments of
 	## the three cells whose feeding it may have changed: u and the origin,
 	## whose contents changed (u also takes the carry handed on), and the
-	## cell below the origin, whose target changed.
+	## cell below the origin, whose target changed. The origin's flag
+	## restates the one _process_cell set before calling here (the only
+	## caller), kept so the three writes of an exchange stand together.
 	var i := cell * CellWorld.SLOTS + s
 	var sub := world.substance[i]
 	var carry := world.rise_carry[cell] + ((f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT)

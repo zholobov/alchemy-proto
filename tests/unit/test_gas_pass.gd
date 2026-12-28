@@ -94,6 +94,7 @@ static func run_tests() -> Array:
 		_test_orientation_link(),
 		_test_same_sole_pairs_count(),
 		_test_sole_current_after_exchange(),
+		_test_pass_by_dead_handed_on(),
 	]
 
 
@@ -2080,3 +2081,57 @@ static func _test_sole_current_after_exchange() -> Dictionary:
 	var msg := ("expected the worlds and fields equal after each of the three ticks [1, 1, 1], 5 cells holding two "
 		+ "gas portions and 73 pairs passed by after tick 1; got %s, %d, %d") % [str(agree), mixed, passed]
 	return H.result("gas_sole_current_after_exchange", ok, msg)
+
+
+static func _test_pass_by_dead_handed_on() -> Dictionary:
+	## Rule W2's switch on its road from the gas pass to its advection
+	## (ledger ruling PS-R12): GasPass.run, and TimedGasPass.run statement for
+	## statement, write pass_by_dead into the advection before every run; the
+	## advection suite drives a GasAdvection directly and walks no such road.
+	## The scene of advection_passed_segments_count: a 1x24 column of air ONE
+	## at ambient (three chunk rows, so three segments) with the energy of row
+	## 12 set to 1385, every chunk awake (H.awake), one whole gas run on each
+	## of four copies of the world: a GasPass and a TimedGasPass, each with
+	## pass_by_dead true and with it false. Inside the gas run the advection
+	## sees what it sees run alone: the snapshot refreshes every cell of the
+	## active chunks from the world (row 12's tau 1_043_276 and index 1251,
+	## every other cell tau ONE and index 1258), and the links move nothing
+	## in a free column (no pile). So, as that test derives, the listing
+	## finds row 12 feeding toward row 11 at the lift 5834 and no other
+	## feeding cell, segment 1 live and segments 0 and 2 not, and the ten
+	## substeps pass segments 0 and 2 by: 2 * 10 = 20 with the switch on,
+	## for the pass and for its double alike; with it off the advection
+	## walks every segment and passes none by, 0. The rule is exact, and the
+	## double runs the pass's own steps, so the four worlds hash equal after
+	## the run. Break: GasPass.run not handing pass_by_dead to its advection
+	## (the off run reads 20); the same line of the double's run.
+	var p := H.make_props()
+	var w := CellWorld.new(1, 24)
+	for y in range(24):
+		w.add_portion(w.idx(0, y), H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	w.energy[12] = 1385
+	var copies: Array[CellWorld] = []
+	for _k in range(4):
+		var c := CellWorld.new(w.width, w.height)
+		c.copy_from(w)
+		copies.append(c)
+	var gp := GasPass.new()
+	var gp_off := GasPass.new()
+	gp_off.pass_by_dead = false
+	var timed := TimedGasPass.new()
+	var timed_off := TimedGasPass.new()
+	timed_off.pass_by_dead = false
+	gp.run(copies[0], p, NO_SKY, H.awake(copies[0]))
+	gp_off.run(copies[1], p, NO_SKY, H.awake(copies[1]))
+	timed.run(copies[2], p, NO_SKY, H.awake(copies[2]))
+	timed_off.run(copies[3], p, NO_SKY, H.awake(copies[3]))
+	var h := copies[0].state_hash()
+	var equal := copies[1].state_hash() == h and copies[2].state_hash() == h and copies[3].state_hash() == h
+	var ok := (gp.advection.passed_segments == 20 and timed.advection.passed_segments == 20
+		and gp_off.advection.passed_segments == 0 and timed_off.advection.passed_segments == 0 and equal)
+	var msg := ("expected 20 segments passed by in the pass and in its double with the switch on, 0 in both with it "
+		+ "off, the four worlds equal; got %d, %d, %d, %d, %s") % [gp.advection.passed_segments,
+			timed.advection.passed_segments, gp_off.advection.passed_segments, timed_off.advection.passed_segments,
+			str(equal)]
+	return H.result("gas_pass_by_dead_handed_on", ok, msg)
