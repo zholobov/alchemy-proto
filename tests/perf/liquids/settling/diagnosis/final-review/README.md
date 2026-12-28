@@ -42,4 +42,4 @@ No windowed run was made after `e12d9f4`: no shader text changed after it, and t
 
 ## Open with the owner when the plan closed
 
-Whether four liquids (same picture at rest; asleep 111 ticks later under the flat law) and the sliver set (8 of 12 scenes reach no fixed point within 600 substeps; nothing drawn changes) are accepted as known limits of the flat law: told to the owner on 2026-12-26, asked on 2026-12-27, not yet decided by the owner.
+Whether four liquids (same picture at rest; asleep 111 ticks later under the flat law) and the sliver set (8 of 12 scenes reach no fixed point within 600 substeps; nothing drawn changes) are accepted as known limits of the flat law: told to the owner on 2026-12-26, asked on 2026-12-27, not yet decided by the owner. Decided 2026-12-28: the owner accepted both as known limits.

@@ -6,8 +6,8 @@ extends RefCounted
 ## src/liquids/twin, are float-free and random-free, and the solver's
 ## shaders under src/shaders/liquids are integer GLSL), T1 for the suites
 ## (no approximate comparison in a cell-world test) and D5 for the project
-## (the integer-division warning off and no @warning_ignore anywhere in the
-## cell world, the liquid solver or the unit suites). Each guard reads the
+## (the integer-division warning off and no @warning_ignore in any script
+## under src, tests or tools). Each guard reads the
 ## files as text and scans every line with its comment text removed (in
 ## GDScript from the first # outside a string literal, in GLSL a //
 ## comment and a /* */ comment) and its string literals (messages, an
@@ -295,6 +295,17 @@ const LIQUID_WRITE_HEADS: PackedStringArray = ["func _enter_alone(", "func _add_
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
 ## The warning suppression CLAUDE.md forbids and design D5 keeps forbidden.
 const IGNORE_PATTERNS: PackedStringArray = ["@warning_ignore\\b"]
+## Where it is forbidden: every script of the project (the owner's word of
+## 2026-12-28, when the six suppressions of the legacy scene's src/main.gd
+## were removed), walked with every directory under each root; and scripts
+## the walk must be seen to reach, one of each root and of each part the
+## guard named before it walked the whole.
+const IGNORE_ROOTS: PackedStringArray = ["res://src/", "res://tests/", "res://tools/"]
+const IGNORE_MUST_SCAN: PackedStringArray = [
+	"src/main.gd", "src/cells/cell_tick.gd", "src/liquids/liquid_state.gd", "src/liquids/twin/stage_jacobi.gd",
+	"src/simulation/mediator.gd", "tests/unit/test_static_guards.gd", "tests/integration/run_integration_tests.gd",
+	"tools/convert_substance_data.gd",
+]
 ## The stateless guard (settling plan Task 1): a stage is a function of the
 ## state, so no source of the liquid solver keeps a static variable but the
 ## frame's nonce (STATIC_VAR_ALLOWED, a finding's label and code), and no
@@ -794,6 +805,23 @@ static func scan_liquids(patterns: PackedStringArray) -> Dictionary:
 		var dir_scanned: PackedStringArray = scan["scanned"]
 		found.append_array(dir_found)
 		scanned.append_array(dir_scanned)
+	return {"found": found, "scanned": scanned}
+
+
+static func scan_tree(root: String, patterns: PackedStringArray) -> Dictionary:
+	## Scans every .gd file of the directory and of every directory under
+	## it, none skipped; returns the findings and the files scanned, each
+	## labelled with its path under res://.
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	for dir_path in dirs_under(root):
+		var label := dir_path.trim_prefix("res://")
+		var scan := scan_dir(dir_path, "", PackedStringArray(), patterns, label)
+		var dir_found: PackedStringArray = scan["found"]
+		var dir_scanned: PackedStringArray = scan["scanned"]
+		found.append_array(dir_found)
+		for file_name in dir_scanned:
+			scanned.append(label + file_name)
 	return {"found": found, "scanned": scanned}
 
 
@@ -1590,33 +1618,34 @@ static func _test_spawn_no_limit_named_by_no_source() -> Dictionary:
 static func _test_integer_division_off_no_warning_ignore() -> Dictionary:
 	## D5: the analyzer's INTEGER_DIVISION warning is off for the whole
 	## project (project.godot holds debug/gdscript/warnings/integer_division
-	## = 0, Ignore), and @warning_ignore appears in no file under src/cells,
-	## none under src/liquids or src/liquids/twin (the liquid solver joined
-	## the walk with plan Task 17) and no suite under tests/unit, the
-	## allowlists included: the warning is off by the setting, never by a
-	## suppression. The scanner proves itself on
+	## = 0, Ignore), and @warning_ignore appears in no script of the
+	## project: none under src (the cell world, the liquid solver and its
+	## twin, and since 2026-12-28 the legacy float game with src/main.gd),
+	## none under tests and none under tools, every directory under each
+	## walked and no file skipped: the warning is off by the setting, never
+	## by a suppression. The walk is seen to reach the scripts of
+	## IGNORE_MUST_SCAN. The scanner proves itself on
 	## `@warning_ignore("integer_division")` while a comment naming it
-	## passes. Break: set the warning back on, or suppress one in a pass or
-	## in a twin stage.
+	## passes. Break: set the warning back on, or suppress one in a pass,
+	## in a twin stage or in src/main.gd.
 	var setting: int = int(ProjectSettings.get_setting(INTEGER_DIVISION_SETTING, 1))
-	var sources := scan_dir(SOURCE_DIR, "", PackedStringArray(), IGNORE_PATTERNS)
-	var liquids := scan_liquids(IGNORE_PATTERNS)
-	var suites := scan_dir(TEST_DIR, "", PackedStringArray(), IGNORE_PATTERNS)
-	var found: PackedStringArray = sources["found"]
-	var found_liquids: PackedStringArray = liquids["found"]
-	var found_suites: PackedStringArray = suites["found"]
-	found.append_array(found_liquids)
-	found.append_array(found_suites)
-	var scanned_sources: PackedStringArray = sources["scanned"]
-	var scanned_liquids: PackedStringArray = liquids["scanned"]
-	var scanned_suites: PackedStringArray = suites["scanned"]
-	var scanned := scanned_sources.size() + scanned_liquids.size() + scanned_suites.size()
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	for root in IGNORE_ROOTS:
+		var scan := scan_tree(root, IGNORE_PATTERNS)
+		var root_found: PackedStringArray = scan["found"]
+		var root_scanned: PackedStringArray = scan["scanned"]
+		found.append_array(root_found)
+		scanned.append_array(root_scanned)
+	var unreached := PackedStringArray()
+	for path in IGNORE_MUST_SCAN:
+		if not scanned.has(path):
+			unreached.append(path)
 	var rejects := findings("@warning_ignore(\"integer_division\")\nvar q := a / b\n", IGNORE_PATTERNS, "fixture").size() == 1
 	var passes := findings("## never @warning_ignore here\n", IGNORE_PATTERNS, "fixture").is_empty()
-	var ok := (setting == 0 and found.is_empty() and rejects and passes and scanned_sources.size() > 0 and scanned_suites.size() > 0
-		and scanned_liquids.has("liquid_state.gd") and scanned_liquids.has("stage_jacobi.gd"))
-	var msg := "expected the setting at 0, no @warning_ignore in %d scanned files (%d of the liquid solver, liquid_state.gd and stage_jacobi.gd among them), the fixture rejected (%s) and the comment fixture passed (%s); got setting %d, %d finding(s): %s" % [
-		scanned, scanned_liquids.size(), str(rejects), str(passes), setting, found.size(), "; ".join(found)]
+	var ok := setting == 0 and found.is_empty() and rejects and passes and unreached.is_empty()
+	var msg := "expected the setting at 0, no @warning_ignore in %d scanned scripts under src, tests and tools (each of %d named scripts among them), the fixture rejected (%s) and the comment fixture passed (%s); got setting %d, not reached: [%s], %d finding(s): %s" % [
+		scanned.size(), IGNORE_MUST_SCAN.size(), str(rejects), str(passes), setting, ", ".join(unreached), found.size(), "; ".join(found)]
 	return H.result("guard_integer_division_off_no_warning_ignore", ok, msg)
 
 

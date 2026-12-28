@@ -3772,7 +3772,7 @@ As the brief expected: 1 of 40 stopping on the open bound B4, 2 of 40 never draw
 
 Every `LAYER`, `CRSR` and `RUN96END` line of both scenes equals the scratch copy's (`law_check/four/w_four.txt`) line for line. Beside the first law (`law_check/four/controller/README.md`, its runs in the scratch copy under no switch): **the same drawn picture at rest, cell for cell** (oil's row drawn pale on top, then a row of water, a row of acid, the mercury below; `picture.txt`); **the flat law asleep 111 ticks later**, from 379 for 268 (the pour stops at 120); live 1 199 for 1 099 at the end; and the flat law's `unsorted 8911`: 8 911 q of mercury left a row high in one column (column 32, row 67, with lighter liquid below it), not drawn (the cell shows water), under the probe's sorted allowance of a 64th of a cell (16 384 q), where the first law ends with 0. Read by rows (`four/run96__w_four.log`, a cell 1 048 576 q): row 66 oil 15 430 780 q with 77 151 of water and 87 388 of acid; row 67 water 27 192 662 and oil 13 606 700, with 35 340 of mercury and 30 666 of acid; row 68 acid 28 919 426 with 3 910 780 of mercury and 1 767 667 of water; rows 69 and 70 mercury. `w:four:15` is too shallow for four rows and ends with `unsorted 0`. The later sleep is of the kind of limit 44 (a deep pool after a pour moves longer). **The law's, not cured in this plan.**
 
-Amended 2026-12-27 (Task F10's review, fix round 1; rulings R415 and R449): told to the owner on 2026-12-26 and not yet decided by the owner. It is not among the limits 44 to 51 the owner accepted; amendment 3's section 11 lists it apart from them, with its follow-up (one traced round, as limit 44's).
+Amended 2026-12-27 (Task F10's review, fix round 1; rulings R415 and R449): told to the owner on 2026-12-26 and not yet decided by the owner. It is not among the limits 44 to 51 the owner accepted; amendment 3's section 11 lists it apart from them, with its follow-up (one traced round, as limit 44's). Amended 2026-12-28 (the owner's word of 2026-12-28, "accept"; the liquids ledger's ruling R480): accepted by the owner as a known limit of the flat law.
 
 ### The sliver set, a known limit (ruling R425)
 
@@ -3785,7 +3785,7 @@ The set runs the settle stage alone on a hand-laid row of full cells with a merc
 
 It is of risk 49's kind: right on screen and long awake. **The law's, not cured in this plan.**
 
-Amended 2026-12-27 (Task F10's review, fix round 1; rulings R425 and R449): told to the owner on 2026-12-26 and not yet decided by the owner. It is not among the limits 44 to 51 the owner accepted; amendment 3's section 11 lists it apart from them.
+Amended 2026-12-27 (Task F10's review, fix round 1; rulings R425 and R449): told to the owner on 2026-12-26 and not yet decided by the owner. It is not among the limits 44 to 51 the owner accepted; amendment 3's section 11 lists it apart from them. Amended 2026-12-28 (the owner's word of 2026-12-28, "accept"; the liquids ledger's ruling R480): accepted by the owner as a known limit of the flat law.
 
 ### The lone film (S33, risk 47, C40)
 
