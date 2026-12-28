@@ -137,7 +137,7 @@ const H := preload("res://tests/unit/cell_test_helpers.gd")
 const ONE := FixedMath.FRAC_ONE
 const POS_ONE := FixedMath.POS_ONE
 const SUBSTEPS := LiquidConstants.SUBSTEPS_PER_TICK
-## The game's cadence: physics frames a tick (CellsSandbox.TICK_FRAMES) and
+## The game's cadence: physics frames a tick (SandboxCadence.TICK_FRAMES) and
 ## substeps a frame.
 const FRAMES_PER_TICK := 6
 const SUBSTEPS_PER_FRAME := 2

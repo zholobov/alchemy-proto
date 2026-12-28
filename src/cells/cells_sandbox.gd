@@ -45,10 +45,6 @@ extends Node2D
 ## never asks a solver for its state or its hash. Display code: the mouse-to-cell and mouse-to-position mappings
 ## and the timings are the floats here.
 
-## Physics frames per cell tick: 60 Hz over 10 Hz.
-const TICK_FRAMES := 6
-## Substeps a physics frame: SUBSTEPS_PER_TICK over TICK_FRAMES.
-const SUBSTEPS_PER_FRAME := LiquidConstants.SUBSTEPS_PER_TICK / TICK_FRAMES
 ## Steam quantity added to each painted cell per physics frame (60 Hz), a
 ## hundredth of a cell in quanta, summed over the frames of a tick so the
 ## amount painted per second does not depend on the render frame rate: 0.6
@@ -69,7 +65,8 @@ var game_log: GameLog
 var perf: PerfMonitor
 var fps: FPSOverlay
 
-var _frame := 0
+## The frame cadence: the tick's boundary and each frame's substeps.
+var _cadence := SandboxCadence.new()
 var _sand_id := 0
 var _steam_id := 0
 var _iron_id := 0
@@ -177,7 +174,7 @@ func _reset() -> void:
 	_layer = LiquidLayerPacer.new()
 	_burst_last = 1
 	_burst_most = 1
-	_frame = 0
+	_cadence.reset()
 	renderer.setup(world, props)
 
 
@@ -208,21 +205,18 @@ func _physics_process(_delta: float) -> void:
 	elif Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		_paint(_steam_id, false)
 	_aim = SandboxSpigot.aim_of(_nozzle, _pointer_q())
-	var phase := _frame % TICK_FRAMES
-	_frame += 1
 	_count_burst()
-	var boundary := _run_tick if phase == 0 else Callable()
-	_layer.frame(_solver, boundary, _run_frame_substeps.bind(phase), _draw_layer, perf)
+	_cadence.step(_layer, _solver, _run_tick, _run_frame_substeps, _draw_layer, perf)
 	_show_figures()
 
 
-func _run_frame_substeps(phase: int) -> bool:
-	## The frame's two substeps; false, with none run, when there is no
-	## solver, the tick stopped or no tick ran yet.
+func _run_frame_substeps(first: int, count: int) -> bool:
+	## The frame's substeps, as the cadence gives them; false, with none
+	## run, when there is no solver, the tick stopped or no tick ran yet.
 	if _solver == null or _filter.stopped or tick.tick_index == 0:
 		return false
 	perf.begin_timing("solver frame")
-	tick.run_substeps(phase * SUBSTEPS_PER_FRAME, SUBSTEPS_PER_FRAME)
+	tick.run_substeps(first, count)
 	perf.end_timing("solver frame")
 	return true
 

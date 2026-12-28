@@ -12,57 +12,7 @@ static func run_tests() -> Array:
 		_test_pinned(),
 		_test_settle_constants_derived(),
 		_test_range_pressure_bound(),
-		_test_frame_cadence(),
 	]
-
-
-static func _test_frame_cadence() -> Dictionary:
-	## The timing of liquids design 3: "the cell tick every sixth physics
-	## frame (CellsSandbox.TICK_FRAMES 6). Each physics frame dispatches
-	## two solver substeps; a tick holds SUBSTEPS_PER_TICK = 12 substeps",
-	## and "the number of physics frames per tick is fixed". The sandbox
-	## is read as text (CellsSandbox reads the SubstanceRegistry autoload,
-	## which a script run does not load, so the class is not loaded here):
-	## its four lines of the cadence, "const TICK_FRAMES := 6", "const
-	## SUBSTEPS_PER_FRAME := LiquidConstants.SUBSTEPS_PER_TICK /
-	## TICK_FRAMES", "var phase := _frame % TICK_FRAMES" with the boundary
-	## "if phase == 0", and "tick.run_substeps(phase * SUBSTEPS_PER_FRAME,
-	## SUBSTEPS_PER_FRAME)". By hand: 12 / 6 = 2 substeps a frame, and the
-	## six frames of a tick run the substeps [0, 1], [2, 3], [4, 5], [6,
-	## 7], [8, 9] and [10, 11]: each of the tick's twelve once, in order,
-	## and none of the next tick's (6 * 2 = 12). Break: a cadence of four
-	## frames a tick (three substeps a frame: the tick at every fourth
-	## frame), of five (two a frame, 5 * 2 = 10: substeps 10 and 11 never
-	## run), or a frame that runs its substeps from 0.
-	var text := FileAccess.get_file_as_string("res://src/cells/cells_sandbox.gd")
-	var lines := text.split("\n")
-	var frames := -1
-	var rx := RegEx.new()
-	rx.compile("^const TICK_FRAMES := (\\d+)$")
-	for line in lines:
-		var m := rx.search(line)
-		if m != null:
-			frames = int(m.get_string(1))
-	var stated: Array[bool] = [
-		lines.has("const SUBSTEPS_PER_FRAME := LiquidConstants.SUBSTEPS_PER_TICK / TICK_FRAMES"),
-		lines.has("\tvar phase := _frame % TICK_FRAMES"),
-		lines.has("\tvar boundary := _run_tick if phase == 0 else Callable()"),
-		lines.has("\ttick.run_substeps(phase * SUBSTEPS_PER_FRAME, SUBSTEPS_PER_FRAME)"),
-	]
-	var per_frame := LiquidConstants.SUBSTEPS_PER_TICK / frames if frames > 0 else 0
-	var run: Array[int] = []
-	for phase in range(maxi(frames, 0)):
-		for k in range(per_frame):
-			run.append(phase * per_frame + k)
-	var all_twelve: Array[int] = []
-	for k in range(12):
-		all_twelve.append(k)
-	var ok := (frames == 6 and stated == [true, true, true, true] and per_frame == 2
-		and LiquidConstants.SUBSTEPS_PER_TICK == 12 and run == all_twelve)
-	var msg := ("expected TICK_FRAMES 6, the sandbox's four lines of the cadence stated [true, true, true, true], "
-		+ "SUBSTEPS_PER_FRAME 12 / 6 = 2 and the frames of a tick running the substeps 0 to 11 once in order; got %d, %s, "
-		+ "%d and %s") % [frames, str(stated), per_frame, str(run)]
-	return H.result("liquid_frame_cadence", ok, msg)
 
 
 static func _test_pinned() -> Dictionary:

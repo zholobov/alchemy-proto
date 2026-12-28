@@ -11,7 +11,7 @@ extends RefCounted
 ## the pressure bound of design B4 as a range test.
 
 ## Substeps per cell tick (design 3): the physics frame runs at 60 Hz, the
-## tick every sixth frame (CellsSandbox.TICK_FRAMES), two substeps per
+## tick every sixth frame (SandboxCadence.TICK_FRAMES), two substeps per
 ## frame, so 6 * 2 = 12. A rate per second divides by TICK_HZ *
 ## SUBSTEPS_PER_TICK = 120 as an integer rational.
 const SUBSTEPS_PER_TICK := 12
