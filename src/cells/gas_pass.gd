@@ -53,6 +53,10 @@ var sole_first := true
 ## The pairs the last run's diffusion did not hand to the listing (0 with
 ## sole_first false); set to 0 at the head of every run.
 var same_sole_pairs := 0
+## Rule W2, handed to the advection before every run
+## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
+## live cell. false walks every segment, as before the rule.
+var pass_by_dead := true
 ## The world the field, advection and pooling were built for, told apart by
 ## identity, not size: a run on another world builds all three again.
 var _world: CellWorld = null
@@ -114,6 +118,7 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 		return
 	_snapshot(world, props, sleep)
 	_links(world, props, sleep)
+	advection.pass_by_dead = pass_by_dead
 	advection.run(world, props, field, sleep)
 	_diffusion(world, props, sleep)
 	_trap_closed(world, props, sleep)

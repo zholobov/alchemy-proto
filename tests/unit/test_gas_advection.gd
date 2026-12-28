@@ -36,6 +36,10 @@ const E_STEAM_353 := 1731
 const E_AIR_373 := 1754
 ## The increment of a half lift: (524_288 * POS_ONE) >> 20.
 const INC_HALF := 32_768
+## The six runs of the rule's E2 tests, each a bit set: 1 the rule on, 2
+## sleeping (begin_tick a tick; else mark_all a tick), 4 reverse_units. On and
+## off, each sleeping and all awake, then on with reverse_units in both.
+const PASS_BY_SIX := [3, 1, 2, 0, 7, 5]
 
 
 static func run_tests() -> Array:
@@ -67,6 +71,11 @@ static func run_tests() -> Array:
 		_test_greatest_lift_feeds(),
 		_test_lift_floor(),
 		_test_constants(),
+		_test_passed_segments_count(),
+		_test_pass_by_dead_sinking_front(),
+		_test_pass_by_dead_rising_across_border(),
+		_test_pass_by_dead_odd_size(),
+		_test_second_world_resizes(),
 	]
 
 
@@ -1358,3 +1367,233 @@ static func _test_constants() -> Dictionary:
 	var msg := "expected RISE_SUBSTEPS 10 (100 cells per second), reverse_units false and visited_columns 0; got %d, %s, %d" % [
 		GasAdvection.RISE_SUBSTEPS, str(adv.reverse_units), adv.visited_columns]
 	return H.result("advection_constants", ok, msg)
+
+
+static func _test_passed_segments_count() -> Dictionary:
+	## Rule W2's count (design E3): the listed segments of listed columns
+	## that the run's ten substeps passed by as not live. A 1x24 column of
+	## air ONE at ambient (_air_column(w, 24): three chunk rows, so three
+	## segments, rows 0 to 7, 8 to 15 and 16 to 23) with the energy of row 12
+	## set to 1385, seven quanta above 1378: as advection_lift_floor derives,
+	## tau 1_043_276, weight (1258 * 1_043_276) >> 20 = 1251 against row
+	## 11's density index 1258, a lift mul_div(7, ONE, 1258) = 5834 toward
+	## row 11, at or above the band 5242. No other row lifts: row 0 has no
+	## cell above; rows 1 to 11 and 14 to 23 weigh 1258 against an index of
+	## 1258 (w >= d_u); row 13 weighs 1258 against row 12's index 1251. The
+	## field refreshed, every chunk awake (H.awake), one run. The listing
+	## walks all three segments, finds row 12 feeding in segment 1 and no
+	## feeding cell in segments 0 and 2: the column is listed, segment 1
+	## live, segments 0 and 2 not. Each of the ten substeps passes by
+	## segments 0 and 2 and walks segment 1, where row 12 feeds again: its
+	## carry grows by (5834 * POS_ONE) >> 20 = 364 a substep to 10 * 364 =
+	## 3640 < POS_ONE 65_536, so no carry reaches an exchange and no other
+	## cell becomes live. passed_segments is 2 * 10 = 20 and the carry of
+	## row 12 is 3640 for air. A fresh pass with pass_by_dead false on a copy
+	## walks every segment and passes none by, 0; the cells it walks in
+	## segments 0 and 2 have no feeding slot and a carry already 0, so
+	## walking them writes nothing and the two worlds hash equal. Break:
+	## _process_cell does not set the live flag of a feeding cell (segment 1
+	## is walked at substep 1, where its flag from the listing is cleared and
+	## the carry grows to 364, then passed by at substeps 2 to 10 with the
+	## other two: carry 364, count 2 + 9 * 3 = 29).
+	var p := H.make_props()
+	var w := CellWorld.new(1, 24)
+	_air_column(w, 24)
+	w.reset_energy_ambient(p)
+	w.energy[12] = 1385
+	var w_off := CellWorld.new(w.width, w.height)
+	w_off.copy_from(w)
+	var adv := _run(w, p, _refreshed(w, p), H.awake(w))
+	var adv_off := GasAdvection.new()
+	adv_off.pass_by_dead = false
+	adv_off.run(w_off, p, _refreshed(w_off, p), H.awake(w_off))
+	var ok := (adv.passed_segments == 20 and w.rise_carry[12] == 3640 and w.rise_carry_sub[12] == H.AIR
+		and adv_off.passed_segments == 0 and w.state_hash() == w_off.state_hash())
+	var msg := ("expected 20 segments passed by with the rule on, the carry of row 12 3640 for air, 0 passed with "
+		+ "the rule off and the worlds equal; got %d, %d for %d, %d, %s") % [adv.passed_segments, w.rise_carry[12],
+			w.rise_carry_sub[12], adv_off.passed_segments, str(w.state_hash() == w_off.state_hash())]
+	return H.result("advection_passed_segments_count", ok, msg)
+
+
+static func _pass_by_scene(scene: int, p: CellProps) -> CellWorld:
+	## The scenes of rule W2's tests, gas ONE in every cell and every cell's
+	## energy at ambient for what it holds. 0: the suite's steam column two
+	## columns wide, 2x40, air in rows 0 to 3 and steam in rows 4 to 39 of
+	## both columns. 1: a 2x32 world of air with steam in place of the air of
+	## (0,12) and of (1,14). 2: a 3x13 world of air with steam in place of
+	## the air of rows 9 to 12 of column 1.
+	var widths := PackedInt32Array([2, 2, 3])
+	var heights := PackedInt32Array([40, 32, 13])
+	var w := CellWorld.new(widths[scene], heights[scene])
+	for cell in range(w.cell_count):
+		var x := w.cell_x(cell)
+		var y := w.cell_y(cell)
+		var steam := false
+		if scene == 0:
+			steam = y >= 4
+		elif scene == 1:
+			steam = (x == 0 and y == 12) or (x == 1 and y == 14)
+		else:
+			steam = x == 1 and y >= 9
+		w.add_portion(cell, H.STEAM if steam else H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	return w
+
+
+static func _pass_by_run(scene: int, ticks: int, bits: int) -> Dictionary:
+	## ticks ticks over a fresh copy of the scene with a fresh pass and
+	## tracker, set by bits as in PASS_BY_SIX. Returns the hash after each
+	## tick, the vacuity guard as _puffs forms it and passed_segments summed
+	## over the ticks.
+	var p := H.make_props()
+	var w := _pass_by_scene(scene, p)
+	var field := _refreshed(w, p)
+	var sleep := ChunkSleep.new(w.width, w.height)
+	var adv := GasAdvection.new()
+	adv.pass_by_dead = (bits & 1) == 1
+	adv.reverse_units = (bits & 4) == 4
+	var hashes := PackedInt64Array()
+	var guard := false
+	var passed := 0
+	var prev := w.state_hash()
+	for _t in range(ticks):
+		if (bits & 2) == 2:
+			sleep.begin_tick()
+		else:
+			sleep.mark_all()
+		adv.run(w, p, field, sleep)
+		passed += adv.passed_segments
+		var h := w.state_hash()
+		hashes.append(h)
+		guard = guard or H.slept_while_changing(sleep, prev, h)
+		prev = h
+	return {"hashes": hashes, "guard": guard, "passed": passed}
+
+
+static func _pass_by_six(scene: int, ticks: int, name: String) -> Dictionary:
+	## The six runs of PASS_BY_SIX over the scene: the hash after every tick
+	## equal across the six, the sleeping runs meeting the vacuity guard and
+	## the on runs' passed_segments summed above 0.
+	var first := PackedInt64Array()
+	var equal := PackedInt32Array()
+	var guards := PackedInt32Array()
+	var passed := 0
+	for bits: int in PASS_BY_SIX:
+		var r := _pass_by_run(scene, ticks, bits)
+		var hashes: PackedInt64Array = r["hashes"]
+		if first.is_empty():
+			first = hashes
+		equal.append(1 if hashes == first and hashes.size() == ticks else 0)
+		if (bits & 2) == 2:
+			guards.append(1 if r["guard"] else 0)
+		if (bits & 1) == 1:
+			passed += int(r["passed"])
+	var ok := equal == PackedInt32Array([1, 1, 1, 1, 1, 1]) and guards == PackedInt32Array([1, 1, 1]) and passed > 0
+	var msg := ("expected the hash after each of %d ticks equal across the six runs [1, 1, 1, 1, 1, 1], the sleeping "
+		+ "runs' guards [1, 1, 1] and the on runs' passed segments above 0; got %s, %s, %d") % [ticks, str(equal),
+			str(guards), passed]
+	return H.result(name, ok, msg)
+
+
+static func _test_pass_by_dead_sinking_front() -> Dictionary:
+	## Rule W2 in the sinking direction (design E2): a segment passed by must
+	## be walked again from the moment a cell of it can feed. The suite's
+	## steam column made two columns wide (_pass_by_scene 0, 2x40, five chunk
+	## rows): air ONE at ambient in rows 0 to 3 over steam ONE at ambient in
+	## rows 4 to 39 of both columns. At the first listing only row 4 of each
+	## column feeds (steam under air, the half lift 524_288; steam under steam
+	## weighs (629 * ONE) >> 20 = 629 against the index 629, air under air
+	## 1258 against 1258), so segment 0 of each column is live and segments 1
+	## to 4 are not. Once the first exchange has happened the air front sinks
+	## a row a substep (_steam_column), from segment 0 into segment 1 within
+	## the first tick, so the cell below each exchanged origin must be made
+	## live as the exchange happens. Six ticks in six runs (PASS_BY_SIX), each
+	## on a fresh copy with a fresh pass and tracker: the rule on and off,
+	## each sleeping (begin_tick a tick) and all awake (mark_all a tick), and
+	## the rule on with reverse_units sleeping and all awake. The hash after
+	## every tick is equal across the six; the three sleeping runs meet
+	## H.slept_while_changing; the on runs' passed_segments summed is above 0
+	## (the all-awake runs list segments 1 to 4 of both columns at the first
+	## tick, none of them live). Break: the live flag of the cell below an
+	## exchanged origin is not set (the all-awake run, whose segments are all
+	## listed, stalls at the first chunk border).
+	return _pass_by_six(0, 6, "advection_pass_by_dead_sinking_front")
+
+
+static func _test_pass_by_dead_rising_across_border() -> Dictionary:
+	## Rule W2 in the rising direction (design E2): a parcel that rises out
+	## of its segment into one the substeps pass by makes that segment live.
+	## A 2x32 world of air ONE at ambient with steam ONE at ambient in place
+	## of the air of (0,12) and of (1,14) (_pass_by_scene 1); four chunk rows
+	## high, because at 2x24 every chunk neighbours the middle one, so none
+	## sleeps while the world changes and the sleeping runs could not meet
+	## H.slept_while_changing (ledger ruling PS-R11). Steam under air lifts
+	## at half, a carry of 32_768 a substep, so each parcel exchanges whole,
+	## (min(ONE, ONE) * ONE) >> 20 = ONE, one row up at every even substep,
+	## handing on a carry of POS_ONE - POS_ONE = 0: the parcel of column 0
+	## rises from 12 to 7 in tick 1, entering row 7 of segment 0 at substep
+	## 10; that of column 1 rises from 14 to 9 in tick 1 and crosses from row
+	## 8 into row 7 at substep 4 of tick 2.
+	## Segment 0 of a column holds ambient air alone at each listing before
+	## its parcel crosses, so it is not live there. Four ticks, the same six
+	## runs and the same equalities as advection_pass_by_dead_sinking_front.
+	## Break: the live flag of the cell above is not set after an exchange
+	## (the parcel stalls under row 8).
+	return _pass_by_six(1, 4, "advection_pass_by_dead_rising_across_border")
+
+
+static func _test_pass_by_dead_odd_size() -> Dictionary:
+	## Rule W2 on a world whose height is not a multiple of the chunk size
+	## (Review Focus 2): 3x13 (_pass_by_scene 2), one chunk column and two
+	## chunk rows, the lower one short (rows 8 to 12, five cells), so the
+	## lower segments are short. Air ONE at ambient with steam ONE at ambient
+	## in place of the air of rows 9 to 12 of column 1: at the first listing
+	## row 9 of column 1 feeds (steam under air) and no other cell does
+	## (steam under steam, air under air), so column 1 alone is listed, its
+	## segment 1 live and its segment 0 not. The parcel of row 9 rises into
+	## row 8 at substep 2 and from row 8 into row 7, across the border, at
+	## substep 4 of tick 1. Four ticks, all awake (mark_all a tick), each run
+	## on a fresh copy with a fresh pass: the rule on and off, each with the
+	## units forward and reversed; the hash after every tick is equal across
+	## the four. Break: the live flag of the cell above is not set after an
+	## exchange (the parcel that enters row 7 at substep 4 of tick 1 stalls
+	## there for the rest of the tick).
+	var first := PackedInt64Array()
+	var equal := PackedInt32Array()
+	for bits: int in [1, 5, 0, 4]:
+		var r := _pass_by_run(2, 4, bits)
+		var hashes: PackedInt64Array = r["hashes"]
+		if first.is_empty():
+			first = hashes
+		equal.append(1 if hashes == first and hashes.size() == 4 else 0)
+	var ok := equal == PackedInt32Array([1, 1, 1, 1])
+	var msg := "expected the hash after each of 4 ticks equal across on and off, forward and reversed [1, 1, 1, 1]; got %s" % [
+		str(equal)]
+	return H.result("advection_pass_by_dead_odd_size", ok, msg)
+
+
+static func _test_second_world_resizes() -> Dictionary:
+	## A pass handed a second world of another size (Review Focus 3): its two
+	## segment arrays are sized width * chunks_y where each listing begins,
+	## whenever that differs from their size. One GasAdvection runs the first
+	## tick of the 3x13 scene of advection_pass_by_dead_odd_size (3 * 2 = 6
+	## segments), then the first tick of the 2x40 scene of
+	## advection_pass_by_dead_sinking_front (2 * 5 = 10), then the first tick
+	## of a new copy of the 3x13 scene (6 again), each with its own refreshed
+	## field and every chunk awake (H.awake); after each, the world's hash
+	## equals that of a fresh pass's first tick on a copy of the same scene.
+	## Break: the two arrays sized at the object's first world alone (the
+	## second run indexes past their end).
+	var p := H.make_props()
+	var adv := GasAdvection.new()
+	var agree := PackedInt32Array()
+	for scene: int in [2, 0, 2]:
+		var w := _pass_by_scene(scene, p)
+		var w_fresh := _pass_by_scene(scene, p)
+		adv.run(w, p, _refreshed(w, p), H.awake(w))
+		_run(w_fresh, p, _refreshed(w_fresh, p), H.awake(w_fresh))
+		agree.append(1 if w.state_hash() == w_fresh.state_hash() else 0)
+	var ok := agree == PackedInt32Array([1, 1, 1])
+	var msg := "expected the worlds of the reused pass and of fresh passes equal after 3x13, 2x40 and 3x13 [1, 1, 1]; got %s" % [
+		str(agree)]
+	return H.result("advection_second_world_resizes", ok, msg)

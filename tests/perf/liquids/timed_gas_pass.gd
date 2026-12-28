@@ -93,6 +93,7 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 	var t2 := Time.get_ticks_usec()
 	_links(world, props, sleep)
 	var t3 := Time.get_ticks_usec()
+	advection.pass_by_dead = pass_by_dead
 	advection.run(world, props, field, sleep)
 	var t4 := Time.get_ticks_usec()
 	_diffusion(world, props, sleep)
