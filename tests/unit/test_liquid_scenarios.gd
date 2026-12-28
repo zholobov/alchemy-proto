@@ -81,6 +81,15 @@ const NOZZLE_CELL := 40
 ## The floor row and the well's row.
 const FLOOR_ROW := 9
 const WELL_ROW := 10
+## The sand-on-water scene (sand_poured_on_water_settles): the cells laid
+## with water at tick 0, the floor row (5, 9) to (11, 9) and the well; the
+## tick the sand is painted; the run's length; and, pinned by replay (the
+## liquids plan's Task 24b, under the flat settle law), the tick from
+## whose hash point the sand rests as powder in the well.
+const SAND_POOL: Array[int] = [149, 150, 151, 152, 153, 154, 155, 168]
+const SAND_TICK := 5
+const SAND_TICKS := 60
+const SAND_DOWN_TICK := 9
 ## Every figure below that is "pinned by replay" was pinned by replay at
 ## 2aec37f (the bridge's save and load, over the laws of 5167406, plan
 ## Task 15b's fix round 1; this task adds no law) and re-taken by replay
@@ -269,6 +278,7 @@ static func run_tests() -> Array:
 		_test_scenario_3_sealed_pool_repeats(figures),
 		_test_scenario_4_bubble_to_atmosphere(figures),
 		_test_scenario_5_stream_washes_sand(figures),
+		_test_sand_poured_on_water_settles(),
 		_test_scenario_figures(figures),
 	]
 
@@ -1471,6 +1481,75 @@ static func _speed(readback: BridgeReadback, cell: int) -> int:
 	var vx := readback.vel_x[cell]
 	var vy := readback.vel_y[cell]
 	return FixedMath.isqrt(vx * vx + vy * vy)
+
+
+static func _test_sand_poured_on_water_settles() -> Dictionary:
+	## The core design's scenario of 13.3, "sand poured on water: all of it
+	## settles on the bottom within 5 s", at unit scale (the liquids plan's
+	## Task 24b; no 96x72 scene holds it). The 16x12 cauldron with water
+	## painted as liquid at tick 0, a whole cell ONE in each of the floor
+	## row's open cells (5, 9) to (11, 9) and the well (8, 10) = 168
+	## (SAND_POOL, eight cells), and sand ONE painted as powder at tick
+	## SAND_TICK = 5 in the air cell (8, 8) = 136 over the pool; SAND_TICKS
+	## = 60 ticks, the T2 identity read at every hash point (the sequence
+	## of run_to_hash_point written out around tick_booked, as scenario 5).
+	##
+	## Derived. 5 s is 50 ticks at TICK_HZ 10, so the sand must be down by
+	## the hash point of tick 5 + 50 = 55. "On the bottom" is the well
+	## (8, 10) = 168, the one open cell of row 10, the lowest open cell of
+	## the vessel: the sand down is the world holding all of it, ONE, as
+	## powder in cell 168 alone, that cell settled, with no sediment
+	## particle in the twin, no liquid-owned sand and none handed. The
+	## sand is conserved: the world's sand plus the sand handed is ONE =
+	## 1_048_576 at each of the 55 hash points from tick 5 to tick 59 (60 -
+	## 5 = 55). The water stays 8 * ONE = 8_388_608 in the world and in
+	## the twin (no tick reaches the sky: the pool's top is row 9, the rim
+	## row 2). Pinned by replay: SAND_DOWN_TICK, the tick from whose hash
+	## point to the run's end the sand is down, 9, four ticks after the
+	## paint (within the 50); the sand is down at every hash point from
+	## it to tick 59 (60 - 9 = 51 points). Break: never rest a sediment
+	## portion (HandoffPass.run's rest walk: the sand stays liquid-owned),
+	## rest it without its remove, or a sediment that does not sink.
+	var t := L.cauldron(16, 12)
+	var events: Array[Dictionary] = []
+	for cell in SAND_POOL:
+		events.append(_paint(0, cell, H.WATER, ONE, LIQUID))
+	events.append(_paint(SAND_TICK, ABOVE_POOL, H.SAND, ONE, POWDER))
+	t.apply_inputs(events)
+	var s := _twin(t).state
+	var books := PackedStringArray()
+	var point := L.hash_point(t)
+	var conserved := 0
+	var down := 0
+	var last_not_down := -1
+	for tick in range(SAND_TICKS):
+		if tick > 0:
+			t.run_substeps()
+		point = L.tick_booked(t, point, books)
+		var amounts: Dictionary = point["amounts"]
+		if tick >= SAND_TICK and int(amounts[H.SAND]) == ONE:
+			conserved += 1
+		var sediment := 0
+		for i in range(s.live):
+			if s.particle(i, W_AMOUNT) > 0 and s.particle(i, W_KIND) == KIND_SEDIMENT:
+				sediment += 1
+		var is_down := (sediment == 0 and _owned(t.world, H.SAND, LIQUID) == 0
+			and int(t.bridge.ledger.handed.get(H.SAND, 0)) == 0 and _owned(t.world, H.SAND, POWDER) == ONE
+			and t.world.powder_amount(WELL) == ONE and t.world.settled[WELL] == 1)
+		if is_down:
+			down += 1
+		elif tick >= SAND_TICK:
+			last_not_down = tick
+	var water: Array[int] = [H.total_amount(t.world, H.WATER), _twin_amount(t, H.WATER)]
+	var ok := (conserved == SAND_TICKS - SAND_TICK and last_not_down + 1 == SAND_DOWN_TICK
+		and down == SAND_TICKS - SAND_DOWN_TICK and SAND_DOWN_TICK <= SAND_TICK + 5 * FixedMath.TICK_HZ
+		and water == [8 * ONE, 8 * ONE] and books.is_empty())
+	var msg := ("expected the sand total ONE at the %d hash points from tick %d, the sand down (all of it powder in the well "
+		+ "168, settled, nothing afloat or handed) from tick %d at every one of the %d hash points to the end (within 5 s: "
+		+ "by tick %d), the water [world, twin] = [%d, %d] and the books ok; got conserved at %d, last not down %d, down at "
+		+ "%d, water %s, books %s") % [SAND_TICKS - SAND_TICK, SAND_TICK, SAND_DOWN_TICK, SAND_TICKS - SAND_DOWN_TICK,
+		SAND_TICK + 5 * FixedMath.TICK_HZ, 8 * ONE, 8 * ONE, conserved, last_not_down, down, str(water), str(books)]
+	return H.result("sand_poured_on_water_settles", ok, msg)
 
 
 static func _test_scenario_5_stream_washes_sand(figures: Dictionary) -> Dictionary:
