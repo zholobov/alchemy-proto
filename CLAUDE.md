@@ -51,6 +51,9 @@ godot --path . src/cells/cells_sandbox.tscn
 # line says whether the run met a script error
 godot --headless --import --path .
 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd
+# one suite, for a failing-first or mutation run; it prints PARTIAL RUN and
+# is never a run of record
+tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd -- --suite=test_heat_pass
 
 # Integration tests (the liquid solver's GPU parities and its 96x72
 # scenarios): windowed, on both drivers at every change of a stage's text
