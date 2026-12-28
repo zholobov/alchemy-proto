@@ -2044,65 +2044,79 @@ static func _test_walked_chunks_count() -> Dictionary:
 	return H.result("powder_walked_chunks_count", ok, msg)
 
 
-static func _entry_scene(ht: int, carry: int, p: CellProps) -> CellWorld:
-	## An 8 x ht world of air ONE at ambient with sand ONE at (3, 7), the
-	## lowest row of chunk row 0, whose fall_carry is preset to carry.
+static func _entry_scene(ht: int, carry: int, p: CellProps, y: int = 7) -> CellWorld:
+	## An 8 x ht world of air ONE at ambient with sand ONE at (3, y), (3, 7)
+	## being the lowest row of chunk row 0, whose fall_carry is preset to
+	## carry.
 	var w := CellWorld.new(8, ht)
-	_sand(w, 3, 7)
+	_sand(w, 3, y)
 	H.fill_air(w, p)
-	w.fall_carry[w.idx(3, 7)] = carry
+	w.fall_carry[w.idx(3, y)] = carry
 	return w
 
 
 static func _test_entry_into_empty_chunk_rest_rule() -> Dictionary:
 	## Rule W1 (design E2; L12): a grain entering a chunk that held nothing
 	## at the substep's head flags it, so the rest rule walks it that
-	## substep. inc, the carry a full grain of sand gains a substep falling
-	## through air: the cell below holds air alone, which takes no room, so
-	## room = ONE > 0 and _speed_factor gives f = ONE; _advance's inc =
-	## (ONE * POS_ONE) >> FRAC_SHIFT = (2^20 * 2^16) >> 20 = 2^16 = 65_536.
-	## The preset POS_ONE - 2 * inc - 1 = 65_536 - 131_072 - 1 = -65_537.
-	## Substep 0: the carry -65_537 + 65_536 = -1 < POS_ONE, the grain
-	## waits (the cell below is its exit, so the rest rule keeps the
-	## carry); substep 1: 65_535 < POS_ONE, it waits; substep 2: 131_071 >=
-	## POS_ONE, it enters (3, 8), which inherits 131_071 - 65_536 = 65_535 =
-	## inc - 1, and (3, 7) carries 0. (3, 8) lies in chunk 1 (rows 8 on),
-	## which at substep 2's head holds no powder-owned slot and no carry, so
-	## only the entry flags it. Scene A, 8x9 (chunk 1 is row 8 alone): (3, 8)
-	## is the bottom row, no exit, so the rest rule clears the remainder,
-	## fall_carry 0, and marks the cell: changed[1] == 1. Scene B, 8x16:
-	## (3, 9) below holds air, an exit, so the remainder is kept: 65_535. In
-	## both the grain ends the tick at (3, 8). Every chunk awake (H.awake),
-	## one tick; in each scene four runs, the rule on and off, the units
-	## forward and reversed, with these values and equal hashes. Break: a
-	## grain's entry does not set its chunk's flag (scene A keeps inc - 1).
+	## substep. Sand ONE at (3, 5) under air, its fall_carry preset to
+	## POS_ONE - 1 = 65_535 (ledger ruling PS-R13: the plan's first preset,
+	## POS_ONE - 2 * inc - 1 at (3, 7), is -65_537, a carry no world holds).
+	## inc, the carry a full grain of sand gains a substep falling through
+	## air: the cell below holds air alone, which takes no room, so room =
+	## ONE > 0 and _speed_factor gives f = ONE; _advance's inc = (ONE *
+	## POS_ONE) >> FRAC_SHIFT = (2^20 * 2^16) >> 20 = 2^16 = 65_536 =
+	## POS_ONE. Substep 0: the carry 65_535 + 65_536 = 131_071 >= POS_ONE,
+	## the grain enters (3, 6), which inherits 131_071 - 65_536 = 65_535 =
+	## POS_ONE - 1, and (3, 5) carries 0. It moves one cell and not two:
+	## the vertical phase walks the column bottom up, so (3, 6) was walked
+	## before the grain arrived, and the arrival is fed (_fed), so the
+	## diagonal phase skips it; the carry grows once a substep. Substep 1
+	## the same, into (3, 7) with 65_535; substep 2, the tick's third, the
+	## same across the chunk border into (3, 8) with 65_535, (3, 7)
+	## carrying 0. (3, 8) lies in chunk 1 (rows 8 on), which at the heads
+	## of all three substeps holds no powder-owned slot and no carry (the
+	## grain is at (3, 5), (3, 6), (3, 7), in chunk 0), so its flag is 0
+	## there and only the entry in substep 2 sets it. walked_chunks with
+	## the rule on: chunk 0 alone in substeps 0 and 1, chunks 0 and 1 in
+	## substep 2: 1 + 1 + 2 = 4; with the rule off 2 * 3 = 6. Scene A, 8x9
+	## (chunk 1 is row 8 alone): (3, 8) is the bottom row, no exit, so the
+	## rest rule clears the remainder, fall_carry 0, and marks the cell:
+	## changed[1] == 1. Scene B, 8x16: (3, 9) below holds air, an exit, so
+	## the remainder is kept: POS_ONE - 1 = 65_535. In both the grain ends
+	## the tick at (3, 8) (one that crossed in an earlier substep would have
+	## gone on below it in scene B). Every chunk awake (H.awake), one tick;
+	## in each scene four runs, the rule on and off, the units forward and
+	## reversed, with these values and equal hashes. Break: a grain's entry
+	## does not set its chunk's flag (scene A keeps POS_ONE - 1).
 	var p := H.make_props()
 	var inc := (ONE * POS) >> FixedMath.FRAC_SHIFT
-	var preset := POS - 2 * inc - 1
 	var got := []
 	var hashes := []
 	for scene: int in [9, 16]:
 		var first := 0
 		var same := true
 		for bits: int in [1, 3, 0, 2]:
-			var w := _entry_scene(scene, preset, p)
+			var w := _entry_scene(scene, POS - 1, p, 5)
 			var s := H.awake(w)
 			var pp := PowderPass.new()
 			pp.pass_by_empty = (bits & 1) == 1
 			pp.reverse_units = (bits & 2) == 2
 			pp.run(w, p, s, 0)
-			got.append([w.fall_carry[w.idx(3, 8)], 1 if _grain_at(w, 3, 8) else 0, s.changed[1]])
+			got.append([w.fall_carry[w.idx(3, 8)], 1 if _grain_at(w, 3, 8) else 0, _powder_portions(w),
+				s.changed[1], pp.walked_chunks])
 			if bits == 1:
 				first = w.state_hash()
 			same = same and w.state_hash() == first
 		hashes.append(1 if same else 0)
-	var a := [0, 1, 1]
-	var b := [inc - 1, 1, 1]
-	var want := [a, a, a, a, b, b, b, b]
-	var ok := inc == 65_536 and preset == -65_537 and got == want and hashes == [1, 1]
-	var msg := ("expected inc 65536, the preset -65537, [carry of (3,8), the grain at (3,8), changed[1]] %s over "
-		+ "the on, on reversed, off and off reversed runs of the 8x9 and 8x16 scenes, and equal hashes in each "
-		+ "[1, 1]; got %d, %d, %s, %s") % [str(want), inc, preset, str(got), str(hashes)]
+	var a_on := [0, 1, 1, 1, 4]
+	var a_off := [0, 1, 1, 1, 6]
+	var b_on := [POS - 1, 1, 1, 1, 4]
+	var b_off := [POS - 1, 1, 1, 1, 6]
+	var want := [a_on, a_on, a_off, a_off, b_on, b_on, b_off, b_off]
+	var ok := inc == 65_536 and inc == POS and got == want and hashes == [1, 1]
+	var msg := ("expected inc 65536 = POS_ONE, [carry of (3,8), the grain at (3,8), powder portions, changed[1], "
+		+ "walked_chunks] %s over the on, on reversed, off and off reversed runs of the 8x9 and 8x16 scenes, and "
+		+ "equal hashes in each [1, 1]; got %d, %s, %s") % [str(want), inc, str(got), str(hashes)]
 	return H.result("powder_entry_into_empty_chunk_rest_rule", ok, msg)
 
 
