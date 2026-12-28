@@ -5791,6 +5791,23 @@ its prepare with no gap costs the substeps' device time (8.11 ms). Reading two f
 later, or skipping the read while the device is busy, would not remove that wait: the
 next record would wait for the same submit.
 
+**What the layer itself adds to a frame is about 1.5 ms while pouring.** The wait is the
+same wait; the layer's own work is new: the prepare's recording (0.72 ms a frame) and the
+read's own cost (0.27 ms with the device idle, the layer's own cost above). The frame's
+three lines sum to 8.90 ms while pouring (`solver frame` 0.36, `layer prepare` 0.72,
+`layer read` 7.82) where `solver frame` alone was 7.44. By these means a tick's six frames
+carry about 8.8 ms more and its tick frame's `render` about 6.7 ms less (the next
+paragraph): on the main thread the task is about even while pouring, within what this
+machine's load moves the lines. What it buys is the liquid drawn at the frame's rate.
+
+**`tick total` is not the task's to explain.** The line is `CellTick`'s own total: it
+holds neither `render` nor the layer's lines. On a tick frame the layer's read now runs
+before the boundary and, by the mechanism above, takes the wait for the frame before's
+submit that the boundary's readback took before the task, so some of the difference
+between the two runs (123 and 104 ms while pouring) is that wait leaving the line. The
+runs give no finer account: they were taken once each under a load of 19.9 to 24.7, and
+nothing the boundary computes was changed.
+
 **The tick frame no longer encodes the layer in GDScript.** `render` on a tick frame went
 from 12.9 to 6.2 ms while pouring and from 13.9 to 5.8 ms at rest. The difference is
 `LiquidLayer.bytes_of` over the readback, which now runs only as the fallback.
