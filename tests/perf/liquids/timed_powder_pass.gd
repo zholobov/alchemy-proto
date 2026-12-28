@@ -14,9 +14,10 @@ extends PowderPass
 ##
 ## The parts, in microseconds a run, each summed over the tick's
 ## FALL_SUBSTEPS substeps: "fall", the vertical phase over every column
-## (_fall_column); "roll", the diagonal phase over the substep's pairs
-## (_roll_pair); "rest", the rest rule (_rest); then, once a run,
-## "settle" (_settle) and "sort" (the spawn requests' order). The
+## (_fall_column), with rule W1's flags found before it (_find_holders);
+## "roll", the diagonal phase over the substep's pairs (_roll_pair);
+## "rest", the rest rule (_rest); then, once a run, "settle" (_settle)
+## and "sort" (the spawn requests' order). The
 ## counts, taken by census() behind a run, outside every clock: "chunks",
 ## the chunks that were active in the run (whose cells each phase
 ## walks), and "powder_cells", the cells of those chunks that hold
@@ -63,12 +64,14 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	var fall := 0
 	var roll := 0
 	var rest := 0
+	walked_chunks = 0
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
 		var t0 := Time.get_ticks_usec()
 		var g := tick_index * FALL_SUBSTEPS + k
 		_fed.fill(0)
+		_find_holders(world, sleep)
 		for u in range(world.width):
 			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
 		var t1 := Time.get_ticks_usec()

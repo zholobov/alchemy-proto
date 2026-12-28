@@ -92,6 +92,12 @@ static func run_tests() -> Array:
 		_test_sink_boundary(),
 		_test_sinks_into_water_with_own_sediment(),
 		_test_no_sink_full_cell_swaps(),
+		_test_walked_chunks_count(),
+		_test_entry_into_empty_chunk_rest_rule(),
+		_test_stale_carry_in_empty_chunk_cleared(),
+		_test_chunk_emptied_in_first_substep(),
+		_test_pass_by_empty_pour_exact(),
+		_test_second_world_resizes(),
 		_test_constants(),
 	]
 
@@ -1986,6 +1992,271 @@ static func _test_no_sink_full_cell_swaps() -> Dictionary:
 		+ "changed chunks] after 1, 2 and 3 ticks (the energies of the third replaced by -1, their sum "
 		+ "1480048), sand to sink through the ash of a mercury cell by the full-cell rule: %s; got %s, sum %d") % [
 			str(want), str(got), energy_sum])
+
+
+static func _w1_run(w: CellWorld, p: CellProps, on: bool, reverse: bool = false) -> PowderPass:
+	## One tick (index 0) of a fresh pass over w, every chunk awake
+	## (H.awake), rule W1 set by on and the units' order by reverse; returns
+	## the pass for its walked_chunks.
+	var pp := PowderPass.new()
+	pp.pass_by_empty = on
+	pp.reverse_units = reverse
+	pp.run(w, p, H.awake(w), 0)
+	return pp
+
+
+static func _test_walked_chunks_count() -> Dictionary:
+	## Rule W1's count (design E3): walked_chunks is, over a run's
+	## FALL_SUBSTEPS = 3 substeps, the chunks the rest rule walked. A 24x16
+	## world of air ONE at ambient has (24 + 7) / 8 = 3 by (16 + 7) / 8 = 2
+	## = 6 chunks, every one awake (H.awake). With no powder-owned slot and
+	## every fall carry 0, _find_holders flags no chunk, so the run walks
+	## none: 0. With pass_by_empty false the flags are all 1 and the rest
+	## rule walks the six active chunks in each substep: 6 * 3 = 18. With
+	## sand ONE at (0, 15) on the bottom row, which has no exit (the cell
+	## below is off the grid: f 0 straight down, and both diagonal targets
+	## are -1), the grain's chunk (15 / 8) * 3 + 0 / 8 = 3 is flagged by its
+	## powder-owned slot at each substep's head and no chunk else is, so
+	## the run walks 1 * 3 = 3. Each world's hash equals that of the same
+	## scene run with the rule off. Break: _find_holders fills the flags
+	## with 1 with the rule on (the first count reads 18).
+	var p := H.make_props()
+	var w := CellWorld.new(24, 16)
+	H.fill_air(w, p)
+	var w_off := CellWorld.new(24, 16)
+	H.fill_air(w_off, p)
+	var w_sand := CellWorld.new(24, 16)
+	_sand(w_sand, 0, 15)
+	H.fill_air(w_sand, p)
+	var w_sand_off := CellWorld.new(24, 16)
+	_sand(w_sand_off, 0, 15)
+	H.fill_air(w_sand_off, p)
+	var pp := _w1_run(w, p, true)
+	var pp_off := _w1_run(w_off, p, false)
+	var pp_sand := _w1_run(w_sand, p, true)
+	_w1_run(w_sand_off, p, false)
+	var ok := (pp.walked_chunks == 0 and pp_off.walked_chunks == 18 and pp_sand.walked_chunks == 3
+		and w.state_hash() == w_off.state_hash() and w_sand.state_hash() == w_sand_off.state_hash())
+	var msg := ("expected walked_chunks 0 (air), 18 (air, the rule off) and 3 (the grain at (0,15)), and each "
+		+ "hash equal to its off run's; got %d, %d, %d, hashes equal %s and %s") % [pp.walked_chunks,
+			pp_off.walked_chunks, pp_sand.walked_chunks, str(w.state_hash() == w_off.state_hash()),
+			str(w_sand.state_hash() == w_sand_off.state_hash())]
+	return H.result("powder_walked_chunks_count", ok, msg)
+
+
+static func _entry_scene(ht: int, carry: int, p: CellProps) -> CellWorld:
+	## An 8 x ht world of air ONE at ambient with sand ONE at (3, 7), the
+	## lowest row of chunk row 0, whose fall_carry is preset to carry.
+	var w := CellWorld.new(8, ht)
+	_sand(w, 3, 7)
+	H.fill_air(w, p)
+	w.fall_carry[w.idx(3, 7)] = carry
+	return w
+
+
+static func _test_entry_into_empty_chunk_rest_rule() -> Dictionary:
+	## Rule W1 (design E2; L12): a grain entering a chunk that held nothing
+	## at the substep's head flags it, so the rest rule walks it that
+	## substep. inc, the carry a full grain of sand gains a substep falling
+	## through air: the cell below holds air alone, which takes no room, so
+	## room = ONE > 0 and _speed_factor gives f = ONE; _advance's inc =
+	## (ONE * POS_ONE) >> FRAC_SHIFT = (2^20 * 2^16) >> 20 = 2^16 = 65_536.
+	## The preset POS_ONE - 2 * inc - 1 = 65_536 - 131_072 - 1 = -65_537.
+	## Substep 0: the carry -65_537 + 65_536 = -1 < POS_ONE, the grain
+	## waits (the cell below is its exit, so the rest rule keeps the
+	## carry); substep 1: 65_535 < POS_ONE, it waits; substep 2: 131_071 >=
+	## POS_ONE, it enters (3, 8), which inherits 131_071 - 65_536 = 65_535 =
+	## inc - 1, and (3, 7) carries 0. (3, 8) lies in chunk 1 (rows 8 on),
+	## which at substep 2's head holds no powder-owned slot and no carry, so
+	## only the entry flags it. Scene A, 8x9 (chunk 1 is row 8 alone): (3, 8)
+	## is the bottom row, no exit, so the rest rule clears the remainder,
+	## fall_carry 0, and marks the cell: changed[1] == 1. Scene B, 8x16:
+	## (3, 9) below holds air, an exit, so the remainder is kept: 65_535. In
+	## both the grain ends the tick at (3, 8). Every chunk awake (H.awake),
+	## one tick; in each scene four runs, the rule on and off, the units
+	## forward and reversed, with these values and equal hashes. Break: a
+	## grain's entry does not set its chunk's flag (scene A keeps inc - 1).
+	var p := H.make_props()
+	var inc := (ONE * POS) >> FixedMath.FRAC_SHIFT
+	var preset := POS - 2 * inc - 1
+	var got := []
+	var hashes := []
+	for scene: int in [9, 16]:
+		var first := 0
+		var same := true
+		for bits: int in [1, 3, 0, 2]:
+			var w := _entry_scene(scene, preset, p)
+			var s := H.awake(w)
+			var pp := PowderPass.new()
+			pp.pass_by_empty = (bits & 1) == 1
+			pp.reverse_units = (bits & 2) == 2
+			pp.run(w, p, s, 0)
+			got.append([w.fall_carry[w.idx(3, 8)], 1 if _grain_at(w, 3, 8) else 0, s.changed[1]])
+			if bits == 1:
+				first = w.state_hash()
+			same = same and w.state_hash() == first
+		hashes.append(1 if same else 0)
+	var a := [0, 1, 1]
+	var b := [inc - 1, 1, 1]
+	var want := [a, a, a, a, b, b, b, b]
+	var ok := inc == 65_536 and preset == -65_537 and got == want and hashes == [1, 1]
+	var msg := ("expected inc 65536, the preset -65537, [carry of (3,8), the grain at (3,8), changed[1]] %s over "
+		+ "the on, on reversed, off and off reversed runs of the 8x9 and 8x16 scenes, and equal hashes in each "
+		+ "[1, 1]; got %d, %d, %s, %s") % [str(want), inc, preset, str(got), str(hashes)]
+	return H.result("powder_entry_into_empty_chunk_rest_rule", ok, msg)
+
+
+static func _test_stale_carry_in_empty_chunk_cleared() -> Dictionary:
+	## Rule W1 (design E2): a chunk with a fall carry and no powder is
+	## flagged by the carry and walked by the rest rule. A 16x8 world of
+	## air ONE at ambient, (16 + 7) / 8 = 2 chunks in one row, with
+	## fall_carry 1234 at (10, 3), in chunk 10 / 8 = 1, and no powder; every
+	## chunk awake (H.awake), one tick. Substep 0: no slot is powder-owned;
+	## fall_carry.count(0) = 127 differs from the 128 cells, so the carries
+	## are walked and chunk 1 is flagged. Its columns hold air alone, so the
+	## two phases write nothing; the rest rule walks chunk 1 alone and finds
+	## (10, 3) with a carry and no exit (_has_exit is false for a cell with
+	## no powder): its carry becomes 0 and the cell is marked, changed [0,
+	## 1]. Substeps 1 and 2: no powder and every carry 0, so no chunk is
+	## flagged and none walked: walked_chunks 1. The run with the rule off
+	## (2 * 3 = 6 walks) ends at the same hash. Break: the flag found from
+	## the owners alone.
+	var p := H.make_props()
+	var w := CellWorld.new(16, 8)
+	H.fill_air(w, p)
+	w.fall_carry[w.idx(10, 3)] = 1234
+	var w_off := CellWorld.new(16, 8)
+	H.fill_air(w_off, p)
+	w_off.fall_carry[w_off.idx(10, 3)] = 1234
+	var sleep := H.awake(w)
+	var pp := PowderPass.new()
+	pp.run(w, p, sleep, 0)
+	_w1_run(w_off, p, false)
+	var ok := (w.fall_carry[w.idx(10, 3)] == 0 and sleep.changed == PackedInt32Array([0, 1])
+		and pp.walked_chunks == 1 and w.state_hash() == w_off.state_hash())
+	var msg := ("expected the carry of (10,3) 0, changed [0, 1], walked_chunks 1 and the off run's hash; got %d, "
+		+ "%s, %d, hashes equal %s") % [w.fall_carry[w.idx(10, 3)], str(sleep.changed), pp.walked_chunks,
+			str(w.state_hash() == w_off.state_hash())]
+	return H.result("powder_stale_carry_in_empty_chunk_cleared", ok, msg)
+
+
+static func _test_chunk_emptied_in_first_substep() -> Dictionary:
+	## Rule W1 (design E2, risk 3): the flags are found again at every
+	## substep's head, so a chunk the grain left is passed by from the next
+	## substep on. The 8x16 scene of powder_entry_into_empty_chunk_rest_rule
+	## (sand ONE at (3, 7) under air, chunks 0 and 1) with the carry preset
+	## to POS_ONE - 1 = 65_535; inc = 65_536 as derived there. Substep 0:
+	## 65_535 + 65_536 = 131_071 >= POS_ONE, the grain enters (3, 8) with
+	## 131_071 - 65_536 = 65_535, flagging chunk 1; the rest rule walks
+	## chunks 0 (flagged at the head) and 1: 2. Substeps 1 and 2: chunk 0
+	## holds no powder and (3, 7) carries 0, so only chunk 1 is flagged; the
+	## grain steps to (3, 9) and (3, 10), each time with 65_535; the rest
+	## rule walks chunk 1 alone: 1 + 1. So after the first tick
+	## walked_chunks = 2 + 1 + 1 = 4, against 2 * 3 = 6 with the rule off.
+	## Three ticks, H.awake before the first and begin_tick before each
+	## later one (tick 1 marked both chunks, so both are active in tick 2),
+	## the grain reaching (3, 13) and then (3, 15); four runs, the rule on
+	## and off, the units forward and reversed: the hash and settled after
+	## every tick are equal across the four. Break (the test is not
+	## vacuous): the flags found once a run (the count reads 6).
+	var p := H.make_props()
+	var first_hashes := PackedInt64Array()
+	var first_settled := []
+	var equal := PackedInt32Array()
+	var walked := PackedInt32Array()
+	for bits: int in [1, 3, 0, 2]:
+		var w := _entry_scene(16, POS - 1, p)
+		var s := H.awake(w)
+		var pp := PowderPass.new()
+		pp.pass_by_empty = (bits & 1) == 1
+		pp.reverse_units = (bits & 2) == 2
+		var hashes := PackedInt64Array()
+		var settled := []
+		for t in range(3):
+			if t > 0:
+				s.begin_tick()
+			pp.run(w, p, s, t)
+			if t == 0:
+				walked.append(pp.walked_chunks)
+			hashes.append(w.state_hash())
+			settled.append(w.settled.duplicate())
+		if bits == 1:
+			first_hashes = hashes
+			first_settled = settled
+		equal.append(1 if hashes == first_hashes and settled == first_settled else 0)
+	var ok := walked == PackedInt32Array([4, 4, 6, 6]) and equal == PackedInt32Array([1, 1, 1, 1])
+	var msg := ("expected walked_chunks after the first tick [4, 4, 6, 6] over the on, on reversed, off and off "
+		+ "reversed runs and the hash and settled after each of 3 ticks equal across them [1, 1, 1, 1]; got %s, %s") % [
+			str(walked), str(equal)]
+	return H.result("powder_chunk_emptied_in_first_substep", ok, msg)
+
+
+static func _test_pass_by_empty_pour_exact() -> Dictionary:
+	## Rule W1 changes no result (Review Focus 2): the suite's
+	## _pour_scenario, 30 ticks, 20 grains, mixed, at 24x16 (3 by 2 chunks)
+	## and at 13x11, a world whose width and height are not multiples of
+	## the chunk size ((13 + 7) / 8 = 2 by (11 + 7) / 8 = 2 chunks, the last
+	## column of chunks 5 cells wide and the last row 3 high). At each size
+	## six runs, each with a fresh pass: the rule on and off, each sleeping
+	## and all awake, and the rule on with reverse_units, sleeping and all
+	## awake. Across the runs of a size the hashes are equal and so is the
+	## energy handed off. walked_chunks (the last tick's) of the four
+	## forward on runs summed is below that of the four off runs: in each
+	## run the rule walks a subset of the chunks the off run walks (the
+	## same active chunks, those holding nothing passed by), so the on sum
+	## is at most the off sum, and below it when some active chunk holds
+	## nothing on a last tick. Break: a grain's entry does not set its
+	## chunk's flag, or the flags found once a run.
+	var equal := PackedInt32Array()
+	var on_walked := 0
+	var off_walked := 0
+	for size: Vector2i in [Vector2i(24, 16), Vector2i(13, 11)]:
+		var first_hash := 0
+		var first_energy := 0
+		for bits: int in [3, 1, 2, 0, 7, 5]:
+			var pp := PowderPass.new()
+			pp.pass_by_empty = (bits & 1) == 1
+			pp.reverse_units = (bits & 4) == 4
+			var r := _pour_scenario(size.x, size.y, 30, 20, true, pp, (bits & 2) == 2)
+			var w: CellWorld = r["world"]
+			var energy: int = r["handed_energy"]
+			if bits == 3:
+				first_hash = w.state_hash()
+				first_energy = energy
+			equal.append(1 if w.state_hash() == first_hash and energy == first_energy else 0)
+			if bits == 3 or bits == 1:
+				on_walked += pp.walked_chunks
+			elif bits == 2 or bits == 0:
+				off_walked += pp.walked_chunks
+	var ok := equal == PackedInt32Array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]) and on_walked < off_walked
+	var msg := ("expected the hash and handed energy equal across the six runs of 24x16 and of 13x11 (twelve 1) "
+		+ "and the forward on runs' walked_chunks summed below the off runs'; got %s, %d against %d") % [
+			str(equal), on_walked, off_walked]
+	return H.result("powder_pass_by_empty_pour_exact", ok, msg)
+
+
+static func _test_second_world_resizes() -> Dictionary:
+	## A pass handed a second world of another size (Review Focus 3): _holds
+	## is sized to sleep.chunk_count in _find_holders, whenever that differs
+	## from its size. One PowderPass runs the first five ticks of the 13x11
+	## pour (_pour_scenario, 20 grains, mixed; 2 * 2 = 4 chunks), then those
+	## of the 24x16 pour (3 * 2 = 6), then those of a new 13x11 pour (4
+	## again), every chunk awake in all three (mark_all a tick); after each,
+	## the world's hash equals that of the same pour run with a fresh pass.
+	## Break: _holds sized at the pass's first world alone (the second pour
+	## reads past its end).
+	var pp := PowderPass.new()
+	var agree := PackedInt32Array()
+	for size: Vector2i in [Vector2i(13, 11), Vector2i(24, 16), Vector2i(13, 11)]:
+		var a := _pour_scenario(size.x, size.y, 5, 20, true, pp, false)
+		var b := _pour_scenario(size.x, size.y, 5, 20, true, PowderPass.new(), false)
+		var wa: CellWorld = a["world"]
+		var wb: CellWorld = b["world"]
+		agree.append(1 if wa.state_hash() == wb.state_hash() else 0)
+	var ok := agree == PackedInt32Array([1, 1, 1])
+	var msg := "expected the worlds of the reused pass and of fresh passes equal after 13x11, 24x16 and 13x11 [1, 1, 1]; got %s" % [
+		str(agree)]
+	return H.result("powder_second_world_resizes", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

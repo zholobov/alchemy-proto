@@ -43,7 +43,9 @@ extends RefCounted
 ## is free and reverse_units proves it; the rest rule reads a cell's three
 ## targets after every unit has finished. Origins are the non-wall,
 ## non-empty cells of active chunks; a cell of a sleeping chunk may be a
-## target.
+## target. Rule W1 (pass_by_empty): a chunk that holds no powder-owned slot
+## and no fall carry at a substep's head, and that no grain has entered
+## since, is passed by as a sleeping one is: walking it would write nothing.
 
 ## Substeps per tick: 30 cells per second over TICK_HZ 10, one cell per
 ## substep at full speed (core design 6.1's FALL_SPEED).
@@ -62,6 +64,16 @@ const HANDED_OFF := -2
 ## Tests only: columns and pairs processed in descending order. The units
 ## share no writes, so the result must not change.
 var reverse_units := false
+## Rule W1: each substep passes by a chunk that holds no powder and no fall
+## carry at the substep's head and that no grain entered since, in the
+## vertical phase, the diagonal phase and the rest rule, and the tick's end
+## passes it by in the settling (_holds). false walks every active chunk,
+## as before the rule.
+var pass_by_empty := true
+## The chunks the rest rule walked over the last run's FALL_SUBSTEPS
+## substeps (with pass_by_empty false, FALL_SUBSTEPS times the active
+## chunks); set to 0 at the head of every run.
+var walked_chunks := 0
 
 ## Per-cell scratch sized once (S5): 1 where a portion moved in or out this
 ## tick (such a cell is not settled).
@@ -69,6 +81,13 @@ var _moved := PackedInt32Array()
 ## 1 where a portion took this substep's increment or arrived by a move (the
 ## diagonal phase adds nothing to such a cell; see _advance).
 var _fed := PackedInt32Array()
+## Rule W1's flags per chunk, sized to the tracker's chunk_count where each
+## substep begins (_find_holders): 1 where a slot is powder-owned or a cell
+## has a fall carry that is not 0 at the substep's head, or where a step's
+## destination lies (_mark); all 1 with pass_by_empty false. A chunk at 0
+## is passed by: none of its cells holds powder or a carry, so walking it
+## would write nothing.
+var _holds := PackedInt32Array()
 
 
 func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
@@ -76,12 +95,15 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	## every column, the diagonal phase over the pairs of parity g % 2 and
 	## the rest rule; then settled is set for every origin cell whose powder
 	## neither left nor arrived, and spawn_requests is put in its canonical
-	## order so it does not depend on the order of units.
+	## order so it does not depend on the order of units. Rule W1's flags
+	## are found at each substep's head (_find_holders).
+	walked_chunks = 0
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
 		var g := tick_index * FALL_SUBSTEPS + k
 		_fed.fill(0)
+		_find_holders(world, sleep)
 		for u in range(world.width):
 			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
 		var parity := g & 1
@@ -101,13 +123,42 @@ func _size_scratch(cell_count: int) -> void:
 		_fed.resize(cell_count)
 
 
+func _find_holders(world: CellWorld, sleep: ChunkSleep) -> void:
+	## Rule W1's flags at a substep's head: 1 for the chunk of every cell
+	## that holds a powder-owned slot (the engine's search of the owners,
+	## one find a cell) and of every cell whose fall carry is not 0 (walked
+	## only when the engine's count of zeros says some carry is not 0);
+	## every flag 1 with pass_by_empty false. A grain's entry sets its
+	## destination's flag during the substep (_mark). _holds is sized to
+	## sleep.chunk_count, again whenever that differs from its size, so a
+	## second world of another size is right.
+	if _holds.size() != sleep.chunk_count:
+		_holds.resize(sleep.chunk_count)
+	if not pass_by_empty:
+		_holds.fill(1)
+		return
+	_holds.fill(0)
+	var at := world.owner.find(CellWorld.OWNER_POWDER)
+	while at >= 0:
+		var cell := at / CellWorld.SLOTS
+		_holds[sleep.chunk_of(cell)] = 1
+		at = world.owner.find(CellWorld.OWNER_POWDER, (cell + 1) * CellWorld.SLOTS)
+	if world.fall_carry.count(0) != world.cell_count:
+		for cell in range(world.cell_count):
+			if world.fall_carry[cell] != 0:
+				_holds[sleep.chunk_of(cell)] = 1
+
+
 func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int) -> void:
 	## The vertical phase of one column unit: its cells bottom up, a chunk
 	## row skipped whole while asleep, each origin cell's powder portions
-	## stepped toward the cell below (none on the bottom row).
+	## stepped toward the cell below (none on the bottom row). A chunk row
+	## whose chunk holds no powder and no carry (rule W1, _holds 0) is
+	## skipped as a sleeping one is.
 	var cx := x / CellWorld.CHUNK
 	for cy in range(sleep.chunks_y - 1, -1, -1):
-		if sleep.active[cy * sleep.chunks_x + cx] == 0:
+		var c := cy * sleep.chunks_x + cx
+		if sleep.active[c] == 0 or _holds[c] == 0:
 			continue
 		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
 		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
@@ -144,13 +195,14 @@ func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) 
 	## while both its chunks sleep; each origin cell's blocked powder
 	## portions are stepped toward the partner column's cell one row down,
 	## or straight down where a roll earlier in this walk has freed the cell
-	## below (_roll_cell).
+	## below (_roll_cell). Each side's chunk that holds no powder and no
+	## carry (rule W1, _holds 0) is passed by as a sleeping one is.
 	var left_cx := x0 / CellWorld.CHUNK
 	var right_cx := (x0 + 1) / CellWorld.CHUNK
 	for cy in range(sleep.chunks_y - 1, -1, -1):
 		var chunk_row := cy * sleep.chunks_x
-		var left_awake := sleep.active[chunk_row + left_cx] == 1
-		var right_awake := sleep.active[chunk_row + right_cx] == 1
+		var left_awake := sleep.active[chunk_row + left_cx] == 1 and _holds[chunk_row + left_cx] == 1
+		var right_awake := sleep.active[chunk_row + right_cx] == 1 and _holds[chunk_row + right_cx] == 1
 		if not left_awake and not right_awake:
 			continue
 		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
@@ -425,9 +477,11 @@ static func _lightest_powder_slot(world: CellWorld, props: CellProps, cell: int,
 
 func _mark(world: CellWorld, sleep: ChunkSleep, src: int, dst: int) -> void:
 	## Both cells of a step changed: wake their chunks, flag them moved and
-	## clear settled.
+	## clear settled; the destination's chunk is flagged as holding powder
+	## for the rest of the substep (rule W1).
 	sleep.mark_cell(src)
 	sleep.mark_cell(dst)
+	_holds[sleep.chunk_of(dst)] = 1
 	_moved[src] = 1
 	_moved[dst] = 1
 	world.settled[src] = 0
@@ -448,9 +502,13 @@ func _rest(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## destination lies within CHUNK cells of the last-tick change that woke
 	## its origin's chunk (so its chunk is active this tick), and every moved
 	## grain is in a changed chunk whose 8-neighbourhood is active next tick.
+	## A chunk that holds no powder and no carry (rule W1, _holds 0) is
+	## passed by as a sleeping one is: every carry in it is 0. Every
+	## chunk walked counts in walked_chunks.
 	for c in range(sleep.chunk_count):
-		if sleep.active[c] == 0:
+		if sleep.active[c] == 0 or _holds[c] == 0:
 			continue
+		walked_chunks += 1
 		var x0 := (c % sleep.chunks_x) * CellWorld.CHUNK
 		var y0 := (c / sleep.chunks_x) * CellWorld.CHUNK
 		var x1 := mini(x0 + CellWorld.CHUNK, world.width)
@@ -489,8 +547,11 @@ static func _has_exit(world: CellWorld, props: CellProps, cell: int) -> bool:
 func _settle(world: CellWorld, sleep: ChunkSleep) -> void:
 	## At the tick's end every origin cell that holds powder which neither
 	## left nor arrived in any substep is settled; _mark cleared the others.
+	## A chunk that held no powder at the last substep's head and that no
+	## grain entered since (rule W1, _holds 0) holds none, and is passed by
+	## as a sleeping one is.
 	for c in range(sleep.chunk_count):
-		if sleep.active[c] == 0:
+		if sleep.active[c] == 0 or _holds[c] == 0:
 			continue
 		var x0 := (c % sleep.chunks_x) * CellWorld.CHUNK
 		var y0 := (c / sleep.chunks_x) * CellWorld.CHUNK
