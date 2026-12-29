@@ -1,0 +1,38 @@
+--- start/src/cells/gas_pass.gd	2026-12-28 06:05:21
++++ c4/src/cells/gas_pass.gd	2026-12-28 06:21:19
+@@ -191,15 +191,32 @@
+ 	## moved.
+ 	_clear_fluxes()
+ 	var w := world.width
++	# Spike 2, candidate 4: a free cell lists a link toward a pile alone
++	# (_list_link's own rule), so its neighbours' kinds are read here
++	# first, through a local taken once, and _list_link is called for a
++	# pile neighbour only; a pile cell's four go to _list_link as before.
++	var kind := field.kind
++	var n_cells := field.cell_count
+ 	for a in range(_active_n):
+ 		var cell := _active_cells[a]
+-		var kc := field.kind[cell]
+-		if kc != GasField.KIND_FREE and kc != GasField.KIND_PILE:
++		var kc := kind[cell]
++		if kc == GasField.KIND_FREE:
++			var xf := cell % w
++			if xf + 1 < w and kind[cell + 1] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell + 1, kc, true)
++			if cell + w < n_cells and kind[cell + w] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell + w, kc, true)
++			if xf > 0 and kind[cell - 1] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell - 1, kc, false)
++			if cell >= w and kind[cell - w] == GasField.KIND_PILE:
++				_list_link(sleep, cell, cell - w, kc, false)
+ 			continue
++		if kc != GasField.KIND_PILE:
++			continue
+ 		var x := cell % w
+ 		if x + 1 < w:
+ 			_list_link(sleep, cell, cell + 1, kc, true)
+-		if cell + w < field.cell_count:
++		if cell + w < n_cells:
+ 			_list_link(sleep, cell, cell + w, kc, true)
+ 		if x > 0:
+ 			_list_link(sleep, cell, cell - 1, kc, false)

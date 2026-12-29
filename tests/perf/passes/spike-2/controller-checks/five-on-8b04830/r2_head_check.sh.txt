@@ -1,0 +1,42 @@
+#!/bin/bash
+# usage: r2_head_check.sh <commit> <tag> <candidate diff names...>
+# The controller's check before round 2's plan: a scratch copy of the commit with
+# the named candidate diffs of spike 2 applied by patch, imported; then the bridge
+# probe with parts on the patched copy and on the unpatched copy of the same commit
+# in turn (patched, plain, patched, plain), one process at a time, and the idle
+# probe on the patched copy; the patched copy's hash lines against the base's list.
+R=/Users/zholobov/src/gd-alchemy-proto
+D=/private/tmp/claude-501/s/920716249564/scratchpad/ps-ctl
+C="$1"; TAG="$2"; shift 2
+P="$D/$TAG-tree"; H="$D/r2-plain"
+mkdir -p "$P" "$H" "$D/logs"
+cd "$R" || exit 1
+git archive "$C" | tar -x -C "$P" || exit 1
+git archive "$C" | tar -x -C "$H" || exit 1
+L="$D/logs/$TAG"
+: > "$L-patch.log"
+for name in "$@"; do
+  echo "== $name" >> "$L-patch.log"
+  (cd "$P" && patch -p1 --batch < "$name") >> "$L-patch.log" 2>&1
+  echo "patch status $?" >> "$L-patch.log"
+done
+grep -c "patch status 0" "$L-patch.log"
+grep -i "failed\|reject" "$L-patch.log"
+for tree in "$P" "$H"; do
+  n=$(basename "$tree")
+  { uptime; cd "$tree" && timeout 1800 godot --headless --import --path . < /dev/null; echo "import status $?"; } > "$L-import-$n.log" 2>&1
+done
+for take in 1 2; do
+  for tree in "$P" "$H"; do
+    n=$(basename "$tree")
+    { uptime; cd "$tree" && timeout 600 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts < /dev/null; echo "status $?"; uptime; } > "$L-bridge-$n-$take.log" 2>&1
+  done
+done
+{ uptime; cd "$P" && timeout 600 godot --path . --headless --script tests/perf/liquids/idle_probe.gd -- --parts < /dev/null; echo "status $?"; uptime; } > "$L-idle-r2-tree.log" 2>&1
+grep -h "hash after the last tick" "$L-bridge-$(basename "$P")-1.log" "$L-idle-r2-tree.log" | grep -o "tick -\?[0-9]*" > "$D/logs/h_$TAG.txt"
+echo "hash lines: $(grep -c "" "$D/logs/h_$TAG.txt")"
+if cmp "$D/logs/h_$TAG.txt" "$R/tests/perf/passes/spike-1/hashes/h_base.txt"; then echo "HASHES EQUAL to the base's (spike-1 h_base.txt)"; else echo "HASHES DIFFER from the base's"; fi
+echo "logs with a script or parse error: $(grep -l "SCRIPT ERROR\|Parse Error" "$L"-*.log | tr '\n' ' ')"
+grep -h "status" "$L"-import-*.log "$L"-bridge-*.log "$L-idle-r2-tree.log" | sort | uniq -c
+for f in "$L"-bridge-*.log; do echo "-- $(basename "$f")"; head -1 "$f" | grep -o "load averages.*"; grep -h "the whole tick on the main thread" "$f" | cut -c1-80; done
+echo "check $TAG of $C done $(date +%H:%M:%S)"

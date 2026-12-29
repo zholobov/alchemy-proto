@@ -1,6 +1,6 @@
 # Pass speed: the cell world's CPU passes made faster, every result unchanged
 
-Date: 2026-12-28. Status: **built on 2026-12-28**, by the plan `docs/superpowers/plans/2026-12-28-pass-speed.md` on `feature/pass-speed`, its gates (section 7) green on the run of record, on `4cfd9c9` (`tests/perf/passes/REPORT.md`); not merged into `experiment/blocky-grid` and not pushed. Approved by the owner on 2026-12-28 ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14).
+Date: 2026-12-28. Status: **built on 2026-12-28**, by the plan `docs/superpowers/plans/2026-12-28-pass-speed.md` on `feature/pass-speed`, its gates (section 7) green on the run of record, on `4cfd9c9` (`tests/perf/passes/REPORT.md`); merged into `experiment/blocky-grid` on 2026-12-28 (a fast-forward to `4b7826c`, after the final review, its fix wave and the suite on the merged tree: 1121 of 1121) and not pushed. Round 2 (section 9) is admitted in section 15; its plan waits for the owner's confirmation. Approved by the owner on 2026-12-28 ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14).
 
 It sits beside the core design (`2026-10-11-coarse-grid-core-design.md`, "core"), the exact arithmetic design (`2026-10-20-exact-arithmetic-design.md`, "exact") and the liquids design (`2026-11-02-liquids-design.md`, "liquids"), and changes no law of any of them: it changes how much of the world the passes walk to reach the results those laws already give. Its own numbers: the goals V1 to V4, the rules W1 to W5, the gates E1 to E5 and M1 to M3, the controller's calls C1 to C15, the risks 1 to 8.
 
@@ -258,3 +258,50 @@ What it found, and what was done:
 7. **Where W2's switch lives.** On the gas pass, handed on (section 5.2).
 
 The third wrong statement was a caller left out of a list (`refresh_all` among `refresh_cell`'s callers), now named in section 5.5.
+
+## 15. Round 2: the forms F1 to F9 (admitted 2026-12-28)
+
+Appended on 2026-12-28 with the round's plan (`docs/superpowers/plans/2026-12-28-pass-speed-round-2.md`), under section 9: the controller's admission. **Nothing of it is built yet, and the plan waits for the owner's confirmation.** The names below are the plan's; the plan's last task brings this section to what was built and adds the gates' figures.
+
+### What is admitted
+
+Spike 2 (`tests/perf/passes/spike-2/report.md`) measured nine candidates on the tree round 1 left. Each is the same statements with fewer calls: inner functions written into the loop, arrays taken once into locals, a cheap test moved before a call. The only reorderings are of pure tests (a test that reads nothing the walk writes). All nine are admitted, by the controller's ruling in the round's ledger. The savings are the spike's, in `moving`, in its steady rounds, of a tick of 56.2 ms (the nine together: 27.5 ms; ratios of 0.46 to 0.51 against the spike's start tree and 0.25 against its base, the report's section 2).
+
+| Form | What | Saving (ms) | Diff |
+|---|---|---|---|
+| F1 | the bridge's build: step 3's two direct paths and the plain drop in their loops; the blob's test in one walk; `GasDisplacement.run` by arrays | 8.4 | `c1_bridge_build.diff` |
+| F2 | advection's listing and rise in their loops; a cell whose upper neighbour rules a lift out is out before its slots are walked | 4.0 | `c2_advection_walks.diff` |
+| F3 | heat's pairs' walk in one loop; a conductivity formed when a pair first needs it | 4.8 | `c3_heat_one_loop.diff` |
+| F4 | links: a free cell calls the listing toward a pile alone (2.8); pooling: the surplus and the delivery in their loops (1.4) | 4.2 | `c4_links_and_pooling.diff` |
+| F5 | the bridge's apply: the energy share and the mask's entry in their loops | 2.6 | `c5_bridge_apply.diff` |
+| F6 | the bodies' rebuild: the flood fill in its loop | 1.4 | `c6_bodies_flood_fill.diff` |
+| F7 | the touched cells' refresh by `refresh_list` | 2.0 | `c7_refresh_touched_list.diff` |
+| F8 | diffusion's walk: both cells' kind and the neighbour's chunk tested before the call | 1.0 | `c8_diffusion_walk.diff` |
+| F9 | powder's fall and roll in their loops | 3.7 of the powder pass, in a scene with powder in the moving pool | `c9_powder_one_loop.diff` |
+
+### Why, rule by rule (section 9)
+
+1. **Measured in a spike in the repository, at least 2 percent of the tick in a moving scene.** Eight of the nine are above 2 percent of 56.2 ms (1.12 ms). Diffusion (F8) is at 1.8 percent in the steady rounds and at 2.7 ms in its own check take; on round 1's head diffusion costs 3.7 ms of 64.9 (`tests/perf/passes/REPORT.md`, section 6). It is admitted on the check take and the head's figure, and the round's record states what it saved on the head. F9's figure is of a scene with powder in the pool; the gates' scenes hold little powder, so the record gives the powder pass's part beside the gas probe's pour.
+2. **Every result identical.** Spike 2's report gives each candidate and the nine together as equal under E4's hash lines and the unit suite in the spike's trees (its table and its section 2); the controller's check of five of them on `8b04830` found the same (`tests/perf/passes/spike-2/controller-checks/five-on-8b04830/README.txt`). The round's gates run E4 and E5 again.
+3. **Its invariant in words and the tests that fail when it is broken; built under section 7's forms.** The invariants are spike 2's section 3, one a candidate. The form taken is the direct comparison, not a switch (below).
+4. **A law written a second time is held to the first.** Each form's differential test runs the product against its reference, which calls the law functions, on a world that reaches every branch of the statements written again, and a mutation check for each law copy shows the test fails when the copy is broken.
+5. **No duty on writers.** No form caches anything across a walk: arrays are taken into locals inside one function, and the two tables F1 and F5 read (`thermal_mass_fine_of`'s product, split a substance) are formed again by every walk that reads them, so no writer of the world or of the props table owes a form anything.
+
+### The form taken
+
+- **One form in `src`, no switch.** The old form of each walk is a reference class under `tests/unit/`: a subclass that overrides the walk with the text the round started from and holds the helpers that left `src` (`ReferenceHeatPass`, `ReferencePowderPass`, `ReferenceGasPass`, `ReferenceGasAdvection`, `ReferenceGasPooling`, `ReferenceGasField`, `ReferenceBridgeWalks`; `ReferenceGasDisplacement` for the static displacement). `PassSpeedHelpers.set_references` installs them into a `CellTick` by assignment, as the timed doubles are installed. A helper nothing under `src` calls after the rewrite leaves `src`.
+- **What holds each form.** (a) A differential test of the product against its reference (`*_is_the_reference_*`), with one mutation check for each law copy. (b) A count on the product that only the form's in-line text increments, pinned in a test at a value derived from the scene, and 0 on a reference: `HeatPass.conductivities_formed`; `PowderPass.fall_walks` and `roll_walks` (with `settle_walks` and round 1's `walked_chunks`, a count over all four of W1's walks); `GasAdvection.unwalked_origins`; `GasPass.link_calls` and `diffusion_calls`; `GasPooling.fast_deliveries`; `GasField.flood_cells` and `list_refreshed`; `LiquidBridge.shares_in_place`, `blob_tested`, `entered_alone`, `entered_open` and `dropped_in_place`. (c) The soak: every scene of `tests/unit/test_pass_speed_soak.gd` runs a third tick whose passes and bridge are the references and compares it with the product after every tick by the tick's hash, the world's hash, the gas fields and the sleepers' flags; the run stops if a count of the reference tick is not 0. A scene on the twin solver is added. (d) Gate E4's hashes.
+- **A marker on every law copy.** `# In place: <Class>.<function>` stands above each place a form repeats a law function's statements, and a static guard pins the list. A change to such a law function is made in the function and in each copy; the differential fails until both are changed.
+- **The bridge has two references.** `ReferenceLiquidBridge` (the bridge before the liquids plan's Task 22b) stays, with the rest suite; `ReferenceBridgeWalks` is the bridge of this round's start and is what the soak's third tick runs.
+- **Two tests named code that moved.** `rest_direct_paths_write_the_worlds_own_words` called `_enter_alone` by name; it now drives the entries and the plain drop through whole builds and keeps every comparison with `CellWorld`'s own functions. `guard_liquid_portions_entered_by_the_build_alone` named `_enter_alone`'s body as one of two places that write the liquid owner; it now reads the build's loop, through the alias the loop writes by.
+
+### What is not admitted
+
+- **Anything that changes a result** (section 10: a band around the gas kind's closed rule, a heat threshold, fewer advection substeps; and pooling's trigger): these wait for the owner.
+- **Spike 2's section 4 items that were not built** (a cached listing for advection, the displacement's moves in place): not measured, so rule 1 does not admit them.
+- **The spike's `_drop_plain`** and its shortcut in `_drop_liquid`: the drop's law would stand three times; the build's loop holds the plain drop and `_drop_liquid` keeps its text for every other cell.
+- **Round 1's two carried candidates** (the powder pass returning at its head when no chunk is active; `_find_holders`' carry walk during a pour) and **the second half of one text for `refresh_list`** (`refresh_cell` as a list of one): none was measured in a spike. The record's "what is left" names them.
+
+### The gates (to be filled in by the plan's last task)
+
+E4: the 16 hash lines against `tests/perf/passes/spike-1/hashes/h_base.txt`; the gas probe's normalised lines. E5: the unit suite's total; the headless integration runner's 12 run, 1 passed, 0 failed, 11 skipped. M1: the ratio of medians of alternating takes, the trees' order rotated every round, at most 0.60 against `4b7826c` and at most 0.35 against `40d9f59`, in `moving` and `layered_moving`. M2: at most 1.10 against `4b7826c` in rest, idle, pour and puff. Each form's own part before and after, and what is left and what it is made of: `tests/perf/passes/REPORT.md`, section 7.

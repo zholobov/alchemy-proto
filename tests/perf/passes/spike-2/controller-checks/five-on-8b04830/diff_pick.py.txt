@@ -1,0 +1,30 @@
+"""Writes the sections of a unified diff that name the given files.
+
+Usage: python3 -B diff_pick.py <diff in> <diff out> <file path ending>...
+"""
+import sys
+
+SRC, OUT, WANT = sys.argv[1], sys.argv[2], sys.argv[3:]
+with open(SRC, encoding="utf-8") as f:
+    lines = f.read().split("\n")
+sections = []
+current = None
+for i, line in enumerate(lines):
+    if line.startswith("--- ") and i + 1 < len(lines) and lines[i + 1].startswith("+++ "):
+        current = [line]
+        sections.append(current)
+    elif line.startswith("diff ") and current is not None and not line.startswith("diff --"):
+        current = None
+    elif current is not None:
+        current.append(line)
+kept = []
+for section in sections:
+    name = section[0][4:].split("\t")[0]
+    if any(name.endswith(w) for w in WANT):
+        kept.append(section)
+        print("kept: %s (%d hunks)" % (name, sum(1 for x in section if x.startswith("@@ "))))
+with open(OUT, "w", encoding="utf-8") as f:
+    for section in kept:
+        text = "\n".join(section)
+        f.write(text if text.endswith("\n") else text + "\n")
+print("sections in: %d, kept: %d" % (len(sections), len(kept)))

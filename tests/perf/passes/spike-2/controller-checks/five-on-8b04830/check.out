@@ -1,0 +1,57 @@
+2
+hash lines: 16
+HASHES EQUAL to the base's (spike-1 h_base.txt)
+logs with a script or parse error: 
+   2 import status 0
+   5 status 0
+-- r2b-five-on-8b04830-bridge-r2-plain-1.log
+load averages: 8.44 10.08 10.81
+  the whole tick on the main thread: mean 0.709 ms, max 0.870 ms (CellTick's own
+  the whole tick on the main thread: mean 0.722 ms, max 0.879 ms (CellTick's own
+  the whole tick on the main thread: mean 60.824 ms, max 66.561 ms (CellTick's o
+  the whole tick on the main thread: mean 59.282 ms, max 65.077 ms (CellTick's o
+  the whole tick on the main thread: mean 0.717 ms, max 1.061 ms (CellTick's own
+  the whole tick on the main thread: mean 0.734 ms, max 0.887 ms (CellTick's own
+  the whole tick on the main thread: mean 60.049 ms, max 64.848 ms (CellTick's o
+  the whole tick on the main thread: mean 59.723 ms, max 63.859 ms (CellTick's o
+  the whole tick on the main thread: mean 0.719 ms, max 0.875 ms (CellTick's own
+  the whole tick on the main thread: mean 0.716 ms, max 0.853 ms (CellTick's own
+-- r2b-five-on-8b04830-bridge-r2-plain-2.log
+load averages: 8.49 9.81 10.66
+  the whole tick on the main thread: mean 0.699 ms, max 0.802 ms (CellTick's own
+  the whole tick on the main thread: mean 0.746 ms, max 0.897 ms (CellTick's own
+  the whole tick on the main thread: mean 59.948 ms, max 68.162 ms (CellTick's o
+  the whole tick on the main thread: mean 60.358 ms, max 71.627 ms (CellTick's o
+  the whole tick on the main thread: mean 0.687 ms, max 0.722 ms (CellTick's own
+  the whole tick on the main thread: mean 0.667 ms, max 0.723 ms (CellTick's own
+  the whole tick on the main thread: mean 60.656 ms, max 68.770 ms (CellTick's o
+  the whole tick on the main thread: mean 61.066 ms, max 71.720 ms (CellTick's o
+  the whole tick on the main thread: mean 0.676 ms, max 0.711 ms (CellTick's own
+  the whole tick on the main thread: mean 0.671 ms, max 0.707 ms (CellTick's own
+-- r2b-five-on-8b04830-bridge-r2b-five-on-8b04830-tree-1.log
+load averages: 8.65 10.23 10.88
+  the whole tick on the main thread: mean 0.719 ms, max 0.837 ms (CellTick's own
+  the whole tick on the main thread: mean 0.752 ms, max 1.039 ms (CellTick's own
+  the whole tick on the main thread: mean 41.446 ms, max 48.245 ms (CellTick's o
+  the whole tick on the main thread: mean 41.317 ms, max 46.553 ms (CellTick's o
+  the whole tick on the main thread: mean 0.739 ms, max 0.862 ms (CellTick's own
+  the whole tick on the main thread: mean 0.746 ms, max 0.878 ms (CellTick's own
+  the whole tick on the main thread: mean 41.959 ms, max 48.839 ms (CellTick's o
+  the whole tick on the main thread: mean 42.516 ms, max 49.336 ms (CellTick's o
+  the whole tick on the main thread: mean 0.707 ms, max 0.823 ms (CellTick's own
+  the whole tick on the main thread: mean 0.712 ms, max 0.862 ms (CellTick's own
+-- r2b-five-on-8b04830-bridge-r2b-five-on-8b04830-tree-2.log
+load averages: 8.32 9.90 10.72
+  the whole tick on the main thread: mean 0.743 ms, max 0.843 ms (CellTick's own
+  the whole tick on the main thread: mean 0.729 ms, max 0.851 ms (CellTick's own
+  the whole tick on the main thread: mean 41.761 ms, max 45.739 ms (CellTick's o
+  the whole tick on the main thread: mean 41.469 ms, max 46.614 ms (CellTick's o
+  the whole tick on the main thread: mean 0.751 ms, max 1.098 ms (CellTick's own
+  the whole tick on the main thread: mean 0.730 ms, max 0.861 ms (CellTick's own
+  the whole tick on the main thread: mean 41.453 ms, max 45.513 ms (CellTick's o
+  the whole tick on the main thread: mean 41.677 ms, max 45.475 ms (CellTick's o
+  the whole tick on the main thread: mean 0.711 ms, max 0.827 ms (CellTick's own
+  the whole tick on the main thread: mean 0.715 ms, max 0.873 ms (CellTick's own
+check r2b-five-on-8b04830 of 8b04830 done 19:00:58
+
+[exited with code 0]
