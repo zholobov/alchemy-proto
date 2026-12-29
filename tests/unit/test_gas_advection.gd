@@ -1407,7 +1407,7 @@ static func _test_passed_segments_count() -> Dictionary:
 	## walks every segment and passes none by, 0; the cells it walks in
 	## segments 0 and 2 have no feeding slot and a carry already 0, so
 	## walking them writes nothing and the two worlds hash equal. Break:
-	## _process_cell does not set the live flag of a feeding cell (segment 1
+	## _rise_column not calling _live(world, cell) for a feeding cell (segment 1
 	## is walked at substep 1, where its flag from the listing is cleared and
 	## the carry grows to 364, then passed by at substeps 2 to 10 with the
 	## other two: carry 364, count 2 + 9 * 3 = 29).
@@ -2086,6 +2086,13 @@ static func _test_feeding_slot_is_as_it_was() -> Dictionary:
 	## air under a lighter cell), a lift under the band ((3, 5): 833), no gas
 	## slot of amount above 0 that lifts ((11, 4), (14, 4)), or no slot
 	## ((10, 3)).
+	## Last, a 1 by 2 world: (0, 0) air ONE at ambient, (0, 1) steam ONE at
+	## energy 2_000_000, far above its ambient 1437: tau mul_div(1437, ONE,
+	## 2_000_000) = 753, so the steam's own density index is (629 * 753) >>
+	## 20 = 0 while it holds gas, and its weight is 0 against the air's
+	## 1258: lift mul_div(1258, ONE, 1258) = ONE, slot 0 feeds in both texts
+	## (the early return asks the density of the cell above, not of the
+	## cell's own).
 	## Break: _feeding_slot returning -1 under a pile as well ((5, 3), slot
 	## 0 in the reference).
 	var p := _walks_props()
@@ -2101,7 +2108,16 @@ static func _test_feeding_slot_is_as_it_was() -> Dictionary:
 		exits += r0[2][cell]
 		if r0[1][cell] >= 0:
 			feeding += 1
-	var ok := r0[0] == r0[1] and r1[0] == r1[1] and exits == 35 and feeding == 14
+	var hot := CellWorld.new(1, 2)
+	_gas(hot, 0, 0, H.AIR, ONE)
+	_gas(hot, 0, 1, H.STEAM, ONE)
+	hot.reset_energy_ambient(p)
+	hot.energy[1] = 2_000_000
+	var hot_field := _refreshed(hot, p)
+	var hot_got := [hot_field.tau[1], hot_field.density[1], GasAdvection._feeding_slot(hot, p, hot_field, 1, 0),
+		ReferenceGasAdvection._was_feeding_slot(hot, p, hot_field, 1, 0)]
+	var ok := (r0[0] == r0[1] and r1[0] == r1[1] and exits == 35 and feeding == 14
+		and hot_got == [753, 0, 0, 0])
 	var differs := PackedStringArray()
 	for r: Array in [r0, r1]:
 		var got: PackedInt32Array = r[0]
@@ -2113,8 +2129,9 @@ static func _test_feeding_slot_is_as_it_was() -> Dictionary:
 		differs.append("none" if first < 0 else "(%d, %d) %d against %d" % [w.cell_x(first), w.cell_y(first),
 			got[first], was[first]])
 	var msg := ("expected _feeding_slot equal to _was_feeding_slot at every cell as laid and after 20 ticks, the early "
-		+ "return's test holding at 35 cells and 14 feeding cells as laid; got first differences %s, %d, %d") % [
-			str(differs), exits, feeding]
+		+ "return's test holding at 35 cells and 14 feeding cells as laid, and the hot steam [tau 753, density 0, "
+		+ "slot 0, slot 0]; got first differences %s, %d, %d, the hot steam %s") % [
+			str(differs), exits, feeding, str(hot_got)]
 	return H.result("advection_feeding_slot_is_as_it_was", ok, msg)
 
 
@@ -2149,9 +2166,12 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## reference passes, which make their helpers anew, beside a fresh
 	## GasPass on a copy: compared both ways, the world changed by the run;
 	## _third_world (16 by 24, six chunks, c = cy * 2 + cx; the wall of
-	## column 8 parts its two chunk columns, so the pooling about its warm
-	## cells, which marks every chunk it reaches at every tick, leaves
-	## chunks 1, 3 and 5 still), THIRD_TICKS (4) ticks of the three passes
+	## column 8 parts its two chunk columns: in x 9-15 every cell holds air
+	## ONE at ambient alone, which weighs 1258 against 1258 and lifts
+	## nothing, stands in pairs of one sole gas and diffuses nothing, and is
+	## at its pooling target (quantity ONE at capacity ONE), so in chunks 1,
+	## 3 and 5 nothing writes but the listing's clearing of (12, 16)),
+	## THIRD_TICKS (4) ticks of the three passes
 	## (a new sleeper's begin_tick: every chunk active, none marked), from
 	## tick 1 chunk 4 (x 0-7, y 16-23) set neither active nor marked behind
 	## begin_tick.
@@ -2173,7 +2193,9 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	##     sky cell (1, 0) of air ONE, lift 524_288.
 	##   4 a pile above of pair permeability above 0, the origin feeding:
 	##     (5, 3), steam under the pile (5, 2) [sand ONE, air R_MIN_Q]
-	##     (density index 1240): lift 516_677.
+	##     (density index: the pore air's mass (52_428 * 1258) >> 20 = 62,
+	##     mul_div(62, ONE, 52_428) = 1240 at tau ONE): lift
+	##     mul_div(1240 - 629, ONE, 1240) = 516_677.
 	##   5 the origin's own permeability 0 while its gas would lift: the
 	##     seal pile (7, 3) [seal ONE, steam R_MIN_Q] under air.
 	##   6 the upper cell's permeability 0 while the origin would lift:
@@ -2212,30 +2234,33 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	##  22 the origin feeding in a chunk not active and marked at the head
 	##     of the column's call: (18, 12), chunk 5, k 0.
 	##  23 the origin feeding in a chunk not active and not marked at the
-	##     head of the call, marked within it: (9, 8), chunk 4, k 2: steam
-	##     (9, 6) exchanges at k 1 and leaves (9, 7) under air; (9, 7)
-	##     exchanges at k 2 and marks the cell below it, (9, 8), whose chunk
-	##     the same call then walks.
+	##     head of the call, marked within it: chunk 4, which the steam of
+	##     column 9 (rows 6 to 9) reaches through the marks of its exchanges
+	##     (an exchange marks the cell below its origin; the steam (9, 6)
+	##     under air exchanges at k 1, after two steps of 32_768); first seen
+	##     at (9, 8), k 2 (the place the test prints).
 	##  24 a listed segment passed by (rule W2, on only): column 0's chunk
 	##     row 1 at k 0, listed by (0, 5) in chunk row 0 and holding no
 	##     feeding origin.
 	##  25 the second world: the comparisons there all equal, the world
 	##     changed by the run.
 	##  26 a segment the last run left live which the listing walks, finds
-	##     no feeding origin in and lists the column of: the third world's
-	##     column 5, chunk row 1, at its tick 1: the air of (5, 8), at 1541
-	##     under ambient air (tau 937_662, weight 1124, lift 111_692, inc
-	##     6980: 9 * 6980 < POS_ONE <= 10 * 6980), exchanges at k 9 of tick
-	##     0, the last substep, flagging its segment live behind its walk,
-	##     and lists column 5 from (5, 7) at tick 1.
+	##     no feeding origin in and lists the column of (as _observed_list
+	##     reads it): the air of (5, 8), at 1541 under ambient air (tau
+	##     937_662, weight 1124, lift 111_692, inc 6980: 9 * 6980 < POS_ONE
+	##     <= 10 * 6980), exchanges at k 9 of tick 0, the last substep,
+	##     which flags its segment live behind its walk; first seen at the
+	##     third world's column 5, chunk row 1, in its tick 1 listing (the
+	##     place the test prints).
 	##  27 a segment walked by the rise that an earlier listing flagged
 	##     listed and that is flagged neither listed nor live in this run:
-	##     the third world's column 5, chunk row 2, at its tick 1, k 3: chunk
-	##     4 is listed at tick 0 and not walked by the listings from tick 1;
+	##     in the third world chunk 4 is listed at tick 0 and not walked by
+	##     the listings from tick 1;
 	##     the air of (1, 15), at 1490 (density index 1163, lift 79_184, inc
 	##     4949), exchanges at its fourteenth step, k 3 of tick 1 (13 * 4949
-	##     < POS_ONE <= 14 * 4949), and marks (1, 16) in chunk 4, which the
-	##     walk of column 5 (listed by its warm air) then enters, its flags 0.
+	##     < POS_ONE <= 14 * 4949), and marks (1, 16) in chunk 4; first seen
+	##     where the walk of column 5 enters chunk 4, at k 3 of its tick 1
+	##     (the place the test prints).
 	##  28 the listing clearing a carry at the top row of a chunk row below
 	##     the first, in a chunk not yet marked: the third world's (12, 16),
 	##     99 for air, at tick 0, in chunk 5, which nothing else marks.
@@ -2383,14 +2408,15 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 static func _count_world(kind: int) -> CellWorld:
 	## The worlds of advection_unwalked_origins_count, 8 by 8 (one chunk),
 	## air ONE at ambient in every open cell: 0 nothing else; 1 an iron wall
-	## at (3, 3); 2 the cell (3, 3) left empty (no slot, energy 0).
+	## at (3, 3); 2 the cell (3, 3) left empty (no slot, energy 0); 3 the
+	## cell (3, 7) left empty.
 	var w := CellWorld.new(8, 8)
-	var c := w.idx(3, 3)
+	var c := w.idx(3, 7 if kind == 3 else 3)
 	if kind == 1:
 		w.mask[c] = CellWorld.MASK_WALL
 		w.wall_substance[c] = H.IRON
 	H.fill_air(w, H.make_props())
-	if kind == 2:
+	if kind == 2 or kind == 3:
 		w.amount[c * CellWorld.SLOTS] = 0
 		w.compact(c)
 		w.energy[c] = 0
@@ -2430,17 +2456,21 @@ static func _test_unwalked_origins_count() -> Dictionary:
 	## ONE) under the air of (3, 2), walked; (3, 4) has above it a free cell
 	## of pair permeability ONE and density index 0 (no gas), out before its
 	## slots: 8 + 1 = 9; one run (pooling fills (3, 3) behind the listing).
-	## A ReferenceGasPass on copies of the three worlds makes a
+	## The empty bottom cell: (3, 7) is a free origin of density index 0
+	## (no gas) under the air of (3, 6), and its own lack of gas does not
+	## put it out: walked, no slot, 8; one run.
+	## A ReferenceGasPass on copies of the four worlds makes a
 	## ReferenceGasAdvection, whose listing is the round's-start text and
 	## counts nothing: 0 behind every run.
-	## Break: the count added for every origin (64 and 63, 64).
+	## Break: the count added for every origin (64 and 63, 64, 63).
 	var got := [_unwalked(GasPass.new(), _count_world(0), 2), _unwalked(GasPass.new(), _count_world(1), 2),
-		_unwalked(GasPass.new(), _count_world(2), 1)]
+		_unwalked(GasPass.new(), _count_world(2), 1), _unwalked(GasPass.new(), _count_world(3), 1)]
 	var ref := [_unwalked(ReferenceGasPass.new(), _count_world(0), 2),
-		_unwalked(ReferenceGasPass.new(), _count_world(1), 2), _unwalked(ReferenceGasPass.new(), _count_world(2), 1)]
-	var want := [PackedInt32Array([8, 8]), PackedInt32Array([9, 9]), PackedInt32Array([9])]
-	var want_ref := [PackedInt32Array([0, 0]), PackedInt32Array([0, 0]), PackedInt32Array([0])]
+		_unwalked(ReferenceGasPass.new(), _count_world(1), 2), _unwalked(ReferenceGasPass.new(), _count_world(2), 1),
+		_unwalked(ReferenceGasPass.new(), _count_world(3), 1)]
+	var want := [PackedInt32Array([8, 8]), PackedInt32Array([9, 9]), PackedInt32Array([9]), PackedInt32Array([8])]
+	var want_ref := [PackedInt32Array([0, 0]), PackedInt32Array([0, 0]), PackedInt32Array([0]), PackedInt32Array([0])]
 	var ok := got == want and ref == want_ref
-	var msg := ("expected unwalked_origins behind each run %s (air twice, the wall twice, the empty cell once) and %s "
+	var msg := ("expected unwalked_origins behind each run %s (air twice, the wall twice, the empty cell once, the empty bottom cell once) and %s "
 		+ "for the reference; got %s and %s") % [str(want), str(want_ref), str(got), str(ref)]
 	return H.result("advection_unwalked_origins_count", ok, msg)

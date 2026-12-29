@@ -195,7 +195,7 @@ func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: C
 		var cx := x / CellWorld.CHUNK
 		for cy in range(sleep.chunks_y):
 			var chunk := cy * chunks_x + cx
-			# In place: ReferenceGasAdvection._walks
+			# In place: the chunk test (active or marked)
 			if active[chunk] != 1 and changed[chunk] != 1:
 				continue
 			var seg := cy * width + x
@@ -204,7 +204,7 @@ func _list_columns(world: CellWorld, props: CellProps, field: GasField, sleep: C
 			for y in range(cy * CellWorld.CHUNK, y1):
 				var cell := y * width + x
 				var k := kind[cell]
-				# In place: ReferenceGasAdvection._is_origin
+				# In place: the origin test (free or pile)
 				if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
 					continue
 				var feeds := false
@@ -278,7 +278,7 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 	var carry_sub := world.rise_carry_sub
 	for cy in range(sleep.chunks_y):
 		var chunk := cy * chunks_x + cx
-		# In place: ReferenceGasAdvection._walks
+		# In place: the chunk test (active or marked)
 		if active[chunk] != 1 and changed[chunk] != 1:
 			continue
 		var seg := cy * width + x
@@ -290,10 +290,9 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 		for y in range(cy * CellWorld.CHUNK, y1):
 			var cell := y * width + x
 			var k := kind[cell]
-			# In place: ReferenceGasAdvection._is_origin
+			# In place: the origin test (free or pile)
 			if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
 				continue
-			# In place: ReferenceGasAdvection._process_cell
 			var u := cell - width if y > 0 else -1
 			var s := _feeding_slot(world, props, field, cell, u)
 			if s < 0:
