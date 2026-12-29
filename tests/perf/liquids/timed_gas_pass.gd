@@ -64,6 +64,8 @@ func _refreshed(world: CellWorld, sleep: ChunkSleep) -> int:
 func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	ledger.clear()
 	same_sole_pairs = 0
+	link_calls = 0
+	diffusion_calls = 0
 	if world != _world:
 		field = GasField.new(world)
 		advection = GasAdvection.new()

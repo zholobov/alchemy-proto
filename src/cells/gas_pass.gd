@@ -53,6 +53,14 @@ var sole_first := true
 ## The pairs the last run's diffusion did not hand to the listing (0 with
 ## sole_first false); set to 0 at the head of every run.
 var same_sole_pairs := 0
+## The calls of _list_link the last run's links made: a free cell's toward
+## each in-bounds pile neighbour, a pile's toward each in-bounds
+## neighbour; set to 0 at the head of every run.
+var link_calls := 0
+## The calls of _list_diffusion the last run's diffusion made: the pairs
+## formed, not passed by under rule W3, whose two cells diffuse; set to 0
+## at the head of every run.
+var diffusion_calls := 0
 ## Rule W2, handed to the advection before every run
 ## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
 ## live cell. false walks every segment, as before the rule.
@@ -91,16 +99,19 @@ var _union_n := 0
 
 
 func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
-	## One gas tick (design 4.5): the ledger and same_sole_pairs are cleared;
-	## a new world (another object than the last run's, whatever its size)
-	## gets a field refreshed whole, with a fresh advection and pooling;
-	## nothing happens while no chunk is active. Then the snapshot of the
+	## One gas tick (design 4.5): the ledger, same_sole_pairs, link_calls
+	## and diffusion_calls are cleared; a new world (another object than
+	## the last run's, whatever its size) gets a field refreshed whole, with
+	## a fresh advection and pooling; nothing happens while no chunk is
+	## active. Then the snapshot of the
 	## active and changed chunks, the pile links, advection, diffusion,
 	## trapping, a refresh of the touched cells, pooling, the sky reset, a
 	## last refresh and the canonical sort of the spawn requests (the trap
 	## appends gas requests for closed cells).
 	ledger.clear()
 	same_sole_pairs = 0
+	link_calls = 0
+	diffusion_calls = 0
 	if world != _world:
 		field = GasField.new(world)
 		advection = GasAdvection.new()
@@ -193,25 +204,54 @@ func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## of kind free or pile: a pile c pairs with a free n always, and with a
 	## pile n when n is right or down of c or n's chunk sleeps; a free c pairs
 	## with a pile n only when n's chunk sleeps. Free-free pairs are pooling's.
-	## Each listed quantity is applied as a fraction of the source's live gas
-	## quantity (_move_fraction), so a cell feeding several links gives each
-	## its own flux; a pair is touched for the refresh only when something
-	## moved.
+	## A free cell reads its neighbours' kinds here, through a local taken
+	## once, and hands _list_link a pile neighbour alone (the free side of
+	## _list_link's rule asks a pile, so a call toward any other kind lists
+	## nothing); a pile cell hands it each in-bounds neighbour; each call is
+	## counted in link_calls. Each listed quantity is applied as a fraction
+	## of the source's live gas quantity (_move_fraction), so a cell feeding
+	## several links gives each its own flux; a pair is touched for the
+	## refresh only when something moved.
 	_clear_fluxes()
 	var w := world.width
+	var kind := field.kind
+	var n_cells := field.cell_count
 	for a in range(_active_n):
 		var cell := _active_cells[a]
-		var kc := field.kind[cell]
-		if kc != GasField.KIND_FREE and kc != GasField.KIND_PILE:
+		var kc := kind[cell]
+		if kc == GasField.KIND_FREE:
+			var xf := cell % w
+			# In place: GasPass._list_link
+			if xf + 1 < w and kind[cell + 1] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell + 1, kc, true)
+			# In place: GasPass._list_link
+			if cell + w < n_cells and kind[cell + w] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell + w, kc, true)
+			# In place: GasPass._list_link
+			if xf > 0 and kind[cell - 1] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell - 1, kc, false)
+			# In place: GasPass._list_link
+			if cell >= w and kind[cell - w] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell - w, kc, false)
+			continue
+		if kc != GasField.KIND_PILE:
 			continue
 		var x := cell % w
 		if x + 1 < w:
+			link_calls += 1
 			_list_link(sleep, cell, cell + 1, kc, true)
-		if cell + w < field.cell_count:
+		if cell + w < n_cells:
+			link_calls += 1
 			_list_link(sleep, cell, cell + w, kc, true)
 		if x > 0:
+			link_calls += 1
 			_list_link(sleep, cell, cell - 1, kc, false)
 		if cell >= w:
+			link_calls += 1
 			_list_link(sleep, cell, cell - w, kc, false)
 	for k in range(_flux_n):
 		var src := _src[k]
@@ -309,37 +349,67 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## substance (0 or above) can exchange nothing and is counted in
 	## same_sole_pairs instead of being listed; the field's sole is current
 	## here, the links having ended with refresh_touched and every advection
-	## exchange having refreshed its two cells. A flux that moved marks,
-	## compacts and touches both cells.
+	## exchange having refreshed its two cells. The field's kinds and soles
+	## and the sleeper's flags are read through locals taken once, a pair is
+	## handed to _list_diffusion only when its other cell diffuses too (the
+	## first return of _list_diffusion lists nothing for any other pair),
+	## the test after rule W3's as before, and each call is counted in
+	## diffusion_calls. A flux that moved marks, compacts and touches both
+	## cells.
 	_clear_fluxes()
 	var w := world.width
+	var kind := field.kind
+	var sole := field.sole
+	var n_cells := field.cell_count
+	var active := sleep.active
+	var chunks_x := sleep.chunks_x
 	for a in range(_active_n):
 		var cell := _active_cells[a]
-		if not _diffuses(field.kind[cell]):
+		var kc := kind[cell]
+		# In place: GasPass._diffuses
+		if kc != GasField.KIND_FREE and kc != GasField.KIND_PILE and kc != GasField.KIND_SKY:
 			continue
 		var x := cell % w
-		var mine := field.sole[cell]
+		var mine := sole[cell]
 		var rule := sole_first and mine >= 0
 		if x + 1 < w:
-			if rule and mine == field.sole[cell + 1]:
+			if rule and mine == sole[cell + 1]:
 				same_sole_pairs += 1
 			else:
-				_list_diffusion(world, cell, cell + 1)
-		if cell + w < field.cell_count:
-			if rule and mine == field.sole[cell + w]:
+				var kn := kind[cell + 1]
+				# In place: GasPass._diffuses
+				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
+					diffusion_calls += 1
+					_list_diffusion(world, cell, cell + 1)
+		if cell + w < n_cells:
+			if rule and mine == sole[cell + w]:
 				same_sole_pairs += 1
 			else:
-				_list_diffusion(world, cell, cell + w)
-		if x > 0 and not sleep.is_active(cell - 1):
-			if rule and mine == field.sole[cell - 1]:
+				var kn := kind[cell + w]
+				# In place: GasPass._diffuses
+				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
+					diffusion_calls += 1
+					_list_diffusion(world, cell, cell + w)
+		# In place: ChunkSleep.is_active
+		if x > 0 and active[(cell / w / CellWorld.CHUNK) * chunks_x + (x - 1) / CellWorld.CHUNK] != 1:
+			if rule and mine == sole[cell - 1]:
 				same_sole_pairs += 1
 			else:
-				_list_diffusion(world, cell - 1, cell)
-		if cell >= w and not sleep.is_active(cell - w):
-			if rule and mine == field.sole[cell - w]:
+				var kn := kind[cell - 1]
+				# In place: GasPass._diffuses
+				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
+					diffusion_calls += 1
+					_list_diffusion(world, cell - 1, cell)
+		# In place: ChunkSleep.is_active
+		if cell >= w and active[((cell - w) / w / CellWorld.CHUNK) * chunks_x + x / CellWorld.CHUNK] != 1:
+			if rule and mine == sole[cell - w]:
 				same_sole_pairs += 1
 			else:
-				_list_diffusion(world, cell - w, cell)
+				var kn := kind[cell - w]
+				# In place: GasPass._diffuses
+				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
+					diffusion_calls += 1
+					_list_diffusion(world, cell - w, cell)
 	for k in range(_flux_n):
 		var src := _src[k]
 		var dst := _dst[k]

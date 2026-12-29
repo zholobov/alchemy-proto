@@ -1969,6 +1969,8 @@ static func _observed_pass(o: ReferenceGasPass, w: CellWorld, p: CellProps, sky:
 	## listed, one flag a segment of w).
 	o.ledger.clear()
 	o.same_sole_pairs = 0
+	o.link_calls = 0
+	o.diffusion_calls = 0
 	if w != o._world:
 		o.field = GasField.new(w)
 		o.advection = ReferenceGasAdvection.new()
@@ -2462,7 +2464,7 @@ static func _test_unwalked_origins_count() -> Dictionary:
 	## A ReferenceGasPass on copies of the four worlds makes a
 	## ReferenceGasAdvection, whose listing is the round's-start text and
 	## counts nothing: 0 behind every run.
-	## Break: the count added for every origin (64 and 63, 64, 63).
+	## Break: the count added for every origin (64 and 63, 64, 64).
 	var got := [_unwalked(GasPass.new(), _count_world(0), 2), _unwalked(GasPass.new(), _count_world(1), 2),
 		_unwalked(GasPass.new(), _count_world(2), 1), _unwalked(GasPass.new(), _count_world(3), 1)]
 	var ref := [_unwalked(ReferenceGasPass.new(), _count_world(0), 2),

@@ -47,7 +47,8 @@ static func set_references(t: CellTick) -> void:
 	## ReferencePowderPass (reverse_units, pass_by_empty) and the gas pass
 	## by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
 	## ReferenceGasAdvection, and the gas pass writes its advection's
-	## pass_by_dead before every advection run). Called before the tick's
+	## pass_by_dead before every advection run; its links and diffusion
+	## are the round's-start walks). Called before the tick's
 	## first run_tick, and again on a loaded tick, whose passes are new.
 	var heat := ReferenceHeatPass.new()
 	heat.burner_on = t.heat.burner_on
@@ -73,12 +74,17 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## "fall_walks" and "roll_walks", PowderPass.fall_walks and roll_walks
 	## (not settle_walks, which _settle counts, the product's own in a
 	## reference too); "unwalked_origins", GasAdvection.unwalked_origins
-	## (form F2), read as 0 while the gas pass has made no advection.
+	## (form F2), read as 0 while the gas pass has made no advection;
+	## "link_calls" and "diffusion_calls", GasPass.link_calls (form F4's
+	## links) and diffusion_calls (form F8), which GasPass.run sets to 0 at
+	## its head, a reference's run included.
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
 	counts["roll_walks"] = t.powder.roll_walks
 	counts["unwalked_origins"] = 0 if t.gas.advection == null else t.gas.advection.unwalked_origins
+	counts["link_calls"] = t.gas.link_calls
+	counts["diffusion_calls"] = t.gas.diffusion_calls
 	return counts
 
 

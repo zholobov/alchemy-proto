@@ -95,6 +95,10 @@ static func run_tests() -> Array:
 		_test_same_sole_pairs_count(),
 		_test_sole_current_after_exchange(),
 		_test_pass_by_dead_handed_on(),
+		_test_links_walk_is_the_reference_walk(),
+		_test_diffusion_walk_is_the_reference_walk(),
+		_test_link_calls_count(),
+		_test_diffusion_calls_count(),
 	]
 
 
@@ -1482,20 +1486,15 @@ static func _test_field_exact_at_tick_end() -> Dictionary:
 
 static func _second_world_case(gp: GasPass, w: CellWorld, p: CellProps) -> bool:
 	## Runs gp on w and a fresh pass on a copy of w, each with every chunk
-	## active; whether the two fields agree array for array (the caches,
-	## sole, kinds_changed and the bodies) and the two worlds hash equal.
+	## active; whether the two fields agree array for array (_fields_agree:
+	## the caches, sole, kinds_changed and the bodies) and the two worlds
+	## hash equal.
 	var copy := CellWorld.new(w.width, w.height)
 	copy.copy_from(w)
 	var fresh := GasPass.new()
 	gp.run(w, p, NO_SKY, H.all_active(w))
 	fresh.run(copy, p, NO_SKY, H.all_active(copy))
-	var a := gp.field
-	var b := fresh.field
-	return (a.kind == b.kind and a.tau == b.tau and a.capacity == b.capacity and a.quantity == b.quantity
-		and a.density == b.density and a.perm == b.perm and a.sole == b.sole and a.kinds_changed == b.kinds_changed
-		and a.body_of == b.body_of and a.body_cells == b.body_cells and a.body_start == b.body_start
-		and a.body_size == b.body_size and a.body_touches_sky == b.body_touches_sky and a.body_count == b.body_count
-		and w.state_hash() == copy.state_hash())
+	return _fields_agree(gp.field, fresh.field) and w.state_hash() == copy.state_hash()
 
 
 static func _test_snapshot_list_second_world() -> Dictionary:
@@ -2135,3 +2134,322 @@ static func _test_pass_by_dead_handed_on() -> Dictionary:
 			timed.advection.passed_segments, gp_off.advection.passed_segments, timed_off.advection.passed_segments,
 			str(equal)]
 	return H.result("gas_pass_by_dead_handed_on", ok, msg)
+
+
+static func _test_links_walk_is_the_reference_walk() -> Dictionary:
+	## Form F4's links (round 2): GasPass._links with the free cell's rule
+	## of _list_link read before the call (a free cell calls _list_link
+	## toward a pile neighbour alone; a pile cell toward each in-bounds
+	## neighbour, as before) against the round's-start text
+	## (ReferenceGasPass._links: every in-bounds neighbour of an active free
+	## or pile cell handed to _list_link). GasPassWalks.differential
+	## (tests/unit/gas_pass_walks.gd, whose comment gives the sequences and
+	## the comparisons): sole_first true and then false, each ten ticks of
+	## the scene below and four of its second world, the product, the
+	## reference and an observer of each side by side, compared after every
+	## run on the worlds and sleepers, the fields, the ledgers,
+	## same_sole_pairs, the spawn requests, the flux arrays, the two
+	## observers' link lists and the product's link_calls and
+	## diffusion_calls against the calls derived from the state each walk
+	## met. The scene, GasPassWalks.LINKS_MAP, 24 by 9 (six chunks, c = cy
+	## * 3 + cx; '.' air ONE, '~' sky, '#' wall, 'w' closed, 's' steam ONE;
+	## sand ONE with 'p' air R_MIN_Q (pressure ONE), 'P' air 2 R_MIN_Q (2
+	## ONE), 'Q' air 4 R_MIN_Q (4 ONE), 'm' air and steam R_MIN_Q each (2
+	## ONE)), chunks 0, 2 and 4 set asleep for the first seven ticks:
+	##   .......P~...P...........
+	##   .......QP...............
+	##   ...........P............
+	##   ........................
+	##   .............QP.........
+	##   .......P....smp.........
+	##   .........P..P...P.......
+	##   ...P.Q.P.#..w.P.........
+	##   P....p..PPP............P
+	## A pile 'P' (capacity R_MIN_Q, 2 ONE) beside air ONE (capacity ONE,
+	## ONE) lists LINK_Q, 'Q' beside 'P' (2 ONE between capacities R_MIN_Q)
+	## mul_div(2 ONE, 26_214, ONE) = 52_428, a quarter 13_107, and 'Q'
+	## beside 'p' PILE_Q: every pair laid for a listed link moves at least
+	## a quantum at tick 0. Laid for each witness
+	## (GasPassWalks.L_FREE_AWAKE and on; the test prints where each is
+	## first seen):
+	##   0 to 3, a free cell beside an awake pile on its right, down, left,
+	##     up: (10, 2), (11, 1), (12, 2), (11, 3) around (11, 2), chunk 1;
+	##   4 to 7, toward a sleeping pile, listed: (15, 6) beside (16, 6)
+	##     (chunk 2), (8, 7) and (10, 7) above (8, 8) and (10, 8) (chunk 4),
+	##     (8, 5) beside (7, 5) (chunk 0), (3, 8) under (3, 7) (chunk 0);
+	##   8 to 11, a pile beside a free cell on each side, listed: (11, 2);
+	##   12, 13, pile beside pile right and down, listed: (13, 4) beside (14,
+	##     4) and above (13, 5) (4 ONE against 2 ONE);
+	##   14, 15, a pile beside a sleeping pile left and up, listed: (8, 1)
+	##     beside (7, 1), (5, 8) under (5, 7);
+	##   16, 17, a pile beside an awake pile left and up: (14, 4), (13, 5);
+	##   18, 19, a pile beside a wall and a closed cell: (9, 6) above (9,
+	##     7), (12, 6) above (12, 7);
+	##   20, an active sky cell beside a sleeping pile that _list_link's
+	##     chain would list: (8, 0) beside (7, 0);
+	##   21, 22, an active wall and closed cell: (9, 7), (12, 7);
+	##   23 to 26, a free cell toward a pile next to the edge (x = width -
+	##     2, y = height - 2, x = 1, y = 1): (22, 8), (8, 7), (1, 8), (12,
+	##     1);
+	##   27 to 30, a pile next to the edge: the second world's (18, 12),
+	##     (14, 7) and the second world's (2, 15), the second world's (1,
+	##     0) and (1, 5), (8, 1);
+	##   31 to 34, a free cell on the edge whose neighbour past it is a pile
+	##     or past the grid: (23, 7) before the pile (0, 8), and (0, 0),
+	##     whose index -1 reads the pile (23, 8), both in chunks the natural
+	##     ticks wake, and the second world's (19, 9) before (0, 10) and (0,
+	##     4) after (19, 3); row 8's free cells; (9, 0), whose cell a row
+	##     back wraps to the pile (9, 8);
+	##   35 to 38, a pile on the edge (x = width - 1, y = height - 1, x = 0,
+	##     y = 0): (23, 8), (0, 8), (0, 8), (12, 0);
+	##   39, 40, the first and the last cell the snapshot lists making a
+	##     call: the second world's (0, 0) beside the pile (1, 0); the pile
+	##     (23, 8), the last cell of chunk 5;
+	##   41, a free cell two of whose links are listed: (8, 7), beside the
+	##     sleeping piles (8, 8) (chunk 4) and (7, 7) (chunk 0);
+	##   42, the second world.
+	## The second world, GasPassWalks.LINKS_SECOND_MAP, 20 by 17 (3 by 3
+	## chunks, the last column and row partial), chunk 4 (x 8-15, y 8-15)
+	## asleep: piles 'P' at (1, 0), (12, 0), (16, 1), (19, 3), (1, 5), (0,
+	## 10), (15, 10), (18, 12), (2, 15), (5, 16), air ONE elsewhere. 2 * (10
+	## + 4) = 28 runs compared. Expected: no difference, every witness 1 in
+	## both sequences (no link reads sole_first), the second world's first
+	## run equal to a fresh pass's in both, the reference's advection the
+	## reference's in both.
+	## Break: a free cell's left call dropped (the sleeping pile (7, 5)
+	## beside the free (8, 5) not listed); the free cell's right test read
+	## as == KIND_CLOSED.
+	var r := GasPassWalks.differential(GasPassWalks.LINKS)
+	var all := PackedInt32Array()
+	all.resize(GasPassWalks.L_COUNT)
+	all.fill(1)
+	var lists: Array = r["lists"]
+	var ok: bool = (r["firsts"] == PackedStringArray(["none", "none"]) and r["compared"] == 28 and r["second_ok"] == 2
+		and r["made_ok"] == 2 and lists[0] == all and lists[1] == all)
+	var msg := ("expected 28 runs compared with no difference, the second world [2 of 2], the references made [2 of 2] "
+		+ "and the witnesses %s in both sequences; got %d runs, differences %s, second world %d, made %d, "
+		+ "witnesses %s, %s; first seen (on): %s") % [str(all), r["compared"], str(r["firsts"]), r["second_ok"],
+			r["made_ok"], str(lists[0]), str(lists[1]), str(r["where"])]
+	return H.result("gas_links_walk_is_the_reference_walk", ok, msg)
+
+
+static func _test_diffusion_walk_is_the_reference_walk() -> Dictionary:
+	## Form F8 (round 2): GasPass._diffusion with _diffuses read for a
+	## pair's other cell before the call (_list_diffusion's first return
+	## lists nothing for a pair one of whose cells does not diffuse) and
+	## ChunkSleep.is_active written in place for the two backward pairs,
+	## rule W3 (sole_first, rule, same_sole_pairs) as it stood, against the
+	## round's-start text (ReferenceGasPass._diffusion: every pair formed
+	## handed to _list_diffusion). GasPassWalks.differential as in
+	## gas_links_walk_is_the_reference_walk, on the scene below,
+	## GasPassWalks.DIFFUSION_MAP, 24 by 9 (the legend there; 'q' sand ONE
+	## with steam R_MIN_Q), chunks 0, 2 and 3 (x 0-7 and 16-23 of rows 0-7,
+	## x 0-7 of row 8) set asleep for the first seven ticks, so the left
+	## pairs of x 8 (rows 0 to 8) and the up pairs of row 8 (x 16 to 23)
+	## are formed:
+	##   ........s..sssss........
+	##   ........sp.sssss........
+	##   .......ps~.sssss........
+	##   .......~sw..p~w#........
+	##   .......ws#.....q........
+	##   .......#s...............
+	##   .......ss.~.............
+	##   ........s.s.....sq~w#...
+	##   ........s.........sss...
+	## Steam ONE beside air ONE lists DIFF_Q each way, steam ONE beside a
+	## pile's R_MIN_Q of air ((R_MIN_Q * ONE) >> 20) / 50 = 1048 each way.
+	## Laid for each witness (GasPassWalks.D_CELL and on; the test prints
+	## where each is first seen):
+	##   0 to 4, an active cell of kind free, pile, sky forming a listed
+	##     pair, and an active closed and wall cell: the steam of column 8,
+	##     the steam pile (15, 4) beside the air (16, 4), the sky (10, 6)
+	##     above the steam (10, 7), the closed (9, 3), the wall (15, 3);
+	##   5 to 24, a pair formed and not passed by on the right, down, left
+	##     (chunk 0, 3) and up (chunk 2) with the other cell free, pile,
+	##     sky, closed or wall: right of the steam (8, 0) to (8, 4) the
+	##     cells (9, 0) to (9, 4) (air, pile, sky, closed, wall); under the
+	##     steam of row 2, (11, 3) to (15, 3) (air, pile, sky, closed,
+	##     wall); left of the steam (8, 1) to (8, 5) the cells (7, 1) to (7,
+	##     5); above (16, 8) to (20, 8) the cells (16, 7) to (20, 7) (steam,
+	##     a steam pile, sky, closed, wall);
+	##   25 to 28, a pair passed by under rule W3 on each side (the rule on
+	##     only): steam beside steam in columns 11 to 15 (right, down), (7,
+	##     6) left of (8, 6), (21, 7) above (21, 8);
+	##   29 to 32, a listed pair whose cell's sole is a substance and the
+	##     other's another, on each side: the steam of column 8 and the air
+	##     beside and under it, (16, 8) under the steam (16, 7);
+	##   33, two cells of sole -1 (both mixed), listed: mixtures diffusion
+	##     makes from tick 1;
+	##   34, 35, a left and an up neighbour whose chunk is active, listed by
+	##     its forward pair: (9, 0) right of the steam (8, 0), (11, 3) under
+	##     (11, 2);
+	##   36 to 39, a listed left pair in chunk row 1 ((8, 8) and (7, 8)),
+	##     an up pair whose upper cell is in chunk row 1 and a left pair in
+	##     chunk column 2 (the second world's (10, 16) and (8, 16) under
+	##     (10, 15) and (8, 15), and (16, 10) beside (15, 10)), an up pair
+	##     in chunk column 2 ((16, 8));
+	##   40, 41, a right pair at x 22 and a down pair at y 7 called (the
+	##     second world's (18, 0) beside (19, 0); (8, 7) once mixed);
+	##   42, 43, an active diffusing cell at x 23 whose next cell would be
+	##     read ((23, 8), the last cell) and one in the last row;
+	##   44, 45, the first and the last cell the snapshot lists forming a
+	##     pair: (8, 0), the first of chunk 1; (23, 8), the last of chunk 5,
+	##     its up pair toward chunk 2;
+	##   46, a cell whose left and up pairs are both listed, the left's
+	##     entries first: the second world's air (8, 16), the corner of
+	##     chunk 7, beside the steam (7, 16) (chunk 6) and under the steam
+	##     (8, 15) (chunk 4);
+	##   47, the second world.
+	## The second world, GasPassWalks.DIFFUSION_SECOND_MAP, 20 by 17 (3 by
+	## 3 chunks, the last column and row partial), chunks 4 (x 8-15, y
+	## 8-15) and 6 (x 0-7, y 16) asleep: steam ONE at (18, 0), (0, 6), (15,
+	## 10), (2, 15), (8, 15), (10, 15) and (7, 16), air ONE elsewhere ((19,
+	## 5) and (0, 6) a pair a right bound loosened by one would form across
+	## the row's end). 2 * (10 + 4) = 28
+	## runs compared. Expected: no difference, the witnesses all 1 with
+	## sole_first true and all but 25 to 28 with it false (no pair passed
+	## by), the second world's first run equal to a fresh pass's in both,
+	## the reference's advection the reference's in both.
+	## Break: the right pair's kind test without KIND_SKY (the steam (8, 2)
+	## and the sky (9, 2) not listed); the left pair's chunk read from x /
+	## CHUNK (the left pairs of x 8 not formed).
+	var r := GasPassWalks.differential(GasPassWalks.DIFFUSION)
+	var all_on := PackedInt32Array()
+	all_on.resize(GasPassWalks.D_COUNT)
+	all_on.fill(1)
+	var all_off := all_on.duplicate()
+	for side in range(4):
+		all_off[GasPassWalks.D_PASSED + side] = 0
+	var lists: Array = r["lists"]
+	var ok: bool = (r["firsts"] == PackedStringArray(["none", "none"]) and r["compared"] == 28 and r["second_ok"] == 2
+		and r["made_ok"] == 2 and lists[0] == all_on and lists[1] == all_off)
+	var msg := ("expected 28 runs compared with no difference, the second world [2 of 2], the references made [2 of 2] "
+		+ "and the witnesses %s (on), %s (off); got %d runs, differences %s, second world %d, made %d, "
+		+ "witnesses %s, %s; first seen (on): %s") % [str(all_on), str(all_off), r["compared"], str(r["firsts"]),
+			r["second_ok"], r["made_ok"], str(lists[0]), str(lists[1]), str(r["where"])]
+	return H.result("gas_diffusion_walk_is_the_reference_walk", ok, msg)
+
+
+static func _counts_behind(gp: GasPass, w: CellWorld, runs: int) -> Array:
+	## runs runs of gp over w (make_props, no sky cell), each with a new
+	## sleeper of every chunk awake (H.awake), then one with a sleeper of no
+	## chunk active (a new sleeper's second begin_tick: nothing marked since
+	## the first); [link_calls, diffusion_calls, same_sole_pairs] behind
+	## each.
+	var p := H.make_props()
+	var out := []
+	for _n in range(runs):
+		gp.run(w, p, NO_SKY, H.awake(w))
+		out.append([gp.link_calls, gp.diffusion_calls, gp.same_sole_pairs])
+	var asleep := ChunkSleep.new(w.width, w.height)
+	asleep.begin_tick()
+	asleep.begin_tick()
+	gp.run(w, p, NO_SKY, asleep)
+	out.append([gp.link_calls, gp.diffusion_calls, gp.same_sole_pairs])
+	return out
+
+
+static func _row_with(x_special: int, special: String) -> CellWorld:
+	## The 24x1 sealed row of air ONE with, at x_special: "sand", sand
+	## PowderPass.POWDER_SOLID_Q added as powder beside its air; "wall", an
+	## iron wall in place of the air; "steam", the wall at (12, 0) and steam
+	## ONE added at x_special beside its air; every cell at ambient for what
+	## it holds.
+	var p := H.make_props()
+	var w := _sealed_row_24()
+	if special == "sand":
+		w.add_portion(w.idx(x_special, 0), H.SAND, PowderPass.POWDER_SOLID_Q, POWDER)
+	if special == "wall" or special == "steam":
+		var c := w.idx(12, 0)
+		w.amount[c * CellWorld.SLOTS] = 0
+		w.compact(c)
+		w.mask[c] = CellWorld.MASK_WALL
+		w.wall_substance[c] = H.IRON
+	if special == "steam":
+		_gas(w, x_special, 0, H.STEAM, ONE)
+	w.reset_energy_ambient(p)
+	return w
+
+
+static func _test_link_calls_count() -> Dictionary:
+	## Form F4's links count (round 2, R2-L5): link_calls, the calls of
+	## _list_link the run's links made, set to 0 at the head of every run
+	## beside same_sole_pairs. The 24x1 sealed row of air ONE at ambient
+	## (three chunks), a fresh GasPass, two runs with every chunk awake
+	## (H.awake), then one with no chunk active. Every cell is free and no
+	## neighbour a pile, so no cell calls: 0 (the round's-start walk called
+	## _list_link for each in-bounds neighbour, right for x 0 to 22 and
+	## left for x 1 to 23: 46). The run with no chunk active returns before
+	## the snapshot, behind the count's reset: 0. With sand
+	## PowderPass.POWDER_SOLID_Q added as powder at (12, 0) (its solid ONE /
+	## 2 reaches POWDER_SOLID_Q: field.kind[12] == KIND_PILE, asserted
+	## behind the first run): the pile calls for its right (13) and its left
+	## (11) neighbour, no down or up (one row), 2, and the free cells 11 and
+	## 13 call toward it (their right and their left), 2: 4; a gas run moves
+	## no powder and the kinds read nothing else that moves (a free cell's
+	## room is ONE whatever its air, the pile's ONE / 2), so the second run
+	## makes the same calls, 4; then 0. A ReferenceGasPass on copies of the
+	## two rows runs the round's-start walk, which counts nothing: 0 behind
+	## every run.
+	## Break: a link call counted for every neighbour (46); the count's
+	## reset behind the run's early return (the run with no chunk active
+	## reads 4).
+	var air := _counts_behind(GasPass.new(), _row_with(-1, ""), 2)
+	var sand_pass := GasPass.new()
+	var sand := _counts_behind(sand_pass, _row_with(12, "sand"), 2)
+	var pile := sand_pass.field.kind[12] == GasField.KIND_PILE
+	var ref_air := _counts_behind(ReferenceGasPass.new(), _row_with(-1, ""), 2)
+	var ref_sand := _counts_behind(ReferenceGasPass.new(), _row_with(12, "sand"), 2)
+	var got := [air[0][0], air[1][0], air[2][0], sand[0][0], sand[1][0], sand[2][0]]
+	var ref := [ref_air[0][0], ref_air[1][0], ref_air[2][0], ref_sand[0][0], ref_sand[1][0], ref_sand[2][0]]
+	var ok := got == [0, 0, 0, 4, 4, 0] and ref == [0, 0, 0, 0, 0, 0] and pile
+	var msg := ("expected link_calls [0, 0, 0] on the air row and [4, 4, 0] with the sand pile (two runs awake, one "
+		+ "with no chunk active), (12, 0) a pile, the reference 0 behind every run; got %s, pile %s, reference %s") % [
+			str(got), str(pile), str(ref)]
+	return H.result("gas_link_calls_count", ok, msg)
+
+
+static func _test_diffusion_calls_count() -> Dictionary:
+	## Form F8's count (round 2, R2-L5): diffusion_calls, the calls of
+	## _list_diffusion the run's diffusion made, set to 0 at the head of
+	## every run beside same_sole_pairs. The 24x1 sealed row of air ONE at
+	## ambient with an iron wall at (12, 0) (no slot), every chunk awake (no
+	## left or up pair: no chunk sleeps; no down pair: one row). With
+	## sole_first false, a fresh GasPass, two runs awake, then one with no
+	## chunk active: right pairs are formed by the diffusing cells with x +
+	## 1 < 24, x 0 to 22 but the wall 12 (no diffusing cell), 22; cell 11's
+	## meets the wall, kind wall, and is not handed on: 21 calls (23 cells
+	## with a right neighbour, less the wall and cell 11's pair). Nothing
+	## moves (every pair is air ONE beside air ONE, which _list_diffusion
+	## leaves at its sole test; the two bodies, x 0-11 and 13-23, at their
+	## pooling target, quantity ONE at capacity ONE; no link, one row for
+	## advection, no sky cell), so the second run reads 21; then 0
+	## (same_sole_pairs 0 throughout: the rule is off). With sole_first true
+	## and steam ONE added to (5, 0) beside its air, one run awake, then one
+	## with no chunk active: the links and the advection move nothing (no
+	## pile; no cell above any), so diffusion meets the cells as laid; the
+	## cached sole of (5, 0) is -1 (two gas portions), of the wall -1, of
+	## every other cell air (1). Pair (4, 5): sole air against -1, handed
+	## on, (5, 0) free: called. Pair (5, 6): the cell's sole -1, the rule
+	## does not apply, (6, 0) free: called. Pair (11, 12): air against -1,
+	## not passed by, the wall: not called. The other 19 of the 22 pairs are
+	## air beside air, passed by (same_sole_pairs 19): 2 calls; then 0 and
+	## 0. A ReferenceGasPass on copies runs the round's-start walk: 0 behind
+	## every run.
+	## Break: a pair counted before its kind test (22).
+	var off_pass := GasPass.new()
+	off_pass.sole_first = false
+	var off := _counts_behind(off_pass, _row_with(12, "wall"), 2)
+	var on := _counts_behind(GasPass.new(), _row_with(5, "steam"), 1)
+	var ref_off_pass := ReferenceGasPass.new()
+	ref_off_pass.sole_first = false
+	var ref_off := _counts_behind(ref_off_pass, _row_with(12, "wall"), 2)
+	var ref_on := _counts_behind(ReferenceGasPass.new(), _row_with(5, "steam"), 1)
+	var got := [off[0][1], off[1][1], off[2][1], on[0][1], on[1][1]]
+	var passed := [off[0][2], off[1][2], on[0][2], on[1][2]]
+	var ref := [ref_off[0][1], ref_off[1][1], ref_off[2][1], ref_on[0][1], ref_on[1][1]]
+	var ok := got == [21, 21, 0, 2, 0] and passed == [0, 0, 19, 0] and ref == [0, 0, 0, 0, 0]
+	var msg := ("expected diffusion_calls [21, 21, 0] on the wall row with the rule off and [2, 0] with the steam and "
+		+ "the rule on, same_sole_pairs [0, 0, 19, 0], the reference 0 behind every run; got %s, %s, reference %s") % [
+			str(got), str(passed), str(ref)]
+	return H.result("gas_diffusion_calls_count", ok, msg)
