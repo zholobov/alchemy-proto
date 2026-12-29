@@ -51,6 +51,8 @@ static func run_tests() -> Array:
 		_test_sky_rest_after_floors(),
 		_test_trigger_band_quanta(),
 		_test_orientation(),
+		_test_walks_are_the_reference_walks(),
+		_test_fast_deliveries_count(),
 	]
 
 
@@ -1615,3 +1617,466 @@ static func _test_orientation() -> Dictionary:
 			str(level), p_body, str(q), str(q2), str(e), str(e2), str(touched), str(touched2), sleep.changed[0],
 			sleep2.changed[0]]
 	return H.result("pooling_orientation", ok, msg)
+
+
+static func _test_walks_are_the_reference_walks() -> Dictionary:
+	## Form F4's pooling against its reference (round 2: _classify_and_collect,
+	## the two walks of a body as one; _remove_surplus with the energy share,
+	## the fine thermal masses, the pool's index, the compaction and the note
+	## in place; _distribute with the pool's total and the note in place and
+	## its deliveries by _deliver_fast). GasPoolingWalks.differential runs a
+	## GasPass, a ReferenceGasPass (whose pooling is a ReferenceGasPooling:
+	## the round's-start _pool_body, _classify, _collect_sides,
+	## _remove_surplus and _distribute, delivering by _deliver) and a second
+	## ReferenceGasPass whose pooling is an ObservedGasPooling, each on its
+	## own copy of the scene, 5 ticks, then 2 ticks on a second world; after
+	## each of the 7 runs the three are compared (GasPoolingWalks.compare:
+	## the worlds, sleepers, fields, ledgers, overflow_count, spawn requests,
+	## the deltas and the pool the poolings leave, and the product's
+	## fast_deliveries against the deliveries the observer derived from the
+	## state its pooling met). The observer reads each witness below from
+	## that state by the law functions; the test asserts every one seen (an
+	## exact list of ones) and prints where each was first seen.
+	##
+	## The scene, GasPoolingWalks.MAIN_MAP, 24 by 24 (nine chunks, c = cy * 3
+	## + cx), walls but for bodies of one row each, no two rows adjacent, so
+	## no column holds two open cells and nothing rises; no cell holds
+	## powder at POWDER_SOLID_Q, so there is no pile and no link; and no
+	## pair of adjacent cells holds two mixes (beside a cell of two gases
+	## stands an empty cell, whose quantity 0 makes the diffusion's scale
+	## 0), so at tick 0 the pooling meets the world as laid (as_laid: the
+	## hash the observer's first read met is the laid world's), and the
+	## figures below are the laid world's. Facts used: an empty cell and a
+	## cell of air or steam at ambient have capacity ONE and band (5242 *
+	## ONE) >> 20 = 5242; a cell whose non-gas portions leave it the room
+	## R_MIN_Q = 52_428 has capacity 52_428 at ambient and band (5242 *
+	## 52_428) >> 20 = 262. Chunk 2 is set asleep at tick 0.
+	##
+	## The bodies, in the field's order (rows top-down), each with its path
+	## (in brackets the witnesses the body shows; the test's message says
+	## where each was first seen):
+	## (7,3) | (8,3), air 2 ONE | empty, across the border of chunks 0 and
+	## 1: pooling_levels_two_cells' body: p ONE, deltas ONE and -ONE; (7,3)
+	## gives ONE (its one gas slot, to the pool's entry 0 [pool_first], a
+	## part of its energy [part_share], no slot emptied [plain_keeps]);
+	## (8,3) takes mul_div(ONE, ONE, ONE) = ONE, the whole pool with all its
+	## energy [takes_all], a new slot in an empty cell [new_in_empty]; the
+	## pool is then empty of matter and energy, so the return adds nothing
+	## and no other statement notes either cell: the removal's note alone
+	## touches (7,3) and marks chunk 0, which holds no other open cell
+	## [touch_giver_alone, mark_giver_alone], and the distribution's alone
+	## touches (8,3) [touch_taker_alone].
+	## (17,5) to (19,5), air ONE - 6000 | ONE + 3000 | ONE + 3000, in chunk 2:
+	## p ONE, deltas -6000, 3000, 3000, the first out of band; not pooled at
+	## tick 0, no cell of it being active [asleep]; chunk 1's mark wakes
+	## chunk 2 for tick 1, when it pools.
+	## (14,7) to (16,7), the same three amounts, across the border of
+	## chunks 1 and 2, pooled (two of its cells are active): only the first
+	## cell, a deficit, is out of band [first_only, by_deficit]; (15,7) and
+	## (16,7) give 3000 each, the second into the entry that holds the
+	## first's [pool_adds]; (14,7) takes mul_div(6000, 6000, 6000) = 6000
+	## into its air slot 0 [merge_first]. (16,7), not the body's first
+	## surplus cell, is the one noted cell of chunk 2, which only its
+	## removal's mark reaches [mark_later_giver_alone].
+	## (1,9) to (22,9): (1,9) air 150 | water 996_148 as liquid | steam 120;
+	## (3,9) water 996_148 | air 40; (5,9) air 30 | water 400_000 | mercury
+	## 296_148 | three body portions of iron 100_000, six slots; the other 19
+	## cells empty. Capacities 52_428 for the three (room 52_428), ONE for
+	## the rest: sum Q 340, sum C 19 ONE + 157_284 = 20_080_228, p =
+	## mul_div(340, ONE, 20_080_228) = 17; targets (17 * 52_428) >> 20 = 0
+	## for the three and 17 for the empty cells; deltas 270, 40, 30 and -17
+	## nineteen times. Only (1,9) is out of band (270 > 262), of a capacity
+	## below ONE and a delta inside a full cell's band [by_surplus,
+	## small_band; before_start and past_end: the entries of body_cells
+	## before and behind its segment, cells of the bodies of rows 7 and
+	## 11, have deltas other than 0 at p 17]. D = 323. (1,9) gives 150 * 270 / 270 = 150 and 120, both gas slots
+	## whole, the steam's share behind the water and formed with slot 0 at
+	## 0 [gas_behind_other, two_emptied; pool_first for the air, pool_later
+	## for the steam]; no slot of it is dissolved, and the water moves from
+	## slot 1 to slot 0 [plain_moves]. (3,9) gives 40 into the air entry
+	## that holds 150 [pool_adds]; its emptied slot is the last
+	## [plain_tail]. (5,9) gives 30; five slots move down in a cell of
+	## SLOTS slots [plain_full]. moved 340, the pool air 220 and steam 120.
+	## Each empty cell: give = mul_div(17, 340, 323) = 17; the first, (2,9),
+	## takes air 17 * 220 / 340 = 11 and steam 17 * 120 / 340 = 6, two
+	## entries, the steam a new slot behind the air's [two_entries,
+	## new_behind]; the next, (4,9), with the pool's total 323 formed anew
+	## [later_delivery].
+	## (1,11) to (22,11): (1,11) water 1000 | ash 500 as liquid dissolved in
+	## slot 0 | air 100; (3,11) air 280 | water 996_148 | ash 20_000
+	## dissolved in slot 1 | steam 3; the other 20 cells empty. Capacities
+	## ONE - 1000 = 1_047_576 and 52_428: sum Q 383, sum C 20 ONE +
+	## 1_100_004 = 22_071_524, p = 18; targets (18 * 1_047_576) >> 20 = 17
+	## and (18 * 52_428) >> 20 = 0; deltas 83, 283 (out of band) and -18
+	## twenty times, D 360. (1,11) gives 100 * 83 / 100 = 83 and keeps 17:
+	## it holds a dissolved slot, and CellWorld.compact finds nothing to
+	## drop [general_keeps]. (3,11), the body's second surplus cell, gives
+	## 280 and 3, both slots whole: CellWorld.compact, which re-points the
+	## ash to slot 0 [general_acts]. moved 366, the pool air 363 and steam
+	## 3; give = mul_div(18, 366, 360) = 18: air 18 * 363 / 366 = 17 and
+	## steam 18 * 3 / 366 = 0, for which the empty cell gets no slot
+	## [zero_q_absent].
+	## (1,13) | (2,13): pooling_hot_cell_holds_less's body, air ONE +
+	## 419_430 beside sand ONE / 5 at 586 degrees absolute: p ONE, deltas
+	## 419_430 and -419_430.
+	## (4,13) | (5,13): pooling_composition_and_pool_temperature's body,
+	## air ONE + steam ONE at 333 degrees absolute beside an empty cell: p
+	## 1_115_528, (4,13) gives 557_765 of each; the air's share carries
+	## mul_div(3199, 164_453, 631_213) = 833 and the steam's mul_div(2366,
+	## 171_305, 466_760) = 868, the fine thermal mass 466_760 formed behind
+	## the air's share (with the first, 631_213, it would carry 642)
+	## [second_share_afresh].
+	## (7,13) to (9,13): pooling_full_cell_overflow's body, air 3 ONE | six
+	## body portions | empty: (8,13) cannot take air and is dropped
+	## (overflow_count 1), (9,13) behind it is eligible [ineligible].
+	## (11,13) | (12,13), air ONE + 1000 | ONE - 1000: p ONE, deltas 1000
+	## and -1000 inside 5242: lists formed, no trigger [quiet].
+	## (14,13) | (15,13), air ONE + 5242 | ONE - 5242: deltas at the band,
+	## not beyond it: no trigger [at_band].
+	## (17,13) | (18,13), air ONE + 5243 | ONE - 5243: both a quantum beyond
+	## the band [over_by_one]; (18,13) takes into its air slot 0
+	## [merge_first].
+	## (20,13) to (22,13), air ONE + 6000 | ONE - 3000 | ONE - 3000: only the
+	## surplus out of band [first_only]; give = mul_div(3000, 6000, 6000) =
+	## 3000 each, the first taking half the pool's thermal mass and so a
+	## part of its energy [takes_part].
+	## (1,15) to (3,15), air ONE + 3000 | ONE + 3000 | ONE - 6000: only the
+	## last cell, a deficit, out of band [last_only, by_deficit].
+	## (5,15) to (7,15), air 600_000 + steam 448_577 | empty | air 524_287:
+	## sum Q 1_572_864, sum C 3 ONE, p = 524_288; deltas 524_289, -524_288
+	## and -1, D 524_289. (5,15) gives 600_000 * 524_289 / 1_048_577 =
+	## 300_000 and 448_577 * 524_289 / 1_048_577 = 224_288 (two floors):
+	## moved 524_288, below D. (6,15): give = mul_div(524_288, 524_288,
+	## 524_289) = 524_287; (7,15): give = mul_div(1, 524_288, 524_289) = 0,
+	## the delivery's first return with the pool not empty, and no note
+	## [give_zero_sealed, nothing_received].
+	## (9,15) | (10,15), steam 1 + air 2 ONE | empty: sum Q 2 ONE + 1, p =
+	## mul_div(2 ONE + 1, ONE, 2 ONE) = ONE, deltas ONE + 1 and -ONE; the
+	## steam's share is 1 * (ONE + 1) / (2 ONE + 1) = 0 and the air's behind
+	## it 2 ONE * (ONE + 1) / (2 ONE + 1) = ONE [zero_share]; the pool's
+	## entry 0, steam, holds 0 before its entry 1 [empty_entry].
+	## (12,15) to (14,15): (12,15) water 1000 | air 500 under OWNER_LIQUID |
+	## air 400_000 as gas; (13,15) air 2 ONE; (14,15) water 1000 | air 300
+	## under OWNER_LIQUID. Capacities 1_047_076, ONE, 1_047_276: sum Q
+	## 2_497_152, sum C 3_142_928, p = 833_125; deltas -431_933, 1_264_027,
+	## -832_092. (12,15) takes into its gas slot 2, past the air of slot 1
+	## under another owner [merge_later, other_owner_passed]; (14,15) gets a
+	## new slot behind its two.
+	## (2,17) | (3,17) beside the sky cell (1,17), empty | air 3 ONE: a sky
+	## body, p ONE, deltas -ONE and 2 ONE; (2,17): give = min(ONE, 2 ONE) =
+	## ONE, received ONE, nothing left to enter [sky_gives_deficit,
+	## sky_covered].
+	## (6,17) to (8,17) beside the sky cell (5,17), empty | empty | air ONE +
+	## 300_000: deltas -ONE, -ONE, 300_000; (6,17): give = min(ONE, 300_000),
+	## the pool whole, and 748_576 of ambient air [sky_gives_pool,
+	## sky_rest_part]; (7,17): the pool empty, the delivery's first return,
+	## and ONE of ambient air [pool_empty_sky, sky_rest_all].
+	## (2,19) | (3,19) beside the sky cell (1,19), empty | air ONE: deltas
+	## -ONE and 0, a cell of gas taking no part [zero_delta_gas].
+	## (6,19) to (8,19) beside the sky cell (5,19), air 300_001 | empty | air
+	## ONE + steam ONE + 1: deltas -748_575, -ONE, ONE + 1.
+	## (14,21) to (16,21), air ONE - 3000 | ONE + 6000 | ONE - 3000, across
+	## the border of chunks 7 and 8: p ONE, deltas -3000, 6000, -3000;
+	## (15,21) gives 6000; give = mul_div(3000, 6000, 6000) = 3000 each.
+	## (16,21), not the body's first deficit cell, is the one noted cell of
+	## chunk 8, which only its delivery's mark reaches [mark_taker_alone,
+	## mark_later_taker_alone].
+	##
+	## The product's fast_deliveries behind tick 0 is the number of eligible
+	## deficit cells of the bodies that reach their distribution, by the
+	## list above: 1 + 0 (asleep) + 1 + 19 + 20 + 1 + 1 + 1 (the full cell
+	## dropped) + 0 + 0 + 1 + 2 + 1 + 2 + 1 + 2 + 1 + 2 + 1 + 2 + 2 = 61.
+	##
+	## The second world, GasPoolingWalks.SECOND_MAP, 20 by 17 (3 by 3
+	## chunks, the last column 4 wide and the last row 1 high): a room of
+	## two rows, 34 cells, more than the 22 of the scene's largest body, so
+	## that the two side lists grow under the walk that fills them
+	## [second_larger], with air in its upper row alone; two levelling
+	## pairs, one in the last chunk row; the composition body. Its first
+	## run is compared as well with a fresh GasPass's on a copy and changes
+	## the world [second_world].
+	##
+	## GasPoolingWalks.direct holds what no run reaches, each on a state
+	## laid by hand, the product beside the reference (_classify_and_collect
+	## beside _classify and then _collect_sides; _remove_surplus;
+	## _distribute) or _deliver_fast beside _deliver, on two copies; before
+	## each call the pool's arrays hold stale figures behind their counts
+	## and the side lists stale cells behind theirs. Why no run reaches
+	## each, and its figures:
+	## c_all_surplus, c_all_deficit, c_sides: the classification of one
+	## segment, entries 2 to 6 of body_cells (cells 3 to 7 of an 11 by 1
+	## world: air 300_000 | air 1 | air ONE | air 2 ONE | air 500_000, each
+	## of capacity ONE, a body of two cells before the segment and one
+	## behind it), at a pressure handed, every delta 77 before the call. At
+	## p 0 every cell is a surplus (at tick 0 every pooled body of the
+	## scene holds, by the deltas above, a cell on each side or a cell of
+	## delta 0, so no list is filled to its segment's size there): deltas
+	## 300_000, 1, ONE, 2 ONE, 500_000, the surplus list [3, 4, 5, 6, 7]
+	## from an empty array, the cell of delta 1 in it.
+	## At p 3 ONE every cell is a deficit: deltas 300_000 - 3 ONE, 1 - 3
+	## ONE, -2 ONE, -ONE, 500_000 - 3 ONE. At p ONE, over lists that hold
+	## seven stale cells: deltas 300_000 - ONE, 1 - ONE, 0, ONE, 500_000 -
+	## ONE, the surplus [6], the deficit [3, 4, 7], cell 5 with its gas in
+	## neither, and the deltas of the cells outside the segment still 77.
+	## x_missing_index: a substance of a surplus cell missing from the
+	## pool's index (_collect_pool_subs lists every gas of every surplus
+	## cell, so a run never meets it): air 600_000 + steam 400_000 with
+	## delta 500_000 of Q 1_000_000 and the pool's substances steam, sand:
+	## shares 300_000 and 200_000; the air's goes to index -1, the amounts'
+	## last entry, 7 + 300_000, two entries behind the count 2: [200_000,
+	## 0, 7, 300_007]; moved 500_000, cell 0 touched, chunk 0 marked. The
+	## cell is free and its wall_substance word holds iron (no writer
+	## leaves one): no wall term is added.
+	## x_stale_surplus_entry: cell 2, in the list behind its count with
+	## delta 1000, keeps air ONE at 1378.
+	## x_wall_cell: a wall cell that holds gas (a body's cells are of kind
+	## free, never walls): air ONE + steam ONE in an iron wall at energy
+	## 2^50 (so large that a quantum of the fine thermal mass shows in a
+	## share), delta ONE of 2 ONE: the fine thermal mass counts the wall,
+	## 309_165 + 322_048 + 929_535_382 = 930_166_595 (631_213 without it);
+	## the air's share ONE / 2 carries mul_div_wide(2^50, 154_582,
+	## 930_166_595) = 187_110_416_924, the steam's mul_div_wide(2^50 -
+	## 187_110_416_924, 161_024, 154_582 + 322_048 + 929_535_382 =
+	## 930_012_012) = 194_907_995_803.
+	## x_gives_nothing: every share 0 (air 3 + steam 3, delta 1 of 6: 3 * 1 /
+	## 6 = 0): moved 0, no touch, no mark, the world as it was. A run meets
+	## it only in a body whose other notes hide it.
+	## x_junk_kept, x_junk_cleared: a solvent word of 3 in slot 5, behind
+	## the count 2, of air | sand 100_000 as powder (no writer of the world
+	## leaves one): with air ONE and delta ONE / 2 nothing is emptied and
+	## the word stays; with air 1000 and delta 1000 the sand moves to slot
+	## 0, the count is 1 and slots 1 to 5 are cleared, solvent -1.
+	## x_junk_substance: the same cell with a substance word (steam) in
+	## slot 4 behind the count, air ONE and delta ONE / 2: nothing is
+	## emptied and the word stays.
+	## x_no_mass: air 3 at energy 5, delta 3: the fine thermal mass (3 *
+	## 316_585_764) >> 30 is 0, so the share carries no energy: the cell
+	## keeps 5, the pool's energy 0 (a cell that small is emptied only at a
+	## target of 0, which a capacity of ONE has at p 0 alone, below any
+	## trigger).
+	## x_whole_mass: air ONE + steam ONE at ambient (2815), delta 2 ONE:
+	## the steam's share is the cell's whole fine thermal mass and carries
+	## all it then holds: the cell at 0, the pool's energy 2815 (a cell of
+	## gas alone is emptied only at capacity 0 or p 0).
+	## x_small_mass: air 10 + steam 7 at energy 1000, delta 10 of Q 17 (fine
+	## thermal masses of a few quanta, where one quantum of the cell's
+	## changes a share): the air's share 10 * 10 / 17 = 5 of fine mass (5 *
+	## 316_585_764) >> 30 = 1 out of 2 + 2 = 4 carries 250; the steam's 7 *
+	## 10 / 17 = 4 of fine mass (4 * 329_777_152) >> 30 = 1 out of 1 + 2 = 3
+	## carries 750 / 3 = 250: moved 9, the cell air 5 | steam 3 at 500, the
+	## pool's energy 500.
+	## x_solute_first: ash 500 dissolved in slot 2 | air 1000 | water 1000,
+	## delta 1000: the dissolved slot is slot 0; compact leaves ash with
+	## solvent 1 | water. x_solute_last: air 1000 | water 1000 | ash 500
+	## dissolved in slot 1: water | ash with solvent 0.
+	## x_all_dissolved: air 1000 as gas with a solvent word of 1 | water
+	## 1000 with a solvent word of 0 (no slot of the cell at -1; no writer
+	## leaves one), delta 1000: CellWorld.compact drops the water with the
+	## air it names: count 0, both slots cleared.
+	## x_heavy_gas: a gas portion whose substance's product is above 2^30
+	## (the scene's gases are air and steam, products 316_585_764 and
+	## 329_777_152, whose high term is 0): iron 300_000 under OWNER_GAS |
+	## air 500_000 | water 100_000 at ambient (1_647_447), delta 400_000 of
+	## Q 800_000. Iron's product 951_844_231_499 = 886 * 2^30 +
+	## 508_975_435. The iron's share 150_000 of fine mass 150_000 * 886 +
+	## ((150_000 * 508_975_435) >> 30) = 132_971_103 out of 265_942_206 +
+	## 147_421 + 102_400_000 = 368_489_627 carries 594_488; the air's
+	## 250_000 of fine mass 73_710 out of 132_971_103 + 147_421 +
+	## 102_400_000 = 235_518_524 carries mul_div_wide(1_052_959, 73_710,
+	## 235_518_524) = 329.
+	## x_one_quantum: air 3, delta 1: a share of 1, moved 1, the cell
+	## touched and marked.
+	## y_take_and_note: one deficit cell, delta -1000, pool air 600 + steam
+	## 300 with energy 50, moved 900, D 1000: give 900, the whole pool, fine
+	## 176 + 92 of the pool's 268, energy 50; the cell touched, chunk 0
+	## marked, by this note alone; the stale cell 2 untouched; one delivery.
+	## y_two_cells_total: two cells of delta -400, moved 900, D 800: give
+	## 450 each; the first takes 300 + 150; the pool's total is then 450
+	## (not 457 with the stale 7), so the second takes 300 + 150.
+	## y_nothing_received: delta -1, moved 5, D 10: give 0: no touch, no
+	## mark, the pool's energy still 50, one delivery counted.
+	## y_moved_not_total: moved 900 over a pool of air 600 + steam 200 (a
+	## run's pool holds moved before its first delivery), delta -450, D
+	## 900: give 450, air 450 * 600 / 900 = 300 and steam 450 * 200 / 900 =
+	## 100.
+	## y_sky_rest: sky, delta -1000, pool air 300: give 300, then 700 of
+	## ambient air entered. y_sky_covered: sky, delta -300, pool air 300:
+	## the deficit covered, no ambient air, nothing booked as entered (in a
+	## run another cell of the tick books air). y_no_air: as y_sky_rest
+	## with props that hold no "Air" (air_id 0): 300 of the fume and
+	## nothing entered.
+	## y_one_quantum: delta -1, pool air 1, moved 1, D 1: give 1, a q of 1
+	## from an entry of 1 at pool_left 1; the cell touched and marked.
+	## v_guard: give 5 of a pool_left 0 with 5 held: returns 0 (_distribute
+	## hands a pool_left of 0 only with a give of 0).
+	## v_clamp: give 12 of a pool_left 6 (air 4 + steam 2): capped at 6
+	## (_distribute's give is at most the pool's total): received 6.
+	## v_refused: the pool steam 300 + air 600 (energy 268, fine 92 + 176)
+	## to a cell of six slots that holds air 100: the steam is refused
+	## (overflow_count 1) and stays; the air merges: 700, received 600,
+	## energy mul_div(268, 176, 268) = 176, the pool keeps 92 (the slot
+	## check drops such a cell before the distribution).
+	## v_last_slot: the pool air 300 to a cell of five body portions: the
+	## air gets slot 5, the count SLOTS, no overflow.
+	## v_new_slot_junk: a solvent word of 0 in the free slot 1: the new
+	## slot's solvent is -1.
+	## v_other_owner_and_dissolved: air 500 under OWNER_LIQUID | water 1000
+	## | air 200 as gas dissolved in slot 1 | steam 50, the pool air 300 +
+	## steam 30, give 330: the air passes slots 0 and 2 and gets slot 4;
+	## the steam merges into slot 3: 80.
+	## v_entry_beyond_count: the pool's count 1 with air 300 (energy 1000)
+	## and a stale steam 40 behind it: received 300 with all 1000, no steam.
+	## v_zero_q_absent: the pool air 1000 + steam 2, give 300 of 1002: air
+	## 299, steam 300 * 2 / 1002 = 0 and no slot for it.
+	## v_no_mass: the pool air 3 with energy 9: fine thermal mass 0: the
+	## cell takes 3 and no energy.
+	## v_heavy_gas: the pool iron 300 + air 600 with energy 1000, give 450
+	## of 900: iron 150 and air 300, of fine mass 150 * 886 + ((150 *
+	## 508_975_435) >> 30) + 88 = 132_971 + 88 = 133_059 out of 265_942 +
+	## 176 = 266_118: energy mul_div(1000, 133_059, 266_118) = 500.
+	## Break: GasPooling._remove_surplus forming the cell's fine thermal
+	## mass once a cell, before its slots, not afresh a share: the first
+	## difference at tick 0, by state_hash.
+	var d := GasPoolingWalks.differential()
+	var x := GasPoolingWalks.direct()
+	var rec: Dictionary = d["rec"]
+	var seen := GasPoolingWalks.flags(rec, GasPoolingWalks.NAMES)
+	var ones := PackedInt32Array()
+	ones.resize(GasPoolingWalks.NAMES.size())
+	ones.fill(1)
+	var x_seen := GasPoolingWalks.flags(x, GasPoolingWalks.X_NAMES)
+	var x_ones := PackedInt32Array()
+	x_ones.resize(GasPoolingWalks.X_NAMES.size())
+	x_ones.fill(1)
+	var deliveries: PackedInt32Array = d["deliveries"]
+	var compared: int = d["compared"]
+	var ok := (str(d["first"]) == "none" and compared == GasPoolingWalks.TICKS + GasPoolingWalks.SECOND_TICKS
+		and compared == 7 and bool(d["made_ok"]) and bool(d["primed_ok"]) and bool(d["as_laid"]) and seen == ones
+		and deliveries.size() == 7 and deliveries[0] == 61 and str(x["first"]) == "" and x_seen == x_ones)
+	var where: Dictionary = rec["where"]
+	var msg := ("expected no difference over 7 runs, the poolings made as said, the world of tick 0 as laid, every "
+		+ "witness seen, 61 deliveries behind tick 0 and no difference in a state laid by hand, each reached; got "
+		+ "first %s, %d runs, made %s, primed %s, as laid %s, not seen [%s], deliveries %s, by hand first [%s], not "
+		+ "reached [%s]; first seen: %s") % [d["first"], compared, str(d["made_ok"]), str(d["primed_ok"]),
+			str(d["as_laid"]), GasPoolingWalks.missing(rec, GasPoolingWalks.NAMES), str(deliveries), x["first"],
+			GasPoolingWalks.missing(x, GasPoolingWalks.X_NAMES), str(where)]
+	return H.result("pooling_walks_are_the_reference_walks", ok, msg)
+
+
+static func _deliveries_of(pooling: GasPooling, w: CellWorld, p: CellProps, sleep: ChunkSleep) -> int:
+	## The pooling's fast_deliveries behind one run on w with a field
+	## refreshed whole and a ledger of its own.
+	pooling.run(w, p, _refreshed(w, p), sleep, GasLedger.new())
+	return pooling.fast_deliveries
+
+
+static func _count_world(scene: int, p: CellProps) -> CellWorld:
+	## The worlds of pooling_fast_deliveries_count, each at ambient: 0, the
+	## world of pooling_levels_two_cells; 1, of
+	## pooling_inactive_body_untouched; 2, the second world of
+	## pooling_sky_deficit_draws_ambient (a sky cell over air ONE over an
+	## empty cell); 3, of pooling_sky_surplus_exits_through_top.
+	var w: CellWorld
+	if scene == 0:
+		w = CellWorld.new(2, 1)
+		_gas(w, 0, 0, H.AIR, 2 * ONE)
+	elif scene == 1:
+		w = CellWorld.new(16, 1)
+		w.mask[w.idx(8, 0)] = CellWorld.MASK_WALL
+		_gas(w, 0, 0, H.AIR, 2 * ONE)
+		_gas(w, 9, 0, H.AIR, 2 * ONE)
+	elif scene == 2:
+		w = CellWorld.new(1, 3)
+		w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+		_gas(w, 0, 0, H.AIR, ONE)
+		_gas(w, 0, 1, H.AIR, ONE)
+	else:
+		w = CellWorld.new(1, 4)
+		w.mask[w.idx(0, 0)] = CellWorld.MASK_SKY
+		for y in range(4):
+			_gas(w, 0, y, H.AIR, ONE)
+		_gas(w, 0, 3, H.STEAM, ONE)
+	w.reset_energy_ambient(p)
+	return w
+
+
+static func _test_fast_deliveries_count() -> Dictionary:
+	## GasPooling.fast_deliveries is the calls of _deliver_fast the last
+	## run's distributions made: _distribute calls it once for each cell of
+	## the deficit list as the slot check left it, and nothing else calls
+	## it; run sets it to 0 at its head. Derived for four worlds, each run
+	## by a GasPooling of its own with a field refreshed whole:
+	## The world of pooling_levels_two_cells (air 2 ONE beside an empty
+	## cell, sealed, all awake): one body, deltas ONE and -ONE, the empty
+	## cell eligible: the loop runs once: 1. The same pooling's second run,
+	## a tick later (the sleeper's begin_tick, a field refreshed whole): the
+	## deltas are 761 and -758 inside the bands 5230 and 5238 (that test's
+	## comment), the body does not trigger and _distribute is not reached:
+	## 0, the first run's 1 set back by run's head.
+	## The world of pooling_inactive_body_untouched (16 by 1, a wall at
+	## (8,0), air 2 ONE at (0,0) and at (9,0), chunk 0 active and chunk 1
+	## asleep): the left body's p is 262_144, (0,0) the one surplus cell and
+	## its seven empty cells below target by 262_144 each, all eligible: the
+	## loop runs seven times; the right body holds no active cell and is not
+	## pooled: 7 (the brief's 0 counts the right body alone).
+	## A sky cell over air ONE over an empty cell (1 by 3): p ONE, (0,1) at
+	## its target, (0,2) below it by ONE, no surplus, the pool's substances
+	## air alone, which the empty cell can take: the loop runs once with
+	## moved 0, and _deliver_fast returns at its head (give min(ONE, 0) = 0):
+	## 1, a call counted though it delivers nothing.
+	## The world of pooling_sky_surplus_exits_through_top (a sky cell over
+	## air ONE, air ONE, air ONE + steam ONE): (0,3) above target by ONE,
+	## the two others at theirs: no deficit cell, the loop does not run: 0;
+	## the pool leaves through the exit cell by _exit_leftover's _deliver,
+	## which counts nothing.
+	## A ReferenceGasPooling reads 0 behind each of the five runs (its
+	## _distribute delivers by _deliver). And through the gas pass: a
+	## GasPass on the levelling world, awake, reads pooling.fast_deliveries
+	## 1 (two cells in one row, one gas: no link, no rise, no exchange, so
+	## the pooling meets the world as laid), a ReferenceGasPass 0 with a
+	## ReferenceGasPooling.
+	## Break: fast_deliveries += 1 in GasPooling._deliver as well: the five
+	## runs read [1, 0, 7, 1, 1], the fourth world's 1 for 0, and the
+	## reference's the same; or the increment behind _deliver_fast's
+	## first return: [1, 0, 7, 0, 0], the third world's 0 for 1; or run
+	## without its reset: [1, 1, 7, 1, 0], the first world's second run 1
+	## for 0.
+	var p := H.make_props()
+	var got := PackedInt32Array()
+	var ref_got := PackedInt32Array()
+	for as_reference: bool in [false, true]:
+		var counts := PackedInt32Array()
+		var pooling: GasPooling = ReferenceGasPooling.new() if as_reference else GasPooling.new()
+		var w := _count_world(0, p)
+		var sleep: ChunkSleep = H.awake(w)
+		counts.append(_deliveries_of(pooling, w, p, sleep))
+		sleep.begin_tick()
+		counts.append(_deliveries_of(pooling, w, p, sleep))
+		pooling = ReferenceGasPooling.new() if as_reference else GasPooling.new()
+		w = _count_world(1, p)
+		counts.append(_deliveries_of(pooling, w, p, H.half_awake(w, 1, 0)))
+		for scene in range(2, 4):
+			pooling = ReferenceGasPooling.new() if as_reference else GasPooling.new()
+			w = _count_world(scene, p)
+			counts.append(_deliveries_of(pooling, w, p, H.awake(w)))
+		if as_reference:
+			ref_got = counts
+		else:
+			got = counts
+	var gp := GasPass.new()
+	var rp := ReferenceGasPass.new()
+	var wg := _count_world(0, p)
+	var wr := _count_world(0, p)
+	gp.run(wg, p, PackedInt32Array(), H.awake(wg))
+	rp.run(wr, p, PackedInt32Array(), H.awake(wr))
+	var pass_count: int = gp.pooling.fast_deliveries
+	var ref_pass_count: int = rp.pooling.fast_deliveries
+	var ref_made := rp.pooling is ReferenceGasPooling and not (gp.pooling is ReferenceGasPooling)
+	var ok: bool = (got == PackedInt32Array([1, 0, 7, 1, 0]) and ref_got == PackedInt32Array([0, 0, 0, 0, 0])
+		and pass_count == 1 and ref_pass_count == 0 and ref_made and wg.gas_quantity(1) == ONE
+		and wr.gas_quantity(1) == ONE)
+	var msg := ("expected fast_deliveries [1, 0, 7, 1, 0] over the five runs and [0, 0, 0, 0, 0] for the reference, 1 "
+		+ "and 0 through the gas passes with the reference's pooling a ReferenceGasPooling and both worlds levelled; "
+		+ "got %s and %s, %d and %d, made %s, (1,0) at %d and %d") % [str(got), str(ref_got), pass_count,
+			ref_pass_count, str(ref_made), wg.gas_quantity(1), wr.gas_quantity(1)]
+	return H.result("pooling_fast_deliveries_count", ok, msg)

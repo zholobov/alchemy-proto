@@ -1974,7 +1974,7 @@ static func _observed_pass(o: ReferenceGasPass, w: CellWorld, p: CellProps, sky:
 	if w != o._world:
 		o.field = GasField.new(w)
 		o.advection = ReferenceGasAdvection.new()
-		o.pooling = GasPooling.new()
+		o.pooling = ReferenceGasPooling.new()
 		o.field.refresh_all(w, p)
 		o._world = w
 	if o._active_cells.size() < w.cell_count:
@@ -2010,10 +2010,15 @@ static func _observed_pass(o: ReferenceGasPass, w: CellWorld, p: CellProps, sky:
 static func _primed(gp: GasPass, adv: GasAdvection, w: CellWorld, p: CellProps) -> GasPass:
 	## The five statements of GasPass.run that make a pass's helpers for a
 	## new world, with adv as its advection (so a test can set the
-	## advection's reverse_units before the first run); returns gp.
+	## advection's reverse_units before the first run) and the pooling its
+	## run would make (ReferenceGasPass.run's for a ReferenceGasPass, else
+	## GasPass.run's); returns gp.
 	gp.field = GasField.new(w)
 	gp.advection = adv
-	gp.pooling = GasPooling.new()
+	if gp is ReferenceGasPass:
+		gp.pooling = ReferenceGasPooling.new()
+	else:
+		gp.pooling = GasPooling.new()
 	gp.field.refresh_all(w, p)
 	gp._world = w
 	return gp

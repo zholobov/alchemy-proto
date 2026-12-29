@@ -586,9 +586,10 @@ static func observed_pass(o: GasPass, w: CellWorld, p: CellProps, sky: PackedInt
 		o.field = GasField.new(w)
 		if o is ReferenceGasPass:
 			o.advection = ReferenceGasAdvection.new()
+			o.pooling = ReferenceGasPooling.new()
 		else:
 			o.advection = GasAdvection.new()
-		o.pooling = GasPooling.new()
+			o.pooling = GasPooling.new()
 		o.field.refresh_all(w, p)
 		o._world = w
 	if o._active_cells.size() < w.cell_count:

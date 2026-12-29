@@ -4,19 +4,23 @@ extends GasPass
 ## of the pass-speed plan's second round (design 2026-12-28, section 15),
 ## as far as the round's forms have changed the gas pass and its helpers:
 ## it makes a ReferenceGasAdvection (form F2) where GasPass.run makes a
-## GasAdvection, with a GasField and a GasPooling as the product makes
-## them; its _links (form F4's links) and _diffusion (form F8) are the
+## GasAdvection and a ReferenceGasPooling (form F4's pooling) where it
+## makes a GasPooling, with a GasField as the product makes it; its
+## _links (form F4's links) and _diffusion (form F8) are the
 ## round's-start text, which hands every in-bounds neighbour of an active
 ## free or pile cell to _list_link and every pair it forms to
 ## _list_diffusion, those two helpers then making the kind tests; it is
 ## otherwise the product's own. The reference of
 ## advection_walks_are_the_reference_walks (tests/unit/test_gas_advection.gd),
 ## of gas_links_walk_is_the_reference_walk and
-## gas_diffusion_walk_is_the_reference_walk (tests/unit/test_gas_pass.gd)
+## gas_diffusion_walk_is_the_reference_walk (tests/unit/test_gas_pass.gd),
+## of pooling_walks_are_the_reference_walks and
+## pooling_fast_deliveries_count (tests/unit/test_gas_pooling.gd)
 ## and of the soak's third tick (tests/unit/test_pass_speed_soak.gd,
 ## PassSpeedHelpers.set_references). It adds no count and increments none:
 ## link_calls and diffusion_calls, which GasPass.run sets to 0 at its head
-## and only the product's two walks increment, read 0 behind every run.
+## and only the product's two walks increment, read 0 behind every run,
+## and so does its pooling's fast_deliveries (ReferenceGasPooling).
 ## A CellTick takes one in its gas pass's place before its first tick
 ## (PassSpeedHelpers.set_references).
 
@@ -25,13 +29,13 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 	## GasPass.run with the reference helpers: when the world is another
 	## object than the last run's, the field, the advection and the pooling
 	## are made here first (the five statements of GasPass.run that make
-	## them, with ReferenceGasAdvection for GasAdvection), so the test of
-	## GasPass.run that follows finds the world its own and makes nothing;
-	## then GasPass.run.
+	## them, with ReferenceGasAdvection for GasAdvection and
+	## ReferenceGasPooling for GasPooling), so the test of GasPass.run that
+	## follows finds the world its own and makes nothing; then GasPass.run.
 	if world != _world:
 		field = GasField.new(world)
 		advection = ReferenceGasAdvection.new()
-		pooling = GasPooling.new()
+		pooling = ReferenceGasPooling.new()
 		field.refresh_all(world, props)
 		_world = world
 	super(world, props, sky_cells, sleep)

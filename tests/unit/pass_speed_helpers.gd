@@ -46,10 +46,11 @@ static func set_references(t: CellTick) -> void:
 	## burner_temperature_q, substeps, by_marks), the powder pass by
 	## ReferencePowderPass (reverse_units, pass_by_empty) and the gas pass
 	## by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
-	## ReferenceGasAdvection, and the gas pass writes its advection's
-	## pass_by_dead before every advection run; its links and diffusion
-	## are the round's-start walks). Called before the tick's
-	## first run_tick, and again on a loaded tick, whose passes are new.
+	## ReferenceGasAdvection and a ReferenceGasPooling, and the gas pass
+	## writes its advection's pass_by_dead before every advection run; its
+	## links and diffusion are the round's-start walks). Called before the
+	## tick's first run_tick, and again on a loaded tick, whose passes are
+	## new.
 	var heat := ReferenceHeatPass.new()
 	heat.burner_on = t.heat.burner_on
 	heat.burner_temperature_q = t.heat.burner_temperature_q
@@ -77,7 +78,10 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## (form F2), read as 0 while the gas pass has made no advection;
 	## "link_calls" and "diffusion_calls", GasPass.link_calls (form F4's
 	## links) and diffusion_calls (form F8), which GasPass.run sets to 0 at
-	## its head, a reference's run included.
+	## its head, a reference's run included; "fast_deliveries",
+	## GasPooling.fast_deliveries (form F4's pooling), read as 0 while the
+	## gas pass has made no pooling, which GasPooling.run sets to 0 at its
+	## head and a ReferenceGasPooling never increments.
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
@@ -85,6 +89,7 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	counts["unwalked_origins"] = 0 if t.gas.advection == null else t.gas.advection.unwalked_origins
 	counts["link_calls"] = t.gas.link_calls
 	counts["diffusion_calls"] = t.gas.diffusion_calls
+	counts["fast_deliveries"] = 0 if t.gas.pooling == null else t.gas.pooling.fast_deliveries
 	return counts
 
 
