@@ -36,7 +36,9 @@ var burner_on := false
 ## chunk was last visited at one cycle and the run begins with no chunk
 ## marked since begin_tick (_enter). Off, the pass visits every chunk that
 ## is heat-active or active. Every result is the same either way, in the
-## tick's flow and outside it; _visits says what the rule leans on.
+## tick's flow and outside it; _visits says what the rule leans on (the
+## writers' marks and the props columns the pass reads) and the remedy for
+## code that breaks either lean, ChunkSleep.mark_all().
 var by_marks := true
 ## The chunks the last run's conduction visited, summed over its cycles
 ## (design E3).
@@ -178,9 +180,17 @@ func _visits(sleep: ChunkSleep, chunk: int) -> bool:
 	## (_conduct_chunk). The rule leans on every writer marking the chunk of
 	## each cell it writes, as exact sleeping does, and reads it more
 	## strictly: today a cell marked in the neighbouring chunk alone would
-	## still be visited. The answer for a chunk is one from the first call
-	## of a run to the last: the flags read here are written by begin_tick,
-	## mark_all and _leave alone, and _rule_on by _enter.
+	## still be visited. It leans as well on the props columns the pass
+	## reads (conductivity_q, heat_capacity_q, density_q) not being written
+	## under a live sleeper, which the static guard
+	## guard_props_columns_written_by_cell_props_alone
+	## (tests/unit/test_static_guards.gd) holds. Code that breaks either lean
+	## calls ChunkSleep.mark_all() after its writes: it clears the record of
+	## heat's cycles (so the next run has the rule off), makes every chunk
+	## heat-active (so that run visits every chunk) and makes the next gas
+	## snapshot refresh every cell. The answer for a chunk is one from the
+	## first call of a run to the last: the flags read here are written by
+	## begin_tick, mark_all and _leave alone, and _rule_on by _enter.
 	if sleep.heat_active[chunk] == 1:
 		return true
 	if sleep.active[chunk] != 1:

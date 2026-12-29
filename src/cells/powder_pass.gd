@@ -90,12 +90,13 @@ var _moved := PackedInt32Array()
 ## diagonal phase adds nothing to such a cell; see _advance).
 var _fed := PackedInt32Array()
 ## Rule W1's flags per chunk, sized to the tracker's chunk_count where each
-## substep begins (_find_holders): 1 where a slot is powder-owned or a cell
-## has a fall carry that is not 0 at the substep's head, or where a step's
-## destination lies (_mark); all 1 with pass_by_empty false. A chunk at 0
-## is passed by: none of its cells holds powder or a carry, so walking it
-## would write nothing. All 0 while no chunk is active: no search is made,
-## and no walk reads a flag.
+## substep begins (_find_holders). With pass_by_empty false every flag is
+## 1. With it true, while no chunk is active every flag is 0: no search is
+## made, and no walk reads a flag. Otherwise a flag is 1 where the chunk
+## holds a powder-owned slot or a cell whose fall carry is not 0 at the
+## substep's head, or where a step's destination lies (_mark), and 0
+## elsewhere; an active chunk at 0 is passed by: none of its cells holds
+## powder or a carry, so walking it would write nothing.
 var _holds := PackedInt32Array()
 
 

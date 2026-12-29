@@ -6,7 +6,7 @@ The full record is `tests/perf/passes/REPORT.md`. Base `40d9f59`, against head `
 |---|---|---|---|
 | E4 bridge probe `--parts` | 5 scenes' hashes plain and timed equal to the base's; "the two state hashes are equal" in every scene | 8.05 to 8.38 | PASS |
 | E4 idle probe `--parts` | -2122350584984973696 in its three rows | 8.38 to 8.35 | PASS |
-| E4 gas probe | normalised lines of head and base equal (empty diff); 24 of 24 M2 gas logs equal too | 8.35 | PASS |
+| E4 gas probe | normalised lines of head and base equal (the diff file holds the command, its date and `diff exit 0`, no diff line); 24 of 24 M2 gas logs equal too | 8.35 | PASS |
 | E5 unit suite | `Total: 1118  Passed: 1118  Failed: 0`, 0 WARNING, 0 SCRIPT ERROR | 8.12 to 9.78 | PASS |
 | E5 integration, headless | `Total: 12  Passed: 1  Failed: 0  Skipped: 11` | 9.93 | PASS |
 | M1 `moving` | means 64.889 / 119.579 ms = 0.5426 (at most 0.60) | 8.05 to 12.89 | PASS |
@@ -17,7 +17,7 @@ The full record is `tests/perf/passes/REPORT.md`. Base `40d9f59`, against head `
 | M2 gas pour, tick 1 | medians 23.313 / 32.120 ms = 0.7258 | 12.60 to 13.84 | PASS |
 | M2 gas puff, tick 1 | medians 21.421 / 66.623 ms = 0.3215 | 12.60 to 13.84 | PASS |
 
-**The first run, on `60c4142`** (logs `logs/first-run-60c4142/`, loads 11.29 to 12.93):
+**The first run, on `60c4142`** (logs `logs/first-run-60c4142/`, loads 11.19 to 12.93):
 
 - E4 passed.
 - E5 passed: 1117 of 1117, and the integration runner at its norm.

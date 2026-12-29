@@ -36,6 +36,7 @@ static func run_tests() -> Array:
 		_test_soak_powder_into_pool(),
 		_test_soak_puff_and_sinking_front(),
 		_test_soak_burner_under_liquid(),
+		_test_soak_burner_under_moving_pool(),
 		_test_soak_sleeps_and_wakes(),
 		_test_soak_loaded_mid_run(),
 		_test_soak_timed_doubles_in_step(),
@@ -267,6 +268,31 @@ static func _test_soak_burner_under_liquid() -> Dictionary:
 	var r := P.run_pair(on, off, SOAK_TICKS, false)
 	var ok: bool = r["diff_tick"] == -1 and _above(r, PackedStringArray(["w3", "w4"]))
 	return H.result("soak_burner_under_liquid", ok, "expected no difference and w3, w4 above 0; got %s" % P.said(r))
+
+
+static func _test_soak_burner_under_moving_pool() -> Dictionary:
+	## Scene (the final review's Minor 10 and first recommended check;
+	## ledger ruling PS-R23): the moving pool of soak_pool_moving
+	## (_moving_pool(false) for both members, the off member through _off)
+	## with a burner-on event at tick 0 on both, as soak_burner_under_liquid
+	## queues it; 60 ticks. The bridge's build rewrites cells of the pool at
+	## every tick while the burner heats the vessel's floor under it, so a
+	## heat flux runs through chunks the pool keeps active. Asserts: no
+	## difference, and w3, w4 above 0. Why: W3, the air above the pool
+	## stands in pairs of the same one gas, which diffusion passes by; W4,
+	## the chunks of the air above the pool are woken by the pool's chunks'
+	## marks alone, and those away from the warm front are not heat-active,
+	## so the heat run of one cycle passes them by.
+	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
+	## old predicate (heat-active or active): the pair parts at tick 2 by
+	## state_hash.
+	var on := _moving_pool(false)
+	var off := _off(_moving_pool(false))
+	for t: CellTick in [on, off]:
+		t.apply_inputs([{"tick": 0, "type": "burner", "on": true}])
+	var r := P.run_pair(on, off, SOAK_TICKS, false)
+	var ok: bool = r["diff_tick"] == -1 and _above(r, PackedStringArray(["w3", "w4"]))
+	return H.result("soak_burner_under_moving_pool", ok, "expected no difference and w3, w4 above 0; got %s" % P.said(r))
 
 
 static func _thin_pour() -> CellTick:

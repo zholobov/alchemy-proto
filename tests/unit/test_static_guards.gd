@@ -318,6 +318,21 @@ const STATIC_VAR_ALLOWED: PackedStringArray = ["liquids/liquid_gpu_frame.gd", "s
 const STATELESS_DIRS: PackedStringArray = ["res://src/liquids/", "res://src/cells/"]
 ## The project setting of D5: 0 is Ignore for a GDScript warning.
 const INTEGER_DIVISION_SETTING := "debug/gdscript/warnings/integer_division"
+## The props guard (pass-speed design 2026-12-28, 5.4; ledger ruling
+## PS-R17): the file that declares the columns of CellProps and is the one
+## allowed to write them, the roots walked, the three columns the heat pass
+## reads (which the columns read off PROPS_FILE must include), the methods
+## that change an array, and scripts the walk must be seen to reach.
+const PROPS_FILE := "res://src/cells/cell_props.gd"
+const PROPS_ROOTS: PackedStringArray = ["res://src/", "res://tools/"]
+const PROPS_HEAT_COLUMNS: PackedStringArray = ["conductivity_q", "heat_capacity_q", "density_q"]
+const PROPS_MUTATORS: PackedStringArray = [
+	"fill", "set", "resize", "append", "append_array", "push_back", "insert", "remove_at", "clear", "sort", "reverse",
+	"erase", "push_front", "pop_back", "pop_front", "pop_at", "shuffle", "assign",
+]
+const PROPS_MUST_SCAN: PackedStringArray = [
+	"src/cells/heat_pass.gd", "src/cells/gas_field.gd", "src/cells/cell_tick.gd", "tools/convert_substance_data.gd",
+]
 
 
 static func run_tests() -> Array:
@@ -335,6 +350,7 @@ static func run_tests() -> Array:
 		_test_integer_division_off_no_warning_ignore(),
 		_test_spawn_no_limit_named_by_no_source(),
 		_test_liquids_hold_no_static_state(),
+		_test_props_columns_written_by_cell_props_alone(),
 	]
 
 
@@ -1711,3 +1727,115 @@ static func _test_liquids_hold_no_static_state() -> Dictionary:
 			scanned_liquids.size(), STATIC_VAR_ALLOWED[1], STATIC_VAR_ALLOWED[0], scanned_cells, str(witnesses),
 			found_static.size(), "; ".join(found_static), in_twin, found_env.size(), "; ".join(found_env), rejects, passes]
 	return H.result("guard_liquids_hold_no_static_state", ok, msg)
+
+
+static func props_columns(text: String) -> PackedStringArray:
+	## The columns of CellProps as its text declares them: the name of every
+	## member `var` (at the line's head, the class's level) whose type or
+	## initializer is an array (a Packed*Array, an Array, a typed Array or
+	## an array literal), read off each line's code, in the file's order.
+	var typed := RegEx.create_from_string("^var\\s+(\\w+)\\s*:\\s*(?:Packed\\w+Array|Array)\\b")
+	var inferred := RegEx.create_from_string("^var\\s+(\\w+)\\s*:?=\\s*(?:Packed\\w+Array\\s*\\(|Array(?:\\[\\w+\\])?\\s*\\(|\\[)")
+	var columns := PackedStringArray()
+	for line in text.split("\n"):
+		var code := code_of(line)
+		var m := typed.search(code)
+		if m == null:
+			m = inferred.search(code)
+		if m != null:
+			columns.append(m.get_string(1))
+	return columns
+
+
+static func props_write_patterns(columns: PackedStringArray) -> PackedStringArray:
+	## The two forms of a write into a column, through any receiver (a
+	## member access `.column`): an assignment to the member or to an
+	## element of it (one level of brackets inside the index allowed), by
+	## `=` or a compound form (`+=`, `-=`, `*=`, `/=`, `%=`, `&=`, `|=`,
+	## `^=`, `<<=`, `>>=`, `**=`), never `==`, `<=`, `>=` or `!=`; and a call
+	## on the member of a method that changes an array (PROPS_MUTATORS).
+	var names := "(?:" + "|".join(columns) + ")"
+	var index := "(?:\\s*\\[(?:[^\\[\\]]|\\[[^\\[\\]]*\\])*\\])*"
+	return PackedStringArray([
+		"\\." + names + "\\b" + index + "\\s*(?:<<=|>>=|\\*\\*=|[-+*/%&|^]=|=(?!=))",
+		"\\." + names + "\\s*\\.\\s*(?:" + "|".join(PROPS_MUTATORS) + ")\\s*\\(",
+	])
+
+
+static func _test_props_columns_written_by_cell_props_alone() -> Dictionary:
+	## The props guard (the final review's Important 1): outside
+	## src/cells/cell_props.gd no script under src or tools writes a column
+	## of CellProps. Rule W4 of the heat pass (pass-speed design 2026-12-28,
+	## 5.4) and the gas field's cache (GasField.sole and the field's other
+	## figures) are exact only while the table does not change under a live
+	## sleeper (ledger ruling PS-R17): nothing in the game assigns a column
+	## after the build, and this guard is what fails the day something
+	## does. Code that must change a row calls ChunkSleep.mark_all() after
+	## the change. The columns are read off cell_props.gd at the test's time
+	## (props_columns: every member var whose type or initializer is an
+	## array), so a column added later is covered; conductivity_q,
+	## heat_capacity_q and density_q, the three the heat pass reads, must be
+	## among them. Every .gd file of res://src and res://tools and of every
+	## directory under them is read, a line's code alone (comments and
+	## string literals removed), cell_props.gd skipped, for the two forms of
+	## props_write_patterns: an assignment to `.column` or to an element of
+	## it, plain or compound, and a call on `.column` of a method that
+	## changes an array. The scanner proves itself on a fixture whose
+	## findings it must give exactly: an element assignment, a compound
+	## assignment, a whole-member assignment through a two-step receiver, a
+	## fill, a compound assignment whose index holds an index, an append,
+	## a set, a shift-assign written without spaces and a resize through
+	## self are found, lines 1 to 9; a read into a local, a comparison by
+	## `==`, an element read as a call's argument, a comment that names a
+	## column, comparisons by `<=` and `!=`, a column read inside another
+	## array's index, size and find, a message string and the two lines
+	## of an alias are not. What the scan does not see, and so what this
+	## guard does not hold: a write through an alias (`var q :=
+	## props.density_q` and then `q[i] = 0`, the fixture's last two lines),
+	## a write by a bare name in a script that extends CellProps, a write
+	## by name (`set("density_q", ...)`, `set_indexed`), a column handed to
+	## a function that writes its parameter, and a CellProps built anew in
+	## place of the old (`t.props = CellProps.new()`, which writes no
+	## column). Break: assign props.density_q[i] in a pass, or make the
+	## scan blind to the compound forms (the fixture's lines 2, 5 and 8
+	## then pass).
+	var columns := props_columns(FileAccess.get_file_as_string(PROPS_FILE))
+	var heat_named := true
+	for column in PROPS_HEAT_COLUMNS:
+		heat_named = heat_named and columns.has(column)
+	var patterns := props_write_patterns(columns)
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	for root in PROPS_ROOTS:
+		var scan := scan_tree(root, patterns)
+		var root_found: PackedStringArray = scan["found"]
+		var root_scanned: PackedStringArray = scan["scanned"]
+		for finding in root_found:
+			if not finding.begins_with(PROPS_FILE.trim_prefix("res://") + ":"):
+				found.append(finding)
+		scanned.append_array(root_scanned)
+	var unreached := PackedStringArray()
+	for path in PROPS_MUST_SCAN:
+		if not scanned.has(path):
+			unreached.append(path)
+	var fixture_written := ("\tprops.density_q[i] = 0\n\tworld.props.conductivity_q[s] += k\n\tt.props.heat_capacity_q = PackedInt64Array()\n"
+		+ "\tprops.density_q.fill(0)\n\tp.viscosity_q[w.sub[cell]] -= 1\n\tprops.names.append(\"Lead\")\n\tprops.colors.set(0, Color.RED)\n"
+		+ "\tprops.permeability_q[a]<<=2\n\tself.props.phase.resize(3)\n")
+	var fixture_read := ("\tvar d := props.density_q[i]\n\tif props.conductivity_q[a] == props.conductivity_q[b]:\n"
+		+ "\tvar m := mini(props.heat_capacity_q[s], k)\n\t## props.density_q[i] = 0 is the build's alone\n"
+		+ "\tif props.density_q[a] <= props.density_q[b] or props.phase[a] != 0:\n\tout[props.phase[s]] = 1\n"
+		+ "\tvar n := props.names.size() + props.names.find(\"Air\")\n\tmsg = \"props.density_q.fill(0)\"\n"
+		+ "\tvar q := props.density_q\n\tq[i] = 0\n")
+	var written_lines: Array[int] = []
+	for finding in findings(fixture_written, patterns, "fixture"):
+		written_lines.append(int(finding.get_slice(":", 1)))
+	var read_found := findings(fixture_read, patterns, "fixture")
+	var ok := (heat_named and written_lines == [1, 2, 3, 4, 5, 6, 7, 8, 9] and read_found.is_empty() and found.is_empty()
+		and unreached.is_empty() and scanned.size() > 20)
+	var msg := ("expected conductivity_q, heat_capacity_q and density_q among the columns read off %s, the fixture's writes "
+		+ "found at lines [1, 2, 3, 4, 5, 6, 7, 8, 9] and its reads passed, and no write of a column in the %d scripts "
+		+ "scanned under src and tools but in cell_props.gd (each of %d named scripts among them); got columns %s, fixture "
+		+ "lines %s, %d read finding(s): %s; not reached: [%s]; %d finding(s): %s") % [
+			PROPS_FILE, scanned.size(), PROPS_MUST_SCAN.size(), str(columns), str(written_lines), read_found.size(),
+			"; ".join(read_found), ", ".join(unreached), found.size(), "; ".join(found)]
+	return H.result("guard_props_columns_written_by_cell_props_alone", ok, msg)

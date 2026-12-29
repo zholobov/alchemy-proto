@@ -44,7 +44,7 @@ The 16 hash lines, in probe order, are equal by `diff` to the base's list `tests
 - every `<number> ms`;
 - every figure after "every tick" or "the build tick", with the tick it fell on;
 
-and makes runs of spaces one. The normalised files `logs/e4-gas-base.norm.txt` and `logs/e4-gas-head.norm.txt` (34 lines each) are equal: `logs/e4-gas.diff.txt` is empty. The ticks named beside the maxima were in fact the same in both trees (tick 0 and tick 1). Beyond the gate, the 24 gas logs of M2's takes normalise byte-equal to E4's base as well: 0 of 24 differ.
+and makes runs of spaces one. The normalised files `logs/e4-gas-base.norm.txt` and `logs/e4-gas-head.norm.txt` (34 lines each) are equal: `logs/e4-gas.diff.txt` holds the command, its date and `diff exit 0`, and no diff line. The ticks named beside the maxima were in fact the same in both trees (tick 0 and tick 1). Beyond the gate, the 24 gas logs of M2's takes normalise byte-equal to E4's base as well: 0 of 24 differ.
 
 **E5** (head `4cfd9c9`):
 
@@ -67,7 +67,7 @@ The figure is the bridge probe's line "the whole tick on the main thread: mean X
 
 - `moving`: the means are base 119.579 ms and head 64.889 ms. The ratio is **0.5426**, against the gate's at most 0.60: PASS.
 - `layered_moving`: the means are base 121.641 ms and head 62.687 ms. The ratio is **0.5153**: PASS.
-- **For comparison, the design's figures.** The spike's combined tree measured 250.0 to 128.8 ms in `moving` (0.515; design 5.6). The design's V2 expects "about 60 ms for the CPU side" when its ratio is applied to the liquids record's 117 ms. That is an expectation, not a measurement. The 64.9 ms here is measured, on this probe, today.
+- **For comparison, the design's figures.** The spike's combined tree measured 250.0 to 128.8 ms in `moving` (0.515; design 5.6). The design's non-goal "The 100 ms period as a promise" (its section 2) expects "about 60 ms for the CPU side" when its ratio is applied to the liquids record's 117 ms. That is an expectation, not a measurement. The 64.9 ms here is measured, on this probe, today.
 - Round 3's takes ran while the load rose (8.21 to 12.89). They stay in the means by the rule above.
 
 **The parts, before and after** (means of the three takes, ms, base to head). Gas, powder, heat and the build come from the plain pass. Gas's snapshot, advection and diffusion come from the timed pass.
@@ -134,7 +134,7 @@ Every take, with the load before it (uptime's 1-minute figure before the rest, i
 
 **The first run, on `60c4142`: M2 missed in two rows.**
 
-- **Where it ran.** Trees `base` (`40d9f59`) and `head` (`60c4142`), 2026-12-28 from 15:49 to 16:04 PST, loads 11.29 to 12.93. The logs and summaries are kept whole under `gates/logs/first-run-60c4142/`. The scripts as run there are `gates/e4-first-run-60c4142.sh.txt`, `m1-first-run-60c4142.sh.txt` and `m2-first-run-60c4142.sh.txt`; their second line's comment was afterwards amended to name the run. The Python scripts are the same files as in the second run.
+- **Where it ran.** Trees `base` (`40d9f59`) and `head` (`60c4142`), 2026-12-28 from 15:49 to 16:04 PST, loads 11.19 to 12.93. The logs and summaries are kept whole under `gates/logs/first-run-60c4142/`. The scripts as run there are `gates/e4-first-run-60c4142.sh.txt`, `m1-first-run-60c4142.sh.txt` and `m2-first-run-60c4142.sh.txt`; their second line's comment was afterwards amended to name the run. The Python scripts are the same files as in the second run.
 - **E4 passed.** The same 16 hash lines and the probe's line in every scene. The gas probe's normalised lines were equal.
 - **E5 passed**, at the suite's norm of the day: `Total: 1117  Passed: 1117  Failed: 0`, no `WARNING`, no script error. The integration runner gave 12 run, 1 passed, 0 failed, 11 skipped.
 - **M1 passed**: `moving` 64.809 / 122.540 ms = 0.5289, `layered_moving` 64.928 / 123.387 ms = 0.5262. Heat's line read 67.3 and 68.
@@ -185,7 +185,7 @@ The head's `moving` tick, the means of the second run's three M1 takes (`gates/l
 In this tick:
 
 - The bridge's build, untouched by this plan, is now the largest single part after gas.
-- Advection, the snapshot, the heat pairs' walk, pooling and the apply follow it.
+- Advection (9.771), the heat pairs' walk (9.064), the snapshot (6.809), the apply (4.544) and pooling (4.330) follow it, in that order; the table's totals are the plain pass's lines and its parts ("of it") the timed pass's, as `gates/left.py.txt`'s docstring says.
 - Powder is under 1 percent of the tick.
 
 What may be done about any of these is governed by the design's section 9, the rule of admission for further speed-ups, and by spike 2's measurements (`tests/perf/passes/spike-2/`). This record decides no further work.
