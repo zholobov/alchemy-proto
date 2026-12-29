@@ -1,6 +1,6 @@
 # Pass speed: the cell world's CPU passes made faster, every result unchanged
 
-Date: 2026-12-28. Status: **approved by the owner on 2026-12-28** ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14). Nothing in it is built yet.
+Date: 2026-12-28. Status: **built on 2026-12-28**, by the plan `docs/superpowers/plans/2026-12-28-pass-speed.md` on `feature/pass-speed`, its gates (section 7) green on the run of record, on `4cfd9c9` (`tests/perf/passes/REPORT.md`); not merged into `experiment/blocky-grid` and not pushed. Approved by the owner on 2026-12-28 ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14).
 
 It sits beside the core design (`2026-10-11-coarse-grid-core-design.md`, "core"), the exact arithmetic design (`2026-10-20-exact-arithmetic-design.md`, "exact") and the liquids design (`2026-11-02-liquids-design.md`, "liquids"), and changes no law of any of them: it changes how much of the world the passes walk to reach the results those laws already give. Its own numbers: the goals V1 to V4, the rules W1 to W5, the gates E1 to E5 and M1 to M3, the controller's calls C1 to C15, the risks 1 to 8.
 
@@ -219,11 +219,11 @@ The controller's recommendation is to leave all three until after the playtest o
 
 ## 12. Left to the builder
 
-- The names of the counts and of the scratch arrays; whether the powder flag's search is skipped when no chunk is active.
-- The soak's scenes in detail (sizes, ticks, which helpers lay them), within E1's list, and where the suite's time allows more.
-- How the timed doubles are brought in step.
-- The layout of `tests/perf/passes/REPORT.md`.
-- Whether `HeatPass._visits` stays static with the sleeper's arrays handed to it or becomes a method.
+- The names of the counts and of the scratch arrays; whether the powder flag's search is skipped when no chunk is active. Decided by the plan (L2 to L5): the switches `PowderPass.pass_by_empty`, `GasPass.pass_by_dead` (handed to `GasAdvection.pass_by_dead` at every run), `GasPass.sole_first` and `HeatPass.by_marks`; the counts `PowderPass.walked_chunks`, `GasAdvection.passed_segments`, `GasPass.same_sole_pairs` and `HeatPass.visited_chunks`, each counting what L3 says, and a fifth, `PowderPass.holder_searches`, the searches a run made; the scratch `PowderPass._holds`, `GasAdvection._seg_listed` and `_seg_live`, `GasPass._refresh_cells` and `_refresh_n`, and `HeatPass._rule_on`; the sleeper's `ChunkSleep.neighbour_woken`, `heat_cycles` and `heat_ticks`; the search is skipped when no chunk is active, and only then (L4 as amended by ledger ruling PS-R21, after gate M2's first run); W1's off road fills the flags with 1.
+- The soak's scenes in detail (sizes, ticks, which helpers lay them), within E1's list, and where the suite's time allows more. Decided by the plan (L10): the nine scenes of `tests/unit/test_pass_speed_soak.gd`, each run until it sleeps or for 60 ticks, among them a run loaded in its middle and one that holds the timed doubles to their passes.
+- How the timed doubles are brought in step. Decided by the plan (L7): by shared methods; what a rule adds to a pass's `run` is a method that the pass's `run` and its double's `run` both call (`PowderPass._find_holders`, `HeatPass._enter` and `_leave`), so a double repeats calls and never a rule's text, and `soak_timed_doubles_in_step` holds the doubles' counts to the passes'.
+- The layout of `tests/perf/passes/REPORT.md`. Decided by the plan (L11): Task 7's, in six sections (what was measured, where, how and when; equality; M1; M2; misses and findings; what is left of the tick), with the logs, the scripts as run and their summaries under `tests/perf/passes/gates/`.
+- Whether `HeatPass._visits` stays static with the sleeper's arrays handed to it or becomes a method. Decided by the plan (L6): it is a method reading `_rule_on`, which the run sets once at its head; nothing outside the pass and its timed double calls it.
 
 ## 13. The controller's calls, for the owner's correction
 

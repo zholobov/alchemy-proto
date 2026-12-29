@@ -97,6 +97,7 @@ static func run_tests() -> Array:
 		_test_cycles_record_outlives_idle_run(),
 		_test_after_mark_all_visits_all(),
 		_test_by_marks_burner_exact(),
+		_test_hand_set_active_visited(),
 	]
 
 
@@ -1766,3 +1767,65 @@ static func _test_by_marks_burner_exact() -> Dictionary:
 		+ "%d equal ticks, fewer %s, visited on %s, off %s, a burner cell at %d") % [equal_ticks, str(fewer),
 			str(on_visits), str(off_visits), worlds[0].energy[burner[0]]]
 	return H.result("heat_by_marks_burner_exact", ok, msg)
+
+
+static func _test_hand_set_active_visited() -> Dictionary:
+	## An active flag set by hand is never passed by (pass-speed design 5.4,
+	## rule W4): begin_tick writes neighbour_woken 1 only where it made the
+	## chunk active itself and the chunk's own changed flag was 0, so a flag
+	## a caller sets after it leaves neighbour_woken at 0 and the chunk is
+	## visited as today. heat_visits_transport_active, the design's example,
+	## cannot show it: its sleeper has had no heat run, so the record of
+	## heat's cycles is 0 and the rule is off there whatever neighbour_woken
+	## says. Here the record is 1. 16 by 8 of air at ambient, chunks 0 and 1
+	## in a row; a new sleeper (ticks 0, every chunk changed by its
+	## mark_all), begin_tick (ticks 1: active [1, 1], neighbour_woken
+	## [0, 0]) and one heat run: every pair a tie, both chunks visited, a run
+	## of one cycle that visited every chunk, so the record 1, heat_active
+	## [0, 0], nothing marked and heat_ticks 1. A second begin_tick with
+	## nothing marked (ticks 2): active [0, 0], neighbour_woken [0, 0]. Then
+	## (12, 3), inside chunk 1, is written to 1754 and chunk 1's active flag
+	## is set to 1 by hand, nothing marked. The run finds ticks 2, not above
+	## heat_ticks + 1 = 2, so the record stays 1; one cycle and no chunk
+	## changed: with by_marks true the rule is on. Chunk 0 is not active and
+	## is not visited; chunk 1 is active, not heat-active, neighbour_woken 0:
+	## visited, 1, on and off. Each of (12, 3)'s four pairs lies inside
+	## chunk 1 and moves 46 by the chain of heat_neighbour_woken_border_pair
+	## (air 1754 beside air 1378, thermal mass 301 both), so (13, 3) gained
+	## 46 (its other three pairs are ties at 1378); the pairs that moved keep
+	## chunk 1 alone heat-active, [0, 1]; the hash equals the off run's.
+	## Break: begin_tick writes neighbour_woken 1 wherever the chunk's own
+	## changed flag was 0, active not read (neighbour_woken reads [1, 1]
+	## before the run and chunk 1 is passed by: visited_chunks 0, (13, 3)
+	## gains nothing).
+	var p := H.make_props()
+	var runs: Array = []
+	for switch_on: bool in [true, false]:
+		var w := _air_world(16, 8, p)
+		var s := ChunkSleep.new(w.width, w.height)
+		var hp := HeatPass.new()
+		hp.by_marks = switch_on
+		s.begin_tick()
+		hp.run(w, p, NONE, NONE, s)
+		var settled := _is_settled(s, 1) and s.heat_ticks == 1
+		s.begin_tick()
+		w.energy[w.idx(12, 3)] = E_AIR_373
+		s.active[1] = 1
+		var woken := s.neighbour_woken.duplicate()
+		hp.run(w, p, NONE, NONE, s)
+		runs.append({"settled": settled, "woken": woken, "visited": hp.visited_chunks,
+			"gained": w.energy[w.idx(13, 3)] - E_AIR_293, "hash": w.state_hash(), "heat": s.heat_active.duplicate()})
+	var on_run: Dictionary = runs[0]
+	var off_run: Dictionary = runs[1]
+	var ok := true
+	for r: Dictionary in runs:
+		ok = (ok and r["settled"] == true and r["woken"] == PackedInt32Array([0, 0]) and r["visited"] == 1
+			and r["gained"] == 46 and r["heat"] == PackedInt32Array([0, 1]))
+	ok = ok and on_run["hash"] == off_run["hash"]
+	var msg := ("expected on / off: settled true / true, neighbour_woken [0, 0] / [0, 0] before the run, visited "
+		+ "1 / 1, (13,3) gained 46 / 46, heat_active [0, 1] / [0, 1], hashes equal; got settled %s / %s, "
+		+ "neighbour_woken %s / %s, visited %d / %d, gained %d / %d, heat_active %s / %s, hashes equal %s") % [
+			str(on_run["settled"]), str(off_run["settled"]), str(on_run["woken"]), str(off_run["woken"]),
+			on_run["visited"], off_run["visited"], on_run["gained"], off_run["gained"], str(on_run["heat"]),
+			str(off_run["heat"]), str(on_run["hash"] == off_run["hash"])]
+	return H.result("heat_hand_set_active_visited", ok, msg)
