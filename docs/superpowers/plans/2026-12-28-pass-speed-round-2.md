@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+**Status:** confirmed by the owner on 2026-12-28, about 23:30 ("yes to all four": this plan with its one `CLAUDE.md` item; the final review's sentence for writers, added to `CLAUDE.md` the same night; Task 12, the unit runner; and an examination of a painted sand block that did not come to rest, which is outside this plan). Nothing of it is built yet.
+
 **Goal:** Write nine walks of the cell world's tick as the same statements with fewer calls, so a tick with a pool moving costs at most 60 percent of what it costs at `4b7826c` and at most 35 percent of what it costs at `40d9f59`, with every result identical.
 
 **Architecture:** Each form (F1 to F9) is written once in `src/cells`: inner functions written into the loop, arrays taken once into locals, cheap tests moved before a call. The form it replaces becomes a reference class under `tests/unit/`, a subclass that overrides the walk with the text the round started from and holds the helpers that left `src`; a reference is installed into a `CellTick` by assignment, as the timed doubles are. Each form is held to its reference by a differential test with one mutation check a law copy, a count pinned in a test, a third tick in every soak scene, and gate E4's hashes. No switch is added to `src`; nothing a form adds is state.
@@ -12,7 +14,7 @@
 
 ## Where this plan fits
 
-Branch `feature/pass-speed`, head `4b7826c` (where `experiment/blocky-grid` also stands): "the round's start". Unit total there: 1121. Each task works on the head the task before left. Order (D4): F3 first, because its task also builds what every later task uses (how a reference is installed, the soak's third tick); then F9, F2, the gas pass's two walks (F4's links with F8), F4's pooling, F6 with F7, F5, F1 in two tasks (the displacement, then the build); then the gates and the record; then the documents and the coverage audit; then the whole-branch review. The plan's workspace is `.superpowers/sdd/2026-12-28-pass-speed-round-2/` (ledger `progress.md`, reports, logs).
+Branch `feature/pass-speed`, head `4b7826c` (where `experiment/blocky-grid` also stands): "the round's start". Unit total there: 1121. Each task works on the head the task before left. Order (D4): F3 first, because its task also builds what every later task uses (how a reference is installed, the soak's third tick); then F9, F2, the gas pass's two walks (F4's links with F8), F4's pooling, F6 with F7, F5, F1 in two tasks (the displacement, then the build); then the gates and the record; then the documents and the coverage audit; then the unit runner's task, added on the owner's word; then the whole-branch review. The plan's workspace is `.superpowers/sdd/2026-12-28-pass-speed-round-2/` (ledger `progress.md`, reports, logs).
 
 ## Global Constraints
 
@@ -67,6 +69,8 @@ Failure modes this round's forms invite and no task's tests would otherwise exer
 - **D9 `CLAUDE.md`.** One item of its Conventions for the forms, its text in this plan (Task 11, Step 2) so that the owner sees it when confirming; nothing else in that file.
 - **D10 Proportion.** The plan holds the decisions an implementer cannot make alone, not the code: a walk's body is the spike's diff, re-derived on the head's file where the diff does not apply.
 - **The controller's answers to the planner's open questions (2026-12-28).** R2-L14's markers and their guard are kept. The bridge gets a reference of the round's start beside the older one (R2-L7). The displacement needs no count of its own: its differential and the bridge's `blob_tested` hold it. A value this plan pins without a full trace (the Self-review lists them) is derived by its implementer in the test's comment, and a derivation that gives another number is reported before the test is written to it (PS-R10).
+
+- **Added on the owner's word (2026-12-28, about 23:30).** Task 12: the unit runner lists a suite that does not load as failed. It stands outside the forms: it changes no file under `src`, and D2's holders do not apply to it.
 
 ## What the controller's decisions left to the plan, decided here
 
@@ -277,11 +281,27 @@ Each form task runs these steps in this order; its own section gives the particu
 - [ ] **Step 5: The coverage audit.** `tests/COVERAGE.md`, Part E: one row a form, F1 to F9 (section 15; the rule in a line; the differential, the count test, the soak scenes that assert its count, the mutation logs; status `pinned`), a row for the references' harness (`soak_reference_tick_is_the_references`), a row for the gates (`probe (passes)`), the rows of D7's items built (PS-R22, Minors 11 and 13, `soak_twin_pour`), and row 5.4 as Step 4 says. The audit: for every marker of Step 3, the mutation log that shows its copy held; for every count of R2-L5, its pin and the soak scene that asserts it above 0; for every helper that left `src`, the grep that shows no caller. A row with no test gets one, or a line saying why none can be written.
 - [ ] **Step 6: The whole suite**, then **commit** by path: `docs(passes): round 2 in the design, the conventions and the coverage; the markers' guard`.
 
-After Task 11: the whole-branch review (Fable high) of `4b7826c..HEAD`, its fix wave if any, and the controller's report to the owner with the gates' table.
+### Task 12: The unit runner lists a suite that does not load (added on the owner's word)
+
+**Files:** modify `tests/unit/run_unit_tests.gd`, `tests/unit/test_unit_runner.gd`, `tests/COVERAGE.md` (the row of plan L1 that names the `unit_runner_` tests, and the head's count), this plan (its status line). No file under `src`.
+
+**Why.** The runner's loop reads `if script and script.has_method("run_tests")` and has no other branch: a suite file that does not parse, or that has no `run_tests`, adds nothing to the results, so it drops out of `Total:` and only the wrapper's last line and a lower total show it. The integration runner already lists such a script as failed (`tests/integration/run_integration_tests.gd:115-128`).
+
+**Interfaces.** Produces, in `run_unit_tests.gd`: `static func results_of(script: Variant, file_name: String) -> Array[Dictionary]`, what the runner lists for one suite file given what `load` handed back for it. A script that is null or has no `run_tests` gives one failing result named after the file; a `run_tests` that returns no Array gives the failure `_null_result` gives today; otherwise each result goes through `checked`, as today. The loop's body becomes `results.append_array(results_of(load(path), file_name))`, and `_null_result` becomes static. No line a green run prints changes.
+
+- [ ] **Step 1: See the hole (evidence, not a test).** Lay `tests/unit/test_zz_does_not_parse.gd`, one line that does not parse, and run the one-suite command with `--suite=test_zz_does_not_parse`. Expected today: the console's parse error, `Total: 0  Passed: 0  Failed: 0`, and the wrapper calling the run invalid (its expected outcome: the console holds a script error). Keep the log as `logs/task-12/hole-before.log`, and write in the report what `load` handed back for the file (null, or a script with no method), read by one throwaway `print` that is removed again. The file and any `.uid` written for it are never staged.
+- [ ] **Step 2: The failing test** `unit_runner_results_of_a_script` (`test_unit_runner.gd`), every script made in the test's own memory (`GDScript.new()`, `source_code`, `reload()`), never a file that does not parse: a parse error printed in a run makes the wrapper call the whole run invalid. Its cases, each an exact equality on what `results_of(<script>, "test_x.gd")` returns: (a) `null`: one result, `pass` false, `name` `"test_x.gd"`; (b) a script of `extends RefCounted` alone: one result, `pass` false, `name` `"test_x.gd"`; (c) a script whose `run_tests` returns `7`: one result, `pass` false, `name` `"test_x.gd"`; (d) a script whose `run_tests` returns `[{"name": "a", "pass": true, "msg": "m"}, {}]`: two results, the first equal to that Dictionary, the second with `pass` false and `name` `"test_x.gd"`. Break: `results_of` returns an empty Array for null, or for a script with no `run_tests` (the hole itself). Failing first with `results_of` written as the loop stands today (empty for (a) and (b)): `Total: 1149  Passed: 1148  Failed: 1` in the whole suite, or the one-suite run with one failure.
+- [ ] **Step 3: Write `results_of`** and call it from the loop.
+- [ ] **Step 4: Step 1's run again.** Expected: one line `[FAIL] test_zz_does_not_parse.gd`, `Total: 1  Passed: 0  Failed: 1`, Godot's exit status 1 in the wrapper's last line, the run still called invalid for the parse error. Keep the log as `logs/task-12/hole-after.log`. Delete the file (and its `.uid` if one was written); `git status --short` shows neither.
+- [ ] **Step 5: The mutation checks**, each through the wrapper as a one-suite run, its log kept: `results_of` empty for null; `results_of` empty for a script with no `run_tests`. Each fails `unit_runner_results_of_a_script`.
+- [ ] **Step 6: The documents.** The coverage row of plan L1 gains the rule in a line (a suite file that does not load, or has no `run_tests`, is listed as one failure under its file name) and the test with its break; the head's count reads 1149. This plan's status line says what was built.
+- [ ] **Step 7: The whole suite**, `Total: 1149  Passed: 1149  Failed: 0`, then **commit** by path: `fix(tests): the unit runner lists a suite that does not load as failed`.
+
+After Task 12: the whole-branch review (Fable high) of `4b7826c..HEAD`, its fix wave if any, and the controller's report to the owner with the gates' table.
 
 ## Self-review
 
 - Every admitted candidate of D1 has a task: F1 Tasks 8 and 9, F2 Task 3, F3 Task 1, F4 Tasks 4 and 5, F5 Task 7, F6 and F7 Task 6, F8 Task 4, F9 Task 2. Each has D2's four holders: a differential with mutation checks (S2, S7), a count pinned from its scene (S3), the soak's third tick (S5), the hashes (S8 and Task 10).
 - Every item of D7 has a step or a line (R2-L12). D9's text is in Task 11, Step 2. D5's gates are Task 10, with the trees rotated.
-- Totals: 1121, then 1125, 1127, 1130, 1134, 1136, 1139, 1142, 1145, 1147 (Tasks 1 to 9), 1148 (Task 11).
+- Totals: 1121, then 1125, 1127, 1130, 1134, 1136, 1139, 1142, 1145, 1147 (Tasks 1 to 9), 1148 (Task 11), 1149 (Task 12).
 - Values this plan pins without the planner having traced every law they stand on, which the implementer derives in the test's comment and reports if the derivation gives another number: `pooling_fast_deliveries_count` (1 and 0), `bridge_shares_in_place_count` (3), `bridge_blob_tested_count`, `dropped_in_place`, the off run's count in `heat_by_marks_on_a_ragged_world`. The planner's report lists them as open.

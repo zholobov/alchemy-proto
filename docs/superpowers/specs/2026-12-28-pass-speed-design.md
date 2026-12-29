@@ -1,6 +1,6 @@
 # Pass speed: the cell world's CPU passes made faster, every result unchanged
 
-Date: 2026-12-28. Status: **built on 2026-12-28**, by the plan `docs/superpowers/plans/2026-12-28-pass-speed.md` on `feature/pass-speed`, its gates (section 7) green on the run of record, on `4cfd9c9` (`tests/perf/passes/REPORT.md`); merged into `experiment/blocky-grid` on 2026-12-28 (a fast-forward to `4b7826c`, after the final review, its fix wave and the suite on the merged tree: 1121 of 1121) and not pushed. Round 2 (section 9) is admitted in section 15; its plan waits for the owner's confirmation. Approved by the owner on 2026-12-28 ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14).
+Date: 2026-12-28. Status: **built on 2026-12-28**, by the plan `docs/superpowers/plans/2026-12-28-pass-speed.md` on `feature/pass-speed`, its gates (section 7) green on the run of record, on `4cfd9c9` (`tests/perf/passes/REPORT.md`); merged into `experiment/blocky-grid` on 2026-12-28 (a fast-forward to `4b7826c`, after the final review, its fix wave and the suite on the merged tree: 1121 of 1121) and not pushed. Round 2 (section 9) is admitted in section 15; the owner confirmed its plan on 2026-12-28 ("yes to all four"). Approved by the owner on 2026-12-28 ("yes", then "to both": to the question whether the design is approved as written, and to the question whether W1 to W5 should be in the build of the playtest of 2027-01-03); builder-checked the same day before it was put to the owner, the check's findings written in (section 14).
 
 It sits beside the core design (`2026-10-11-coarse-grid-core-design.md`, "core"), the exact arithmetic design (`2026-10-20-exact-arithmetic-design.md`, "exact") and the liquids design (`2026-11-02-liquids-design.md`, "liquids"), and changes no law of any of them: it changes how much of the world the passes walk to reach the results those laws already give. Its own numbers: the goals V1 to V4, the rules W1 to W5, the gates E1 to E5 and M1 to M3, the controller's calls C1 to C15, the risks 1 to 8.
 
@@ -261,7 +261,7 @@ The third wrong statement was a caller left out of a list (`refresh_all` among `
 
 ## 15. Round 2: the forms F1 to F9 (admitted 2026-12-28)
 
-Appended on 2026-12-28 with the round's plan (`docs/superpowers/plans/2026-12-28-pass-speed-round-2.md`), under section 9: the controller's admission. **Nothing of it is built yet, and the plan waits for the owner's confirmation.** The names below are the plan's; the plan's last task brings this section to what was built and adds the gates' figures.
+Appended on 2026-12-28 with the round's plan (`docs/superpowers/plans/2026-12-28-pass-speed-round-2.md`), under section 9: the controller's admission. **Nothing of it is built yet; the owner confirmed the plan on 2026-12-28 ("yes to all four").** The names below are the plan's; the plan's last task brings this section to what was built and adds the gates' figures.
 
 ### What is admitted
 
