@@ -23,10 +23,12 @@ The full record is `tests/perf/passes/REPORT.md`. Base `40d9f59`, against head `
 - E5 passed: 1117 of 1117, and the integration runner at its norm.
 - M1 passed: 0.5289 in `moving` and 0.5262 in `layered_moving`.
 - M2 missed in two rows: `rest` 0.829 / 0.746 ms = 1.1112, and idle 0.768 / 0.696 ms = 1.1034. Pour (0.7313) and puff (0.3199) passed.
-- The cause, by the probes' parts, was all in the powder pass (+0.078 and +0.071 ms): W1's search ran in a world with no active chunk.
+- Measured: the probes' parts place the difference in the powder pass (+0.078 and +0.071 ms; every other part within 0.002 ms).
+- Read off the code, not timed on its own: that W1's search was the cost. The search runs at each of a run's three substeps, even in a world with no active chunk.
 - L4 was amended (PS-R21, `daceb9f`) and the skip was built in `4cfd9c9`. Every gate was run again on it.
+- Measured: after the skip, the head's powder pass at rest reads 0.471 and 0.470 ms against bases of 0.432 and 0.427 ms. On the first run it read 0.509 and 0.502 against 0.431 and 0.431. So the skip took off half of the powder difference in `rest` and two fifths in idle, the two runs being at different loads.
 
-**The resting tick after the remedy.** It is still slower than the base's, but under the gate. In `rest` it is 0.041 ms slower and in idle 0.047 ms, almost all of it in the powder pass (+0.039 and +0.043 ms). That is recorded as a finding, with no work decided.
+**The resting tick after the skip.** It is still slower than the base's, but under the gate. In `rest` it is 0.041 ms slower and in idle 0.047 ms, almost all of it in the powder pass (+0.039 and +0.043 ms). No run explains it. It is recorded as a finding, with no work decided.
 
 **What is left of the head's `moving` tick** (64.9 ms, in ms):
 
