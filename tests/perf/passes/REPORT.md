@@ -35,7 +35,7 @@ The logs, the scripts as run and their summaries are under `tests/perf/passes/ga
 | empty | 4583966146953827430 | 4583966146953827430 | 4583966146953827430 | "the two state hashes are equal" |
 | idle probe, its three rows | -2122350584984973696 | -2122350584984973696, three times | | |
 
-The 16 hash lines, in probe order, are equal by `diff` to the base's list `tests/perf/passes/spike-1/hashes/h_base.txt`. Heat's line in the same run: 67.3 chunks visited on average and 68 at most in `moving`, and 42.0 and 42 in the idle probe's marked row. The design's figures (section 5.4) are 67.3 and 68, and 42 of 60. The controller's own check of `4cfd9c9` in another scratch copy gave the same 16 lines (the plan's workspace, `controller-checks/task4b-check.out`). That check is not a gate's run.
+The 16 hash lines, in probe order, are equal by `diff` to the base's list `tests/perf/passes/spike-1/hashes/h_base.txt`. Heat's line in the same run: 67.3 chunks visited on average and 68 at most in `moving`, and 42.0 and 42 in the idle probe's marked row. The design's figures (section 5.4) are 67.3 and 68, and 42 of 60. The controller's own check of `4cfd9c9` in another scratch copy gave the same 16 lines (the plan's working folder, archived under `docs/superpowers/sdd-records/2026-12-28-pass-speed/`: `controller-checks/task4b-check.out`). That check is not a gate's run.
 
 **E4, the gas probe** (`logs/e4-gas-base.log`, `logs/e4-gas-head.log`). Each log is normalised by `gates/gas_norm.py.txt`, which takes out:
 
@@ -48,7 +48,7 @@ and makes runs of spaces one. The normalised files `logs/e4-gas-base.norm.txt` a
 
 **E5** (head `4cfd9c9`):
 
-- **The unit suite.** `Total: 1118  Passed: 1118  Failed: 0`, with 0 `[FAIL]`, 0 `WARNING`, 0 `SCRIPT ERROR` and 0 `PARTIAL RUN` lines. The wrapper's last line was `godot_safe: no script error (Godot's exit status 0).` The run went from 16:36:54 to 16:41:56. Its summary is `logs/e5-whole-suite-summary.txt`. The full log, about 700 KB, is kept outside the repository in the plan's workspace.
+- **The unit suite.** `Total: 1118  Passed: 1118  Failed: 0`, with 0 `[FAIL]`, 0 `WARNING`, 0 `SCRIPT ERROR` and 0 `PARTIAL RUN` lines. The wrapper's last line was `godot_safe: no script error (Godot's exit status 0).` The run went from 16:36:54 to 16:41:56. Its summary is `logs/e5-whole-suite-summary.txt`. The full log, about 700 KB, is in the plan's working folder, archived under `docs/superpowers/sdd-records/2026-12-28-pass-speed/` (`logs/task-7/e5-whole-suite-second-run.log`).
 - **The headless integration runner.** `Total: 12  Passed: 1  Failed: 0  Skipped: 11`, with 0 `WARNING` and 0 `SCRIPT ERROR` lines and the same last line of the wrapper (`logs/e5-integration-headless.log`).
 - **No windowed run was owed.** No stage's text changed (design 7.2).
 

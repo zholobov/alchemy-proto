@@ -43,3 +43,24 @@ Nine git worktrees under the session's scratch folder held the spikes' and check
 ## How the archives were proven
 
 `pack_final.py` unpacked each archive into a scratch directory and compared the git blob hash of every unpacked file with the inventory's hash of the file it was packed from: none missing, none unexpected, none differing (the three "expected, unpacked" lines of `pack-report.txt`). After the commit, each committed archive was compared byte for byte with the one that was proven, and only then were the folders deleted and the worktrees removed.
+
+## The pass-speed plan's working folder (added 2026-12-28)
+
+`.superpowers/sdd/2026-12-28-pass-speed/` was the git-ignored working folder of the plan `docs/superpowers/plans/2026-12-28-pass-speed.md` (design `docs/superpowers/specs/2026-12-28-pass-speed-design.md`; branch `feature/pass-speed`, the commits from `40d9f59` to the one that added this section). It is archived by the owner's standing rule that a plan's records are moved into the repository before its working folder is deleted. Unlike the two folders above, all of it is inside one folder:
+
+| File | What it is |
+|---|---|
+| `2026-12-28-pass-speed/progress.md` | the plan's ledger, as a plain file: every dispatch, hand-back, gate, check and ruling (PS-R1 to PS-R24); its last entry says what followed it |
+| `2026-12-28-pass-speed/2026-12-28-pass-speed.tar.xz` | every file of the folder whose bytes were not already in the tree (302 files, 17.6 MB unpacked: the briefs, reports and reviews of every task, the final review, the fix wave's brief, report and re-review, the review packages, the seats' notes, the controller's checks and the logs), with `_MANIFEST.tsv` |
+| `2026-12-28-pass-speed/pack-report.txt` | the archive's size, SHA-256 and counts, as the packing printed them |
+| `2026-12-28-pass-speed/pack_pass_speed.py.txt` | the packing script (read-only on the folder; it proves the archive by unpacking it) |
+
+A path `.superpowers/sdd/2026-12-28-pass-speed/X`, and a path the tree's documents give as of "the plan's workspace", "the plan's working folder" or "the plan's records" (`logs/task-<N>/...`, `logs/final-fix/...`, `controller-checks/...`), reads: `2026-12-28-pass-speed/progress.md` when X is `progress.md`; else the file X inside the archive; else the tree itself, by the fourth column of `_MANIFEST.tsv`, as above. To unpack: `mkdir -p /tmp/sdd && tar -xJf docs/superpowers/sdd-records/2026-12-28-pass-speed/2026-12-28-pass-speed.tar.xz -C /tmp/sdd`.
+
+Proven as the two above were: the script unpacked the archive into a scratch directory and compared the git blob hash of each of the 302 unpacked files with the hash of the file it was packed from (none missing, none unexpected, none differing; `pack-report.txt`), and after the commit the committed archive was compared byte for byte with the proven one before the folder was deleted. Nothing was left out: the folder held no compiled Python. The ledger is in the archive too, with the same bytes as the plain file.
+
+Three slips stand in the archived files as they were written; each is corrected in the ledger and in the tree:
+
+- The controller's dispatch of Task 8 named "the soak's scenes that the W4 mutation fails" as what holds the writers' marks. That mutation takes out no mark. `tests/COVERAGE.md` row 5.4 was corrected in `108ceb7`, and what holds the marks is shown by the controller's check (`controller-checks/final-marks-check-summary.txt`: with a writer's marks made no-ops, tests fail for each of the eight writers).
+- The ledger's entry of 16:18 and the first form of the record gave rule W1's search at rest as the cost of gate M2's first miss. The parts place the difference in the powder pass; that the search was the cost was read off the code, not timed. The record was corrected in `6d6a0d7`.
+- `final-fix-brief.md` places the record's sentence on the order of the parts at `REPORT.md:185`; it stood at line 188.

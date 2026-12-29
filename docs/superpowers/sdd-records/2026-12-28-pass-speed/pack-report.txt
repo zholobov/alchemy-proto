@@ -1,0 +1,7 @@
+pack of .superpowers/sdd/2026-12-28-pass-speed at head 8b04830
+files in the folder: 310 (17665483 bytes)
+already in the tree by their bytes, not packed: 8 (37833 bytes)
+compiled Python, left out: 0
+packed: 302 (17627650 bytes) and _MANIFEST.tsv
+archive: 2026-12-28-pass-speed.tar.xz, 492304 bytes, sha256 e6deda016687b729103f1fd239ac18b85e25af6a6f6453e181c9a133db2209ef
+expected 302, unpacked 302: missing 0, unexpected 0, differing 0; the manifest unpacked equal: True

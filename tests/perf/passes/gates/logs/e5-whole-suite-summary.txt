@@ -1,5 +1,5 @@
 Task 7, second run (PS-R21), Step 3 (E5): the whole unit suite in the checkout, through tests/godot_safe.sh.
-The full log (about 700 KB) is kept outside the repository: .superpowers/sdd/2026-12-28-pass-speed/logs/task-7/e5-whole-suite-second-run.log (707199 bytes).
+The full log (about 700 KB) is in the plan's working folder, archived under docs/superpowers/sdd-records/2026-12-28-pass-speed/: logs/task-7/e5-whole-suite-second-run.log (707199 bytes). When this summary was written the folder stood at .superpowers/sdd/2026-12-28-pass-speed/.
 Command: GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null
 Commit: checkout 4cfd9c9, plus the owner's uncommitted line in project.godot
 Start: Mon Dec 28 16:36:54 PST 2026
