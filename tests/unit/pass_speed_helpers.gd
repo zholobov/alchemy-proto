@@ -46,11 +46,11 @@ static func set_references(t: CellTick) -> void:
 	## burner_temperature_q, substeps, by_marks), the powder pass by
 	## ReferencePowderPass (reverse_units, pass_by_empty) and the gas pass
 	## by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
-	## ReferenceGasAdvection and a ReferenceGasPooling, and the gas pass
-	## writes its advection's pass_by_dead before every advection run; its
-	## links and diffusion are the round's-start walks). Called before the
-	## tick's first run_tick, and again on a loaded tick, whose passes are
-	## new.
+	## ReferenceGasField, a ReferenceGasAdvection and a ReferenceGasPooling,
+	## and the gas pass writes its advection's pass_by_dead before every
+	## advection run; its links and diffusion are the round's-start walks).
+	## Called before the tick's first run_tick, and again on a loaded tick,
+	## whose passes are new.
 	var heat := ReferenceHeatPass.new()
 	heat.burner_on = t.heat.burner_on
 	heat.burner_temperature_q = t.heat.burner_temperature_q
@@ -81,7 +81,11 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## its head, a reference's run included; "fast_deliveries",
 	## GasPooling.fast_deliveries (form F4's pooling), read as 0 while the
 	## gas pass has made no pooling, which GasPooling.run sets to 0 at its
-	## head and a ReferenceGasPooling never increments.
+	## head and a ReferenceGasPooling never increments; "flood_cells" and
+	## "list_refreshed", GasField.flood_cells and list_refreshed (forms F6
+	## and F7), read as 0 while the gas pass has made no field, which the
+	## field's last rebuild_bodies and refresh_touched set and a
+	## ReferenceGasField never writes.
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
@@ -90,6 +94,8 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	counts["link_calls"] = t.gas.link_calls
 	counts["diffusion_calls"] = t.gas.diffusion_calls
 	counts["fast_deliveries"] = 0 if t.gas.pooling == null else t.gas.pooling.fast_deliveries
+	counts["flood_cells"] = 0 if t.gas.field == null else t.gas.field.flood_cells
+	counts["list_refreshed"] = 0 if t.gas.field == null else t.gas.field.list_refreshed
 	return counts
 
 

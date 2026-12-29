@@ -12,6 +12,7 @@ extends RefCounted
 ## 1378, sand ONE 2_400_251 (the chains are in test_heat_pass.gd).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const W := preload("res://tests/unit/gas_field_walks.gd")
 const ONE := FixedMath.FRAC_ONE
 const GAS := CellWorld.OWNER_GAS
 const POWDER := CellWorld.OWNER_POWDER
@@ -37,6 +38,9 @@ static func run_tests() -> Array:
 		_test_ledger_integers(),
 		_test_sole_is_sole_gas(),
 		_test_refresh_list_is_refresh_cell(),
+		_test_rebuild_is_the_reference_rebuild(),
+		_test_refresh_touched_is_the_reference(),
+		_test_form_counts(),
 	]
 
 
@@ -844,3 +848,255 @@ static func _test_refresh_list_is_refresh_cell() -> Dictionary:
 			b.tau[9], b.tau[10], b.perm[7], str(b.kinds_changed), b.sole[13], w.count[13], b.tau[14], w.energy[14],
 			w.thermal_mass(14, p), str(first_three), str(none)]
 	return H.result("gas_field_refresh_list_is_refresh_cell", ok, msg)
+
+
+static func _test_rebuild_is_the_reference_rebuild() -> Dictionary:
+	## Form F6 (GasField.rebuild_bodies: the neighbour's scan written in
+	## place on each of the four sides, the arrays read through locals, the
+	## stack kept with its own top) held to ReferenceGasField's round's-start
+	## text; the scenes, the observer and the comparisons are
+	## GasFieldWalks' (tests/unit/gas_field_walks.gd). Four rebuilds, each
+	## of three fields: the product GasField and a ReferenceGasField, each
+	## by refresh_all, and an observer's GasField refreshed cell by cell and
+	## rebuilt by GasFieldWalks.observed_rebuild (the reference's statements,
+	## the witnesses flagged on the state each step meets). After each: the
+	## product equal to the reference and the reference to its observer in
+	## every cache and every body array (body_of, sky_adjacent, body_cells,
+	## body_start, body_size, body_touches_sky, body_count;
+	## PassSpeedHelpers.fields_differ) and kinds_changed false in all three.
+	## Kinds by refresh_cell: air ONE leaves room, free; sand ONE takes the
+	## cell whole with solid ONE >= POWDER_SOLID_Q and no liquid, pile;
+	## water ONE takes it whole with liquid ONE >= LIQ_MIN_Q, closed; sky
+	## and wall by mask.
+	## WORLD_1, 20 by 13 (~ sky holding air ONE, . air ONE, # iron wall, p
+	## sand ONE, c water ONE), rows 0 to 12:
+	##   ~~~~~~~~~~~~~~~~~~~~    ###################~
+	##   ....................    ..#......p.........#
+	##   ###.p.....c...#....~    #.#.###########.##.#
+	##   ##.....~............    #...#.....c.....#..#
+	##   ~...................    ###.#.####.#.#..#.##
+	##   ~###################    #...#...#..#.#....#.
+	##                           ......p...........#~
+	## (rows 0 to 5 left, 6 to 12 right). Free cells by row: 0, 20, 13, 17,
+	## 19, 0, 0, 17, 4, 15, 7, 14, 17, 143 in all. Row 5 is wall but for the
+	## sky (0,5) and row 6 but for the sky (19,6), so the bodies are: body 0
+	## (A), the 69 free cells of rows 1 to 4, seeded at (0,1), the first
+	## free cell; body 1 (B), the 73 of rows 7 to 12 but (19,11), seeded at
+	## (0,7); body 2 (C), (19,11) alone between the walls (18,11) and
+	## (19,10) and the sky (19,12), seeded last. A touches the sky on each
+	## of its four sides, each time the cell's only sky neighbour: (18,2)
+	## right, the sky (19,2), its (17,2), (18,1), (18,3) free; (7,2) down,
+	## the sky (7,3), its (6,2), (8,2), (7,1) free; (1,4) left, the sky
+	## (0,4), its (2,4) free, (1,3) and (1,5) walls; (0,1) up, the sky row,
+	## its (1,1) free and (0,2) a wall. B is sealed: the skies (0,4), (0,5),
+	## (19,6) and (19,12) have no free neighbour in B (walls, row 4's A and
+	## C). C touches the sky down. The cells the sides' bounds tightened by
+	## one pass by are among those: (18,2) at x = width - 2 (right), C's
+	## (19,11) the cell cell_count - 1 - width = 239 (down), (1,4) at x = 1
+	## (left), (0,1) the cell width = 20 (up); each loses its one sky.
+	## The bounds loosened by one: A's (19,4) at x = width - 1, with no sky
+	## neighbour ((19,3), (18,4) free, (19,5) a wall), reads cell + 1, the
+	## sky (0,5); B's (0,7) at x = 0, with none ((1,7) free, (0,6), (0,8)
+	## walls), reads cell - 1, the sky (19,6); B's (0,12), the cell
+	## cell_count - width = 240, reads cell + width = 260, past the arrays,
+	## as every last-row cell of B does under the down bound dropped.
+	## The path of each scan, from A's flood (pops in order; a push of right,
+	## down, left, up in that order, so the last pushed is popped first):
+	## (0,1): right (1,1) joined, down (0,2) a wall, up the sky; (1,1):
+	## right (2,1) joined, left (0,1) already of A; (2,1): right (3,1)
+	## joined; (3,1): right (4,1) and down (3,2) joined, the stack then
+	## [(4,1), (3,2)], two cells; (3,2): right the pile (4,2), down (3,3)
+	## joined, left the wall (2,2), up (3,1) already of A; (3,3): right
+	## (4,3), down (3,4) and left (2,3) joined; (2,3): right (3,3) already,
+	## down (2,4) joined, up the wall (2,2); (2,4): right (3,4) already
+	## (pushed by (3,3)), left (1,4) joined; (1,4): left the sky (0,4);
+	## (3,4): right (4,4) joined; (4,4): right (5,4) joined, up (4,3)
+	## already; (5,4): right (6,4) joined, up (5,3) joined; (5,3): down
+	## (5,4) already. So each side joins, meets a cell already of the body
+	## and the stack holds two cells and more. Each side meets each other
+	## kind: A's cells around the pile (4,2), the closed cell (10,2) and the
+	## wall (14,2) scan it from its four sides ((3,2) right, (4,1) down,
+	## (5,2) left, (4,3) up for the pile; likewise for the other two), every
+	## member being taken from the stack once and scanning every in-grid
+	## neighbour. The seed loop passes the sky (0,0) by for its kind and
+	## (1,1) by for its label. C, of index 2, touches the sky, B none; C is
+	## of one cell.
+	## Second, WORLD_1 with WALLED made walls (mask, iron): (15..19, 2),
+	## (14, 3), (14, 4). Each field refreshes those cells with refresh_cell
+	## (kinds_changed true in all three: free and sky cells become walls)
+	## and rebuilds. Free cells by row: 0, 20, 9, 16, 18, 0, 0, 17, 4, 15, 7,
+	## 14, 17, 137 in all: A loses six, and the ten of (15..19, 3..4), walled
+	## above, left and below, part from it as body 1 (P), seeded at (15,3),
+	## the cell 75, before B's (0,7), the cell 140: A 53, P 10 and sealed, B
+	## body 2, C body 3. So (18,2), sky-adjacent before, is a wall, and
+	## index 2, whose body touched the sky before (C), holds B, which does
+	## not.
+	## Third and fourth, WORLD_2, 11 by 5, rows 0 to 4:
+	##   .#.........
+	##   #..c..p...#
+	##   #.###.#..##
+	##   #...#....##
+	##   ##########.
+	## Free cells by row 10, 7, 4, 7, 1, 29 in all: body 0 the cell 0 alone
+	## ((1,0), (0,1) walls), body 1 the 27 between, seeded at (2,0), body 2
+	## the last cell (10,4) alone ((9,4), (10,3) walls), seeded last. Body
+	## 1's (10,0), the cell width - 1, reads under the up bound loosened by
+	## one (or dropped) the cell 10 - 11 = -1, which GDScript reads as the
+	## last cell, (10,4), free, unlabelled while body 1 floods and of body 2;
+	## the cell 0 under the left bound loosened by one reads the same cell.
+	## WORLD_2 is laid first with its cell 0 a wall (mask, iron): 28 free
+	## cells, body 0 the 27 seeded at (2,0), the cell 2, so body_cells[0] is
+	## 2; then the cell 0 laid back as the map has it, each field refreshes
+	## it with refresh_cell (kinds_changed true: a wall becomes free) and
+	## rebuilds: body_cells[0] is 0, the cell 0's own (a new field's
+	## body_cells starts at 0, which would hide a laying that passed cell 0
+	## by).
+	## Asserts: no difference after any of the four rebuilds; kinds_changed
+	## true in the three fields behind the refresh of the cells changed
+	## (WORLD_1's walls, then WORLD_2's cell 0); the observer took 143, 137,
+	## 28 and 29 cells from its stack (one a free cell: a cell is pushed
+	## only while unlabelled and labelled at the push) and the product's
+	## flood_cells reads the same behind each rebuild (compared there too),
+	## the reference's 0 (it writes no count); every witness of
+	## GasFieldWalks (44, one a path above, as the constants there name
+	## them) seen, as an exact list of ones.
+	## Break: the right scan's sky test dropped: world 1 differs by
+	## sky_adjacent; the down scan's label test dropped: world 1's
+	## flood_cells 259 against the observer's 143 ([259, 231, 44, 45]); the
+	## left scan's push dropped: world 1 differs by body_of (flood_cells
+	## [132, 126, 26, 27]); the up scan's sky test dropped: world 1 differs
+	## by sky_adjacent; the counting pass laying from cell 1: world 2
+	## differs by body_cells. The stack popped from its bottom changes no
+	## array (the labels, the sky flags and the pops are the components',
+	## whatever the order of the pops).
+	var r := W.rebuild_differential()
+	var rec: Dictionary = r["rec"]
+	var ok: bool = (r["diff"] == "" and rec["seen"] == W.ones(W.COUNT) and r["pops"] == [143, 137, 28, 29]
+		and r["flood"] == [143, 137, 28, 29] and r["ref_flood"] == [0, 0, 0, 0]
+		and r["changed"] == [true, true, true, true, true, true])
+	var msg := ("expected no difference, kinds_changed true in the three fields behind each refresh of changed cells, "
+		+ "the observer's pops and the product's flood_cells [143, 137, 28, 29], the reference's [0, 0, 0, 0], and "
+		+ "the %d witnesses seen; "
+		+ "got %s, changed %s, pops %s, flood_cells %s and %s, seen %s, first seen at %s") % [
+			W.COUNT, "no difference" if r["diff"] == "" else r["diff"], str(r["changed"]), str(r["pops"]),
+			str(r["flood"]), str(r["ref_flood"]), str(rec["seen"]), str(rec["where"])]
+	return H.result("gas_field_rebuild_is_the_reference_rebuild", ok, msg)
+
+
+static func _test_refresh_touched_is_the_reference() -> Dictionary:
+	## Form F7 (GasField.refresh_touched: the touched list handed to
+	## refresh_list in one call, then the stamps cleared) held to
+	## ReferenceGasField's round's-start text (refresh_cell a listed cell,
+	## its stamp cleared beside it); the scene and the comparisons are
+	## GasFieldWalks.refresh_differential's. The world of
+	## gas_field_refresh_list_is_refresh_cell (GasFieldWalks.refresh_world,
+	## the same statements), kinds [wall, sky, closed, pile, free, pile,
+	## free, pile, free, free, free, free, free, free, free], for a GasField
+	## and a ReferenceGasField, each refreshed whole by refresh_all. Then
+	## the world changed (GasFieldWalks._change), so that each cell to be
+	## listed holds caches the refresh moves: (9,0) air ONE / 2 more,
+	## quantity 2 ONE to 5 ONE / 2; the sky (1,0) air ONE / 2 more, ONE to 3
+	## ONE / 2; the empty (11,0) air ONE, 0 to ONE; the wall (0,0) its
+	## energy 8_311_576 times 3 / 2, 12_467_364, so tau = mul_div(4_155_788,
+	## ONE, 12_467_364) = 349_525 for 524_288; the pile (3,0) air ONE / 4,
+	## quantity 0 to 262_144; the closed (2,0) steam ONE / 8 as gas, 0 to
+	## 131_072; (6,0) sand 1, its sand POWDER_SOLID_Q - 1 then
+	## POWDER_SOLID_Q: free to pile; and (12,0) air ONE, never touched.
+	## begin_tick on both, then touch 9, 1, 11, 9, 0, 3, 2, 1, 6 on both: the
+	## second 9 and 1 skipped by their stamps, the list [9, 1, 11, 0, 3, 2,
+	## 6], one cell of each kind (free 9 and 11, sky 1, wall 0, pile 3,
+	## closed 2, and 6, whose kind changes, last). refresh_touched on both:
+	## the two fields equal in every cache, body array and kinds_changed
+	## (true: (6,0) a pile), touched empty in both, every stamp 0 in both,
+	## each listed cell's caches moved and (12,0)'s not. Then the same nine
+	## touches in the same tick: the list [9, 1, 11, 0, 3, 2, 6] again in
+	## both (each stamp cleared by the refresh), and refresh_touched again:
+	## equal, touched empty. The product's list_refreshed reads 7 behind each
+	## refresh_touched (the seven cells handed on), the reference's 0. The
+	## witnesses (GasFieldWalks' R_ constants, read
+	## on the reference's state: a listed cell of each kind, a cell touched
+	## twice and listed once, a kind changed, every listed cell moved, the
+	## untouched cell unmoved, the cells listed again) as an exact list of
+	## ones.
+	## Break: the list handed to refresh_list one cell short: the first
+	## refresh_touched differs by kind (the last listed cell, 6, its kind
+	## not refreshed; kinds_changed [false, true]).
+	var r := W.refresh_differential()
+	var rec: Dictionary = r["rec"]
+	var zeros := PackedInt32Array()
+	zeros.resize(15)
+	zeros.fill(0)
+	var ok: bool = (r["diff"] == "" and rec["seen"] == W.ones(W.R_COUNT) and r["listed"] == [W.LISTED, W.LISTED]
+		and r["left"] == [PackedInt32Array(), PackedInt32Array()] and r["stamps"] == zeros
+		and r["changed"] == [true, true] and r["counts"] == [7, 0, 7, 0])
+	var msg := ("expected no difference, the list %s before each refresh_touched and none behind, every stamp 0, "
+		+ "kinds_changed true in both, list_refreshed [7, 0, 7, 0] (product, reference, twice) and the %d witnesses "
+		+ "seen; got %s, listed %s, left %s, stamps %s, changed %s, list_refreshed %s, seen %s, first seen at %s") % [
+			str(W.LISTED), W.R_COUNT, "no difference" if r["diff"] == "" else r["diff"], str(r["listed"]),
+			str(r["left"]), str(r["stamps"]), str(r["changed"]), str(r["counts"]), str(rec["seen"]),
+			str(rec["where"])]
+	return H.result("gas_field_refresh_touched_is_the_reference", ok, msg)
+
+
+static func _form_count_reads(f: GasField, w: CellWorld, p: CellProps) -> PackedInt32Array:
+	## gas_field_form_counts' calls on f, a field of w, its own 24 by 1 row,
+	## and the counts read behind each: flood_cells behind refresh_all and
+	## behind the wall's rebuild, list_refreshed behind each of the three
+	## refresh_touched.
+	var reads := PackedInt32Array()
+	f.refresh_all(w, p)
+	reads.append(f.flood_cells)
+	w.mask[12] = CellWorld.MASK_WALL
+	w.wall_substance[12] = H.IRON
+	f.refresh_cell(w, p, 12)
+	f.rebuild_bodies(w)
+	reads.append(f.flood_cells)
+	f.begin_tick()
+	for cell in [3, 7, 7, 20]:
+		f.touch(cell)
+	f.refresh_touched(w, p)
+	reads.append(f.list_refreshed)
+	f.touch(7)
+	f.refresh_touched(w, p)
+	reads.append(f.list_refreshed)
+	f.refresh_touched(w, p)
+	reads.append(f.list_refreshed)
+	return reads
+
+
+static func _test_form_counts() -> Dictionary:
+	## GasField.flood_cells is the cells the last rebuild_bodies took from
+	## its stack (set to 0 at its head, one a pop) and
+	## GasField.list_refreshed the cells the last refresh_touched handed to
+	## refresh_list (touched.size(), set before the list is cleared). A 24
+	## by 1 row of air ONE at ambient, no sky and no wall: one free body of
+	## 24 cells. refresh_all's rebuild seeds at cell 0 and a cell is pushed
+	## only while unlabelled and is labelled at its push, so each of the 24
+	## is taken from the stack once: 24. A wall at (12,0) (mask, iron;
+	## refresh_cell, kinds_changed; rebuild_bodies): two bodies, cells 0 to
+	## 11 and 13 to 23, 12 + 11 = 23 taken, the count set again at the
+	## rebuild's head (not 24 + 23). begin_tick, touch 3, 7, 7 and 20 (the
+	## second 7 skipped by its stamp): refresh_touched hands [3, 7, 20]: 3.
+	## touch 7 again in the same tick (its stamp cleared by the refresh):
+	## refresh_touched hands [7]: 1. refresh_touched with nothing touched:
+	## 0. A ReferenceGasField, on a row of its own through the same calls,
+	## reads 0 at each of the five reads: its rebuild_bodies and
+	## refresh_touched are the round's-start text, which writes neither
+	## count.
+	## Break: list_refreshed set behind the list's clearing: [24, 23, 0, 0,
+	## 0].
+	var p := H.make_props()
+	var got := PackedInt32Array()
+	var ref_got := PackedInt32Array()
+	for as_reference: bool in [false, true]:
+		var w := CellWorld.new(24, 1)
+		H.fill_air(w, p)
+		var f: GasField = ReferenceGasField.new(w) if as_reference else GasField.new(w)
+		if as_reference:
+			ref_got = _form_count_reads(f, w, p)
+		else:
+			got = _form_count_reads(f, w, p)
+	var ok := got == PackedInt32Array([24, 23, 3, 1, 0]) and ref_got == PackedInt32Array([0, 0, 0, 0, 0])
+	var msg := ("expected the product's flood_cells 24 and 23 and list_refreshed 3, 1 and 0, the reference's five reads "
+		+ "0; got %s and %s") % [str(got), str(ref_got)]
+	return H.result("gas_field_form_counts", ok, msg)

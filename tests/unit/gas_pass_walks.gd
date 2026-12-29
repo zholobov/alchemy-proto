@@ -583,11 +583,12 @@ static func observed_pass(o: GasPass, w: CellWorld, p: CellProps, sky: PackedInt
 	o.link_calls = 0
 	o.diffusion_calls = 0
 	if w != o._world:
-		o.field = GasField.new(w)
 		if o is ReferenceGasPass:
+			o.field = ReferenceGasField.new(w)
 			o.advection = ReferenceGasAdvection.new()
 			o.pooling = ReferenceGasPooling.new()
 		else:
+			o.field = GasField.new(w)
 			o.advection = GasAdvection.new()
 			o.pooling = GasPooling.new()
 		o.field.refresh_all(w, p)

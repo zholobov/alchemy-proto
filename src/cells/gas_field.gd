@@ -71,6 +71,12 @@ var body_count := 0
 
 ## Raised by a refresh that changed a cell's kind; cleared by rebuild_bodies.
 var kinds_changed := false
+## Cells the last rebuild_bodies took from its stack (each free cell once);
+## set to 0 at its head. Not state: nothing hashes or saves it.
+var flood_cells := 0
+## Cells the last refresh_touched handed to refresh_list. Not state:
+## nothing hashes or saves it.
+var list_refreshed := 0
 ## Cells touched since the last refresh_touched, each once, in touch order.
 var touched := PackedInt32Array()
 
@@ -402,9 +408,15 @@ func touch(cell: int) -> void:
 func refresh_touched(world: CellWorld, props: CellProps) -> void:
 	## Refreshes every listed cell in touch order and empties the list. A
 	## refreshed cell may be touched again within the tick, so a pass that
-	## refreshes between its steps sees every change.
+	## refreshes between its steps sees every change. The list is handed to
+	## refresh_list whole, refresh_cell's statements in one loop; the stamps
+	## are cleared behind it (a refresh reads no stamp and writes its own
+	## cell's caches alone, so clearing them after the list gives what
+	## clearing each beside its refresh gave). list_refreshed counts the
+	## cells handed on.
+	refresh_list(world, props, touched, touched.size())
+	list_refreshed = touched.size()
 	for cell in touched:
-		refresh_cell(world, props, cell)
 		_stamp[cell] = 0
 	touched.clear()
 
@@ -415,67 +427,105 @@ func rebuild_bodies(world: CellWorld) -> void:
 	## every unlabelled free cell in ascending order, which also flags the
 	## sky-adjacent members; then a counting pass lays each body's cells in
 	## body_cells in ascending order and flags the bodies with a sky-adjacent
-	## member. Clears kinds_changed.
+	## member. Clears kinds_changed. The neighbour's scan is written in place
+	## on each of the four sides (a sky neighbour flags the member
+	## sky-adjacent; an unlabelled free neighbour joins the body and the
+	## stack), the arrays are read through locals taken once, and the stack
+	## is an array sized once with its own top (at most every cell is pushed,
+	## each once), popped from the top as before. flood_cells counts the
+	## cells taken from the stack.
 	var w := world.width
-	body_of.fill(-1)
-	sky_adjacent.fill(0)
+	var n_cells := cell_count
+	var kind_a := kind
+	var body_a := body_of
+	var sky_a := sky_adjacent
+	body_a.fill(-1)
+	sky_a.fill(0)
 	body_count = 0
+	flood_cells = 0
 	var stack := PackedInt32Array()
-	for origin in range(cell_count):
-		if kind[origin] != KIND_FREE or body_of[origin] != -1:
+	stack.resize(n_cells + 1)
+	var top := 0
+	for origin in range(n_cells):
+		if kind_a[origin] != KIND_FREE or body_a[origin] != -1:
 			continue
 		var b := body_count
 		body_count += 1
-		body_of[origin] = b
-		stack.push_back(origin)
-		while not stack.is_empty():
-			var cell: int = stack[stack.size() - 1]
-			stack.resize(stack.size() - 1)
+		body_a[origin] = b
+		stack[top] = origin
+		top += 1
+		while top > 0:
+			top -= 1
+			var cell := stack[top]
+			flood_cells += 1
 			var x := cell % w
 			if x + 1 < w:
-				_scan_neighbour(cell, cell + 1, b, stack)
-			if cell + w < cell_count:
-				_scan_neighbour(cell, cell + w, b, stack)
+				# In place: the neighbour's scan (right)
+				var n := cell + 1
+				var k := kind_a[n]
+				if k == KIND_SKY:
+					sky_a[cell] = 1
+				elif k == KIND_FREE and body_a[n] == -1:
+					body_a[n] = b
+					stack[top] = n
+					top += 1
+			if cell + w < n_cells:
+				# In place: the neighbour's scan (down)
+				var n := cell + w
+				var k := kind_a[n]
+				if k == KIND_SKY:
+					sky_a[cell] = 1
+				elif k == KIND_FREE and body_a[n] == -1:
+					body_a[n] = b
+					stack[top] = n
+					top += 1
 			if x > 0:
-				_scan_neighbour(cell, cell - 1, b, stack)
+				# In place: the neighbour's scan (left)
+				var n := cell - 1
+				var k := kind_a[n]
+				if k == KIND_SKY:
+					sky_a[cell] = 1
+				elif k == KIND_FREE and body_a[n] == -1:
+					body_a[n] = b
+					stack[top] = n
+					top += 1
 			if cell >= w:
-				_scan_neighbour(cell, cell - w, b, stack)
+				# In place: the neighbour's scan (up)
+				var n := cell - w
+				var k := kind_a[n]
+				if k == KIND_SKY:
+					sky_a[cell] = 1
+				elif k == KIND_FREE and body_a[n] == -1:
+					body_a[n] = b
+					stack[top] = n
+					top += 1
 	body_start.resize(body_count)
 	body_size.resize(body_count)
 	body_size.fill(0)
 	body_touches_sky.resize(body_count)
 	body_touches_sky.fill(0)
-	for cell in range(cell_count):
-		var b := body_of[cell]
+	var size_a := body_size
+	var touches := body_touches_sky
+	for cell in range(n_cells):
+		var b := body_a[cell]
 		if b < 0:
 			continue
-		body_size[b] += 1
-		if sky_adjacent[cell] == 1:
-			body_touches_sky[b] = 1
+		size_a[b] += 1
+		if sky_a[cell] == 1:
+			touches[b] = 1
 	var offset := 0
 	for b in range(body_count):
 		body_start[b] = offset
-		offset += body_size[b]
+		offset += size_a[b]
 	body_cells.resize(offset)
+	var cells_a := body_cells
 	var cursor := body_start.duplicate()
-	for cell in range(cell_count):
-		var b := body_of[cell]
+	for cell in range(n_cells):
+		var b := body_a[cell]
 		if b >= 0:
-			body_cells[cursor[b]] = cell
+			cells_a[cursor[b]] = cell
 			cursor[b] += 1
 	kinds_changed = false
-
-
-func _scan_neighbour(cell: int, n: int, b: int, stack: PackedInt32Array) -> void:
-	## One 4-neighbour n of the body member cell: a sky neighbour flags the
-	## member sky-adjacent; an unlabelled free neighbour joins body b and the
-	## stack.
-	var k := kind[n]
-	if k == KIND_SKY:
-		sky_adjacent[cell] = 1
-	elif k == KIND_FREE and body_of[n] == -1:
-		body_of[n] = b
-		stack.push_back(n)
 
 
 func pressure(cell: int) -> int:
