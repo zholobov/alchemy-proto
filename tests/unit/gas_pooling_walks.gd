@@ -80,7 +80,7 @@ const X_NAMES: PackedStringArray = [
 	"c_all_surplus", "c_all_deficit", "c_sides",
 	"x_missing_index", "x_stale_surplus_entry", "x_wall_cell", "x_gives_nothing", "x_junk_kept", "x_junk_cleared",
 	"x_junk_substance", "x_no_mass", "x_whole_mass", "x_small_mass", "x_solute_first", "x_solute_last",
-	"x_all_dissolved", "x_heavy_gas", "x_one_quantum",
+	"x_all_dissolved", "x_heavy_gas", "x_one_quantum", "x_second_cell",
 	"y_take_and_note", "y_two_cells_total", "y_nothing_received", "y_moved_not_total", "y_sky_rest",
 	"y_sky_covered", "y_no_air", "y_one_quantum",
 	"v_guard", "v_clamp", "v_refused", "v_new_slot_junk", "v_other_owner_and_dissolved", "v_entry_beyond_count",
@@ -920,7 +920,8 @@ static func _hand_differ(ga: GasPooling, gb: GasPooling, wa: CellWorld, wb: Cell
 
 
 static func _removal_world(case: String, p: CellProps) -> CellWorld:
-	## The world of a removal laid by hand, 3 by 1 and open, every cell at
+	## The world of a removal laid by hand, 3 by 1 and open, its surplus
+	## cell cell 0, or cell 1 in x_second_cell (_removal_cell), every cell at
 	## ambient for what it holds unless the case says otherwise (direct's
 	## comment gives each).
 	var w := CellWorld.new(3, 1)
@@ -973,6 +974,12 @@ static func _removal_world(case: String, p: CellProps) -> CellWorld:
 			w.add_portion(0, H.AIR, 1000, GAS)
 			w.add_portion(0, H.WATER, 1000, LIQUID)
 			w.add_portion(0, H.ASH, 500, LIQUID, 1)
+		"x_second_cell":
+			w.add_portion(0, H.WATER, 1000, LIQUID)
+			w.add_portion(0, H.ASH, 500, LIQUID, 0)
+			w.add_portion(1, H.AIR, 1000, GAS)
+			w.add_portion(1, H.SAND, 100_000, POWDER)
+			w.solvent[2 * SLOTS - 1] = 3
 	w.reset_energy_ambient(p)
 	if case == "x_wall_cell":
 		w.energy[0] = 1 << 50
@@ -983,19 +990,27 @@ static func _removal_world(case: String, p: CellProps) -> CellWorld:
 	return w
 
 
+static func _removal_cell(case: String) -> int:
+	## The surplus cell of a removal laid by hand: cell 0, and cell 1 in
+	## x_second_cell, whose slot indexes have a cell term above 0.
+	return 1 if case == "x_second_cell" else 0
+
+
 static func _removal(case: String, p: CellProps, d: int, subs: PackedInt32Array) -> Dictionary:
 	## One removal laid by hand, run by the product's _remove_surplus on one
-	## copy of the case's world and by the reference's on another: cell 0
-	## the one surplus cell with delta d, the surplus list holding cell 2
-	## behind its count with a delta of 1000 (a stale entry), the pool's
-	## substances subs with ASH behind their count, the pool's amounts four
-	## entries of 7 and its energy 99 before the call (stale figures). Returns
+	## copy of the case's world and by the reference's on another: the
+	## case's cell (_removal_cell) the one surplus cell with delta d, the
+	## surplus list holding cell 2 behind its count with a delta of 1000 (a
+	## stale entry), the pool's substances subs with ASH behind their
+	## count, the pool's amounts four entries of 7 and its energy 99 before
+	## the call (stale figures). Returns
 	## {what (the first difference of the two, "" when none: the two
 	## returns, then _hand_differ), moved (the reference's return), world,
 	## before (its world behind and before the call), pooling, field, sleep
 	## (the reference's)}.
 	var worlds: Array[CellWorld] = [_removal_world(case, p), _removal_world(case, p)]
 	var before := _removal_world(case, p)
+	var cell := _removal_cell(case)
 	var gs: Array[GasPooling] = []
 	var fs: Array[GasField] = []
 	var ss: Array[ChunkSleep] = []
@@ -1006,9 +1021,9 @@ static func _removal(case: String, p: CellProps, d: int, subs: PackedInt32Array)
 		var f := GasField.new(w)
 		f.refresh_all(w, p)
 		var s: ChunkSleep = H.awake(w)
-		g._delta[0] = d
+		g._delta[cell] = d
 		g._delta[2] = 1000
-		g._surplus = PackedInt32Array([0, 2])
+		g._surplus = PackedInt32Array([cell, 2])
 		g._surplus_n = 1
 		g._pool_subs = subs.duplicate()
 		g._pool_subs.append(H.ASH)
@@ -1427,6 +1442,18 @@ static func direct() -> Dictionary:
 	s = r["sleep"]
 	_hand(rec, "x_one_quantum", r, int(r["moved"]) == 1 and _slot(w, 0, 0) == [H.AIR, 2, GAS, -1]
 		and f.touched == PackedInt32Array([0]) and s.changed[0] == 1)
+	r = _removal("x_second_cell", p, 1000, air_steam)
+	w = r["world"]
+	was = r["before"]
+	f = r["field"]
+	s = r["sleep"]
+	g = r["pooling"]
+	_hand(rec, "x_second_cell", r, was.solvent[2 * SLOTS - 1] == 3 and _slot(was, 0, 1) == [H.ASH, 500, LIQUID, 0]
+		and int(r["moved"]) == 1000 and w.count[1] == 1 and _slot(w, 1, 0) == [H.SAND, 100_000, POWDER, -1]
+		and _slot(w, 1, 1) == [0, 0, CellWorld.OWNER_NONE, -1] and w.solvent[2 * SLOTS - 1] == -1
+		and w.count[0] == 2 and _slot(w, 0, 0) == [H.WATER, 1000, LIQUID, -1]
+		and _slot(w, 0, 1) == [H.ASH, 500, LIQUID, 0] and f.touched == PackedInt32Array([1]) and s.changed[0] == 1
+		and g._pool_amount == PackedInt64Array([1000, 0, 7, 7]))
 	var one_cell := PackedInt32Array([0])
 	r = _distribution(p, one_cell, PackedInt64Array([-1000]), air_steam, PackedInt64Array([600, 300]), 50, false, 900,
 		1000)

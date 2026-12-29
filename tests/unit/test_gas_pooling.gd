@@ -1888,9 +1888,11 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## (500_000 * 1258) >> 20 = 599 and (599 * 251_658) >> 20 = 143; water
 	## 100_000 mass 100_000 and (100_000 * 1_048_576) >> 20 = 100_000: in
 	## all 359_852, and (359_852 * 19_202_048) >> 22 = 1_647_447 (the
-	## helper asserts each of these as the law function's result on the
-	## state). Iron's product 951_844_231_499 = 886 * 2^30 +
-	## 508_975_435. The iron's share 150_000 of fine mass 150_000 * 886 +
+	## helper asserts each of the three thermal masses, their sum and the
+	## energy as the law functions' results on the state; the masses
+	## 2_360_999 and 599 are the chain's steps and are not asserted).
+	## Iron's product 951_844_231_499 = 886 * 2^30 + 508_975_435. The
+	## iron's share 150_000 of fine mass 150_000 * 886 +
 	## ((150_000 * 508_975_435) >> 30) = 132_971_103 out of 265_942_206 +
 	## 147_421 + 102_400_000 = 368_489_627 carries 594_488; the air's
 	## 250_000 of fine mass 73_710 out of 132_971_103 + 147_421 +
@@ -1898,6 +1900,24 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## 1_052_959, 73_710, 235_518_524) = 329.
 	## x_one_quantum: air 3, delta 1: a share of 1, moved 1, the cell
 	## touched and marked.
+	## x_second_cell: every other removal laid by hand has cell 0 as its
+	## surplus cell, where a slot's index has a cell term of 0, and on the
+	## runs' two worlds alone a clearing that wrote a slot's solvent word
+	## without the cell's term was not seen: measured, not derived (the
+	## suite passed under it before this case was laid, the task's log
+	## mutation-5-387-fix2-explore0.log; cell 0 of both maps is a wall,
+	## laid with every solvent word -1). Here the surplus cell is cell 1,
+	## air 1000 | sand 100_000 as powder with a solvent word of 3 in its
+	## slot 5, behind the count 2, beside cell 0 of water 1000 | ash 500
+	## dissolved in slot 0; delta 1000 of Q 1000. The air's share is 1000
+	## * 1000 / 1000 = 1000: its slot is emptied, no slot of the cell's
+	## two is dissolved, the sand moves to slot 0 and slots 1 to 5 of cell
+	## 1 are cleared, the word of 3 to -1; count 1, moved 1000, the pool's
+	## air entry 1000, cell 1 touched and chunk 0 marked. Cell 0 is as it
+	## was laid: water | ash 500 with solvent 0. A clearing that wrote the
+	## solvent words of slots 1 to 5 without the cell's term would write
+	## cell 0's: the ash's word 0 would read -1 and the word of 3 in cell
+	## 1 would stay.
 	## y_take_and_note: one deficit cell, delta -1000, pool air 600 + steam
 	## 300 with energy 50, moved 900, D 1000: give 900, the whole pool, fine
 	## 176 + 92 of the pool's 268, energy 50; the cell touched, chunk 0
@@ -1984,9 +2004,10 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## an overflow counted): D 1_021_690; the first gives 2 ONE * 1_021_692
 	## / 2 ONE = 1_021_692 and keeps 1_075_460; the second takes
 	## mul_div(1_021_690, 1_021_692, 1_021_690) = 1_021_692, the whole
-	## pool, into slot 5; overflow_count 0. In the scene's sealed bodies
-	## every surplus cell holds air (_lay), so their pools list air either
-	## way.
+	## pool, into slot 5; overflow_count 0. On the runs' two worlds alone
+	## a sealed body's pool that listed air as well was not seen:
+	## measured, not derived (the suite passed under it before this world
+	## was laid, the task's log mutation-5-682-fix1-explore0.log).
 	## b_sky_lists_air: 1 by 3, a sky cell over steam 2 ONE over five body
 	## portions of iron: a sky body, p ONE, deltas ONE and -996_151. Its
 	## pool lists steam and air (the air a sky body's deficit cells are
@@ -1997,9 +2018,10 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## is pushed out through the middle cell, the body's one exit: its
 	## share min(mul_div(ONE, ONE, ONE), ONE) = ONE, it gives its own ONE
 	## of steam to the sky (left[steam] ONE) and takes the pool's ONE:
-	## steam ONE, count 1; nothing entered. In the scene's sky bodies every
-	## surplus cell holds air and every deficit cell has four free slots
-	## or more (_lay), so no cell is dropped either way.
+	## steam ONE, count 1; nothing entered. On the runs' two worlds alone
+	## a sky body's pool that listed no air was not seen: measured, not
+	## derived (the suite passed under it before this world was laid, the
+	## task's log mutation-5-683-fix1-explore0.log).
 	## b_last_cell_exits: 2 by 2, two sky cells over air 3 ONE | air ONE:
 	## the body is cells 2 and 3, both beside the sky, p ONE, deltas 2 ONE
 	## and 0. Cell 2 gives 2 ONE; no deficit cell; the pool's 2 ONE leaves
