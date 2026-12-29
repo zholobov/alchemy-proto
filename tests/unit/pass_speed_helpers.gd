@@ -43,10 +43,12 @@ static func set_references(t: CellTick) -> void:
 	## Puts the reference of each form of round 2 into the tick in its
 	## pass's place, each carrying over the public settings of the object it
 	## replaces (R2-L3): the heat pass by ReferenceHeatPass (burner_on,
-	## burner_temperature_q, substeps, by_marks) and the powder pass by
-	## ReferencePowderPass (reverse_units, pass_by_empty). Called before the
-	## tick's first run_tick, and again on a loaded tick, whose passes are
-	## new.
+	## burner_temperature_q, substeps, by_marks), the powder pass by
+	## ReferencePowderPass (reverse_units, pass_by_empty) and the gas pass
+	## by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
+	## ReferenceGasAdvection, and the gas pass writes its advection's
+	## pass_by_dead before every advection run). Called before the tick's
+	## first run_tick, and again on a loaded tick, whose passes are new.
 	var heat := ReferenceHeatPass.new()
 	heat.burner_on = t.heat.burner_on
 	heat.burner_temperature_q = t.heat.burner_temperature_q
@@ -57,6 +59,10 @@ static func set_references(t: CellTick) -> void:
 	powder.reverse_units = t.powder.reverse_units
 	powder.pass_by_empty = t.powder.pass_by_empty
 	t.powder = powder
+	var gas := ReferenceGasPass.new()
+	gas.sole_first = t.gas.sole_first
+	gas.pass_by_dead = t.gas.pass_by_dead
+	t.gas = gas
 
 
 static func fast_counts(t: CellTick) -> Dictionary[String, int]:
@@ -66,11 +72,13 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## every one. "conductivities_formed", HeatPass.conductivities_formed;
 	## "fall_walks" and "roll_walks", PowderPass.fall_walks and roll_walks
 	## (not settle_walks, which _settle counts, the product's own in a
-	## reference too).
+	## reference too); "unwalked_origins", GasAdvection.unwalked_origins
+	## (form F2), read as 0 while the gas pass has made no advection.
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
 	counts["roll_walks"] = t.powder.roll_walks
+	counts["unwalked_origins"] = 0 if t.gas.advection == null else t.gas.advection.unwalked_origins
 	return counts
 
 
