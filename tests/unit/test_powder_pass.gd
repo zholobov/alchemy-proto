@@ -2365,6 +2365,11 @@ static func _walks_world(p: CellProps) -> CellWorld:
 	## (9, 4), (10, 3), (10, 4), (13, 3), (14, 6), (15, 6), (8, 11),
 	## (9, 11), (14, 11), (14, 12), (15, 12), (16, 12), and W = (2, 4), a
 	## wall cell holding sand ONE;
+	## S0 = (0, 0), sand ONE on the wall (0, 1), beside S1 = (1, 0), sand
+	## ONE over the air of (1, 1): S1 falls into (1, 1) in the vertical
+	## phase of tick 0 k 0, so in pair (0, 1) S0's target is full and S0
+	## stays (were row 0 left out of the vertical phase, S0, the left side,
+	## would roll into (1, 1) first and S1 stay over it);
 	## sand ONE at G2 = (2, 2) over G1 = (2, 3) on W; RR = (10, 2) on a
 	## wall; SR = (15, 3) in the air above the wall (15, 6); B = (7, 6) on
 	## the walls (6, 7) and (7, 7); SG = (18, 2) in the air of chunk 2;
@@ -2386,9 +2391,12 @@ static func _walks_world(p: CellProps) -> CellWorld:
 	## lets (13, 11) fall into the grid's last row and (13, 10) into (13, 11)
 	## behind it, so in pair (12, 13) (12, 11), over the sand (12, 12), has
 	## f 838_860 toward the ash now in (13, 12) and does not roll (without
-	## that fall it would roll whole into (13, 12), air); and (13, 11) is
-	## full of ash through tick 0, so the ash of X' has f 0 toward it at
-	## k 1 as toward (15, 11) at k 0 and k 2;
+	## that fall it would roll whole into (13, 12), air); and (13, 11) holds
+	## ash ONE when the ash of X' is stepped at k 1 (pair (13, 14)), so that
+	## ash has f 0 toward it, as toward (15, 11) at k 0 and k 2 (X''s sand
+	## then swaps ONE / 2 into (13, 11), its carry 52_428 + 52_428 = 104_856
+	## at or above POS_ONE, and at k 2's vertical phase that sand swaps on
+	## into (13, 12));
 	## and X = (11, 10) and X' = (14, 10) each [ash ONE / 2, sand ONE / 2,
 	## air], X' on the wall (14, 11);
 	## R = (0, 5) and R' = (9, 3), each [ash ONE / 2, air] on a wall with
@@ -2404,10 +2412,11 @@ static func _walks_world(p: CellProps) -> CellWorld:
 			Vector2i(8, 4), Vector2i(9, 4), Vector2i(10, 3), Vector2i(10, 4), Vector2i(13, 3), Vector2i(14, 6),
 			Vector2i(15, 6), Vector2i(8, 11), Vector2i(9, 11), Vector2i(14, 11), Vector2i(14, 12),
 			Vector2i(15, 12), Vector2i(16, 12), Vector2i(6, 4), Vector2i(7, 3), Vector2i(10, 9),
-			Vector2i(2, 4)]:
+			Vector2i(0, 1), Vector2i(2, 4)]:
 		_wall(w, v.x, v.y)
 	w.add_portion(w.idx(2, 4), H.SAND, ONE, POWDER)
-	for v: Vector2i in [Vector2i(2, 2), Vector2i(2, 3), Vector2i(10, 2), Vector2i(15, 3), Vector2i(7, 6),
+	for v: Vector2i in [Vector2i(0, 0), Vector2i(1, 0), Vector2i(2, 2), Vector2i(2, 3), Vector2i(10, 2),
+			Vector2i(15, 3), Vector2i(7, 6),
 			Vector2i(18, 2), Vector2i(7, 9), Vector2i(8, 10), Vector2i(6, 2), Vector2i(7, 2), Vector2i(6, 3),
 			Vector2i(10, 7), Vector2i(10, 8), Vector2i(11, 12), Vector2i(12, 11), Vector2i(12, 12)]:
 		_sand(w, v.x, v.y)
@@ -2698,10 +2707,12 @@ static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
 	## Then the same two passes run on a second world, 24 by 16, air ONE at
 	## ambient with sand ONE at (0, 15), the scene of
 	## powder_walked_chunks_count (a sleeper of every chunk awake each),
-	## beside a new PowderPass of the same settings on a third copy. After
+	## beside a new PowderPass of the same settings on a third copy; and on
+	## a third world, the swap world (_swap_world, 3 by 3), three runs, tick
+	## index 0 to 2, a sleeper of every chunk awake each. After
 	## every run the two worlds and sleepers are alike
 	## (PassSpeedHelpers.worlds_differ) and the spawn request lists equal,
-	## 4 * 30 + 4 = 124 runs compared. A third copy of the scene is run by a
+	## 4 * (30 + 1 + 3) = 136 runs compared. A third copy of the scene is run by a
 	## second ReferencePowderPass whose run and walks are written out here
 	## (_observed_run, _observed_pair), each walked cell's step its own
 	## _fall_cell or _roll_cell; it is held to the reference after every
@@ -2789,7 +2800,26 @@ static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
 	## second_world: in all four sequences the second world's run settles
 	## the grain (settled 0 to 1, so the hash changes) and the product's
 	## world equals the reference's and the new pass's.
-	## Expected: no difference, 124 runs, the second world 4 of 4, and the
+	## the swap world: C = (1, 0) [ash ONE / 2, sand ONE / 2] over B = (1, 1),
+	## sand ONE, between the walls (0, 1) and (2, 1), over [ash ONE, sand
+	## ONE, ash ONE] on the bottom row, and air ONE in every open cell, all
+	## at ambient. Tick 0 k 0: in the vertical phase no f is positive (C's ash
+	## over the sand B and C's sand over it, B's sand over the sand (1, 2),
+	## the bottom row's below -1); in pair (0, 1) B, the right side, has f 0
+	## straight down and 838_860 toward the ash (0, 2), carry 52_428, and
+	## C has f 0 toward its target, the wall (0, 1). k 1, pair (1, 2), B
+	## the left side: carry 52_428 + 52_428 = 104_856 reaches POS_ONE and B
+	## swaps its sand ONE with the ash ONE of (2, 2) (room 0, ash the
+	## lighter), so B holds ash ONE; then C, row 0, not fed: its ash has f
+	## 0 straight down (ash over ash) and toward the wall (2, 1); its sand,
+	## the second slot, has f 838_860 straight down, toward the ash now in
+	## B: carry 52_428 (the f of the slot's own substance; formed for slot
+	## 0's ash it would be 0, and the target a wall, so C would not step).
+	## k 2's vertical phase: C's sand reaches 104_856 and swaps ONE / 2 into
+	## B. Behind tick 0: C holds ash ONE and no sand, B sand ONE / 2
+	## (swap_ok, in each sequence).
+	## Expected: no difference, 136 runs (124 and the swap world's 3 in
+	## each sequence), the swap world 4 of 4, the second world 4 of 4, and the
 	## witnesses twenty-three 1 in the two sequences of the rule on, and the
 	## same with [18] and [19] 0 in the two of the rule off.
 	## Break: the break behind the first move left out of the in-loop fall
@@ -2801,6 +2831,7 @@ static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
 	var where0 := PackedStringArray()
 	var compared := 0
 	var second_ok := 0
+	var swap_ok := 0
 	for on: bool in [true, false]:
 		for reverse: bool in [false, true]:
 			var wa := _walks_world(p)
@@ -2865,6 +2896,20 @@ static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
 				first = "the second world: %s" % what2
 			if what2 == "" and _walks_differ(w2a, w2c, s2a, s2c) == "" and w2a.state_hash() != h0:
 				second_ok += 1
+			var w3a := _swap_world(p)
+			var w3b := _swap_world(p)
+			for tick in range(3):
+				var s3a := H.awake(w3a)
+				var s3b := H.awake(w3b)
+				hp.run(w3a, p, s3a, tick)
+				ref.run(w3b, p, s3b, tick)
+				compared += 1
+				var what3 := _walks_differ(w3a, w3b, s3a, s3b)
+				if what3 != "" and first == "":
+					first = "the swap world, tick %d: %s" % [tick, what3]
+				if (tick == 0 and _powder_of(w3a, 1, 0, H.SAND) == 0 and _powder_of(w3a, 1, 0, H.ASH) == ONE
+						and _powder_of(w3a, 1, 1, H.SAND) == ONE / 2):
+					swap_ok += 1
 			lists.append(seen)
 			firsts.append(first if first != "" else "none")
 			if where0.is_empty():
@@ -2876,13 +2921,42 @@ static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
 	all_off[18] = 0
 	all_off[19] = 0
 	var no_diff := firsts == PackedStringArray(["none", "none", "none", "none"])
-	var ok := (no_diff and compared == 124 and second_ok == 4 and lists[0] == all_on and lists[1] == all_on
-		and lists[2] == all_off and lists[3] == all_off)
-	var msg := ("expected 124 runs compared with no difference, the second world [4 of 4] and the witnesses %s (on), "
+	var ok := (no_diff and compared == 136 and second_ok == 4 and swap_ok == 4 and lists[0] == all_on
+		and lists[1] == all_on and lists[2] == all_off and lists[3] == all_off)
+	var msg := ("expected 136 runs compared with no difference, the second world [4 of 4], the swap world [4 of 4] "
+		+ "and the witnesses %s (on), "
 		+ "%s (off); got %d runs, differences (on, on reversed, off, off reversed) %s, second world %d of 4, "
-		+ "witnesses %s, %s, %s, %s; first seen (on): %s") % [str(all_on), str(all_off), compared, str(firsts),
-			second_ok, str(lists[0]), str(lists[1]), str(lists[2]), str(lists[3]), str(where0)]
+		+ "swap world %d of 4, witnesses %s, %s, %s, %s; first seen (on): %s") % [str(all_on), str(all_off),
+			compared, str(firsts), second_ok, swap_ok, str(lists[0]), str(lists[1]), str(lists[2]),
+			str(lists[3]), str(where0)]
 	return H.result("powder_walks_are_the_reference_walks", ok, msg)
+
+
+static func _swap_world(p: CellProps) -> CellWorld:
+	## The swap world of powder_walks_are_the_reference_walks, 3 by 3:
+	## C = (1, 0) [ash ONE / 2, sand ONE / 2], B = (1, 1) sand ONE between
+	## the walls (0, 1) and (2, 1), the bottom row ash ONE, sand ONE, ash
+	## ONE; then air ONE in every open cell and every cell at ambient
+	## (H.fill_air).
+	var w := CellWorld.new(3, 3)
+	_wall(w, 0, 1)
+	_wall(w, 2, 1)
+	_ash(w, 1, 0, ONE / 2)
+	_sand(w, 1, 0, ONE / 2)
+	_sand(w, 1, 1)
+	_ash(w, 0, 2)
+	_sand(w, 1, 2)
+	_ash(w, 2, 2)
+	H.fill_air(w, p)
+	return w
+
+
+static func _powder_of(w: CellWorld, x: int, y: int, sub: int) -> int:
+	## The amount of the powder portion of sub in (x, y), 0 where there is
+	## none.
+	var cell := w.idx(x, y)
+	var s := w.find_portion(cell, sub, POWDER)
+	return 0 if s < 0 else w.amount[cell * CellWorld.SLOTS + s]
 
 
 static func _walk_counts(pp: PowderPass, w: CellWorld, p: CellProps, on: bool) -> PackedInt32Array:

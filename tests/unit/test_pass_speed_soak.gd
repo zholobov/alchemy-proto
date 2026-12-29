@@ -485,9 +485,9 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## (_across_chunks(false)), 10 ticks, beside the same scene whose powder
 	## pass is TimedPowderPass, asserting after every tick equal state
 	## hashes and equal walked_chunks, holder_searches, fall_walks,
-	## roll_walks and settle_walks, and each of the last three, summed over
-	## the plain run's ticks, above 0 (the pour falls through the air of
-	## flagged chunks in every tick, so each walk is taken).
+	## roll_walks and settle_walks, and each of the last three above 0
+	## behind every tick of the plain run (zero_tick -1) and summed over its
+	## ticks above 0.
 	## Break: TimedHeatPass.run without its call of _enter: at tick 1
 	## heat.visited_chunks 68 against 208 (the double's count no longer
 	## cleared at its run's head); or TimedPowderPass.run without its reset
@@ -536,6 +536,7 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	var pour_diff := ""
 	var pour_tick := 0
 	var walks := PackedInt32Array([0, 0, 0])
+	var zero_tick := -1
 	while pour_diff == "" and pour_tick < 10:
 		pour_plain.run_tick()
 		pour_timed.run_tick()
@@ -544,6 +545,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		walks[0] += a.fall_walks
 		walks[1] += a.roll_walks
 		walks[2] += a.settle_walks
+		if zero_tick == -1 and (a.fall_walks == 0 or a.roll_walks == 0 or a.settle_walks == 0):
+			zero_tick = pour_tick
 		var ca := [pour_plain.state_hash(), a.walked_chunks, a.holder_searches, a.fall_walks, a.roll_walks,
 			a.settle_walks]
 		var cb := [pour_timed.state_hash(), b.walked_chunks, b.holder_searches, b.fall_walks, b.roll_walks,
@@ -553,10 +556,10 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 				pour_tick, str(ca), str(cb)]
 		pour_tick += 1
 	var ok: bool = (diff == "" and tick == 10 and pour_diff == "" and pour_tick == 10 and walks[0] > 0
-		and walks[1] > 0 and walks[2] > 0)
-	var msg := "expected the timed doubles in step with the passes over 10 ticks, and the powder double over the pour's 10 ticks with fall_walks, roll_walks and settle_walks summed above 0; got %s after %d ticks (last counts: visited %d, walked %d, same-sole pairs %d, heat cycles %d); the pour: %s after %d ticks, sums %s" % [
+		and walks[1] > 0 and walks[2] > 0 and zero_tick == -1)
+	var msg := "expected the timed doubles in step with the passes over 10 ticks, and the powder double over the pour's 10 ticks with fall_walks, roll_walks and settle_walks above 0 behind every tick (the first tick with one of them 0: -1) and summed above 0; got %s after %d ticks (last counts: visited %d, walked %d, same-sole pairs %d, heat cycles %d); the pour: %s after %d ticks, the first tick with one of them 0: %d, sums %s" % [
 		"no difference" if diff == "" else diff, tick, plain.heat.visited_chunks, plain.powder.walked_chunks, plain.gas.same_sole_pairs,
-		plain.sleep.heat_cycles, "no difference" if pour_diff == "" else pour_diff, pour_tick, str(walks)]
+		plain.sleep.heat_cycles, "no difference" if pour_diff == "" else pour_diff, pour_tick, zero_tick, str(walks)]
 	return H.result("soak_timed_doubles_in_step", ok, msg)
 
 
