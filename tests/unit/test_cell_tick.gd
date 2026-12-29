@@ -812,9 +812,8 @@ static func _test_thin_pour_sleeps() -> Dictionary:
 	## of record for them (ruling R26). Break: let a filled cell keep no
 	## pore gas and drop the links' PRESSURE_EPS_Q check.
 	var t := _vessel_scene(96, 72)
-	for cx in range(20, 76, 3):
-		for cy in range(60, 67, 3):
-			_paint_sand_blob(t, cx, cy)
+	for centre in H.pour_centres():
+		_paint_sand_blob(t, centre.x, centre.y)
 	var w := t.world
 	var sand0 := H.total_amount(w, H.SAND)
 	var prev := _powder_vector(w)

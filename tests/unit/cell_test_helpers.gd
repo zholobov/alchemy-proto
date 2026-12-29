@@ -40,6 +40,19 @@ static func make_props() -> CellProps:
 	return p
 
 
+static func pour_centres() -> Array[Vector2i]:
+	## The centres of the 3x3 sand blobs of the thin pour, the scene of
+	## the tick suite's tick_thin_pour_sleeps and of the soak's
+	## soak_sleeps_and_wakes: x in 20, 23, ..., 74 (19 columns) and, for
+	## each, y in 60, 63, 66, in that order, 57 centres. The one place both
+	## suites read them from.
+	var centres: Array[Vector2i] = []
+	for cx in range(20, 76, 3):
+		for cy in range(60, 67, 3):
+			centres.append(Vector2i(cx, cy))
+	return centres
+
+
 static func result(test_name: String, ok: bool, msg: String) -> Dictionary:
 	return {"name": test_name, "pass": ok, "msg": msg}
 

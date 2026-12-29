@@ -13,8 +13,9 @@ extends HeatPass
 ## themselves. Display code: the probes divide the integers for printing.
 ##
 ## The parts, in microseconds a run: "conduct", the walk of the visited
-## chunks' pairs (_conduct_chunk, with the snapshot of every cell a pair
-## touches, _prep); "apply", the fluxes applied (_apply); "burner" (_burn)
+## chunks' pairs (_conduct_chunk, which forms in its loop the snapshot of
+## every cell a pair touches and the conductivity of every cell a pair
+## needs); "apply", the fluxes applied (_apply); "burner" (_burn)
 ## and "boundary" (_relax). The counts, taken by count() behind a run,
 ## outside every clock: "chunks", the chunks the run visited (once a
 ## conduction cycle), "cells", the cells its last cycle prepared

@@ -7,7 +7,13 @@ extends RefCounted
 ## run, W3 GasPass.sole_first, W4 HeatPass.by_marks); vessel_tick is the
 ## sandbox's starting world at a size; fields_differ compares two gas
 ## fields array by array; run_pair runs two ticks in step, every rule on
-## against every rule off, and stops at the first difference.
+## against every rule off, and stops at the first difference. Round 2
+## (the forms F1 to F9, design 2026-12-28, section 15) adds
+## set_references, which puts the reference of every form into a tick in
+## its pass's place (the tick the round started from), fast_counts, the
+## forms' counts of a tick, worlds_differ, the comparison of a form's
+## differential test, and run_pair's third tick, the references' tick
+## stepped with the pair and held to its rules-on member.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 
@@ -31,6 +37,30 @@ static func vessel_tick(width: int, height: int) -> CellTick:
 	var v := Vessel.build(w, H.IRON)
 	H.fill_air(w, p)
 	return CellTick.new(w, p, v)
+
+
+static func set_references(t: CellTick) -> void:
+	## Puts the reference of each form of round 2 into the tick in its
+	## pass's place, each carrying over the public settings of the object it
+	## replaces (R2-L3): the heat pass by ReferenceHeatPass (burner_on,
+	## burner_temperature_q, substeps, by_marks). Called before the tick's
+	## first run_tick, and again on a loaded tick, whose passes are new.
+	var heat := ReferenceHeatPass.new()
+	heat.burner_on = t.heat.burner_on
+	heat.burner_temperature_q = t.heat.burner_temperature_q
+	heat.substeps = t.heat.substeps
+	heat.by_marks = t.heat.by_marks
+	t.heat = heat
+
+
+static func fast_counts(t: CellTick) -> Dictionary[String, int]:
+	## The counts of round 2's forms as the tick's passes hold them behind
+	## their last run, by name (R2-L5): each is incremented only by its
+	## form's own text, so a tick of references (set_references) reads 0 in
+	## every one. "conductivities_formed", HeatPass.conductivities_formed.
+	var counts: Dictionary[String, int] = {}
+	counts["conductivities_formed"] = t.heat.conductivities_formed
+	return counts
 
 
 static func fields_differ(a: GasField, b: GasField) -> String:
@@ -92,18 +122,64 @@ static func sleepers_differ(a: ChunkSleep, b: ChunkSleep) -> String:
 	return ""
 
 
-static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool) -> Dictionary:
+static func worlds_differ(a: CellWorld, b: CellWorld, sa: ChunkSleep, sb: ChunkSleep) -> String:
+	## "" when the two worlds and their two sleepers are alike, else the
+	## first of these that differs: the worlds' state_hash() (with its two
+	## values), then by name the arrays energy, fall_carry, rise_carry and
+	## settled (each folded into the hash: the name says which part moved),
+	## then the sleepers' flags (sleepers_differ, with its two values). The
+	## comparison of a form's differential test after every run of its pair
+	## of passes (round 2, D2).
+	if a.state_hash() != b.state_hash():
+		return "state_hash %d against %d" % [a.state_hash(), b.state_hash()]
+	if a.energy != b.energy:
+		return "energy"
+	if a.fall_carry != b.fall_carry:
+		return "fall_carry"
+	if a.rise_carry != b.rise_carry:
+		return "rise_carry"
+	if a.settled != b.settled:
+		return "settled"
+	return sleepers_differ(sa, sb)
+
+
+static func ticks_differ(a: CellTick, b: CellTick) -> String:
+	## "" when two ticks stepped alike hold the same state, else the first
+	## difference, in this order: the two ticks' state_hash(), the two
+	## worlds' state_hash() (the same number without a solver), the two gas
+	## fields (fields_differ) and the two sleepers' flags (sleepers_differ).
+	var hs_a := a.state_hash()
+	var hs_b := b.state_hash()
+	var hw_a := hs_a if a.solver == null else a.world.state_hash()
+	var hw_b := hs_b if b.solver == null else b.world.state_hash()
+	if hs_a != hs_b:
+		return "state_hash %d against %d" % [hs_a, hs_b]
+	if hw_a != hw_b:
+		return "world state_hash %d against %d" % [hw_a, hw_b]
+	var field := fields_differ(a.gas.field, b.gas.field)
+	if field != "":
+		return "gas field %s" % field
+	return sleepers_differ(a.sleep, b.sleep)
+
+
+static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool, was: CellTick = null) -> Dictionary:
 	## Runs `on` and `off` in step, tick for tick, up to `ticks` ticks (with
 	## until_asleep, also stopping behind the first tick whose passes ran
 	## over no active chunk: on.sleep.active_count() 0 after run_tick, the
 	## count begin_tick set for that tick's passes). After every tick it
-	## compares, in this order, the two ticks' state_hash(), the two worlds'
-	## state_hash() (the same number without a solver), the two gas fields
-	## (fields_differ) and the two sleepers' flags (sleepers_differ), and
-	## stops at the first difference; it stops as well when the off run's
-	## gas.same_sole_pairs is not 0 or, once its gas pass has made its
-	## advection, its gas.advection.passed_segments is not 0: an off run
-	## whose rules are on would make the comparison empty (PS-R12). On
+	## compares the two by ticks_differ (the two ticks' state_hash(), the
+	## two worlds' state_hash(), the two gas fields, the two sleepers'
+	## flags, in this order) and stops at the first difference; it stops as
+	## well when the off run's gas.same_sole_pairs is not 0 or, once its gas
+	## pass has made its advection, its gas.advection.passed_segments is not
+	## 0: an off run whose rules are on would make the comparison empty
+	## (PS-R12). With `was` (round 2's third tick, R2-L6: the scene built a
+	## third time, set_references, every rule on: the tick the round
+	## started from), `was` is stepped with the pair and, behind the pair's
+	## own checks, compared with `on` by ticks_differ after every tick; the
+	## run stops at a difference there, or when a count of fast_counts(was)
+	## is not 0 ("the reference tick's count <name> is not 0": a third tick
+	## whose passes are the product's would make that comparison empty). On
 	## every tick in which the on run's world hash changed it adds to
 	## passed: w1 off.powder.walked_chunks - on.powder.walked_chunks; w2
 	## on.gas.advection.passed_segments, only when the tick's gas pass ran
@@ -111,33 +187,33 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## the gas pass returns before its advection when no chunk is active,
 	## and the count then still holds an earlier run's figure); w3
 	## on.gas.same_sole_pairs; w4 off.heat.visited_chunks -
-	## on.heat.visited_chunks. Returns {diff_tick (the index of the tick
-	## behind which the first difference was seen, -1 when none), what
-	## ("" when none), ticks (the ticks run), asleep_tick (-1 when it never
-	## slept), passed {w1, w2, w3, w4}}.
+	## on.heat.visited_chunks. On every tick it adds fast_counts(on) into
+	## fast and, with `was`, fast_counts(was) into was_fast (a count holds
+	## its last run's figure through a tick in which its pass returned
+	## early, so a sum is read only as 0 or above 0). Returns {diff_tick
+	## (the index of the tick behind which the first difference of the pair
+	## was seen, -1 when none), what ("" when none), ticks (the ticks run),
+	## asleep_tick (-1 when it never slept), passed {w1, w2, w3, w4},
+	## was_diff_tick (the same for `was`, -1 when none or no `was`),
+	## was_what, fast, was_fast (each by the names of fast_counts, 0 when
+	## no tick added to it)}.
 	var passed := {"w1": 0, "w2": 0, "w3": 0, "w4": 0}
-	var out := {"diff_tick": -1, "what": "", "ticks": 0, "asleep_tick": -1, "passed": passed}
+	var fast: Dictionary[String, int] = {}
+	var was_fast: Dictionary[String, int] = {}
+	for count_name: String in fast_counts(on):
+		fast[count_name] = 0
+		was_fast[count_name] = 0
+	var out := {"diff_tick": -1, "what": "", "ticks": 0, "asleep_tick": -1, "passed": passed,
+		"was_diff_tick": -1, "was_what": "", "fast": fast, "was_fast": was_fast}
 	var before := on.world.state_hash()
 	for n in range(ticks):
 		var tick := on.tick_index
 		on.run_tick()
 		off.run_tick()
+		if was != null:
+			was.run_tick()
 		out["ticks"] = n + 1
-		var what := ""
-		var hs_on := on.state_hash()
-		var hs_off := off.state_hash()
-		var hw_on := hs_on if on.solver == null else on.world.state_hash()
-		var hw_off := hs_off if off.solver == null else off.world.state_hash()
-		if hs_on != hs_off:
-			what = "state_hash %d against %d" % [hs_on, hs_off]
-		elif hw_on != hw_off:
-			what = "world state_hash %d against %d" % [hw_on, hw_off]
-		else:
-			var field := fields_differ(on.gas.field, off.gas.field)
-			if field != "":
-				what = "gas field %s" % field
-			else:
-				what = sleepers_differ(on.sleep, off.sleep)
+		var what := ticks_differ(on, off)
 		if what == "" and off.gas.same_sole_pairs != 0:
 			what = "the off run's gas.same_sole_pairs is %d, not 0" % off.gas.same_sole_pairs
 		if what == "" and off.gas.advection != null and off.gas.advection.passed_segments != 0:
@@ -146,6 +222,21 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 			out["diff_tick"] = tick
 			out["what"] = what
 			return out
+		if was != null:
+			var was_what := ticks_differ(on, was)
+			var was_counts := fast_counts(was)
+			for count_name: String in was_counts:
+				was_fast[count_name] += was_counts[count_name]
+				if was_what == "" and was_counts[count_name] != 0:
+					was_what = "the reference tick's count %s is not 0" % count_name
+			if was_what != "":
+				out["was_diff_tick"] = tick
+				out["was_what"] = was_what
+				return out
+		var on_counts := fast_counts(on)
+		for count_name: String in on_counts:
+			fast[count_name] += on_counts[count_name]
+		var hw_on := on.world.state_hash()
 		if hw_on != before:
 			passed["w1"] += off.powder.walked_chunks - on.powder.walked_chunks
 			if on.gas.advection != null and on.sleep.active_count() > 0:
@@ -160,7 +251,12 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 
 
 static func said(r: Dictionary) -> String:
-	## A pair's result as one line for a test's message.
+	## A pair's result as one line for a test's message, with the third
+	## tick's difference and the forms' counts when the result holds them.
 	var p: Dictionary = r["passed"]
-	return "diff_tick %d (%s), %d ticks, asleep_tick %d, passed w1 %d w2 %d w3 %d w4 %d" % [
+	var line := "diff_tick %d (%s), %d ticks, asleep_tick %d, passed w1 %d w2 %d w3 %d w4 %d" % [
 		r["diff_tick"], r["what"], r["ticks"], r["asleep_tick"], p["w1"], p["w2"], p["w3"], p["w4"]]
+	if r.has("was_diff_tick"):
+		line += "; was_diff_tick %d (%s), fast %s, was_fast %s" % [
+			r["was_diff_tick"], r["was_what"], str(r["fast"]), str(r["was_fast"])]
+	return line

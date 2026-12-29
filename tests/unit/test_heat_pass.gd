@@ -12,6 +12,7 @@ extends RefCounted
 ## cell or wall alike), air (1258 * 251_658) >> 20 = 301.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const P := preload("res://tests/unit/pass_speed_helpers.gd")
 const NONE: PackedInt32Array = []
 const ONE := FixedMath.FRAC_ONE
 const DEG := FixedMath.TEMP_ONE
@@ -98,6 +99,9 @@ static func run_tests() -> Array:
 		_test_after_mark_all_visits_all(),
 		_test_by_marks_burner_exact(),
 		_test_hand_set_active_visited(),
+		_test_heat_walk_is_the_reference_walk(),
+		_test_heat_conductivities_formed_count(),
+		_test_heat_by_marks_on_a_ragged_world(),
 	]
 
 
@@ -1829,3 +1833,313 @@ static func _test_hand_set_active_visited() -> Dictionary:
 			on_run["visited"], off_run["visited"], on_run["gained"], off_run["gained"], str(on_run["heat"]),
 			str(off_run["heat"]), str(on_run["hash"] == off_run["hash"])]
 	return H.result("heat_hand_set_active_visited", ok, msg)
+
+
+static func _walk_world(p: CellProps) -> CellWorld:
+	## The scene of heat_walk_is_the_reference_walk: 20 by 13 of air at
+	## ambient (3 by 2 chunks, the last column of chunks 4 wide, the last
+	## row 5 high) with a wall of iron at x = 9, y 3 to 8, at ambient for its
+	## thermal mass, and a wall cell of iron at (0, 0) holding E_IRON_373;
+	## (2, 2) and (15, 10) emptied of every portion (thermal mass 0, energy
+	## 0); E_AIR_373 at (8, 5) beside the wall, at (3, 2) beside an empty
+	## cell, at (5, 4) and (6, 4) inside chunk 0 and at (15, 7) and (15, 8)
+	## across the border of chunks 1 and 4.
+	var w := CellWorld.new(20, 13)
+	for y in range(3, 9):
+		_wall(w, w.idx(9, y), H.IRON, 0)
+	_wall(w, w.idx(0, 0), H.IRON, 0)
+	H.fill_air(w, p)
+	w.energy[w.idx(0, 0)] = E_IRON_373
+	for v: Vector2i in [Vector2i(2, 2), Vector2i(15, 10)]:
+		var cell := w.idx(v.x, v.y)
+		for s in range(w.count[cell]):
+			w.amount[cell * CellWorld.SLOTS + s] = 0
+		w.compact(cell)
+		w.set_ambient(cell, p)
+	for v: Vector2i in [Vector2i(8, 5), Vector2i(3, 2), Vector2i(5, 4), Vector2i(6, 4), Vector2i(15, 7),
+			Vector2i(15, 8)]:
+		w.energy[w.idx(v.x, v.y)] = E_AIR_373
+	return w
+
+
+static func _law_snapshot(w: CellWorld, p: CellProps) -> Array:
+	## Every cell's thermal mass, temperature and conductivity by the world's
+	## law functions (thermal_mass, temperature_q, conductivity_of), and a
+	## copy of the energies: [cap, temp, cond, energy], as a run's first
+	## cycle finds them.
+	var cap := PackedInt64Array()
+	var temp := PackedInt64Array()
+	var cond := PackedInt64Array()
+	for cell in range(w.cell_count):
+		cap.append(w.thermal_mass(cell, p))
+		temp.append(w.temperature_q(cell, p))
+		cond.append(w.conductivity_of(cell, p))
+	return [cap, temp, cond, w.energy.duplicate()]
+
+
+static func _scan_walk_pairs(w: CellWorld, snap: Array, cycles: int, seen: PackedInt32Array) -> void:
+	## Looks among the right and down pairs of every cell for the witnesses
+	## of heat_walk_is_the_reference_walk, from the snapshot taken before a
+	## run (_law_snapshot) and the energies the run left, and sets each one
+	## found to 1: [0] a pair with a wall cell that moves, [1] a pair with a
+	## cell of thermal mass 0, [2] a tie, [3] a pair of two temperatures that
+	## moves nothing (both energies as they were), [4] a pair across a chunk
+	## border that moves, [5] a pair inside the ragged corner chunk (the
+	## last, 4 by 5 cells) that moves. "Moves" is the law's flux of the
+	## pair's first cycle above 0: q = (min(min(cond_h, cond_c) / (TICK_HZ *
+	## cycles), mul_div(cap_h, cap_c, 4 * (cap_h + cap_c))) * diff) >> 22.
+	var cap: PackedInt64Array = snap[0]
+	var temp: PackedInt64Array = snap[1]
+	var cond: PackedInt64Array = snap[2]
+	var e0: PackedInt64Array = snap[3]
+	var s := ChunkSleep.new(w.width, w.height)
+	var corner := s.chunk_count - 1
+	for y in range(w.height):
+		for x in range(w.width):
+			var a := w.idx(x, y)
+			var partners := PackedInt32Array()
+			if x + 1 < w.width:
+				partners.append(a + 1)
+			if y + 1 < w.height:
+				partners.append(a + w.width)
+			for b in partners:
+				if cap[a] == 0 or cap[b] == 0:
+					seen[1] = 1
+					continue
+				if temp[a] == temp[b]:
+					seen[2] = 1
+					continue
+				if w.energy[a] == e0[a] and w.energy[b] == e0[b]:
+					seen[3] = 1
+				var h := a
+				var c := b
+				if temp[a] < temp[b]:
+					h = b
+					c = a
+				var k := mini(cond[h], cond[c]) / (FixedMath.TICK_HZ * cycles)
+				var clamp_q := FixedMath.mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))
+				var q := (mini(k, clamp_q) * (temp[h] - temp[c])) >> 22
+				if q == 0:
+					continue
+				if w.mask[a] == CellWorld.MASK_WALL or w.mask[b] == CellWorld.MASK_WALL:
+					seen[0] = 1
+				if s.chunk_of(a) != s.chunk_of(b):
+					seen[4] = 1
+				if s.chunk_of(a) == corner and s.chunk_of(b) == corner:
+					seen[5] = 1
+
+
+static func _walk_differ(hp: HeatPass, ref: HeatPass, wa: CellWorld, wb: CellWorld, sa: ChunkSleep,
+		sb: ChunkSleep) -> String:
+	## "" when the two worlds and sleepers are alike (PassSpeedHelpers.
+	## worlds_differ) and the two passes' four ledgers are equal; else what
+	## differs.
+	var what := P.worlds_differ(wa, wb, sa, sb)
+	if what != "":
+		return what
+	var la := [hp.burner_energy_in, hp.burner_energy_out, hp.boundary_energy_in, hp.boundary_energy_out]
+	var lb := [ref.burner_energy_in, ref.burner_energy_out, ref.boundary_energy_in, ref.boundary_energy_out]
+	if la != lb:
+		return "ledgers %s against %s" % [str(la), str(lb)]
+	return ""
+
+
+static func _test_heat_walk_is_the_reference_walk() -> Dictionary:
+	## The heat pass's walk of its pairs (round 2, form F3) against
+	## ReferenceHeatPass, the walk the round started from, on two copies of
+	## one scene (_walk_world): two burner cells, (4, 12) and (17, 12), on
+	## the bottom row, the bottom row's 20 cells as boundary cells,
+	## burner_on true and substeps 2 in both passes; six ticks, each a
+	## begin_tick of each sleeper and one run of each pass, once with
+	## by_marks true in both and once false. Then the same two passes run on
+	## a second world, 24 by 8 of air at ambient with (4, 4) at E_AIR_373
+	## (a new sleeper and one begin_tick each), beside a new HeatPass of the
+	## same settings on a third copy. After every run the two worlds and
+	## sleepers are alike (PassSpeedHelpers.worlds_differ) and the four
+	## ledgers equal: 14 runs compared. The witnesses (_scan_walk_pairs
+	## behind each of the 12 ticks; [6] the second world), each 1:
+	## [0] a wall pair that moves: (8, 5)-(9, 5) at tick 1, air 1754 at
+	## temperature (1754 << 22) / 301 = 24_441_226 beside the iron wall at
+	## e_ambient(907_749) = 4_155_788, temperature (4_155_788 << 22) /
+	## 907_749 = 19_202_046; k = min(20_971, 83_886_080) / (10 * 2) = 1048,
+	## clamp = mul_div(301, 907_749, 4 * 908_050) = 273_232_449 / 3_632_200
+	## = 75, q = (75 * 5_239_180) >> 22 = 93; and (0, 0)-(1, 0) at tick 1,
+	## the iron at 373, 5_290_474 at (5_290_474 << 22) / 907_749 =
+	## 24_444_925, beside air at ambient: q = (75 * 5_243_095) >> 22 = 93.
+	## The walk stamps a cell's snapshot by the first pair that holds it,
+	## as that pair's first cell or its second: every cell of the wall at x
+	## = 9 is first met as a second cell (the down pair from above or the
+	## right pair from the left comes first in the walk), and (0, 0), the
+	## walk's first cell, is met first as the first cell of its right pair,
+	## so the two copies of thermal_mass's wall term are both reached.
+	## [1] a cell of thermal mass 0:
+	## (2, 2) beside (3, 2), and (15, 10). [2] a tie: two cells of air at
+	## ambient, 19_201_830 both, and (5, 4)-(6, 4), 24_441_226 both. [3] two
+	## temperatures that move nothing: (8, 3)-(9, 3) at tick 1, air at
+	## 19_201_830 beside the wall at 19_202_046, q = (75 * 216) >> 22 = 0;
+	## every other pair of the two cells is a tie or the same air-wall pair
+	## of q 0, so both energies stay as they were. [4] across a chunk
+	## border: (15, 8)-(16, 8) at tick 1, chunks 4 and 5, 1754 against
+	## 1378: k = 20_971 / 20 = 1048, clamp mul_div(301, 301, 2408) = 37, q =
+	## (37 * 5_239_396) >> 22 = 46. [5] in the ragged corner chunk 5 (x 16 to
+	## 19, y 8 to 12): at tick 1 its pairs are ties, then the burner sets
+	## (17, 12) to energy_at(301, 800 << 16) = floor(301 * 800 / 64) = 3762
+	## and the boundary takes (3762 - 1378) / 10 = 238 of it, 3524; at tick
+	## 2 (17, 11)-(17, 12) has temperatures 19_201_830 and (3524 << 22) / 301
+	## = 49_105_406, q = (37 * 29_903_576) >> 22 = 263. [6] second_world: in
+	## both sequences the second world's run changed its hash (the four
+	## pairs of (4, 4) move 46 each in the first cycle by the chain of [4])
+	## and the product's world and sleeper equal the new pass's. Expected:
+	## no difference and [1, 1, 1, 1, 1, 1, 1].
+	## Break: the wall's term left out of the thermal mass formed in the
+	## loop (the wall's thermal mass reads 0 there, (8, 5)-(9, 5) moves
+	## nothing in the product, and the worlds part at tick 1 by state_hash).
+	var p := H.make_props()
+	var seen := PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
+	var first := ""
+	var compared := 0
+	var second_ok := 0
+	for on: bool in [true, false]:
+		var wa := _walk_world(p)
+		var wb := _walk_world(p)
+		var sa := ChunkSleep.new(wa.width, wa.height)
+		var sb := ChunkSleep.new(wb.width, wb.height)
+		var hp := HeatPass.new()
+		var ref := ReferenceHeatPass.new()
+		for each: HeatPass in [hp, ref]:
+			each.by_marks = on
+			each.burner_on = true
+			each.substeps = 2
+		var burner := PackedInt32Array([wa.idx(4, 12), wa.idx(17, 12)])
+		var boundary := PackedInt32Array()
+		for x in range(wa.width):
+			boundary.append(wa.idx(x, 12))
+		for tick in range(6):
+			var snap := _law_snapshot(wa, p)
+			sa.begin_tick()
+			hp.run(wa, p, burner, boundary, sa)
+			sb.begin_tick()
+			ref.run(wb, p, burner, boundary, sb)
+			compared += 1
+			_scan_walk_pairs(wa, snap, 2, seen)
+			var what := _walk_differ(hp, ref, wa, wb, sa, sb)
+			if what != "" and first == "":
+				first = "by_marks %s, tick %d: %s" % [str(on), tick + 1, what]
+		var w2a := _air_world(24, 8, p)
+		w2a.energy[w2a.idx(4, 4)] = E_AIR_373
+		var w2b := CellWorld.new(24, 8)
+		w2b.copy_from(w2a)
+		var w2c := CellWorld.new(24, 8)
+		w2c.copy_from(w2a)
+		var h0 := w2a.state_hash()
+		var fresh := HeatPass.new()
+		fresh.by_marks = on
+		fresh.burner_on = true
+		fresh.substeps = 2
+		var s2: Array[ChunkSleep] = []
+		for w2: CellWorld in [w2a, w2b, w2c]:
+			var s := ChunkSleep.new(w2.width, w2.height)
+			s.begin_tick()
+			s2.append(s)
+		hp.run(w2a, p, NONE, NONE, s2[0])
+		ref.run(w2b, p, NONE, NONE, s2[1])
+		fresh.run(w2c, p, NONE, NONE, s2[2])
+		compared += 1
+		var what2 := _walk_differ(hp, ref, w2a, w2b, s2[0], s2[1])
+		if what2 != "" and first == "":
+			first = "by_marks %s, the second world: %s" % [str(on), what2]
+		if what2 == "" and P.worlds_differ(w2a, w2c, s2[0], s2[2]) == "" and w2a.state_hash() != h0:
+			second_ok += 1
+	if second_ok == 2:
+		seen[6] = 1
+	var ok := first == "" and compared == 14 and seen == PackedInt32Array([1, 1, 1, 1, 1, 1, 1])
+	var msg := "expected 14 runs compared with no difference and the witnesses [1, 1, 1, 1, 1, 1, 1]; got %d runs, %s, witnesses %s" % [
+		compared, "no difference" if first == "" else first, str(seen)]
+	return H.result("heat_walk_is_the_reference_walk", ok, msg)
+
+
+static func _count_case(hp: HeatPass, on: bool) -> PackedInt32Array:
+	## The statements of _hot_case on 24 by 8 with (4, 4) hot, under the pass
+	## given with by_marks as given: a new sleeper, begin_tick, one run; then
+	## (4, 4) written to E_AIR_373 and marked, begin_tick and one run.
+	## Returns the pass's conductivities_formed behind each of the two runs.
+	var p := H.make_props()
+	var w := _air_world(24, 8, p)
+	var s := ChunkSleep.new(w.width, w.height)
+	hp.by_marks = on
+	s.begin_tick()
+	hp.run(w, p, NONE, NONE, s)
+	var counts := PackedInt32Array([hp.conductivities_formed])
+	var cell := w.idx(4, 4)
+	w.energy[cell] = E_AIR_373
+	s.mark_cell(cell)
+	s.begin_tick()
+	hp.run(w, p, NONE, NONE, s)
+	counts.append(hp.conductivities_formed)
+	return counts
+
+
+static func _test_heat_conductivities_formed_count() -> Dictionary:
+	## The count of form F3 (round 2, R2-L5): conductivities_formed is the
+	## conductivities the run's walk formed, a cell's at most once a cycle
+	## and only when a pair of it holds two thermal masses above 0 and two
+	## temperatures; _enter resets it. 24 by 8 of air at ambient, three
+	## chunks in a row (_count_case). Run 1 follows the construction: every
+	## chunk is visited and every pair is a tie, out before a conductivity
+	## is read: 0. Run 2: (4, 4) holds 1754 (temperature 24_441_226) among
+	## air at 1378 (19_201_830); begin_tick makes active [1, 1, 0], chunk 1
+	## woken by chunk 0's mark alone. Of the pairs walked, four hold (4, 4)
+	## and differ ((3, 4) and (4, 3) list their right and down pairs to it,
+	## (4, 4) its own two); the first of them forms the conductivity of both
+	## its cells and each of the other three that of its neighbour of (4, 4)
+	## alone: 1 + 4 = 5; every other pair is a tie. With by_marks true chunk
+	## 1 is passed by; with it false chunk 1 is visited, and its pairs and
+	## those it shares with chunk 0 are ties: 5 again. Expected [0, 5] on
+	## and off; a ReferenceHeatPass on the same scene, whose walk is the
+	## round's start and counts nothing, reads [0, 0].
+	## Break: _cond_stamp not written (each of the four pairs forms both its
+	## conductivities: run 2 reads 8).
+	var on := _count_case(HeatPass.new(), true)
+	var off := _count_case(HeatPass.new(), false)
+	var ref := _count_case(ReferenceHeatPass.new(), true)
+	var ok := (on == PackedInt32Array([0, 5]) and off == PackedInt32Array([0, 5])
+		and ref == PackedInt32Array([0, 0]))
+	var msg := "expected conductivities_formed [0, 5] on, [0, 5] off and [0, 0] for the reference; got %s, %s, %s" % [
+		str(on), str(off), str(ref)]
+	return H.result("heat_conductivities_formed_count", ok, msg)
+
+
+static func _test_heat_by_marks_on_a_ragged_world() -> Dictionary:
+	## Rule W4 on a world whose size is not a multiple of the chunk (round
+	## 1's final review, Minor 13): 20 by 13 of air at ambient is 3 by 2
+	## chunks (chunks_x = (20 + 7) / 8 = 3, chunks_y = (13 + 7) / 8 = 2),
+	## the last column 4 wide and the last row 5 high; _hot_case writes
+	## (18, 11), inside the corner chunk 5 (x 16 to 19, y 8 to 12), to 1754
+	## behind a settling run, with (19, 11) the cell across. The settling run
+	## follows the construction: every chunk visited, every pair a tie, the
+	## record 1. Then chunk 5 is marked and begin_tick makes active every
+	## chunk whose eight neighbours or itself hold chunk 5 (column 2, row
+	## 1): columns 1 and 2 of rows 0 and 1, chunks 1, 2, 4 and 5, four, with
+	## 1, 2 and 4 woken by chunk 5's mark alone. With by_marks true the run
+	## visits chunk 5 alone: 1; with it false the four active chunks: 4.
+	## (19, 11) lies in chunk 5, the last column, so its one pair that moves
+	## is (18, 11)-(19, 11) (its pairs with (19, 10) and (19, 12) are ties),
+	## and it gains 46 by the chain of heat_neighbour_woken_border_pair. Each
+	## of the four pairs of (18, 11) lies inside chunk 5, so heat_active is
+	## [0, 0, 0, 0, 0, 1]; the hash and heat_active are the off run's.
+	## Break: _conduct_chunk reading the chunk's origin by the world's width
+	## in whole chunks, maxi(1, width / CHUNK) (20 / 8 = 2), where the
+	## sleeper's chunks_x is 3 (chunk 5's origin reads (8, 16), below the
+	## world, and (19, 11) gains nothing).
+	var on := _hot_case(Vector2i(20, 13), Vector2i(18, 11), Vector2i(19, 11), true)
+	var off := _hot_case(Vector2i(20, 13), Vector2i(18, 11), Vector2i(19, 11), false)
+	var heat := PackedInt32Array([0, 0, 0, 0, 0, 1])
+	var ok: bool = (on["settled"] == true and off["settled"] == true and on["visited"] == 1 and off["visited"] == 4
+		and on["gained"] == 46 and off["gained"] == 46 and on["heat"] == heat and off["heat"] == heat
+		and on["hash"] == off["hash"])
+	var msg := ("expected on / off: settled true / true, visited 1 / 4, (19,11) gained 46 / 46, heat_active "
+		+ "[0, 0, 0, 0, 0, 1] / [0, 0, 0, 0, 0, 1], hashes equal; got settled %s / %s, visited %d / %d, gained %d / "
+		+ "%d, heat_active %s / %s, hashes equal %s") % [str(on["settled"]), str(off["settled"]), on["visited"],
+			off["visited"], on["gained"], off["gained"], str(on["heat"]), str(off["heat"]),
+			str(on["hash"] == off["hash"])]
+	return H.result("heat_by_marks_on_a_ragged_world", ok, msg)
