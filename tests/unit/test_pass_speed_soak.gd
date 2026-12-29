@@ -27,7 +27,9 @@ extends RefCounted
 ## delivered by _deliver_fast in it (fast["fast_deliveries"] above 0), the
 ## powder across chunks that the gas pass's links called _list_link in it
 ## (fast["link_calls"] above 0) and the puff that its diffusion called
-## _list_diffusion in it (fast["diffusion_calls"] above 0).
+## _list_diffusion in it (fast["diffusion_calls"] above 0) and that its
+## pooling, too, delivered by _deliver_fast in it (fast["fast_deliveries"]
+## above 0).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -218,8 +220,7 @@ static func _test_soak_pool_moving() -> Dictionary:
 	## pass's pooling delivers by _deliver_fast in the on run
 	## (fast["fast_deliveries"] above 0): the assertion holds that some
 	## tick's pooling met a body out of band and reached its distribution
-	## with an eligible deficit cell, as the moving pool's bodies of air
-	## are while the build opens and closes their cells.
+	## with an eligible deficit cell.
 	## Break: set_rules not writing gas.pass_by_dead: the pair stops at tick
 	## 14, the off run's gas.advection.passed_segments 80, not 0; or
 	## GasPooling._remove_surplus forming a share's fine thermal mass
@@ -321,19 +322,24 @@ static func _test_soak_puff_and_sinking_front() -> Dictionary:
 	## laid, at the column's sides steam ONE stands beside air ONE, two free
 	## cells whose sole gases differ, a pair rule W3 hands on and whose
 	## other cell diffuses; the assertion holds that some tick's diffusion
-	## made a call.
+	## made a call. The gas pass's pooling delivers by _deliver_fast in the
+	## on run (fast["fast_deliveries"] above 0, the count summed over the 60
+	## ticks): the assertion holds that some tick's pooling met a body out
+	## of band and reached its distribution with an eligible deficit cell.
 	## Break: GasAdvection._advance not making live the cell below an
 	## exchange (cell + width): the pair parts at tick 0 by state_hash; or
 	## GasField.refresh_cell leaving sole unwritten: at tick 0 by
 	## state_hash; or set_rules not writing gas.pass_by_dead: it stops at
-	## tick 0, the off run's gas.advection.passed_segments 160.
+	## tick 0, the off run's gas.advection.passed_segments 160; or
+	## GasPooling._deliver_fast not counting: fast's fast_deliveries reads
+	## 0.
 	var on := _steam_columns(P.vessel_tick(64, 48))
 	var off := _off(_steam_columns(P.vessel_tick(64, 48)))
 	var was := _was(_steam_columns(P.vessel_tick(64, 48)))
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w2", "w3"])) and _was_clean(r)
-		and int(r["fast"]["diffusion_calls"]) > 0)
-	return H.result("soak_puff_and_sinking_front", ok, "expected no difference, none in the third tick, every form's count 0 there, w2, w3 above 0 and fast[\"diffusion_calls\"] above 0; got %s" % P.said(r))
+		and int(r["fast"]["diffusion_calls"]) > 0 and int(r["fast"]["fast_deliveries"]) > 0)
+	return H.result("soak_puff_and_sinking_front", ok, "expected no difference, none in the third tick, every form's count 0 there, w2, w3 above 0 and fast[\"diffusion_calls\"] and fast[\"fast_deliveries\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_burner_under_liquid() -> Dictionary:

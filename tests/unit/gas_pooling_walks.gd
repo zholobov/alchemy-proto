@@ -39,7 +39,11 @@ extends RefCounted
 ## _remove_surplus and _distribute of a GasPooling beside a
 ## ReferenceGasPooling's, and _deliver_fast beside _deliver, each pair on
 ## two copies of one world with the pooling's members written alike
-## (X_NAMES; the test's comment says why no run reaches each).
+## (X_NAMES; the test's comment says why no run reaches each). It also
+## runs three small worlds whole, GasPooling.run beside
+## ReferenceGasPooling.run (the witnesses b_*): bodies a run does reach,
+## which tell apart statements of _pool_body that the scene's bodies do
+## not.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const P := preload("res://tests/unit/pass_speed_helpers.gd")
@@ -80,7 +84,8 @@ const X_NAMES: PackedStringArray = [
 	"y_take_and_note", "y_two_cells_total", "y_nothing_received", "y_moved_not_total", "y_sky_rest",
 	"y_sky_covered", "y_no_air", "y_one_quantum",
 	"v_guard", "v_clamp", "v_refused", "v_new_slot_junk", "v_other_owner_and_dissolved", "v_entry_beyond_count",
-	"v_zero_q_absent", "v_no_mass", "v_heavy_gas", "v_last_slot",
+	"v_zero_q_absent", "v_no_mass", "v_heavy_gas", "v_last_slot", "v_guard_below", "v_second_cell",
+	"b_sealed_no_air", "b_sky_lists_air", "b_last_cell_exits",
 ]
 
 ## The scene's map, a string a row. '#' an iron wall; '~' sky (air ONE,
@@ -1150,7 +1155,8 @@ static func _distribution(p: CellProps, cells: PackedInt32Array, deltas: PackedI
 
 static func _delivery_world(case: String) -> CellWorld:
 	## The world of a delivery laid by hand, 3 by 1 and open, the cell
-	## delivered to cell 0 (direct's comment gives each); no energy.
+	## delivered to cell 0, or cell 1 in v_second_cell (_delivery_cell;
+	## direct's comment gives each); no energy.
 	var w := CellWorld.new(3, 1)
 	match case:
 		"v_refused":
@@ -1168,20 +1174,32 @@ static func _delivery_world(case: String) -> CellWorld:
 			w.add_portion(0, H.WATER, 1000, LIQUID)
 			w.add_portion(0, H.AIR, 200, GAS, 1)
 			w.add_portion(0, H.STEAM, 50, GAS)
+		"v_second_cell":
+			w.add_portion(0, H.ASH, 500, LIQUID, 1)
+			w.add_portion(0, H.WATER, 1000, LIQUID)
+			w.add_portion(1, H.AIR, 100, GAS)
+			w.solvent[SLOTS + 1] = 0
 	return w
+
+
+static func _delivery_cell(case: String) -> int:
+	## The cell a delivery laid by hand is made to: cell 0, and cell 1 in
+	## v_second_cell, whose slot indexes have a cell term above 0.
+	return 1 if case == "v_second_cell" else 0
 
 
 static func _delivery(case: String, p: CellProps, give: int, pool_left: int, subs: PackedInt32Array,
 		amounts: PackedInt64Array, n: int, energy: int) -> Dictionary:
-	## One delivery laid by hand to cell 0 of the case's world, by
-	## _deliver_fast on one copy and by _deliver on another, each of a
-	## GasPooling of its own with the pool's substances and amounts as
+	## One delivery laid by hand to the case's cell (_delivery_cell) of its
+	## world, by _deliver_fast on one copy and by _deliver on another, each
+	## of a GasPooling of its own with the pool's substances and amounts as
 	## given, its count n (entries behind n are stale figures) and its
 	## energy. Returns {what (the first difference: the two returns, then
 	## _hand_differ), received (_deliver's return), world, before (its
 	## world behind and before the call), pooling (_deliver's)}.
 	var worlds: Array[CellWorld] = [_delivery_world(case), _delivery_world(case)]
 	var before := _delivery_world(case)
+	var cell := _delivery_cell(case)
 	var gs: Array[GasPooling] = []
 	var fs: Array[GasField] = []
 	var ss: Array[ChunkSleep] = []
@@ -1197,9 +1215,9 @@ static func _delivery(case: String, p: CellProps, give: int, pool_left: int, sub
 		g._pool_amount = amounts.duplicate()
 		g._pool_energy = energy
 		if k == 0:
-			got.append(g._deliver_fast(w, p, 0, give, pool_left))
+			got.append(g._deliver_fast(w, p, cell, give, pool_left))
 		else:
-			got.append(g._deliver(w, p, 0, give, pool_left))
+			got.append(g._deliver(w, p, cell, give, pool_left))
 		gs.append(g)
 		fs.append(f)
 		ss.append(s)
@@ -1209,6 +1227,68 @@ static func _delivery(case: String, p: CellProps, give: int, pool_left: int, sub
 	else:
 		what = _hand_differ(gs[0], gs[1], worlds[0], worlds[1], ss[0], ss[1], fs[0], fs[1])
 	return {"what": what, "received": got[1], "world": worlds[1], "before": before, "pooling": gs[1]}
+
+
+static func _whole_world(case: String, p: CellProps) -> CellWorld:
+	## The world of a whole run laid by hand, every cell at ambient for
+	## what it holds (direct's comment gives each).
+	var w: CellWorld
+	if case == "b_sealed_no_air":
+		w = CellWorld.new(2, 1)
+		w.add_portion(0, H.STEAM, 2 * ONE, GAS)
+		for k in range(SLOTS - 1):
+			w.add_portion(1, H.IRON, ONE / 100, BODY + k)
+	elif case == "b_sky_lists_air":
+		w = CellWorld.new(1, 3)
+		w.mask[0] = CellWorld.MASK_SKY
+		w.add_portion(0, H.AIR, ONE, GAS)
+		w.add_portion(1, H.STEAM, 2 * ONE, GAS)
+		for k in range(SLOTS - 1):
+			w.add_portion(2, H.IRON, ONE / 100, BODY + k)
+	else:
+		w = CellWorld.new(2, 2)
+		for cell in range(2):
+			w.mask[cell] = CellWorld.MASK_SKY
+			w.add_portion(cell, H.AIR, ONE, GAS)
+		w.add_portion(2, H.AIR, 3 * ONE, GAS)
+		w.add_portion(3, H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	return w
+
+
+static func _whole(case: String, p: CellProps) -> Dictionary:
+	## One whole run laid by hand: GasPooling.run on one copy of the case's
+	## world and ReferenceGasPooling.run on another, each with a field
+	## refreshed whole, every chunk awake, and a ledger of its own. Returns
+	## {what (the first difference: _hand_differ, then the two ledgers,
+	## then the reference's fast_deliveries against 0), world, field,
+	## ledger (the reference's), before (its world before the run)}.
+	var worlds: Array[CellWorld] = [_whole_world(case, p), _whole_world(case, p)]
+	var before := _whole_world(case, p)
+	var gs: Array[GasPooling] = []
+	var fs: Array[GasField] = []
+	var ss: Array[ChunkSleep] = []
+	var ls: Array[GasLedger] = []
+	for k in range(2):
+		var w := worlds[k]
+		var g: GasPooling = ReferenceGasPooling.new() if k == 1 else GasPooling.new()
+		var f := GasField.new(w)
+		f.refresh_all(w, p)
+		var s: ChunkSleep = H.awake(w)
+		var ledger := GasLedger.new()
+		g.run(w, p, f, s, ledger)
+		gs.append(g)
+		fs.append(f)
+		ss.append(s)
+		ls.append(ledger)
+	var what := _hand_differ(gs[0], gs[1], worlds[0], worlds[1], ss[0], ss[1], fs[0], fs[1])
+	if what == "" and (ls[0].entered != ls[1].entered or ls[0].energy_entered != ls[1].energy_entered
+			or ls[0].left != ls[1].left or ls[0].energy_left != ls[1].energy_left):
+		what = "ledger %s %d %s %d against %s %d %s %d" % [str(ls[0].entered), ls[0].energy_entered, str(ls[0].left),
+			ls[0].energy_left, str(ls[1].entered), ls[1].energy_entered, str(ls[1].left), ls[1].energy_left]
+	if what == "" and gs[1].fast_deliveries != 0:
+		what = "the reference's fast_deliveries %d" % gs[1].fast_deliveries
+	return {"what": what, "world": worlds[1], "field": fs[1], "ledger": ls[1], "before": before}
 
 
 static func _hand(rec: Dictionary, case: String, r: Dictionary, reached: bool) -> void:
@@ -1222,7 +1302,8 @@ static func _hand(rec: Dictionary, case: String, r: Dictionary, reached: bool) -
 
 
 static func direct() -> Dictionary:
-	## The states laid by hand (the test's comment derives each figure).
+	## The states laid by hand and the three small worlds run whole (the
+	## test's comment derives each figure).
 	## Returns {seen (one flag a name of X_NAMES, 1 when the reference's
 	## side shows the case's branch reached), first (the first difference
 	## of a pair, "" when none)}.
@@ -1255,7 +1336,9 @@ static func direct() -> Dictionary:
 	_hand(rec, "x_missing_index", r, g._pool_amount == PackedInt64Array([200_000, 0, 7, 300_007])
 		and g._pool_energy != 99 and int(r["moved"]) == 500_000 and f.touched == PackedInt32Array([0])
 		and s.changed[0] == 1 and w.wall_substance[0] == H.IRON and w.mask[0] != CellWorld.MASK_WALL)
-	_hand(rec, "x_stale_surplus_entry", r, _slot(w, 2, 0) == [H.AIR, ONE, GAS, -1] and w.energy[2] == 1378)
+	var laid: CellWorld = r["before"]
+	_hand(rec, "x_stale_surplus_entry", r, _slot(w, 2, 0) == [H.AIR, ONE, GAS, -1] and laid.thermal_mass(2, p) == 301
+		and laid.e_ambient(301) == 1378 and laid.energy[2] == 1378 and w.energy[2] == 1378)
 	r = _removal("x_wall_cell", p, ONE, air_steam)
 	w = r["world"]
 	var was: CellWorld = r["before"]
@@ -1330,7 +1413,10 @@ static func direct() -> Dictionary:
 	var e_iron := FixedMath.mul_div_wide(was.energy[0], s_iron, c_first)
 	var c_second := c_first - was.thermal_mass_fine_of(300_000, H.IRON, p) + s_iron
 	var e_light := FixedMath.mul_div_wide(was.energy[0] - e_iron, was.thermal_mass_fine_of(250_000, H.AIR, p), c_second)
-	_hand(rec, "x_heavy_gas", r, iron_high == 886 and int(r["moved"]) == 400_000 and was.energy[0] == 1_647_447
+	_hand(rec, "x_heavy_gas", r, iron_high == 886 and int(r["moved"]) == 400_000
+		and was.thermal_mass_of(300_000, H.IRON, p) == 259_709 and was.thermal_mass_of(500_000, H.AIR, p) == 143
+		and was.thermal_mass_of(100_000, H.WATER, p) == 100_000 and was.thermal_mass(0, p) == 359_852
+		and was.e_ambient(359_852) == 1_647_447 and was.energy[0] == 1_647_447
 		and c_first == 368_489_627 and e_iron == 594_488 and e_light == 329
 		and g._pool_amount == PackedInt64Array([150_000, 250_000, 7, 7]) and g._pool_energy == e_iron + e_light
 		and w.energy[0] == was.energy[0] - e_iron - e_light and _slot(w, 0, 0) == [H.IRON, 150_000, GAS, -1]
@@ -1452,4 +1538,35 @@ static func direct() -> Dictionary:
 	was = r["before"]
 	_hand(rec, "v_last_slot", r, was.count[0] == SLOTS - 1 and int(r["received"]) == 300 and w.count[0] == SLOTS
 		and _slot(w, 0, SLOTS - 1) == [H.AIR, 300, GAS, -1] and w.overflow_count == 0)
+	r = _delivery("v_guard_below", p, 5, -1, PackedInt32Array([H.AIR]), PackedInt64Array([5]), 1, 9)
+	w = r["world"]
+	g = r["pooling"]
+	_hand(rec, "v_guard_below", r, int(r["received"]) == 0 and w.count[0] == 0
+		and g._pool_amount == PackedInt64Array([5]) and g._pool_energy == 9)
+	r = _delivery("v_second_cell", p, 330, 330, air_steam, PackedInt64Array([300, 30]), 2, 0)
+	w = r["world"]
+	was = r["before"]
+	_hand(rec, "v_second_cell", r, was.solvent[SLOTS + 1] == 0 and _slot(was, 1, 0) == [H.AIR, 100, GAS, -1]
+		and int(r["received"]) == 330 and w.count[1] == 2 and _slot(w, 1, 0) == [H.AIR, 400, GAS, -1]
+		and _slot(w, 1, 1) == [H.STEAM, 30, GAS, -1] and w.count[0] == 2 and _slot(w, 0, 0) == [H.ASH, 500, LIQUID, 1]
+		and _slot(w, 0, 1) == [H.WATER, 1000, LIQUID, -1])
+	r = _whole("b_sealed_no_air", p)
+	w = r["world"]
+	was = r["before"]
+	_hand(rec, "b_sealed_no_air", r, was.count[1] == SLOTS - 1 and w.overflow_count == 0
+		and _slot(w, 0, 0) == [H.STEAM, 1_075_460, GAS, -1] and w.count[1] == SLOTS
+		and _slot(w, 1, SLOTS - 1) == [H.STEAM, 1_021_692, GAS, -1])
+	r = _whole("b_sky_lists_air", p)
+	w = r["world"]
+	ledger = r["ledger"]
+	_hand(rec, "b_sky_lists_air", r, w.overflow_count == 1 and w.count[2] == SLOTS - 1 and w.gas_quantity(2) == 0
+		and w.count[1] == 1 and _slot(w, 1, 0) == [H.STEAM, ONE, GAS, -1] and int(ledger.left.get(H.STEAM, 0)) == ONE
+		and ledger.entered.is_empty())
+	r = _whole("b_last_cell_exits", p)
+	w = r["world"]
+	f = r["field"]
+	ledger = r["ledger"]
+	_hand(rec, "b_last_cell_exits", r, f.body_cells == PackedInt32Array([2, 3]) and f.sky_adjacent[3] == 1
+		and _slot(w, 2, 0) == [H.AIR, ONE, GAS, -1] and _slot(w, 3, 0) == [H.AIR, ONE, GAS, -1]
+		and int(ledger.left.get(H.AIR, 0)) == 2 * ONE and f.touched.has(3))
 	return rec

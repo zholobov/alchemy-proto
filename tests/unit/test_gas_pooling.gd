@@ -1796,8 +1796,9 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## run is compared as well with a fresh GasPass's on a copy and changes
 	## the world [second_world].
 	##
-	## GasPoolingWalks.direct holds what no run reaches, each on a state
-	## laid by hand, the product beside the reference (_classify_and_collect
+	## GasPoolingWalks.direct holds what no run reaches (and, at its end,
+	## three small worlds run whole, given last), each on a state laid by
+	## hand, the product beside the reference (_classify_and_collect
 	## beside _classify and then _collect_sides; _remove_surplus;
 	## _distribute) or _deliver_fast beside _deliver, on two copies; before
 	## each call the pool's arrays hold stale figures behind their counts
@@ -1828,7 +1829,11 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## cell is free and its wall_substance word holds iron (no writer
 	## leaves one): no wall term is added.
 	## x_stale_surplus_entry: cell 2, in the list behind its count with
-	## delta 1000, keeps air ONE at 1378.
+	## delta 1000, keeps air ONE at the energy it was laid with, a cell of
+	## air ONE at ambient: mass (ONE * 1258) >> 20 = 1258, coarse thermal
+	## mass (1258 * 251_658) >> 20 = 301, e_ambient(301) = (301 *
+	## 19_202_048) >> 22 = 1378 (the helper asserts 301 and 1378 as
+	## CellWorld.thermal_mass's and e_ambient's results too).
 	## x_wall_cell: a wall cell that holds gas (a body's cells are of kind
 	## free, never walls): air ONE + steam ONE in an iron wall at energy
 	## 2^50 (so large that a quantum of the fine thermal mass shows in a
@@ -1876,14 +1881,21 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## x_heavy_gas: a gas portion whose substance's product is above 2^30
 	## (the scene's gases are air and steam, products 316_585_764 and
 	## 329_777_152, whose high term is 0): iron 300_000 under OWNER_GAS |
-	## air 500_000 | water 100_000 at ambient (1_647_447), delta 400_000 of
-	## Q 800_000. Iron's product 951_844_231_499 = 886 * 2^30 +
+	## air 500_000 | water 100_000 at ambient, delta 400_000 of Q 800_000.
+	## The cell's energy is e_ambient of its coarse thermal mass: iron
+	## 300_000 has mass (300_000 * 8_252_293) >> 20 = 2_360_999 and coarse
+	## thermal mass (2_360_999 * 115_343) >> 20 = 259_709; air 500_000 mass
+	## (500_000 * 1258) >> 20 = 599 and (599 * 251_658) >> 20 = 143; water
+	## 100_000 mass 100_000 and (100_000 * 1_048_576) >> 20 = 100_000: in
+	## all 359_852, and (359_852 * 19_202_048) >> 22 = 1_647_447 (the
+	## helper asserts each of these as the law function's result on the
+	## state). Iron's product 951_844_231_499 = 886 * 2^30 +
 	## 508_975_435. The iron's share 150_000 of fine mass 150_000 * 886 +
 	## ((150_000 * 508_975_435) >> 30) = 132_971_103 out of 265_942_206 +
 	## 147_421 + 102_400_000 = 368_489_627 carries 594_488; the air's
 	## 250_000 of fine mass 73_710 out of 132_971_103 + 147_421 +
-	## 102_400_000 = 235_518_524 carries mul_div_wide(1_052_959, 73_710,
-	## 235_518_524) = 329.
+	## 102_400_000 = 235_518_524 carries mul_div_wide(1_647_447 - 594_488 =
+	## 1_052_959, 73_710, 235_518_524) = 329.
 	## x_one_quantum: air 3, delta 1: a share of 1, moved 1, the cell
 	## touched and marked.
 	## y_take_and_note: one deficit cell, delta -1000, pool air 600 + steam
@@ -1909,6 +1921,12 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## from an entry of 1 at pool_left 1; the cell touched and marked.
 	## v_guard: give 5 of a pool_left 0 with 5 held: returns 0 (_distribute
 	## hands a pool_left of 0 only with a give of 0).
+	## v_guard_below: give 5 of a pool_left -1 with 5 held (a pool's total
+	## is a sum of amounts and never below 0): the guard's pool_left test
+	## returns 0, nothing is written, the pool's entry stays 5 and its
+	## energy 9. Without that test, or with the guard's two tests joined by
+	## "and", the give is min(5, -1) = -1 and q = -1 * 5 / -1 = 5: the
+	## cell would receive 5, with no division by 0 on the way.
 	## v_clamp: give 12 of a pool_left 6 (air 4 + steam 2): capped at 6
 	## (_distribute's give is at most the pool's total): received 6.
 	## v_refused: the pool steam 300 + air 600 (energy 268, fine 92 + 176)
@@ -1930,10 +1948,70 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## 299, steam 300 * 2 / 1002 = 0 and no slot for it.
 	## v_no_mass: the pool air 3 with energy 9: fine thermal mass 0: the
 	## cell takes 3 and no energy.
+	## v_second_cell: every other delivery laid by hand is made to cell 0,
+	## whose slot indexes have a cell term of 0, and the two worlds of the
+	## runs are laid with no dissolved portion under OWNER_GAS and no
+	## solvent word behind a count (_lay), while their cell 0 is a wall
+	## whose solvent words are all -1: a run does not tell the solvent
+	## words of a cell from those of cell 0. Here the delivery is made to
+	## cell 1, air 100 with a solvent word of 0 in its free slot 1, beside
+	## cell 0 of ash 500 dissolved in slot 1 | water 1000; the pool air 300
+	## + steam 30, give 330 of 330.
+	## The air (q = 330 * 300 / 330 = 300) is found in slot 0 of cell 1
+	## (air, gas, solvent -1; slot 0 of cell 0 holds ash under OWNER_LIQUID
+	## with solvent 1, so a search that read any of its three words there
+	## would find nothing) and merges: 400. The steam (q = 30) gets slot 1
+	## of cell 1: steam | 30 | gas | solvent -1 over the word of 0, while
+	## slot 1 of cell 0 keeps water | 1000 | OWNER_LIQUID | -1. Received
+	## 330; cell 0 as it was.
 	## v_heavy_gas: the pool iron 300 + air 600 with energy 1000, give 450
 	## of 900: iron 150 and air 300, of fine mass 150 * 886 + ((150 *
 	## 508_975_435) >> 30) + 88 = 132_971 + 88 = 133_059 out of 265_942 +
 	## 176 = 266_118: energy mul_div(1000, 133_059, 266_118) = 500.
+	##
+	## Three small worlds are run whole, GasPooling.run beside
+	## ReferenceGasPooling.run on two copies, each at ambient with every
+	## chunk awake: bodies a run does reach, which tell apart statements of
+	## _pool_body that the scene's bodies do not.
+	## b_sealed_no_air: 2 by 1 sealed, steam 2 ONE | five body portions of
+	## iron ONE / 100 = 10_485 (room ONE - 52_425 = 996_151, one free
+	## slot). Sum Q 2 ONE, sum C ONE + 996_151 = 2_044_727, p = mul_div(2
+	## ONE, ONE, 2_044_727) = 1_075_460; targets 1_075_460 and (1_075_460 *
+	## 996_151) >> 20 = 1_021_690; deltas 1_021_692 and -1_021_690. A
+	## sealed body's pool lists the surplus cells' gases alone, steam, so
+	## the second cell is eligible (one substance for its one free slot;
+	## with air listed too it would be dropped, the body left as it is and
+	## an overflow counted): D 1_021_690; the first gives 2 ONE * 1_021_692
+	## / 2 ONE = 1_021_692 and keeps 1_075_460; the second takes
+	## mul_div(1_021_690, 1_021_692, 1_021_690) = 1_021_692, the whole
+	## pool, into slot 5; overflow_count 0. In the scene's sealed bodies
+	## every surplus cell holds air (_lay), so their pools list air either
+	## way.
+	## b_sky_lists_air: 1 by 3, a sky cell over steam 2 ONE over five body
+	## portions of iron: a sky body, p ONE, deltas ONE and -996_151. Its
+	## pool lists steam and air (the air a sky body's deficit cells are
+	## filled with), two substances the last cell has one free slot for:
+	## it is dropped, overflow_count 1, and takes nothing (with steam alone
+	## listed it would be eligible and take 996_151 of steam). No deficit
+	## cell is left; the middle cell gives ONE to the pool; the pool's ONE
+	## is pushed out through the middle cell, the body's one exit: its
+	## share min(mul_div(ONE, ONE, ONE), ONE) = ONE, it gives its own ONE
+	## of steam to the sky (left[steam] ONE) and takes the pool's ONE:
+	## steam ONE, count 1; nothing entered. In the scene's sky bodies every
+	## surplus cell holds air and every deficit cell has four free slots
+	## or more (_lay), so no cell is dropped either way.
+	## b_last_cell_exits: 2 by 2, two sky cells over air 3 ONE | air ONE:
+	## the body is cells 2 and 3, both beside the sky, p ONE, deltas 2 ONE
+	## and 0. Cell 2 gives 2 ONE; no deficit cell; the pool's 2 ONE leaves
+	## through the exits 2 and 3, capacities ONE + ONE: cell 2's share
+	## min(mul_div(2 ONE, ONE, 2 ONE), 2 ONE) = ONE: it gives its ONE to
+	## the sky and takes ONE of the pool; cell 3's share min(mul_div(2 ONE,
+	## ONE, 2 ONE), ONE) = ONE: the same. Both end at air ONE, left[air] 2
+	## ONE, cell 3 touched. With the body's last cell left out of the
+	## exits, cell 2's share would be mul_div(2 ONE, ONE, ONE) = 2 ONE and
+	## it would end at 2 ONE with left[air] ONE. In the scene's sky bodies
+	## the last cell does not touch the sky (the sky cell is at the row's
+	## other end).
 	## Break: GasPooling._remove_surplus forming the cell's fine thermal
 	## mass once a cell, before its slots, not afresh a share: the first
 	## difference at tick 0, by state_hash.
