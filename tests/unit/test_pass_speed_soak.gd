@@ -382,7 +382,7 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## second moving pool whose heat, powder and gas passes are the probes'
 	## timed doubles (TimedHeatPass, TimedPowderPass, TimedGasPass). Asserts:
 	## after every tick equal state hashes and equal heat.visited_chunks,
-	## powder.walked_chunks, gas.same_sole_pairs,
+	## powder.walked_chunks, powder.holder_searches, gas.same_sole_pairs,
 	## gas.advection.passed_segments and sleep.heat_cycles: a double repeats
 	## its pass's calls (L7) and must count what the pass counts. No rule is
 	## named: both runs have every rule on.
@@ -407,6 +407,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 			diff = "heat.visited_chunks %d against %d" % [plain.heat.visited_chunks, timed.heat.visited_chunks]
 		elif plain.powder.walked_chunks != timed.powder.walked_chunks:
 			diff = "powder.walked_chunks %d against %d" % [plain.powder.walked_chunks, timed.powder.walked_chunks]
+		elif plain.powder.holder_searches != timed.powder.holder_searches:
+			diff = "powder.holder_searches %d against %d" % [plain.powder.holder_searches, timed.powder.holder_searches]
 		elif plain.gas.same_sole_pairs != timed.gas.same_sole_pairs:
 			diff = "gas.same_sole_pairs %d against %d" % [plain.gas.same_sole_pairs, timed.gas.same_sole_pairs]
 		elif seg_plain != seg_timed:

@@ -98,6 +98,7 @@ static func run_tests() -> Array:
 		_test_chunk_emptied_in_first_substep(),
 		_test_pass_by_empty_pour_exact(),
 		_test_second_world_resizes(),
+		_test_no_search_at_rest(),
 		_test_constants(),
 	]
 
@@ -2275,6 +2276,79 @@ static func _test_second_world_resizes() -> Dictionary:
 	var msg := "expected the worlds of the reused pass and of fresh passes equal after 13x11, 24x16 and 13x11 [1, 1, 1]; got %s" % [
 		str(agree)]
 	return H.result("powder_second_world_resizes", ok, msg)
+
+
+static func _rest_scene(p: CellProps) -> CellWorld:
+	## A 24x16 world of air ONE at ambient with sand ONE at rest at (0, 15),
+	## the scene of powder_walked_chunks_count.
+	var w := CellWorld.new(24, 16)
+	_sand(w, 0, 15)
+	H.fill_air(w, p)
+	return w
+
+
+static func _slept(w: CellWorld, mark_grain: bool) -> ChunkSleep:
+	## A sleeper of w brought to rest: ChunkSleep.new marks every chunk
+	## (mark_all), the first begin_tick makes every chunk active and clears
+	## the marks, the second finds none and makes every chunk asleep. With
+	## mark_grain the grain's cell (0, 15) is then marked and a third
+	## begin_tick makes its chunk and that chunk's neighbours active.
+	var s := ChunkSleep.new(w.width, w.height)
+	s.begin_tick()
+	s.begin_tick()
+	if mark_grain:
+		s.mark_cell(w.idx(0, 15))
+		s.begin_tick()
+	return s
+
+
+static func _test_no_search_at_rest() -> Dictionary:
+	## Rule W1's search is made only while some chunk is active (L4 as
+	## amended by ledger ruling PS-R21; L3's holder_searches). The scene of
+	## powder_walked_chunks_count: a 24x16 world, (24 + 7) / 8 = 3 by
+	## (16 + 7) / 8 = 2 = 6 chunks, of air ONE at ambient with sand ONE at
+	## (0, 15) on the bottom row, which has no exit (the cell below is off
+	## the grid and both diagonal targets are -1): at rest. One run, tick 0,
+	## a fresh pass in each case. (a) Every chunk asleep (_slept, active
+	## [0, 0, 0, 0, 0, 0]): no walk reads a flag, so none of the
+	## FALL_SUBSTEPS = 3 substeps makes a search: holder_searches 0; the rest
+	## rule walks no chunk: walked_chunks 0; and nothing is written: the
+	## world's state_hash() after the run equals the one before it. (b) The
+	## grain's cell marked before the last begin_tick: its chunk is
+	## (15 / 8) * 3 + 0 / 8 = 3, at chunk column 0 and row 1, whose
+	## neighbours within the grid are chunks 0, 1 and 4, so active is
+	## [1, 1, 0, 1, 1, 0]; the run calls neither begin_tick nor mark_all,
+	## the only writers of active, so a chunk is active at the head of each
+	## substep and each makes one search: 1 * FALL_SUBSTEPS = 3. (c) As (b)
+	## with pass_by_empty false: the off road fills every flag with 1 and
+	## makes no search: 0. Break: the skip's line out of _find_holders ((a)
+	## reads 3).
+	var p := H.make_props()
+	var w_a := _rest_scene(p)
+	var s_a := _slept(w_a, false)
+	var before := w_a.state_hash()
+	var pp_a := PowderPass.new()
+	pp_a.run(w_a, p, s_a, 0)
+	var w_b := _rest_scene(p)
+	var s_b := _slept(w_b, true)
+	var pp_b := PowderPass.new()
+	pp_b.run(w_b, p, s_b, 0)
+	var w_c := _rest_scene(p)
+	var s_c := _slept(w_c, true)
+	var pp_c := PowderPass.new()
+	pp_c.pass_by_empty = false
+	pp_c.run(w_c, p, s_c, 0)
+	var asleep := PackedInt32Array([0, 0, 0, 0, 0, 0])
+	var woken := PackedInt32Array([1, 1, 0, 1, 1, 0])
+	var ok := (s_a.active == asleep and pp_a.holder_searches == 0 and pp_a.walked_chunks == 0
+		and w_a.state_hash() == before and s_b.active == woken and pp_b.holder_searches == 3
+		and s_c.active == woken and pp_c.holder_searches == 0)
+	var msg := ("expected (a) active %s, holder_searches 0, walked_chunks 0 and the hash unchanged; (b) active %s, "
+		+ "holder_searches 3; (c) the same active, holder_searches 0; got (a) %s, %d, %d, unchanged %s; (b) %s, %d; "
+		+ "(c) %s, %d") % [str(asleep), str(woken), str(s_a.active), pp_a.holder_searches, pp_a.walked_chunks,
+			str(w_a.state_hash() == before), str(s_b.active), pp_b.holder_searches, str(s_c.active),
+			pp_c.holder_searches]
+	return H.result("powder_no_search_at_rest", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

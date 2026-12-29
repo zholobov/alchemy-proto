@@ -46,6 +46,8 @@ extends RefCounted
 ## target. Rule W1 (pass_by_empty): a chunk that holds no powder-owned slot
 ## and no fall carry at a substep's head, and that no grain has entered
 ## since, is passed by as a sleeping one is: walking it would write nothing.
+## The flags are found at each substep's head while some chunk is active;
+## with none active no walk reads them, and no search is made.
 
 ## Substeps per tick: 30 cells per second over TICK_HZ 10, one cell per
 ## substep at full speed (core design 6.1's FALL_SPEED).
@@ -74,6 +76,12 @@ var pass_by_empty := true
 ## substeps (with pass_by_empty false, FALL_SUBSTEPS times the active
 ## chunks); set to 0 at the head of every run.
 var walked_chunks := 0
+## The searches of the world for powder-owned slots and fall carries the
+## last run made (_find_holders): one a substep while some chunk is active,
+## FALL_SUBSTEPS a run, and none while no chunk is active (with
+## pass_by_empty false, 0: no search is made); set to 0 at the head of
+## every run.
+var holder_searches := 0
 
 ## Per-cell scratch sized once (S5): 1 where a portion moved in or out this
 ## tick (such a cell is not settled).
@@ -86,7 +94,8 @@ var _fed := PackedInt32Array()
 ## has a fall carry that is not 0 at the substep's head, or where a step's
 ## destination lies (_mark); all 1 with pass_by_empty false. A chunk at 0
 ## is passed by: none of its cells holds powder or a carry, so walking it
-## would write nothing.
+## would write nothing. All 0 while no chunk is active: no search is made,
+## and no walk reads a flag.
 var _holds := PackedInt32Array()
 
 
@@ -96,8 +105,10 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	## the rest rule; then settled is set for every origin cell whose powder
 	## neither left nor arrived, and spawn_requests is put in its canonical
 	## order so it does not depend on the order of units. Rule W1's flags
-	## are found at each substep's head (_find_holders).
+	## are found at each substep's head while some chunk is active
+	## (_find_holders).
 	walked_chunks = 0
+	holder_searches = 0
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
@@ -128,16 +139,23 @@ func _find_holders(world: CellWorld, sleep: ChunkSleep) -> void:
 	## that holds a powder-owned slot (the engine's search of the owners,
 	## one find a cell) and of every cell whose fall carry is not 0 (walked
 	## only when the engine's count of zeros says some carry is not 0);
-	## every flag 1 with pass_by_empty false. A grain's entry sets its
-	## destination's flag during the substep (_mark). _holds is sized to
-	## sleep.chunk_count, again whenever that differs from its size, so a
-	## second world of another size is right.
+	## every flag 1 with pass_by_empty false. With no chunk active no walk
+	## of the pass reads a flag (each reads _holds[c] only where
+	## sleep.active[c] is 1, and nothing in a run writes active), so the
+	## search is not made and the flags stay 0. Each search made counts in
+	## holder_searches. A grain's entry sets its destination's flag during
+	## the substep (_mark). _holds is sized to sleep.chunk_count, again
+	## whenever that differs from its size, so a second world of another
+	## size is right.
 	if _holds.size() != sleep.chunk_count:
 		_holds.resize(sleep.chunk_count)
 	if not pass_by_empty:
 		_holds.fill(1)
 		return
 	_holds.fill(0)
+	if not sleep.active.has(1):
+		return
+	holder_searches += 1
 	var at := world.owner.find(CellWorld.OWNER_POWDER)
 	while at >= 0:
 		var cell := at / CellWorld.SLOTS
