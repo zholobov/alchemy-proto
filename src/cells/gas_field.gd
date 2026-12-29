@@ -409,11 +409,12 @@ func refresh_touched(world: CellWorld, props: CellProps) -> void:
 	## Refreshes every listed cell in touch order and empties the list. A
 	## refreshed cell may be touched again within the tick, so a pass that
 	## refreshes between its steps sees every change. The list is handed to
-	## refresh_list whole, refresh_cell's statements in one loop; the stamps
-	## are cleared behind it (a refresh reads no stamp and writes its own
-	## cell's caches alone, so clearing them after the list gives what
-	## clearing each beside its refresh gave). list_refreshed counts the
-	## cells handed on.
+	## refresh_list whole, refresh_cell's statements in one loop, and the
+	## stamps are cleared behind the whole list: a refresh reads no stamp (it
+	## reads the world, the table and its own cell's cached kind) and writes
+	## its own cell's caches and the flag kinds_changed, which a refresh only
+	## ever raises, so no refresh depends on when a stamp is cleared.
+	## list_refreshed counts the cells handed on.
 	refresh_list(world, props, touched, touched.size())
 	list_refreshed = touched.size()
 	for cell in touched:
@@ -432,8 +433,8 @@ func rebuild_bodies(world: CellWorld) -> void:
 	## sky-adjacent; an unlabelled free neighbour joins the body and the
 	## stack), the arrays are read through locals taken once, and the stack
 	## is an array sized once with its own top (at most every cell is pushed,
-	## each once), popped from the top as before. flood_cells counts the
-	## cells taken from the stack.
+	## each once), popped from its top (last in, first out). flood_cells
+	## counts the cells taken from the stack.
 	var w := world.width
 	var n_cells := cell_count
 	var kind_a := kind

@@ -7,11 +7,10 @@ extends GasPass
 ## GasAdvection, a ReferenceGasPooling (form F4's pooling) where it
 ## makes a GasPooling and a ReferenceGasField (forms F6 and F7) where it
 ## makes a GasField; its _links (form F4's links) and _diffusion (form
-## F8) are the
-## round's-start text, which hands every in-bounds neighbour of an active
-## free or pile cell to _list_link and every pair it forms to
-## _list_diffusion, those two helpers then making the kind tests; it is
-## otherwise the product's own. The reference of
+## F8) are the round's-start text, which hands every in-bounds neighbour
+## of an active free or pile cell to _list_link and every pair it forms
+## to _list_diffusion, those two helpers then making the kind tests; it
+## is otherwise the product's own. The reference of
 ## advection_walks_are_the_reference_walks (tests/unit/test_gas_advection.gd),
 ## of gas_links_walk_is_the_reference_walk and
 ## gas_diffusion_walk_is_the_reference_walk (tests/unit/test_gas_pass.gd),
