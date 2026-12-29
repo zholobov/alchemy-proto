@@ -71,6 +71,8 @@ func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 			field.touch(src)
 			field.touch(dst)
 	field.refresh_touched(world, props)
+
+
 func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## Step 4 (design 4.4): lists the diffusion fluxes of every pair with an
 	## active cell from the live world, then applies them. Pairs are generated

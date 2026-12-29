@@ -99,6 +99,7 @@ static func run_tests() -> Array:
 		_test_diffusion_walk_is_the_reference_walk(),
 		_test_link_calls_count(),
 		_test_diffusion_calls_count(),
+		_test_diffusion_one_way_pair(),
 	]
 
 
@@ -2163,8 +2164,8 @@ static func _test_links_walk_is_the_reference_walk() -> Dictionary:
 	##   .............QP.........
 	##   .......P....smp.........
 	##   .........P..P...P.......
-	##   ...P.Q.P.#..w.P.........
-	##   P....p..PPP............P
+	##   ...P.Q.P.#..w.P.P.......
+	##   P....p..PPP....P.......P
 	## A pile 'P' (capacity R_MIN_Q, 2 ONE) beside air ONE (capacity ONE,
 	## ONE) lists LINK_Q, 'Q' beside 'P' (2 ONE between capacities R_MIN_Q)
 	## mul_div(2 ONE, 26_214, ONE) = 52_428, a quarter 13_107, and 'Q'
@@ -2207,7 +2208,12 @@ static func _test_links_walk_is_the_reference_walk() -> Dictionary:
 	##     (23, 8), the last cell of chunk 5;
 	##   41, a free cell two of whose links are listed: (8, 7), beside the
 	##     sleeping piles (8, 8) (chunk 4) and (7, 7) (chunk 0);
-	##   42, the second world.
+	##   42, 43, a free cell whose right and down links are both listed,
+	##     the right's first, and one whose left and up links are, the
+	##     left's first: (15, 7) (chunk 1) beside the sleeping piles (16, 7)
+	##     (chunk 2) and (15, 8) (chunk 4); (16, 8) (chunk 5) beside the same
+	##     two, (15, 8) on its left and (16, 7) above;
+	##   44, the second world.
 	## The second world, GasPassWalks.LINKS_SECOND_MAP, 20 by 17 (3 by 3
 	## chunks, the last column and row partial), chunk 4 (x 8-15, y 8-15)
 	## asleep: piles 'P' at (1, 0), (12, 0), (16, 1), (19, 3), (1, 5), (0,
@@ -2218,7 +2224,8 @@ static func _test_links_walk_is_the_reference_walk() -> Dictionary:
 	## reference's in both.
 	## Break: a free cell's left call dropped (the sleeping pile (7, 5)
 	## beside the free (8, 5) not listed); the free cell's right test read
-	## as == KIND_CLOSED.
+	## as == KIND_CLOSED; the free cell's right and down calls in swapped
+	## order (the flux arrays differ at tick 0).
 	var r := GasPassWalks.differential(GasPassWalks.LINKS)
 	var all := PackedInt32Array()
 	all.resize(GasPassWalks.L_COUNT)
@@ -2276,8 +2283,10 @@ static func _test_diffusion_walk_is_the_reference_walk() -> Dictionary:
 	##     only): steam beside steam in columns 11 to 15 (right, down), (7,
 	##     6) left of (8, 6), (21, 7) above (21, 8);
 	##   29 to 32, a listed pair whose cell's sole is a substance and the
-	##     other's another, on each side: the steam of column 8 and the air
-	##     beside and under it, (16, 8) under the steam (16, 7);
+	##     other's another, on each side: the steam (8, 0) beside the air
+	##     (9, 0); the steam (11, 2) over the air (11, 3); the steam (8, 1)
+	##     beside the air (7, 1) (chunk 0); the air (16, 8) under the steam
+	##     (16, 7);
 	##   33, two cells of sole -1 (both mixed), listed: mixtures diffusion
 	##     makes from tick 1;
 	##   34, 35, a left and an up neighbour whose chunk is active, listed by
@@ -2288,8 +2297,12 @@ static func _test_diffusion_walk_is_the_reference_walk() -> Dictionary:
 	##     chunk column 2 (the second world's (10, 16) and (8, 16) under
 	##     (10, 15) and (8, 15), and (16, 10) beside (15, 10)), an up pair
 	##     in chunk column 2 ((16, 8));
-	##   40, 41, a right pair at x 22 and a down pair at y 7 called (the
-	##     second world's (18, 0) beside (19, 0); (8, 7) once mixed);
+	##   40, 41, a right pair called at x = width - 2 and a down pair
+	##     called at y = height - 2: the second world's (18, 0) beside (19,
+	##     0), at that world's width - 2 (the first sequence first meets the
+	##     witness in the first world, at tick 8 at (22, 0), as the test's
+	##     print of where each is first seen shows); (8, 7) over (8, 8) once
+	##     mixed;
 	##   42, 43, an active diffusing cell at x 23 whose next cell would be
 	##     read ((23, 8), the last cell) and one in the last row;
 	##   44, 45, the first and the last cell the snapshot lists forming a
@@ -2328,6 +2341,92 @@ static func _test_diffusion_walk_is_the_reference_walk() -> Dictionary:
 		+ "witnesses %s, %s; first seen (on): %s") % [str(all_on), str(all_off), r["compared"], str(r["firsts"]),
 			r["second_ok"], r["made_ok"], str(lists[0]), str(lists[1]), str(r["where"])]
 	return H.result("gas_diffusion_walk_is_the_reference_walk", ok, msg)
+
+
+static func _test_diffusion_one_way_pair() -> Dictionary:
+	## The diffusion's apply loop marks the chunk of an entry's source and
+	## of its destination and touches the two cells (GasPass._diffusion).
+	## A pair of two gases lists one entry each way whenever both of its
+	## differences reach a quantum, so each cell is then the source of one
+	## entry and the destination of the other and either half of a mark or
+	## of a touch does the work; this scene lists one entry alone, across a
+	## chunk border, so each half shows on its own. The 24x1 sealed row of
+	## air ONE (chunks x 0-7, 8-15, 16-23) with (8, 0) holding air ONE - 50
+	## and steam 51 and an iron wall at (9, 0) (no slot), every cell at
+	## ambient for what it holds; a fresh GasPass with every chunk awake and
+	## none changed (H.awake), and a ReferenceGasPass on a copy.
+	## Before the diffusion: one row and no pile, so the links and the
+	## advection move nothing. The walk: every pair of two air ONE cells is
+	## passed by under rule W3 (both soles air), and the pair (9, 10) is not
+	## formed from the wall, which does not diffuse. (8, 0)'s sole is -1
+	## (two gas portions): its right pair meets the wall, kind wall, not
+	## called; its left pair is the right pair of (7, 0), whose sole air
+	## differs from -1, handed on, both free: called, the run's one call.
+	## _list_diffusion(7, 8): Q 1_048_576 and 1_048_577 (ONE + 1), perm ONE
+	## both, scale ((1_048_576 * ONE) >> 20) / 50 = 20_971. Air: x
+	## mul_div(ONE, ONE, ONE) = ONE at (7, 0), mul_div(ONE - 50, ONE, ONE +
+	## 1) = ONE - 51 at (8, 0) ((ONE - 50)(ONE + 1 - 1) / (ONE + 1) = ONE -
+	## 50 - (ONE - 50) / (ONE + 1), floor ONE - 51); d = (20_971 * 51) >>
+	## 20 = 1_069_521 >> 20 = 1, listed from (7, 0) to (8, 0). Steam: x 0
+	## at (7, 0), mul_div(51, ONE, ONE + 1) = 50 at (8, 0) (51 - 51 / (ONE
+	## + 1), floor 50); d = (20_971 * 50) >> 20 = 1_048_550 >> 20 = 0:
+	## nothing listed, so no entry goes the other way. The list is [7, 8,
+	## air, 1] (the last flux list of the run: the trap, pooling and the
+	## sky reset push none). The apply moves air 1 from (7, 0) to (8, 0):
+	## (7, 0) holds air ONE - 1, (8, 0) air ONE - 49 and steam 51; it marks
+	## chunk 0 (the source) and chunk 1 (the destination) and touches the
+	## two cells, which refresh_touched refreshes: quantity ONE - 1 and ONE
+	## + 2. Pooling: the bodies are x 0-8 and x 10-23; with every cell at
+	## ambient, capacity is ONE (room ONE, tau ONE). The first body's
+	## pressure is mul_div(9 ONE + 1, ONE, 9 ONE) = ONE (floor), each
+	## target (ONE * ONE) >> 20 = ONE, the deltas -1 at (7, 0) and +2 at
+	## (8, 0) and 0 elsewhere, all within the band (PRESSURE_EPS_Q * ONE)
+	## >> 20 = 5242 (GasPooling._classify): the body is passed by, no cell
+	## written, none marked; the second body is at its target exactly. No
+	## closed cell and no sky: the trap and the sky reset write nothing. So
+	## chunk 0's only write is the source's and chunk 1's the
+	## destination's, and nothing touches either cell again behind the
+	## diffusion. Asserts: the list; the amounts of (7, 0) and (8, 0); the
+	## sleeper's changed flags [1, 1, 0], each read on its own; the field's
+	## quantity of the two cells (a cell the apply does not touch keeps its
+	## cached quantity of the snapshot, ONE and ONE + 1); the two runs alike
+	## (GasPassWalks.runs_differ: the worlds and sleepers, the fields, the
+	## ledgers, same_sole_pairs, the spawn requests and the flux arrays).
+	## Break: the apply's sleep.mark_cell(src) dropped (changed [0, 1, 0]);
+	## sleep.mark_cell(dst) dropped ([1, 0, 0]); field.touch(src) dropped
+	## (quantity ONE at (7, 0)); field.touch(dst) dropped (ONE + 1 at (8,
+	## 0)).
+	var p := H.make_props()
+	var w := _sealed_row_24()
+	var a := w.idx(8, 0)
+	w.amount[a * CellWorld.SLOTS] = ONE - 50
+	_gas(w, 8, 0, H.STEAM, 51)
+	var wall := w.idx(9, 0)
+	w.amount[wall * CellWorld.SLOTS] = 0
+	w.compact(wall)
+	w.mask[wall] = CellWorld.MASK_WALL
+	w.wall_substance[wall] = H.IRON
+	w.reset_energy_ambient(p)
+	var copy := CellWorld.new(w.width, w.height)
+	copy.copy_from(w)
+	var s := H.awake(w)
+	var s_copy := H.awake(copy)
+	var gp := GasPass.new()
+	var rp := ReferenceGasPass.new()
+	gp.run(w, p, NO_SKY, s)
+	rp.run(copy, p, NO_SKY, s_copy)
+	var list := GasPassWalks.flux_list(gp)
+	var amounts := [H.gas_of(w, 7, 0, H.AIR), H.gas_of(w, 7, 0, H.STEAM), H.gas_of(w, 8, 0, H.AIR),
+		H.gas_of(w, 8, 0, H.STEAM)]
+	var flags := [s.changed[0], s.changed[1], s.changed[2]]
+	var cached := [gp.field.quantity[7], gp.field.quantity[8]]
+	var what := GasPassWalks.runs_differ(gp, rp, w, copy, s, s_copy)
+	var ok := (list == [[7, 8, H.AIR, 1]] and amounts == [ONE - 1, 0, ONE - 49, 51] and s.changed[0] == 1
+		and s.changed[1] == 1 and s.changed[2] == 0 and cached == [ONE - 1, ONE + 2] and what == "")
+	var msg := ("expected the list [[7, 8, %d, 1]], the amounts [%d, 0, %d, 51], changed [1, 1, 0], the quantities "
+		+ "[%d, %d] and the two runs alike; got %s, %s, %s, %s, %s") % [H.AIR, ONE - 1, ONE - 49, ONE - 1, ONE + 2,
+			str(list), str(amounts), str(flags), str(cached), what]
+	return H.result("gas_diffusion_one_way_pair", ok, msg)
 
 
 static func _counts_behind(gp: GasPass, w: CellWorld, runs: int) -> Array:
@@ -2383,7 +2482,7 @@ static func _test_link_calls_count() -> Dictionary:
 	## the snapshot, behind the count's reset: 0. With sand
 	## PowderPass.POWDER_SOLID_Q added as powder at (12, 0) (its solid ONE /
 	## 2 reaches POWDER_SOLID_Q: field.kind[12] == KIND_PILE, asserted
-	## behind the first run): the pile calls for its right (13) and its left
+	## behind the three runs): the pile calls for its right (13) and its left
 	## (11) neighbour, no down or up (one row), 2, and the free cells 11 and
 	## 13 call toward it (their right and their left), 2: 4; a gas run moves
 	## no powder and the kinds read nothing else that moves (a free cell's

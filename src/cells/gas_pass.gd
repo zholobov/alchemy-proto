@@ -377,6 +377,7 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 				same_sole_pairs += 1
 			else:
 				var kn := kind[cell + 1]
+				# In place: GasPass._list_diffusion
 				# In place: GasPass._diffuses
 				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
 					diffusion_calls += 1
@@ -386,6 +387,7 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 				same_sole_pairs += 1
 			else:
 				var kn := kind[cell + w]
+				# In place: GasPass._list_diffusion
 				# In place: GasPass._diffuses
 				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
 					diffusion_calls += 1
@@ -396,6 +398,7 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 				same_sole_pairs += 1
 			else:
 				var kn := kind[cell - 1]
+				# In place: GasPass._list_diffusion
 				# In place: GasPass._diffuses
 				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
 					diffusion_calls += 1
@@ -406,6 +409,7 @@ func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 				same_sole_pairs += 1
 			else:
 				var kn := kind[cell - w]
+				# In place: GasPass._list_diffusion
 				# In place: GasPass._diffuses
 				if kn == GasField.KIND_FREE or kn == GasField.KIND_PILE or kn == GasField.KIND_SKY:
 					diffusion_calls += 1

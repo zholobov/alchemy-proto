@@ -106,9 +106,14 @@ const L_FIRST := 39
 const L_LAST := 40
 ## An active free cell two of whose links are in the list.
 const L_FREE_TWO := 41
+## An active free cell whose right and down links toward sleeping piles
+## are both in the list, the right's first; one whose left and up links
+## are, the left's first (the order of the walk).
+const L_FREE_RD := 42
+const L_FREE_LU := 43
 ## The second world: its first run equal to a fresh GasPass's.
-const L_SECOND := 42
-const L_COUNT := 43
+const L_SECOND := 44
+const L_COUNT := 45
 ## The diffusion's witnesses (D_COUNT of them).
 ## An active cell of kind free (+0), pile (+1) or sky (+2) whose pair is
 ## in the list; an active closed (+3) or wall (+4) cell.
@@ -171,8 +176,8 @@ const LINKS_MAP: PackedStringArray = [
 	".............QP.........",
 	".......P....smp.........",
 	".........P..P...P.......",
-	"...P.Q.P.#..w.P.........",
-	"P....p..PPP............P",
+	"...P.Q.P.#..w.P.P.......",
+	"P....p..PPP....P.......P",
 ]
 const LINKS_SECOND_MAP: PackedStringArray = [
 	".P..........P.......",
@@ -368,6 +373,7 @@ static func link_witnesses(o: GasPass, w: CellWorld, s: ChunkSleep, rec: Diction
 			continue
 		var calls_before := calls
 		var asleep_piles := 0
+		var asleep_at := [-1, -1, -1, -1]
 		var edge := [x == width - 2, y == height - 2, x == 1, y == 1]
 		for side in range(4):
 			var n := _neighbour(w, c, side)
@@ -384,6 +390,7 @@ static func link_witnesses(o: GasPass, w: CellWorld, s: ChunkSleep, rec: Diction
 				if asleep:
 					pending.append([L_FREE_ASLEEP + side, c, n])
 					asleep_piles += 1
+					asleep_at[side] = n
 				else:
 					_see(rec, "l", L_FREE_AWAKE + side, w, c)
 				continue
@@ -407,6 +414,10 @@ static func link_witnesses(o: GasPass, w: CellWorld, s: ChunkSleep, rec: Diction
 			_see(rec, "l", L_LAST, w, c)
 		if asleep_piles >= 2:
 			pending.append([L_FREE_TWO, c, -1])
+		if asleep_at[RIGHT] >= 0 and asleep_at[DOWN] >= 0:
+			pending.append([L_FREE_RD, c, asleep_at[RIGHT], asleep_at[DOWN]])
+		if asleep_at[LEFT] >= 0 and asleep_at[UP] >= 0:
+			pending.append([L_FREE_LU, c, asleep_at[LEFT], asleep_at[UP]])
 		if kc == GasField.KIND_PILE:
 			for side in range(4):
 				if edge[side]:
@@ -598,6 +609,11 @@ static func observed_pass(o: GasPass, w: CellWorld, p: CellProps, sky: PackedInt
 	for e: Array in links_pending:
 		if e[0] == L_FREE_TWO:
 			if _listed_from(link_list, e[1]) >= 2:
+				_see(rec, "l", e[0], w, e[1])
+		elif e[0] == L_FREE_RD or e[0] == L_FREE_LU:
+			var at_first := _first_entry(link_list, e[1], e[2])
+			var at_second := _first_entry(link_list, e[1], e[3])
+			if at_first >= 0 and at_second > at_first:
 				_see(rec, "l", e[0], w, e[1])
 		elif _listed(link_pairs, e[1], e[2]):
 			_see(rec, "l", e[0], w, e[1])
