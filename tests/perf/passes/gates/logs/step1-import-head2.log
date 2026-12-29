@@ -1,0 +1,536 @@
+tree head2 = git archive 4cfd9c9, Mon Dec 28 16:35:49 PST 2026
+16:35  up 12 days,  3:53, 7 users, load averages: 7.95 9.59 10.44
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Started Project initialization (5 steps)[39m[0m
+[   0% ] [90m[1mfirst_scan_filesystem[22m | Scanning file structure...[39m[0m
+[  16% ] [90m[1mfirst_scan_filesystem[22m | Loading global class names...[39m[0m
+[  33% ] [90m[1mfirst_scan_filesystem[22m | Verifying GDExtensions...[39m[0m
+[  50% ] [90m[1mfirst_scan_filesystem[22m | Creating autoload scripts...[39m[0m
+[  66% ] [90m[1mfirst_scan_filesystem[22m | Initializing plugins...[39m[0m
+[  83% ] [90m[1mfirst_scan_filesystem[22m | Starting file scan...[39m[0m
+[92m[ DONE ][39m [1mfirst_scan_filesystem[22m
+[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | Started Registering global classes... (276 steps)[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | BridgeLedger[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | CellsSandbox[39m[0m
+[   0% ] [90m[1mupdate_scripts_classes[22m | CellInspector[39m[0m
+[   1% ] [90m[1mupdate_scripts_classes[22m | CellProps[39m[0m
+[   1% ] [90m[1mupdate_scripts_classes[22m | CellRenderer[39m[0m
+[   1% ] [90m[1mupdate_scripts_classes[22m | CellTick[39m[0m
+[   2% ] [90m[1mupdate_scripts_classes[22m | CellWorld[39m[0m
+[   2% ] [90m[1mupdate_scripts_classes[22m | ChunkSleep[39m[0m
+[   2% ] [90m[1mupdate_scripts_classes[22m | FixedMath[39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | GasAdvection[39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | GasDisplacement[39m[0m
+[   3% ] [90m[1mupdate_scripts_classes[22m | GasField[39m[0m
+[   4% ] [90m[1mupdate_scripts_classes[22m | GasLedger[39m[0m
+[   4% ] [90m[1mupdate_scripts_classes[22m | GasPass[39m[0m
+[   5% ] [90m[1mupdate_scripts_classes[22m | GasPooling[39m[0m
+[   5% ] [90m[1mupdate_scripts_classes[22m | HandoffPass[39m[0m
+[   5% ] [90m[1mupdate_scripts_classes[22m | HeatPass[39m[0m
+[   6% ] [90m[1mupdate_scripts_classes[22m | LiquidBridge[39m[0m
+[   6% ] [90m[1mupdate_scripts_classes[22m | LiquidChoice[39m[0m
+[   6% ] [90m[1mupdate_scripts_classes[22m | LiquidLayerPacer[39m[0m
+[   7% ] [90m[1mupdate_scripts_classes[22m | PowderPass[39m[0m
+[   7% ] [90m[1mupdate_scripts_classes[22m | SandboxCadence[39m[0m
+[   7% ] [90m[1mupdate_scripts_classes[22m | SandboxSpigot[39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | TickMessageFilter[39m[0m
+[   8% ] [90m[1mupdate_scripts_classes[22m | Vessel[39m[0m
+[   9% ] [90m[1mupdate_scripts_classes[22m | FPSOverlay[39m[0m
+[   9% ] [90m[1mupdate_scripts_classes[22m | GameLog[39m[0m
+[   9% ] [90m[1mupdate_scripts_classes[22m | PerfMonitor[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | ElectricField[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | FieldBase[39m[0m
+[  10% ] [90m[1mupdate_scripts_classes[22m | LightField[39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | MagneticField[39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | PressureField[39m[0m
+[  11% ] [90m[1mupdate_scripts_classes[22m | SoundField[39m[0m
+[  12% ] [90m[1mupdate_scripts_classes[22m | TemperatureField[39m[0m
+[  12% ] [90m[1mupdate_scripts_classes[22m | Dispenser[39m[0m
+[  12% ] [90m[1mupdate_scripts_classes[22m | DragDrop[39m[0m
+[  13% ] [90m[1mupdate_scripts_classes[22m | Shelf[39m[0m
+[  13% ] [90m[1mupdate_scripts_classes[22m | LiquidTwinSolver[39m[0m
+[  14% ] [90m[1mupdate_scripts_classes[22m | LiqSettleApply[39m[0m
+[  14% ] [90m[1mupdate_scripts_classes[22m | LiqSettleDeliver[39m[0m
+[  14% ] [90m[1mupdate_scripts_classes[22m | LiqSettleDelivery[39m[0m
+[  15% ] [90m[1mupdate_scripts_classes[22m | LiqSettleOrders[39m[0m
+[  15% ] [90m[1mupdate_scripts_classes[22m | LiqSettlePair[39m[0m
+[  15% ] [90m[1mupdate_scripts_classes[22m | LiqSettlePlan[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | LiqSettlePotential[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | LiqSettleShare[39m[0m
+[  16% ] [90m[1mupdate_scripts_classes[22m | LiqSettleSink[39m[0m
+[  17% ] [90m[1mupdate_scripts_classes[22m | LiqSettleTally[39m[0m
+[  17% ] [90m[1mupdate_scripts_classes[22m | LiqAdvect[39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | LiqApply[39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | LiqBuoyancy[39m[0m
+[  18% ] [90m[1mupdate_scripts_classes[22m | LiqCellLists[39m[0m
+[  19% ] [90m[1mupdate_scripts_classes[22m | LiqClear[39m[0m
+[  19% ] [90m[1mupdate_scripts_classes[22m | LiqCompact[39m[0m
+[  19% ] [90m[1mupdate_scripts_classes[22m | LiqDensity[39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | LiqDivergence[39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | LiqExtrapolate[39m[0m
+[  20% ] [90m[1mupdate_scripts_classes[22m | LiqG2p[39m[0m
+[  21% ] [90m[1mupdate_scripts_classes[22m | LiqGradient[39m[0m
+[  21% ] [90m[1mupdate_scripts_classes[22m | LiqGravity[39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | LiqJacobi[39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | LiqMass[39m[0m
+[  22% ] [90m[1mupdate_scripts_classes[22m | LiqMerge[39m[0m
+[  23% ] [90m[1mupdate_scripts_classes[22m | LiqMergeSplit[39m[0m
+[  23% ] [90m[1mupdate_scripts_classes[22m | LiqNormalise[39m[0m
+[  23% ] [90m[1mupdate_scripts_classes[22m | LiqP2g[39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | LiqSaveVel[39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | LiqSettle[39m[0m
+[  24% ] [90m[1mupdate_scripts_classes[22m | LiqSpawn[39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | LiqSpigot[39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | LiqSurface[39m[0m
+[  25% ] [90m[1mupdate_scripts_classes[22m | LiqViscosity[39m[0m
+[  26% ] [90m[1mupdate_scripts_classes[22m | LiqWallZero[39m[0m
+[  26% ] [90m[1mupdate_scripts_classes[22m | BridgeReadback[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | LiquidApplyLayout[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | LiquidApplyRest[39m[0m
+[  27% ] [90m[1mupdate_scripts_classes[22m | LiquidConstants[39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | LiquidDispatchPlan[39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | LiquidEdits[39m[0m
+[  28% ] [90m[1mupdate_scripts_classes[22m | LiquidGpuApply[39m[0m
+[  29% ] [90m[1mupdate_scripts_classes[22m | LiquidGpuFrame[39m[0m
+[  29% ] [90m[1mupdate_scripts_classes[22m | LiquidGpuSolver[39m[0m
+[  29% ] [90m[1mupdate_scripts_classes[22m | LiquidLayer[39m[0m
+[  30% ] [90m[1mupdate_scripts_classes[22m | LiquidMath[39m[0m
+[  30% ] [90m[1mupdate_scripts_classes[22m | LiquidReadbackHold[39m[0m
+[  31% ] [90m[1mupdate_scripts_classes[22m | LiquidReadbackLayout[39m[0m
+[  31% ] [90m[1mupdate_scripts_classes[22m | LiquidShaders[39m[0m
+[  31% ] [90m[1mupdate_scripts_classes[22m | LiquidSolver[39m[0m
+[  32% ] [90m[1mupdate_scripts_classes[22m | LiquidState[39m[0m
+[  32% ] [90m[1mupdate_scripts_classes[22m | LiquidStateRange[39m[0m
+[  32% ] [90m[1mupdate_scripts_classes[22m | LiquidSubstepDriver[39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | LiquidTableRange[39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | Receptacle[39m[0m
+[  33% ] [90m[1mupdate_scripts_classes[22m | DensityFieldRenderer[39m[0m
+[  34% ] [90m[1mupdate_scripts_classes[22m | FieldRenderer[39m[0m
+[  34% ] [90m[1mupdate_scripts_classes[22m | MarchingSquares[39m[0m
+[  35% ] [90m[1mupdate_scripts_classes[22m | MarchingSquaresRenderer[39m[0m
+[  35% ] [90m[1mupdate_scripts_classes[22m | MultiLayerRenderer[39m[0m
+[  35% ] [90m[1mupdate_scripts_classes[22m | RendererBase[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | RendererManager[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | SubstanceRenderer[39m[0m
+[  36% ] [90m[1mupdate_scripts_classes[22m | GpuSimulation[39m[0m
+[  37% ] [90m[1mupdate_scripts_classes[22m | LiquidReadback[39m[0m
+[  37% ] [90m[1mupdate_scripts_classes[22m | Mediator[39m[0m
+[  37% ] [90m[1mupdate_scripts_classes[22m | ParticleFluidSolver[39m[0m
+[  38% ] [90m[1mupdate_scripts_classes[22m | ParticleGrid[39m[0m
+[  38% ] [90m[1mupdate_scripts_classes[22m | PolygonRasterizer[39m[0m
+[  38% ] [90m[1mupdate_scripts_classes[22m | RigidBodyMgr[39m[0m
+[  39% ] [90m[1mupdate_scripts_classes[22m | VaporSim[39m[0m
+[  39% ] [90m[1mupdate_scripts_classes[22m | ReactionRules[39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | SubstanceDef[39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  40% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  41% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  42% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  42% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  42% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  43% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  43% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  44% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  45% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  45% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  45% ] [90m[1mupdate_scripts_classes[22m | LiquidApplyPack[39m[0m
+[  46% ] [90m[1mupdate_scripts_classes[22m | LiquidApplyStates[39m[0m
+[  46% ] [90m[1mupdate_scripts_classes[22m | LiquidEdgeStates[39m[0m
+[  46% ] [90m[1mupdate_scripts_classes[22m | LiquidParity[39m[0m
+[  47% ] [90m[1mupdate_scripts_classes[22m | LiquidParityScenes[39m[0m
+[  47% ] [90m[1mupdate_scripts_classes[22m | LiquidParticleStates[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | LiquidReadbackPack[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | LiquidReadbackStates[39m[0m
+[  48% ] [90m[1mupdate_scripts_classes[22m | LiquidScenarios96[39m[0m
+[  49% ] [90m[1mupdate_scripts_classes[22m | LiquidSettleStates[39m[0m
+[  49% ] [90m[1mupdate_scripts_classes[22m | TestLiquidGpuDriver[39m[0m
+[  49% ] [90m[1mupdate_scripts_classes[22m | TestLiquidGpuSmoke[39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | TestLiquidLostRead[39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParityApply[39m[0m
+[  50% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParityBoundary[39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParityLayer[39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParityReadback[39m[0m
+[  51% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParityStages[39m[0m
+[  52% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParityTick[39m[0m
+[  52% ] [90m[1mupdate_scripts_classes[22m | TestLiquidScenariosGpu[39m[0m
+[  53% ] [90m[1mupdate_scripts_classes[22m | TestLiquidTableRefused[39m[0m
+[  53% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  53% ] [90m[1mupdate_scripts_classes[22m | TestRbObstacleMask[39m[0m
+[  54% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  54% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  54% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  55% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  56% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  57% ] [90m[1mupdate_scripts_classes[22m | SettlingCompare[39m[0m
+[  57% ] [90m[1mupdate_scripts_classes[22m | SettlingCourse[39m[0m
+[  57% ] [90m[1mupdate_scripts_classes[22m | SettlingGates[39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | SettlingMeasure[39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  58% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  59% ] [90m[1mupdate_scripts_classes[22m | SettlingScenes[39m[0m
+[  59% ] [90m[1mupdate_scripts_classes[22m | SettlingSeen[39m[0m
+[  59% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  60% ] [90m[1mupdate_scripts_classes[22m | EruptionScene[39m[0m
+[  61% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  61% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  61% ] [90m[1mupdate_scripts_classes[22m | LaidPools[39m[0m
+[  62% ] [90m[1mupdate_scripts_classes[22m | ProbeLines[39m[0m
+[  62% ] [90m[1mupdate_scripts_classes[22m | TwinProbeSolver[39m[0m
+[  62% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  63% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  63% ] [90m[1mupdate_scripts_classes[22m | TimedGasPass[39m[0m
+[  63% ] [90m[1mupdate_scripts_classes[22m | TimedGpuSolver[39m[0m
+[  64% ] [90m[1mupdate_scripts_classes[22m | TimedHeatPass[39m[0m
+[  64% ] [90m[1mupdate_scripts_classes[22m | TimedLiquidBridge[39m[0m
+[  64% ] [90m[1mupdate_scripts_classes[22m | TimedPowderPass[39m[0m
+[  65% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  65% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | BigIntHelpers[39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | CellTestHelpers[39m[0m
+[  66% ] [90m[1mupdate_scripts_classes[22m | ErrorCounter[39m[0m
+[  67% ] [90m[1mupdate_scripts_classes[22m | HaltingTwinSolver[39m[0m
+[  67% ] [90m[1mupdate_scripts_classes[22m | LiquidSettleSweep[39m[0m
+[  67% ] [90m[1mupdate_scripts_classes[22m | LiquidTestHelpers[39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | PassSpeedHelpers[39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | RecordingSettlePlan[39m[0m
+[  68% ] [90m[1mupdate_scripts_classes[22m | ReferenceHandoffPass[39m[0m
+[  69% ] [90m[1mupdate_scripts_classes[22m | ReferenceLiquidBridge[39m[0m
+[  69% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | StubLiquidSolver[39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | TestCellInspector[39m[0m
+[  70% ] [90m[1mupdate_scripts_classes[22m | TestCellProps[39m[0m
+[  71% ] [90m[1mupdate_scripts_classes[22m | TestCellRenderer[39m[0m
+[  71% ] [90m[1mupdate_scripts_classes[22m | TestCellTick[39m[0m
+[  71% ] [90m[1mupdate_scripts_classes[22m | TestCellWorld[39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | TestChunkSleep[39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  72% ] [90m[1mupdate_scripts_classes[22m | TestFixedMath[39m[0m
+[  73% ] [90m[1mupdate_scripts_classes[22m | TestGasAdvection[39m[0m
+[  73% ] [90m[1mupdate_scripts_classes[22m | TestGasDisplacement[39m[0m
+[  74% ] [90m[1mupdate_scripts_classes[22m | TestGasField[39m[0m
+[  74% ] [90m[1mupdate_scripts_classes[22m | TestGasPass[39m[0m
+[  74% ] [90m[1mupdate_scripts_classes[22m | TestGasPooling[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | TestHandoffPass[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | TestHeatPass[39m[0m
+[  75% ] [90m[1mupdate_scripts_classes[22m | TestLiquidApplyLayout[39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | TestLiquidApplyPack[39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | TestLiquidApplyRest[39m[0m
+[  76% ] [90m[1mupdate_scripts_classes[22m | TestLiquidBoundary[39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | TestLiquidBridge[39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | TestLiquidBridgeRest[39m[0m
+[  77% ] [90m[1mupdate_scripts_classes[22m | TestLiquidBuoyancy[39m[0m
+[  78% ] [90m[1mupdate_scripts_classes[22m | TestLiquidChoice[39m[0m
+[  78% ] [90m[1mupdate_scripts_classes[22m | TestLiquidConstants[39m[0m
+[  79% ] [90m[1mupdate_scripts_classes[22m | TestLiquidDispatchPlan[39m[0m
+[  79% ] [90m[1mupdate_scripts_classes[22m | TestLiquidEdgeStates[39m[0m
+[  79% ] [90m[1mupdate_scripts_classes[22m | TestLiquidEditQueue[39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | TestLiquidGpuFrame[39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | TestLiquidIdle[39m[0m
+[  80% ] [90m[1mupdate_scripts_classes[22m | TestLiquidInputs[39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | TestLiquidLayer[39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | TestLiquidLayerPacer[39m[0m
+[  81% ] [90m[1mupdate_scripts_classes[22m | TestLiquidLost[39m[0m
+[  82% ] [90m[1mupdate_scripts_classes[22m | TestLiquidMath[39m[0m
+[  82% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParticles[39m[0m
+[  83% ] [90m[1mupdate_scripts_classes[22m | TestLiquidParticleStates[39m[0m
+[  83% ] [90m[1mupdate_scripts_classes[22m | TestLiquidPool[39m[0m
+[  83% ] [90m[1mupdate_scripts_classes[22m | TestLiquidPortionBound[39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | TestLiquidPressure[39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | TestLiquidProbes[39m[0m
+[  84% ] [90m[1mupdate_scripts_classes[22m | TestLiquidReadback[39m[0m
+[  85% ] [90m[1mupdate_scripts_classes[22m | TestLiquidScenarios[39m[0m
+[  85% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettle[39m[0m
+[  85% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleApply[39m[0m
+[  86% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleDeliver[39m[0m
+[  86% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleExchange[39m[0m
+[  87% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleLoud[39m[0m
+[  87% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettlePace[39m[0m
+[  87% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettlePair[39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettlePhase[39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettlePlan[39m[0m
+[  88% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettlePotential[39m[0m
+[  89% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleScenes[39m[0m
+[  89% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleShare[39m[0m
+[  89% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSettleSink[39m[0m
+[  90% ] [90m[1mupdate_scripts_classes[22m | TestLiquidShaders[39m[0m
+[  90% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSizeRule[39m[0m
+[  90% ] [90m[1mupdate_scripts_classes[22m | TestLiquidStagesGrid[39m[0m
+[  91% ] [90m[1mupdate_scripts_classes[22m | TestLiquidState[39m[0m
+[  91% ] [90m[1mupdate_scripts_classes[22m | TestLiquidStateRange[39m[0m
+[  92% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSubstepDriver[39m[0m
+[  92% ] [90m[1mupdate_scripts_classes[22m | TestLiquidSurface[39m[0m
+[  92% ] [90m[1mupdate_scripts_classes[22m | TestLiquidTableRange[39m[0m
+[  93% ] [90m[1mupdate_scripts_classes[22m | TestLiquidVelocity[39m[0m
+[  93% ] [90m[1mupdate_scripts_classes[22m | TestPassSpeedSoak[39m[0m
+[  93% ] [90m[1mupdate_scripts_classes[22m | TestPolygonRasterizer[39m[0m
+[  94% ] [90m[1mupdate_scripts_classes[22m | TestPowderPass[39m[0m
+[  94% ] [90m[1mupdate_scripts_classes[22m | TestSandboxCadence[39m[0m
+[  94% ] [90m[1mupdate_scripts_classes[22m | TestSandboxSpigot[39m[0m
+[  95% ] [90m[1mupdate_scripts_classes[22m | TestSettlingArgs[39m[0m
+[  95% ] [90m[1mupdate_scripts_classes[22m | TestSettlingCompare[39m[0m
+[  96% ] [90m[1mupdate_scripts_classes[22m | TestSettlingGates[39m[0m
+[  96% ] [90m[1mupdate_scripts_classes[22m | TestSettlingMeasure[39m[0m
+[  96% ] [90m[1mupdate_scripts_classes[22m | TestStaticGuards[39m[0m
+[  97% ] [90m[1mupdate_scripts_classes[22m | TestSubstanceData[39m[0m
+[  97% ] [90m[1mupdate_scripts_classes[22m | TestTickMessageFilter[39m[0m
+[  97% ] [90m[1mupdate_scripts_classes[22m | TestUnitRunner[39m[0m
+[  98% ] [90m[1mupdate_scripts_classes[22m | TestVessel[39m[0m
+[  98% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  98% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[  99% ] [90m[1mupdate_scripts_classes[22m | [39m[0m
+[92m[ DONE ][39m [1mupdate_scripts_classes[22m
+[0m
+[   0% ] [90m[1m_update_scan_actions[22m | Started Scanning actions... (75 steps)[39m[0m
+[   0% ] [90m[1m_update_scan_actions[22m | bubble-blob3-0.5s.png[39m[0m
+[   1% ] [90m[1m_update_scan_actions[22m | bubble-blob3-1s.png[39m[0m
+[   2% ] [90m[1m_update_scan_actions[22m | bubble-blob5-2s-splash.png[39m[0m
+[   3% ] [90m[1m_update_scan_actions[22m | bubble-fizz-1s.png[39m[0m
+[   5% ] [90m[1m_update_scan_actions[22m | bubble-plate-flat-3s.png[39m[0m
+[   6% ] [90m[1m_update_scan_actions[22m | bubble-plate-tilt-1s.png[39m[0m
+[   7% ] [90m[1m_update_scan_actions[22m | bubble-plate-tilt-3s.png[39m[0m
+[   9% ] [90m[1m_update_scan_actions[22m | bubble-single-1s.png[39m[0m
+[  10% ] [90m[1m_update_scan_actions[22m | liq_advect.glsl[39m[0m
+[  11% ] [90m[1m_update_scan_actions[22m | liq_apply.glsl[39m[0m
+[  13% ] [90m[1m_update_scan_actions[22m | liq_cell_lists.glsl[39m[0m
+[  14% ] [90m[1m_update_scan_actions[22m | liq_cell_sort.glsl[39m[0m
+[  15% ] [90m[1m_update_scan_actions[22m | liq_clear.glsl[39m[0m
+[  17% ] [90m[1m_update_scan_actions[22m | liq_compact_scan.glsl[39m[0m
+[  18% ] [90m[1m_update_scan_actions[22m | liq_compact_scatter.glsl[39m[0m
+[  19% ] [90m[1m_update_scan_actions[22m | liq_divergence.glsl[39m[0m
+[  21% ] [90m[1m_update_scan_actions[22m | liq_extrapolate.glsl[39m[0m
+[  22% ] [90m[1m_update_scan_actions[22m | liq_g2p.glsl[39m[0m
+[  23% ] [90m[1m_update_scan_actions[22m | liq_gradient.glsl[39m[0m
+[  25% ] [90m[1m_update_scan_actions[22m | liq_gravity.glsl[39m[0m
+[  26% ] [90m[1m_update_scan_actions[22m | liq_jacobi.glsl[39m[0m
+[  27% ] [90m[1m_update_scan_actions[22m | liq_layer.glsl[39m[0m
+[  28% ] [90m[1m_update_scan_actions[22m | liq_merge_compact.glsl[39m[0m
+[  30% ] [90m[1m_update_scan_actions[22m | liq_merge_escaped.glsl[39m[0m
+[  31% ] [90m[1m_update_scan_actions[22m | liq_merge_scatter.glsl[39m[0m
+[  32% ] [90m[1m_update_scan_actions[22m | liq_merge_split.glsl[39m[0m
+[  34% ] [90m[1m_update_scan_actions[22m | liq_normalise.glsl[39m[0m
+[  35% ] [90m[1m_update_scan_actions[22m | liq_p2g.glsl[39m[0m
+[  36% ] [90m[1m_update_scan_actions[22m | liq_save_vel.glsl[39m[0m
+[  38% ] [90m[1m_update_scan_actions[22m | liq_seal.glsl[39m[0m
+[  39% ] [90m[1m_update_scan_actions[22m | liq_settle_apply.glsl[39m[0m
+[  40% ] [90m[1m_update_scan_actions[22m | liq_settle_plan.glsl[39m[0m
+[  42% ] [90m[1m_update_scan_actions[22m | liq_spawn.glsl[39m[0m
+[  43% ] [90m[1m_update_scan_actions[22m | liq_spigot.glsl[39m[0m
+[  44% ] [90m[1m_update_scan_actions[22m | liq_surface.glsl[39m[0m
+[  46% ] [90m[1m_update_scan_actions[22m | liq_turn.glsl[39m[0m
+[  47% ] [90m[1m_update_scan_actions[22m | liq_velocity_field.glsl[39m[0m
+[  48% ] [90m[1m_update_scan_actions[22m | liq_viscosity.glsl[39m[0m
+[  50% ] [90m[1m_update_scan_actions[22m | liq_wall_zero.glsl[39m[0m
+[  51% ] [90m[1m_update_scan_actions[22m | fields_update.glsl[39m[0m
+[  52% ] [90m[1m_update_scan_actions[22m | fluid_advect.glsl[39m[0m
+[  53% ] [90m[1m_update_scan_actions[22m | fluid_body_forces.glsl[39m[0m
+[  55% ] [90m[1m_update_scan_actions[22m | fluid_classify.glsl[39m[0m
+[  56% ] [90m[1m_update_scan_actions[22m | fluid_damping.glsl[39m[0m
+[  57% ] [90m[1m_update_scan_actions[22m | fluid_divergence.glsl[39m[0m
+[  59% ] [90m[1m_update_scan_actions[22m | fluid_gradient.glsl[39m[0m
+[  60% ] [90m[1m_update_scan_actions[22m | fluid_jacobi.glsl[39m[0m
+[  61% ] [90m[1m_update_scan_actions[22m | fluid_wall_zero.glsl[39m[0m
+[  63% ] [90m[1m_update_scan_actions[22m | particle_update.glsl[39m[0m
+[  64% ] [90m[1m_update_scan_actions[22m | pflip_advect.glsl[39m[0m
+[  65% ] [90m[1m_update_scan_actions[22m | pflip_apply_kills.glsl[39m[0m
+[  67% ] [90m[1m_update_scan_actions[22m | pflip_classify.glsl[39m[0m
+[  68% ] [90m[1m_update_scan_actions[22m | pflip_clear_grid.glsl[39m[0m
+[  69% ] [90m[1m_update_scan_actions[22m | pflip_compute_ambient.glsl[39m[0m
+[  71% ] [90m[1m_update_scan_actions[22m | pflip_compute_cell_density.glsl[39m[0m
+[  72% ] [90m[1m_update_scan_actions[22m | pflip_density_correction.glsl[39m[0m
+[  73% ] [90m[1m_update_scan_actions[22m | pflip_extrapolate.glsl[39m[0m
+[  75% ] [90m[1m_update_scan_actions[22m | pflip_g2p.glsl[39m[0m
+[  76% ] [90m[1m_update_scan_actions[22m | pflip_gradient.glsl[39m[0m
+[  77% ] [90m[1m_update_scan_actions[22m | pflip_jacobi.glsl[39m[0m
+[  78% ] [90m[1m_update_scan_actions[22m | pflip_normalize.glsl[39m[0m
+[  80% ] [90m[1m_update_scan_actions[22m | pflip_p2g.glsl[39m[0m
+[  81% ] [90m[1m_update_scan_actions[22m | pflip_save_vel.glsl[39m[0m
+[  82% ] [90m[1m_update_scan_actions[22m | pflip_viscosity.glsl[39m[0m
+[  84% ] [90m[1m_update_scan_actions[22m | diffuse_int32.glsl[39m[0m
+[  85% ] [90m[1m_update_scan_actions[22m | int32_ops.glsl[39m[0m
+[  86% ] [90m[1m_update_scan_actions[22m | int64_ops_arb.glsl[39m[0m
+[  88% ] [90m[1m_update_scan_actions[22m | int64_ops_ext.glsl[39m[0m
+[  89% ] [90m[1m_update_scan_actions[22m | float_by_dot.glsl[39m[0m
+[  90% ] [90m[1m_update_scan_actions[22m | float_by_mix.glsl[39m[0m
+[  92% ] [90m[1m_update_scan_actions[22m | float_image.glsl[39m[0m
+[  93% ] [90m[1m_update_scan_actions[22m | float_sized_type.glsl[39m[0m
+[  94% ] [90m[1m_update_scan_actions[22m | integer_only.glsl[39m[0m
+[  96% ] [90m[1m_update_scan_actions[22m | routines_only.glsl[39m[0m
+[  97% ] [90m[1m_update_scan_actions[22m | wrong_include_hash.glsl[39m[0m
+[92m[ DONE ][39m [1m_update_scan_actions[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (75 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   1% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   2% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   3% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   5% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   6% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   7% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   9% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  10% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  11% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  13% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  14% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  15% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  17% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  18% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  19% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  21% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  22% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  23% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  25% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  26% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  27% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  28% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  30% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  31% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  32% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  34% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  35% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  36% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  38% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  39% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  40% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  42% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  43% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  44% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  46% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  47% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  48% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  50% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  51% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  52% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  53% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  55% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  56% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  57% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  59% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  60% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  61% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  63% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  64% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  65% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  67% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  68% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  69% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  71% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  72% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  73% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  75% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  76% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  77% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  78% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  80% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  81% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  82% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  84% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  85% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  86% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  88% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  89% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  90% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  92% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  93% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  94% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  96% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[  97% ] [90m[1mreimport[22m | Preparing files to reimport...[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing pre-reimport operations...[39m[0m
+[   0% ] [90m[1mreimport[22m | pflip_density_correction.glsl[39m[0m
+[   1% ] [90m[1mreimport[22m | pflip_compute_cell_density.glsl[39m[0m
+[   2% ] [90m[1mreimport[22m | pflip_compute_ambient.glsl[39m[0m
+[   3% ] [90m[1mreimport[22m | pflip_clear_grid.glsl[39m[0m
+[   5% ] [90m[1mreimport[22m | pflip_classify.glsl[39m[0m
+[   6% ] [90m[1mreimport[22m | pflip_apply_kills.glsl[39m[0m
+[   7% ] [90m[1mreimport[22m | pflip_advect.glsl[39m[0m
+[   9% ] [90m[1mreimport[22m | particle_update.glsl[39m[0m
+[  10% ] [90m[1mreimport[22m | fluid_wall_zero.glsl[39m[0m
+[  11% ] [90m[1mreimport[22m | fluid_jacobi.glsl[39m[0m
+[  13% ] [90m[1mreimport[22m | fluid_gradient.glsl[39m[0m
+[  14% ] [90m[1mreimport[22m | fluid_divergence.glsl[39m[0m
+[  15% ] [90m[1mreimport[22m | fluid_damping.glsl[39m[0m
+[  17% ] [90m[1mreimport[22m | fluid_classify.glsl[39m[0m
+[  18% ] [90m[1mreimport[22m | fluid_body_forces.glsl[39m[0m
+[  19% ] [90m[1mreimport[22m | fluid_advect.glsl[39m[0m
+[  21% ] [90m[1mreimport[22m | fields_update.glsl[39m[0m
+[  22% ] [90m[1mreimport[22m | liq_wall_zero.glsl[39m[0m
+[  23% ] [90m[1mreimport[22m | wrong_include_hash.glsl[39m[0m
+[  25% ] [90m[1mreimport[22m | routines_only.glsl[39m[0m
+[  26% ] [90m[1mreimport[22m | integer_only.glsl[39m[0m
+[  27% ] [90m[1mreimport[22m | float_sized_type.glsl[39m[0m
+[  28% ] [90m[1mreimport[22m | float_image.glsl[39m[0m
+[  30% ] [90m[1mreimport[22m | float_by_mix.glsl[39m[0m
+[  31% ] [90m[1mreimport[22m | float_by_dot.glsl[39m[0m
+[  32% ] [90m[1mreimport[22m | int64_ops_ext.glsl[39m[0m
+[  34% ] [90m[1mreimport[22m | int64_ops_arb.glsl[39m[0m
+[  35% ] [90m[1mreimport[22m | int32_ops.glsl[39m[0m
+[  36% ] [90m[1mreimport[22m | diffuse_int32.glsl[39m[0m
+[  38% ] [90m[1mreimport[22m | pflip_viscosity.glsl[39m[0m
+[  39% ] [90m[1mreimport[22m | pflip_save_vel.glsl[39m[0m
+[  40% ] [90m[1mreimport[22m | pflip_p2g.glsl[39m[0m
+[  42% ] [90m[1mreimport[22m | pflip_normalize.glsl[39m[0m
+[  43% ] [90m[1mreimport[22m | pflip_jacobi.glsl[39m[0m
+[  44% ] [90m[1mreimport[22m | pflip_gradient.glsl[39m[0m
+[  46% ] [90m[1mreimport[22m | pflip_g2p.glsl[39m[0m
+[  47% ] [90m[1mreimport[22m | pflip_extrapolate.glsl[39m[0m
+[  48% ] [90m[1mreimport[22m | liq_advect.glsl[39m[0m
+[  50% ] [90m[1mreimport[22m | liq_apply.glsl[39m[0m
+[  51% ] [90m[1mreimport[22m | liq_cell_lists.glsl[39m[0m
+[  52% ] [90m[1mreimport[22m | liq_cell_sort.glsl[39m[0m
+[  53% ] [90m[1mreimport[22m | liq_clear.glsl[39m[0m
+[  55% ] [90m[1mreimport[22m | liq_compact_scan.glsl[39m[0m
+[  56% ] [90m[1mreimport[22m | liq_compact_scatter.glsl[39m[0m
+[  57% ] [90m[1mreimport[22m | liq_divergence.glsl[39m[0m
+[  59% ] [90m[1mreimport[22m | liq_extrapolate.glsl[39m[0m
+[  60% ] [90m[1mreimport[22m | liq_g2p.glsl[39m[0m
+[  61% ] [90m[1mreimport[22m | liq_gradient.glsl[39m[0m
+[  63% ] [90m[1mreimport[22m | liq_gravity.glsl[39m[0m
+[  64% ] [90m[1mreimport[22m | liq_jacobi.glsl[39m[0m
+[  65% ] [90m[1mreimport[22m | liq_layer.glsl[39m[0m
+[  67% ] [90m[1mreimport[22m | liq_merge_compact.glsl[39m[0m
+[  68% ] [90m[1mreimport[22m | liq_viscosity.glsl[39m[0m
+[  69% ] [90m[1mreimport[22m | liq_velocity_field.glsl[39m[0m
+[  71% ] [90m[1mreimport[22m | liq_turn.glsl[39m[0m
+[  72% ] [90m[1mreimport[22m | liq_surface.glsl[39m[0m
+[  73% ] [90m[1mreimport[22m | liq_spigot.glsl[39m[0m
+[  75% ] [90m[1mreimport[22m | liq_spawn.glsl[39m[0m
+[  76% ] [90m[1mreimport[22m | liq_settle_plan.glsl[39m[0m
+[  77% ] [90m[1mreimport[22m | liq_settle_apply.glsl[39m[0m
+[  78% ] [90m[1mreimport[22m | liq_seal.glsl[39m[0m
+[  80% ] [90m[1mreimport[22m | liq_save_vel.glsl[39m[0m
+[  81% ] [90m[1mreimport[22m | liq_p2g.glsl[39m[0m
+[  82% ] [90m[1mreimport[22m | liq_normalise.glsl[39m[0m
+[  84% ] [90m[1mreimport[22m | liq_merge_split.glsl[39m[0m
+[  85% ] [90m[1mreimport[22m | liq_merge_scatter.glsl[39m[0m
+[  86% ] [90m[1mreimport[22m | liq_merge_escaped.glsl[39m[0m
+[  88% ] [90m[1mreimport[22m | pflip_density_correction.glsl[39m[0m
+[  89% ] [90m[1mreimport[22m | pflip_compute_cell_density.glsl[39m[0m
+[  90% ] [90m[1mreimport[22m | pflip_compute_ambient.glsl[39m[0m
+[  92% ] [90m[1mreimport[22m | pflip_clear_grid.glsl[39m[0m
+[  93% ] [90m[1mreimport[22m | pflip_classify.glsl[39m[0m
+[  94% ] [90m[1mreimport[22m | pflip_apply_kills.glsl[39m[0m
+[  96% ] [90m[1mreimport[22m | pflip_advect.glsl[39m[0m
+[  97% ] [90m[1mreimport[22m | particle_update.glsl[39m[0m
+[  98% ] [90m[1mreimport[22m | Finalizing Asset Import...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mreimport[22m | Started (Re)Importing Assets (75 steps)[39m[0m
+[   0% ] [90m[1mreimport[22m | Executing post-reimport operations...[39m[0m
+[92m[ DONE ][39m [1mreimport[22m
+[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Started Loading editor (5 steps)[39m[0m
+[   0% ] [90m[1mloading_editor_layout[22m | Loading editor layout...[39m[0m
+[  16% ] [90m[1mloading_editor_layout[22m | Loading docks...[39m[0m
+[92m[ DONE ][39m [1mloading_editor_layout[22m
+[0m
+exit 0
+16:35  up 12 days,  3:53, 7 users, load averages: 7.87 9.54 10.42

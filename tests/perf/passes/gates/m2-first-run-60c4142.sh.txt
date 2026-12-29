@@ -1,0 +1,19 @@
+#!/bin/bash
+# Task 7, first run (on 60c4142, head = pass-gates/head), Step 5 (M2): in every round, the bridge probe's rest scene, the idle
+# probe and the gas probe, each base then head, one Godot run at a time, each
+# with a time limit, uptime written before and after each take.
+# Usage: bash m2.sh.txt <first round> <last round>
+P=/private/tmp/claude-501/s/920716249564/scratchpad/pass-gates
+L=/Users/zholobov/src/gd-alchemy-proto/tests/perf/passes/gates/logs
+take() { # <round> <tree> <name> <probe and its arguments...>
+  local r=$1 t=$2 k=$3; shift 3
+  cd "$P/$t" || exit 1
+  local n="m2-$k-r$r-$t.log"
+  { echo "tree $t ($P/$t), round $r, $(date)"; uptime; timeout 900 godot --path . --headless --script "$@" < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+  echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+}
+for r in $(seq "$1" "$2"); do
+  for t in base head; do take "$r" "$t" rest tests/perf/liquids/bridge_probe.gd -- --only=rest; done
+  for t in base head; do take "$r" "$t" idle tests/perf/liquids/idle_probe.gd; done
+  for t in base head; do take "$r" "$t" gas tests/perf/gas_probe.gd; done
+done

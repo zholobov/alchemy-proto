@@ -1,0 +1,15 @@
+#!/bin/bash
+# Task 7, first run (on 60c4142, head = pass-gates/head), Step 4 (M1): the bridge probe's moving and layered_moving scenes with
+# --parts, base then head in every round, one Godot run at a time, each with a
+# time limit, uptime written before and after each take.
+# Usage: bash m1.sh.txt <first round> <last round>
+P=/private/tmp/claude-501/s/920716249564/scratchpad/pass-gates
+L=/Users/zholobov/src/gd-alchemy-proto/tests/perf/passes/gates/logs
+for r in $(seq "$1" "$2"); do
+  for t in base head; do
+    cd "$P/$t" || exit 1
+    n="m1-r$r-$t.log"
+    { echo "tree $t ($P/$t), round $r, $(date)"; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts --only=moving,layered_moving < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+    echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+  done
+done

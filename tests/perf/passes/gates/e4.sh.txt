@@ -1,0 +1,18 @@
+#!/bin/bash
+# Task 7, second run (PS-R21), Step 2 (E4): the bridge probe and the idle probe with --parts on the
+# head's scratch tree, then the gas probe on head and on base; one Godot run
+# at a time, each with a time limit, uptime written before and after each.
+# Usage: bash e4.sh.txt   (no arguments)
+P=/private/tmp/claude-501/s/920716249564/scratchpad/pass-gates
+L=/Users/zholobov/src/gd-alchemy-proto/tests/perf/passes/gates/logs
+tree_dir() { if [ "$1" = head ]; then echo head2; else echo "$1"; fi; }  # the second run: the head tree is pass-gates/head2
+run() { # <tree> <log name> <probe and its arguments...>
+  local t=$1 n=$2; shift 2
+  cd "$P/$(tree_dir $t)" || exit 1
+  { echo "tree $t ($P/$(tree_dir $t)), $(date)"; uptime; timeout 900 godot --path . --headless --script "$@" < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+  echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+}
+run head e4-bridge-parts-head.log tests/perf/liquids/bridge_probe.gd -- --parts
+run head e4-idle-parts-head.log tests/perf/liquids/idle_probe.gd -- --parts
+run head e4-gas-head.log tests/perf/gas_probe.gd
+run base e4-gas-base.log tests/perf/gas_probe.gd

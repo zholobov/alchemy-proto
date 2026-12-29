@@ -1,0 +1,44 @@
+M1: every take (plain pass's whole tick, ms; load = uptime's 1-minute figure before and after the take; exit = the probe's exit status)
+| round | tree | load before | load after | exit | moving | layered_moving |
+|---|---|---|---|---|---|---|
+| 1 | base | 9.86 | 10.10 | 0 | 121.737 | 118.142 |
+| 1 | head | 10.10 | 9.28 | 0 | 60.639 | 59.685 |
+| 2 | base | 9.28 | 8.05 | 0 | 112.304 | 118.867 |
+| 2 | head | 8.05 | 8.21 | 0 | 59.460 | 59.476 |
+| 3 | base | 8.21 | 11.21 | 0 | 124.697 | 127.914 |
+| 3 | head | 11.21 | 12.89 | 0 | 74.567 | 68.899 |
+
+scene moving: means over the takes, ms (each take's figure in brackets)
+  tick       | base 119.579 (121.737, 112.304, 124.697) | head 64.889 (60.639, 59.460, 74.567)
+  gas        | base 64.228 (65.636, 60.273, 66.775) | head 32.239 (30.540, 29.472, 36.705)
+  snapshot   | base 13.469 (13.523, 12.586, 14.299) | head 6.809 (6.313, 6.250, 7.863)
+  advection  | base 29.014 (29.042, 27.005, 30.995) | head 9.771 (9.304, 8.836, 11.174)
+  diffusion  | base 9.344 (9.428, 8.810, 9.793) | head 3.687 (3.495, 3.369, 4.197)
+  powder     | base 20.828 (20.978, 19.654, 21.852) | head 0.570 (0.524, 0.523, 0.662)
+  heat       | base 12.658 (12.808, 11.926, 13.239) | head 9.619 (8.898, 8.907, 11.052)
+  build      | base 16.642 (16.974, 15.570, 17.382) | head 17.091 (15.697, 15.607, 19.969)
+  M1 ratio head/base of the whole tick's means: 64.889 / 119.579 = 0.5426 (gate at most 0.60): PASS
+  base heat chunks visited (timed pass, mean, max) per take: 99.6/100, 99.6/100, 99.6/100
+  base chunks active in a tick's passes (plain pass, mean, max, of) per take: 99.6/100/108, 99.6/100/108, 99.6/100/108
+  base state hashes (plain, timed) per take: 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 'the two state hashes are equal' in every take: True
+  head heat chunks visited (timed pass, mean, max) per take: 67.3/68, 67.3/68, 67.3/68
+  head chunks active in a tick's passes (plain pass, mean, max, of) per take: 99.6/100/108, 99.6/100/108, 99.6/100/108
+  head state hashes (plain, timed) per take: 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 'the two state hashes are equal' in every take: True
+
+scene layered_moving: means over the takes, ms (each take's figure in brackets)
+  tick       | base 121.641 (118.142, 118.867, 127.914) | head 62.687 (59.685, 59.476, 68.899)
+  gas        | base 65.339 (63.509, 63.918, 68.589) | head 31.086 (29.795, 29.446, 34.017)
+  snapshot   | base 14.099 (13.377, 13.130, 15.791) | head 6.498 (6.224, 6.293, 6.978)
+  advection  | base 30.474 (28.736, 28.223, 34.462) | head 9.336 (9.014, 8.849, 10.146)
+  diffusion  | base 9.610 (9.217, 9.043, 10.571) | head 3.500 (3.397, 3.335, 3.768)
+  powder     | base 21.069 (20.361, 20.538, 22.309) | head 0.551 (0.522, 0.518, 0.612)
+  heat       | base 12.900 (12.493, 12.611, 13.597) | head 9.316 (8.830, 8.835, 10.282)
+  build      | base 17.028 (16.585, 16.641, 17.858) | head 16.547 (15.607, 15.760, 18.275)
+  M1 ratio head/base of the whole tick's means: 62.687 / 121.641 = 0.5153 (gate at most 0.60): PASS
+  base heat chunks visited (timed pass, mean, max) per take: 99.6/100, 99.6/100, 99.6/100
+  base chunks active in a tick's passes (plain pass, mean, max, of) per take: 99.6/100/108, 99.6/100/108, 99.6/100/108
+  base state hashes (plain, timed) per take: 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 'the two state hashes are equal' in every take: True
+  head heat chunks visited (timed pass, mean, max) per take: 67.3/68, 67.3/68, 67.3/68
+  head chunks active in a tick's passes (plain pass, mean, max, of) per take: 99.6/100/108, 99.6/100/108, 99.6/100/108
+  head state hashes (plain, timed) per take: 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 'the two state hashes are equal' in every take: True
+

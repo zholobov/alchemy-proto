@@ -1,0 +1,14 @@
+Task 7, Step 3 (E5): the whole unit suite in the checkout, through tests/godot_safe.sh.
+The full log (about 700 KB) is kept outside the repository: .superpowers/sdd/2026-12-28-pass-speed/logs/task-7/e5-whole-suite.log (706874 bytes).
+Command: GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null
+Commit: checkout 60c4142, plus the owner's uncommitted line in project.godot
+Start: Mon Dec 28 15:51:22 PST 2026
+End: Mon Dec 28 15:56:52 PST 2026
+Loads (uptime before, after): 11.50 11.61 11.81;11.93 11.79 11.82
+Totals line (the runner's own, the log's last line that begins "Total:"): Total: 1117  Passed: 1117  Failed: 0
+[FAIL] lines: 0
+WARNING lines: 0
+SCRIPT ERROR lines: 0
+PARTIAL RUN lines: 0
+The wrapper's last line: godot_safe: no script error (Godot's exit status 0).
+Exit status of the wrapper: exit 0

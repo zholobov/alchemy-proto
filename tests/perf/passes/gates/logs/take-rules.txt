@@ -1,0 +1,16 @@
+Task 7, second run (ledger ruling PS-R21; head 4cfd9c9 in pass-gates/head2, base 40d9f59 in pass-gates/base): the rule for the timing takes (M1, M2), written before the second run's first take. It is the first run's rule, unchanged; every base take is measured again in the same rounds as the head's, and no first-run figure is paired with a second-run one.
+
+Every take made is in the tables, with its load (uptime's figures written into
+its log before and after it). No take is retaken to get a better figure.
+
+A take is left out of a mean (M1) or a median (M2) only when one of these is
+seen in its log or in the run's record: its probe's run ended by the time
+limit or with an exit status other than 0; its log lacks the line the gate
+reads; another Godot run of this task overlapped it in time. A take left out
+stays in the table, marked, with its reason, and the other tree's take of the
+same round stays in. The load of other projects' runs is not a reason: it is
+written beside each take, never used to leave one out.
+
+The rounds' scripts run one Godot process at a time; the whole unit suite and
+the integration runner (Step 3) end before the first timed take starts.
+written Mon Dec 28 16:37:00 PST 2026

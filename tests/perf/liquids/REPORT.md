@@ -5144,6 +5144,8 @@ bridge's side (ruling R132): what was measured before a line of `src/` changed, 
 what the same instruments read after (below, behind probe 6). The solver's side is plan
 Task 22c's.
 
+2026-12-28: the passes' speed work of 2026-12-28 (W1 to W5) and its gates are recorded in `tests/perf/passes/REPORT.md`.
+
 ### Environment
 
 | Item | Value |

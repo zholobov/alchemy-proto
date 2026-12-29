@@ -1,0 +1,22 @@
+"""Task 7, Step 2 (E4): normalises a gas probe log for the comparison of the
+base's and the head's lines. Takes out: the uptime lines and this task's own
+header line ("tree ..."), the timing gates (the lines that begin "GATE"),
+every "<number> ms", every figure after "every tick" or "the build tick" (the
+maximum and the tick it fell on, which is a timing figure), and makes every
+run of spaces one (a figure's width moves its column).
+Usage: python3 -B gas_norm.py.txt <log> <normalised file to write>"""
+import re
+import sys
+
+out = []
+for line in open(sys.argv[1], errors="replace"):
+    line = line.rstrip("\n")
+    if "load averages" in line or line.startswith("tree ") or line.startswith("GATE"):
+        continue
+    line = re.sub(r"[0-9]+(\.[0-9]+)? ms", "X ms", line)
+    line = re.sub(r"(every tick|the build tick) [0-9.]+ at tick [0-9]+", r"\1 X at tick T", line)
+    line = re.sub(r"(every tick|the build tick) [0-9.]+", r"\1 X", line)
+    line = re.sub(r" +", " ", line)
+    out.append(line)
+open(sys.argv[2], "w").write("\n".join(out) + "\n")
+print("%s: %d lines normalised into %s" % (sys.argv[1], len(out), sys.argv[2]))

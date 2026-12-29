@@ -1,0 +1,46 @@
+"""Task 7, Step 6 (6): what is left of the moving tick on the head, read from
+the second run's M1 head takes (logs/m1-r<round>-head.log): the mean of the
+three takes of every part the bridge probe prints, the plain pass's lines for
+the tick, the build, the apply, the handoffs, heat, powder, gas and the sleep
+flags, the timed pass's lines for gas's steps and heat's parts.
+Usage: python3 -B left.py.txt <gates folder> <scene>"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+L = os.path.join(sys.argv[1], "logs")
+SCENE = sys.argv[2]
+
+
+def mean_of(block, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", block)
+    return float(m.group(1)) if m else None
+
+
+PLAIN = [("the whole tick", "the whole tick on the main thread:"), ("the bridge's build", "the bridge's build alone"),
+         ("the bridge's apply", "the bridge's apply"), ("the handoffs", "the handoffs:"), ("heat", "; heat"),
+         ("powder", "; powder"), ("gas", "; gas"), ("the sleep flags", "; the sleep flags")]
+TIMED = [("gas: the snapshot", "the snapshot"), ("gas: links", "; links"), ("gas: advection", "; advection"),
+         ("gas: diffusion", "; diffusion"), ("gas: the trap", "; the trap"),
+         ("gas: the touched cells' refresh", "; the touched cells' refresh"), ("gas: pooling", "; pooling"),
+         ("gas: the sky", "; the sky"), ("heat: the pairs' walk", "the pairs' walk"),
+         ("heat: the fluxes applied", "; the fluxes applied"), ("heat: the boundary", "; the boundary")]
+vals = {}
+paths = sorted(glob.glob(os.path.join(L, "m1-r*-head.log")))
+for p in paths:
+    plain = timed = ""
+    for b in re.split(r"\n(?=--- )", open(p, errors="replace").read()):
+        if b.startswith("--- %s:" % SCENE):
+            plain = b
+        elif b.startswith("--- %s, the passes timed by their parts:" % SCENE):
+            timed = b
+    for name, label in PLAIN:
+        vals.setdefault(name, []).append(mean_of(plain, label))
+    for name, label in TIMED:
+        vals.setdefault(name, []).append(mean_of(timed, label))
+print("head, scene %s, mean of %d takes, ms (each take's figure)" % (SCENE, len(paths)))
+for name, _ in PLAIN + TIMED:
+    v = vals[name]
+    print("  %-34s %7.3f  (%s)" % (name, statistics.mean(v), ", ".join("%.3f" % x for x in v)))

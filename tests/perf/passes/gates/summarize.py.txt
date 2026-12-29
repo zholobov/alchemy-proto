@@ -1,0 +1,176 @@
+"""Task 7 (M1, M2): reads the timing takes' logs under logs/ and prints every
+take with its load, the means (M1) and medians (M2) per tree, and the ratios
+head over base against the gates (M1 at most 0.60, M2 at most 1.10).
+
+M1: logs/m1-r<round>-<tree>.log, the bridge probe with --parts on moving and
+layered_moving. The gate's figure is the line "the whole tick on the main
+thread: mean X ms" of each scene's plain pass, the first of the scene's two
+blocks (its head line "--- <scene>:"), never the timed pass's block ("---
+<scene>, the passes timed by their parts:"). The parts: heat, powder, gas and
+the build from the plain pass; the snapshot, advection, diffusion and heat's
+chunks visited from the timed pass.
+
+M2: logs/m2-rest-r<round>-<tree>.log (the bridge probe's rest scene, the whole
+tick's mean), logs/m2-idle-r<round>-<tree>.log (the idle probe's second row,
+"the same pool with no chunk marked", its whole tick's mean) and
+logs/m2-gas-r<round>-<tree>.log (the gas probe's pour and puff, the first
+tick's total, the whole tick).
+
+A take is left out of a mean or median only by the rule written in
+logs/take-rules.txt before the first take; the list EXCLUDE below holds the
+takes left out by it, each with its reason (empty unless the report says
+otherwise).
+
+Usage: python3 -B summarize.py.txt <gates folder> m1|m2"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+G = sys.argv[1]
+WHAT = sys.argv[2]
+L = os.path.join(G, "logs")
+TREES = ["base", "head"]
+EXCLUDE = {}  # (kind, round, tree) -> reason
+
+
+def loads(text):
+    return re.findall(r"load averages: ([0-9.]+)", text)
+
+
+def exit_line(text):
+    m = re.search(r"^exit (\d+)$", text, re.M)
+    return m.group(1) if m else "none"
+
+
+def mean_of(block, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", block)
+    return float(m.group(1)) if m else None
+
+
+def blocks(text):
+    out = {}
+    for b in re.split(r"\n(?=--- )", text):
+        head = b.split("\n", 1)[0]
+        m = re.match(r"--- (\w+)(, the passes timed by their parts)?:", head)
+        if m:
+            out[(m.group(1), bool(m.group(2)))] = b
+    return out
+
+
+def rounds_of(kind):
+    rs = set()
+    for p in glob.glob(os.path.join(L, "%s-r*-*.log" % kind)):
+        rs.add(int(re.search(r"-r(\d+)-", os.path.basename(p)).group(1)))
+    return sorted(rs)
+
+
+def m1():
+    scenes = ["moving", "layered_moving"]
+    keys = ["tick", "gas", "snapshot", "advection", "diffusion", "powder", "heat", "build"]
+    data = {}
+    print("M1: every take (plain pass's whole tick, ms; load = uptime's 1-minute figure before and after the take; exit = the probe's exit status)")
+    print("| round | tree | load before | load after | exit | moving | layered_moving |")
+    print("|---|---|---|---|---|---|---|")
+    for r in rounds_of("m1"):
+        for t in TREES:
+            text = open(os.path.join(L, "m1-r%d-%s.log" % (r, t)), errors="replace").read()
+            bl = blocks(text)
+            ld = loads(text)
+            row = {}
+            for s in scenes:
+                plain = bl.get((s, False), "")
+                timed = bl.get((s, True), "")
+                d = {
+                    "tick": mean_of(plain, "the whole tick on the main thread:"),
+                    "gas": mean_of(plain, "; gas"),
+                    "powder": mean_of(plain, "; powder"),
+                    "heat": mean_of(plain, "; heat"),
+                    "build": mean_of(plain, "the bridge's build alone"),
+                    "snapshot": mean_of(timed, "the snapshot"),
+                    "advection": mean_of(timed, "advection"),
+                    "diffusion": mean_of(timed, "diffusion"),
+                }
+                hv = re.search(r"the pairs' walk mean [0-9.]+ ms, max [0-9.]+ ms \(mean ([0-9.]+), max (\d+) chunks visited", timed)
+                d["visited"] = (hv.group(1), hv.group(2)) if hv else None
+                act = re.search(r"chunks active in a tick's passes mean ([0-9.]+), max (\d+) of (\d+)", plain)
+                d["active"] = act.groups() if act else None
+                hashes = re.findall(r"state hash after the last tick (-?\d+)", plain + timed)
+                d["hashes"] = hashes
+                d["equal_line"] = "the two state hashes are equal" in timed
+                row[s] = d
+                if (("m1", r, t) not in EXCLUDE):
+                    data.setdefault((t, s), []).append(d)
+            mark = (" (left out: %s)" % EXCLUDE[("m1", r, t)]) if ("m1", r, t) in EXCLUDE else ""
+            print("| %d | %s | %s | %s | %s | %.3f | %.3f |%s" % (
+                r, t, ld[0] if ld else "-", ld[-1] if ld else "-", exit_line(text),
+                row["moving"]["tick"], row["layered_moving"]["tick"], mark))
+    print()
+    for s in scenes:
+        print("scene %s: means over the takes, ms (each take's figure in brackets)" % s)
+        for k in keys:
+            line = "  %-10s" % k
+            for t in TREES:
+                vals = [d[k] for d in data[(t, s)]]
+                line += " | %s %.3f (%s)" % (t, statistics.mean(vals), ", ".join("%.3f" % v for v in vals))
+            print(line)
+        mb = statistics.mean([d["tick"] for d in data[("base", s)]])
+        mh = statistics.mean([d["tick"] for d in data[("head", s)]])
+        ratio = mh / mb
+        print("  M1 ratio head/base of the whole tick's means: %.3f / %.3f = %.4f (gate at most 0.60): %s" % (
+            mh, mb, ratio, "PASS" if ratio <= 0.60 else "MISS"))
+        for t in TREES:
+            print("  %s heat chunks visited (timed pass, mean, max) per take: %s" % (t, ", ".join("%s/%s" % d["visited"] for d in data[(t, s)])))
+            print("  %s chunks active in a tick's passes (plain pass, mean, max, of) per take: %s" % (t, ", ".join("/".join(d["active"]) for d in data[(t, s)])))
+            print("  %s state hashes (plain, timed) per take: %s; 'the two state hashes are equal' in every take: %s" % (
+                t, "; ".join(",".join(d["hashes"]) for d in data[(t, s)]), all(d["equal_line"] for d in data[(t, s)])))
+        print()
+
+
+def m2():
+    def rest(text):
+        return mean_of(blocks(text).get(("rest", False), ""), "the whole tick on the main thread:")
+
+    def idle(text):
+        m = re.search(r"--- the same pool with no chunk marked[^\n]*\n\s*the whole tick: mean ([0-9.]+) ms", text)
+        return float(m.group(1)) if m else None
+
+    def gas_first(scene):
+        def f(text):
+            m = re.search(r"--- %s:.*?\ntick +1: [^\n]*total +([0-9.]+) ms" % scene, text, re.S)
+            return float(m.group(1)) if m else None
+        return f
+
+    rows = [("rest", "rest", rest), ("idle", "idle", idle),
+            ("gas", "pour", gas_first("pour")), ("gas", "puff", gas_first("puff"))]
+    for kind, label, f in rows:
+        print("M2 %s: every take, ms (load before/after; exit)" % label)
+        vals = {"base": [], "head": []}
+        for r in rounds_of("m2-" + kind):
+            cells = []
+            for t in TREES:
+                text = open(os.path.join(L, "m2-%s-r%d-%s.log" % (kind, r, t)), errors="replace").read()
+                v = f(text)
+                ld = loads(text)
+                left = ("m2-" + kind, r, t) in EXCLUDE
+                if not left:
+                    vals[t].append(v)
+                cells.append("%s %.3f (load %s/%s; exit %s)%s" % (
+                    t, v, ld[0] if ld else "-", ld[-1] if ld else "-", exit_line(text),
+                    " LEFT OUT: " + EXCLUDE[("m2-" + kind, r, t)] if left else ""))
+            print("  r%-2d %s" % (r, " | ".join(cells)))
+        mb = statistics.median(vals["base"])
+        mh = statistics.median(vals["head"])
+        ratio = mh / mb
+        print("  medians: base %.3f (min %.3f, max %.3f, %d takes), head %.3f (min %.3f, max %.3f, %d takes)" % (
+            mb, min(vals["base"]), max(vals["base"]), len(vals["base"]),
+            mh, min(vals["head"]), max(vals["head"]), len(vals["head"])))
+        print("  M2 ratio head/base of the medians: %.4f (gate at most 1.10): %s" % (ratio, "PASS" if ratio <= 1.10 else "MISS"))
+        print()
+
+
+if WHAT == "m1":
+    m1()
+else:
+    m2()

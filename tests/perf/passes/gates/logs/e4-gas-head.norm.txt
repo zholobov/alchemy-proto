@@ -1,0 +1,34 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- idle: the vessel full of air, 100 ticks after the build tick ---
+build tick: active 108, gas X ms, total X ms
+gas mean X ms, max X ms; total mean X ms, max X ms; active chunks at most 0
+--- pour: 57 sand blobs, per tick until asleep ---
+build tick: active 108, gas X ms, total X ms
+tick 1: active 30, gas X ms, total X ms
+tick 2: active 30, gas X ms, total X ms
+tick 3: active 18, gas X ms, total X ms
+tick 4: active 0, gas X ms, total X ms
+rest tick 2, asleep tick 4 (2 after rest), max gas ms every tick X at tick T, max gas ms beyond the build tick X at tick T, sand 498073600 -> 498073600 quanta
+tick-1 gas X ms against X ms (1.2 x the float baseline X ms)
+--- puff: steam ONE at (48, 50), per tick until asleep ---
+build tick: active 108, gas X ms, total X ms, steam 1048575
+tick 1: active 43, gas X ms, total X ms, steam 1046170
+tick 2: active 44, gas X ms, total X ms, steam 1046114
+tick 3: active 28, gas X ms, total X ms, steam 1045826
+tick 4: active 28, gas X ms, total X ms, steam 1045822
+tick 5: active 28, gas X ms, total X ms, steam 1045822
+tick 6: active 19, gas X ms, total X ms, steam 1045822
+tick 7: active 20, gas X ms, total X ms, steam 1045822
+tick 8: active 16, gas X ms, total X ms, steam 1045822
+tick 9: active 16, gas X ms, total X ms, steam 961702
+tick 10: active 12, gas X ms, total X ms, steam 70646
+tick 11: active 12, gas X ms, total X ms, steam 1412
+tick 12: active 8, gas X ms, total X ms, steam 26
+tick 13: active 8, gas X ms, total X ms, steam 0
+tick 14: active 8, gas X ms, total X ms, steam 0
+tick 15: active 0, gas X ms, total X ms, steam 0
+leave tick 12, asleep tick 15 (3 after leaving), max gas ms every tick X at tick T, max gas ms beyond the build tick X at tick T
+tick-1 gas X ms against X ms (1.2 x the float baseline X ms)
+Loaded 19 substances
+exit 0

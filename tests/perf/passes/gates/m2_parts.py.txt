@@ -1,0 +1,67 @@
+"""Task 7 (M2's miss): reads the M2 takes of the bridge probe's rest scene and
+of the idle probe's unmarked row and prints, per part the plain pass prints,
+the median of the twelve takes per tree and the difference head minus base.
+The takes are the gate's own (no further run). Usage:
+python3 -B m2_parts.py.txt <gates folder>"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+L = os.path.join(sys.argv[1], "logs")
+
+
+def mean_of(block, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", block)
+    return float(m.group(1)) if m else None
+
+
+def rest_block(text):
+    for b in re.split(r"\n(?=--- )", text):
+        if b.startswith("--- rest:"):
+            return b
+    return ""
+
+
+def idle_block(text):
+    for b in re.split(r"\n(?=--- )", text):
+        if b.startswith("--- the same pool with no chunk marked"):
+            return b
+    return ""
+
+
+REST = [("whole tick", "the whole tick on the main thread:"), ("CellTick's own total", "CellTick's own total, the inputs out:"),
+        ("readback taken", "the readback taken"), ("build", "the bridge's build alone"),
+        ("apply", "the bridge's apply"), ("handoffs", "the handoffs:"), ("heat", "; heat"),
+        ("powder", "; powder"), ("gas", "; gas"), ("sleep flags", "; the sleep flags")]
+IDLE = [("whole tick", "the whole tick:"), ("heat", "; heat"), ("powder", "; powder"),
+        ("gas", "; gas"), ("sleep flags", "; sleep flags")]
+
+for kind, cut, parts in (("rest", rest_block, REST), ("idle", idle_block, IDLE)):
+    print("M2 %s, the plain pass's parts: median of the takes, ms (base, head, head - base, head / base)" % kind)
+    vals = {}
+    for t in ("base", "head"):
+        for p in sorted(glob.glob(os.path.join(L, "m2-%s-r*-%s.log" % (kind, t)))):
+            b = cut(open(p, errors="replace").read())
+            for name, label in parts:
+                vals.setdefault((t, name), []).append(mean_of(b, label))
+    for name, _ in parts:
+        b = statistics.median(vals[("base", name)])
+        h = statistics.median(vals[("head", name)])
+        print("  %-22s base %.3f  head %.3f  diff %+.3f  ratio %s  (takes %d, %d)" % (
+            name, b, h, h - b, ("%.3f" % (h / b)) if b else "-", len(vals[("base", name)]), len(vals[("head", name)])))
+    print()
+
+# The gas probe's idle scene (the vessel full of air, 100 resting ticks), read
+# from the same M2 takes: not a gate of M2 (L9 names the pour and the puff),
+# printed beside the two misses as a third resting world.
+print("gas probe's idle scene, the resting ticks' total mean, ms: median of the takes (base, head, head - base, head / base)")
+g = {}
+for t in ("base", "head"):
+    for p in sorted(glob.glob(os.path.join(L, "m2-gas-r*-%s.log" % t))):
+        m = re.search(r"gas mean [0-9.]+ ms, max [0-9.]+ ms; total mean ([0-9.]+) ms", open(p, errors="replace").read())
+        g.setdefault(t, []).append(float(m.group(1)))
+b = statistics.median(g["base"])
+h = statistics.median(g["head"])
+print("  %-22s base %.3f  head %.3f  diff %+.3f  ratio %.3f  (takes %d, %d)" % ("total", b, h, h - b, h / b, len(g["base"]), len(g["head"])))

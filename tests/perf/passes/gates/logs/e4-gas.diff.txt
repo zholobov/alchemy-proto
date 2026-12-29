@@ -1,0 +1,2 @@
+diff logs/e4-gas-base.norm.txt logs/e4-gas-head.norm.txt, Mon Dec 28 16:36:49 PST 2026
+diff exit 0

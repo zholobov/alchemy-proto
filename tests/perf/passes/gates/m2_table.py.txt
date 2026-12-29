@@ -1,0 +1,47 @@
+"""Task 7, Step 6 (4): prints M2's takes as one markdown table, a row a round
+and tree: the load before the round's rest take (uptime's 1-minute figure),
+then the four gate figures of that tree's takes in the round (ms). Reads the
+same lines as summarize.py.txt. Usage: python3 -B m2_table.py.txt <logs dir>"""
+import os
+import re
+import sys
+
+L = sys.argv[1]
+
+
+def mean_of(block, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", block)
+    return float(m.group(1)) if m else None
+
+
+def rest(text):
+    for b in re.split(r"\n(?=--- )", text):
+        if b.startswith("--- rest:"):
+            return mean_of(b, "the whole tick on the main thread:")
+
+
+def idle(text):
+    m = re.search(r"--- the same pool with no chunk marked[^\n]*\n\s*the whole tick: mean ([0-9.]+) ms", text)
+    return float(m.group(1))
+
+
+def first(text, scene):
+    m = re.search(r"--- %s:.*?\ntick +1: [^\n]*total +([0-9.]+) ms" % scene, text, re.S)
+    return float(m.group(1))
+
+
+def load(text):
+    return re.findall(r"load averages: ([0-9.]+)", text)
+
+
+print("| round | tree | loads (rest, idle, gas takes, before) | rest | idle, unmarked | pour, tick 1 | puff, tick 1 |")
+print("|---|---|---|---|---|---|---|")
+r = 1
+while os.path.exists(os.path.join(L, "m2-rest-r%d-base.log" % r)):
+    for t in ("base", "head"):
+        a = open(os.path.join(L, "m2-rest-r%d-%s.log" % (r, t)), errors="replace").read()
+        b = open(os.path.join(L, "m2-idle-r%d-%s.log" % (r, t)), errors="replace").read()
+        c = open(os.path.join(L, "m2-gas-r%d-%s.log" % (r, t)), errors="replace").read()
+        print("| %d | %s | %s, %s, %s | %.3f | %.3f | %.3f | %.3f |" % (
+            r, t, load(a)[0], load(b)[0], load(c)[0], rest(a), idle(b), first(c, "pour"), first(c, "puff")))
+    r += 1
