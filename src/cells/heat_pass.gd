@@ -301,6 +301,8 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 				if stamp[a] != sid:
 					stamp[a] = sid
 					# In place: CellWorld.thermal_mass
+					# In place: CellWorld.thermal_mass_of
+					# In place: CellWorld.mass_of
 					var m := 0
 					var base := a * CellWorld.SLOTS
 					for s in range(w_count[a]):
@@ -320,6 +322,8 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 				if stamp[b] != sid:
 					stamp[b] = sid
 					# In place: CellWorld.thermal_mass
+					# In place: CellWorld.thermal_mass_of
+					# In place: CellWorld.mass_of
 					var m := 0
 					var base := b * CellWorld.SLOTS
 					for s in range(w_count[b]):

@@ -1843,7 +1843,10 @@ static func _walk_world(p: CellProps) -> CellWorld:
 	## (2, 2) and (15, 10) emptied of every portion (thermal mass 0, energy
 	## 0); E_AIR_373 at (8, 5) beside the wall, at (3, 2) beside an empty
 	## cell, at (5, 4) and (6, 4) inside chunk 0 and at (15, 7) and (15, 8)
-	## across the border of chunks 1 and 4.
+	## across the border of chunks 1 and 4; (2, 10) emptied and given sand
+	## ONE alone at E_SAND_373, and (3, 10) given sand ONE beside its air
+	## ONE (a cell of two portions: air in slot 0, sand in slot 1), at
+	## ambient for what it holds.
 	var w := CellWorld.new(20, 13)
 	for y in range(3, 9):
 		_wall(w, w.idx(9, y), H.IRON, 0)
@@ -1859,7 +1862,76 @@ static func _walk_world(p: CellProps) -> CellWorld:
 	for v: Vector2i in [Vector2i(8, 5), Vector2i(3, 2), Vector2i(5, 4), Vector2i(6, 4), Vector2i(15, 7),
 			Vector2i(15, 8)]:
 		w.energy[w.idx(v.x, v.y)] = E_AIR_373
+	var sand := w.idx(2, 10)
+	w.amount[sand * CellWorld.SLOTS] = 0
+	w.compact(sand)
+	w.add_portion(sand, H.SAND, ONE, CellWorld.OWNER_POWDER)
+	w.energy[sand] = E_SAND_373
+	var mixed := w.idx(3, 10)
+	w.add_portion(mixed, H.SAND, ONE, CellWorld.OWNER_POWDER)
+	w.set_ambient(mixed, p)
 	return w
+
+
+static func _law_q(snap: Array, a: int, b: int, cycles: int) -> int:
+	## The law's flux of the pair (a, b) in a run's first cycle, from the
+	## snapshot (_law_snapshot): 0 for a thermal mass of 0 on either side or
+	## a tie, else q = (min(min(cond_h, cond_c) / (TICK_HZ * cycles),
+	## mul_div(cap_h, cap_c, 4 * (cap_h + cap_c))) * diff) >> 22.
+	var cap: PackedInt64Array = snap[0]
+	var temp: PackedInt64Array = snap[1]
+	var cond: PackedInt64Array = snap[2]
+	if cap[a] == 0 or cap[b] == 0 or temp[a] == temp[b]:
+		return 0
+	var h := a
+	var c := b
+	if temp[a] < temp[b]:
+		h = b
+		c = a
+	var k := mini(cond[h], cond[c]) / (FixedMath.TICK_HZ * cycles)
+	var clamp_q := FixedMath.mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))
+	return (mini(k, clamp_q) * (temp[h] - temp[c])) >> 22
+
+
+static func _chunks_visited(s: ChunkSleep, by_marks: bool, cycles: int) -> PackedInt32Array:
+	## Which chunks a heat run of the given switch and cycles visits, from
+	## the sleeper as begin_tick left it, by the statements of
+	## HeatPass._enter and _visits: the record of heat's cycles read as 0
+	## when more than one begin_tick went by since the last heat run; rule
+	## W4 on for by_marks, one cycle, a record of 1 and no chunk marked
+	## since begin_tick; a chunk visited when heat-active, or active and not
+	## (the rule on and woken by a neighbour's mark alone).
+	var record := 0 if s.ticks > s.heat_ticks + 1 else s.heat_cycles
+	var rule := by_marks and cycles == 1 and record == 1 and not s.changed.has(1)
+	var visited := PackedInt32Array()
+	for c in range(s.chunk_count):
+		var v := s.heat_active[c] == 1 or (s.active[c] == 1 and not (rule and s.neighbour_woken[c] == 1))
+		visited.append(1 if v else 0)
+	return visited
+
+
+static func _scan_pass_by(w: CellWorld, snap: Array, s: ChunkSleep, visited: PackedInt32Array, cycles: int,
+		seen: PackedInt32Array) -> void:
+	## Sets the witnesses of the cross-in pairs: [7] a pair across the left
+	## border of a visited chunk whose left neighbour is not visited, and [8]
+	## across the top border of a visited chunk whose upper neighbour is not
+	## visited, each with the law's flux above 0 (_law_q): the pairs the walk
+	## lists from the visited side alone.
+	for c in range(s.chunk_count):
+		if visited[c] == 0:
+			continue
+		var cx0 := (c % s.chunks_x) * CellWorld.CHUNK
+		var cy0 := (c / s.chunks_x) * CellWorld.CHUNK
+		var x1 := mini(cx0 + CellWorld.CHUNK, w.width)
+		var y1 := mini(cy0 + CellWorld.CHUNK, w.height)
+		if cx0 > 0 and visited[c - 1] == 0:
+			for y in range(cy0, y1):
+				if _law_q(snap, w.idx(cx0 - 1, y), w.idx(cx0, y), cycles) > 0:
+					seen[7] = 1
+		if cy0 > 0 and visited[c - s.chunks_x] == 0:
+			for x in range(cx0, x1):
+				if _law_q(snap, w.idx(x, cy0 - 1), w.idx(x, cy0), cycles) > 0:
+					seen[8] = 1
 
 
 static func _law_snapshot(w: CellWorld, p: CellProps) -> Array:
@@ -1885,9 +1957,12 @@ static func _scan_walk_pairs(w: CellWorld, snap: Array, cycles: int, seen: Packe
 	## cell of thermal mass 0, [2] a tie, [3] a pair of two temperatures that
 	## moves nothing (both energies as they were), [4] a pair across a chunk
 	## border that moves, [5] a pair inside the ragged corner chunk (the
-	## last, 4 by 5 cells) that moves. "Moves" is the law's flux of the
-	## pair's first cycle above 0: q = (min(min(cond_h, cond_c) / (TICK_HZ *
-	## cycles), mul_div(cap_h, cap_c, 4 * (cap_h + cap_c))) * diff) >> 22.
+	## last, 4 by 5 cells) that moves, [9] a pair that moves at the rate
+	## k (k below the clamp) whose lesser conductivity is that of an open
+	## cell of two portions or more (the weighted mean decides the flux).
+	## "Moves" is the law's flux of the pair's first cycle above 0: q =
+	## (min(min(cond_h, cond_c) / (TICK_HZ * cycles), mul_div(cap_h, cap_c,
+	## 4 * (cap_h + cap_c))) * diff) >> 22.
 	var cap: PackedInt64Array = snap[0]
 	var temp: PackedInt64Array = snap[1]
 	var cond: PackedInt64Array = snap[2]
@@ -1927,6 +2002,10 @@ static func _scan_walk_pairs(w: CellWorld, snap: Array, cycles: int, seen: Packe
 					seen[4] = 1
 				if s.chunk_of(a) == corner and s.chunk_of(b) == corner:
 					seen[5] = 1
+				if k < clamp_q and cond[h] != cond[c]:
+					var lesser := h if cond[h] < cond[c] else c
+					if w.mask[lesser] != CellWorld.MASK_WALL and w.count[lesser] >= 2:
+						seen[9] = 1
 
 
 static func _walk_differ(hp: HeatPass, ref: HeatPass, wa: CellWorld, wb: CellWorld, sa: ChunkSleep,
@@ -1947,17 +2026,24 @@ static func _walk_differ(hp: HeatPass, ref: HeatPass, wa: CellWorld, wb: CellWor
 static func _test_heat_walk_is_the_reference_walk() -> Dictionary:
 	## The heat pass's walk of its pairs (round 2, form F3) against
 	## ReferenceHeatPass, the walk the round started from, on two copies of
-	## one scene (_walk_world): two burner cells, (4, 12) and (17, 12), on
-	## the bottom row, the bottom row's 20 cells as boundary cells,
-	## burner_on true and substeps 2 in both passes; six ticks, each a
-	## begin_tick of each sleeper and one run of each pass, once with
-	## by_marks true in both and once false. Then the same two passes run on
-	## a second world, 24 by 8 of air at ambient with (4, 4) at E_AIR_373
-	## (a new sleeper and one begin_tick each), beside a new HeatPass of the
-	## same settings on a third copy. After every run the two worlds and
-	## sleepers are alike (PassSpeedHelpers.worlds_differ) and the four
-	## ledgers equal: 14 runs compared. The witnesses (_scan_walk_pairs
-	## behind each of the 12 ticks; [6] the second world), each 1:
+	## one scene in three sequences. Sequences 1 and 2 (_walk_world): two
+	## burner cells, (4, 12) and (17, 12), on the bottom row, the bottom
+	## row's 20 cells as boundary cells, burner_on true and substeps 2 in
+	## both passes; six ticks, each a begin_tick of each sleeper and one run
+	## of each pass, once with by_marks true in both and once false (at two
+	## cycles rule W4 is off, so the two are one run: sequence 3 is the
+	## rule's); then the same two passes run on a second world, 24 by 8 of
+	## air at ambient with (4, 4) at E_AIR_373 (a new sleeper and one
+	## begin_tick each), beside a new HeatPass of the same settings on a
+	## third copy. Sequence 3: 20 by 13 of air at ambient, by_marks true and
+	## substeps 1 in both passes, the burner off, no burner or boundary
+	## cells; four ticks, (8, 8) written to E_AIR_373 and marked in both
+	## worlds between the first and the second. After every run the two
+	## worlds and sleepers are alike (PassSpeedHelpers.worlds_differ) and
+	## the four ledgers equal, 18 runs compared; in sequence 3 the product's
+	## visited_chunks equals the count of _chunks_visited behind each
+	## begin_tick. The witnesses (_scan_walk_pairs behind each of the 16
+	## ticks, _scan_pass_by behind each; [6] the second world), each 1:
 	## [0] a wall pair that moves: (8, 5)-(9, 5) at tick 1, air 1754 at
 	## temperature (1754 << 22) / 301 = 24_441_226 beside the iron wall at
 	## e_ambient(907_749) = 4_155_788, temperature (4_155_788 << 22) /
@@ -1972,30 +2058,60 @@ static func _test_heat_walk_is_the_reference_walk() -> Dictionary:
 	## right pair from the left comes first in the walk), and (0, 0), the
 	## walk's first cell, is met first as the first cell of its right pair,
 	## so the two copies of thermal_mass's wall term are both reached.
-	## [1] a cell of thermal mass 0:
-	## (2, 2) beside (3, 2), and (15, 10). [2] a tie: two cells of air at
-	## ambient, 19_201_830 both, and (5, 4)-(6, 4), 24_441_226 both. [3] two
-	## temperatures that move nothing: (8, 3)-(9, 3) at tick 1, air at
-	## 19_201_830 beside the wall at 19_202_046, q = (75 * 216) >> 22 = 0;
-	## every other pair of the two cells is a tie or the same air-wall pair
-	## of q 0, so both energies stay as they were. [4] across a chunk
-	## border: (15, 8)-(16, 8) at tick 1, chunks 4 and 5, 1754 against
-	## 1378: k = 20_971 / 20 = 1048, clamp mul_div(301, 301, 2408) = 37, q =
-	## (37 * 5_239_396) >> 22 = 46. [5] in the ragged corner chunk 5 (x 16 to
-	## 19, y 8 to 12): at tick 1 its pairs are ties, then the burner sets
-	## (17, 12) to energy_at(301, 800 << 16) = floor(301 * 800 / 64) = 3762
-	## and the boundary takes (3762 - 1378) / 10 = 238 of it, 3524; at tick
-	## 2 (17, 11)-(17, 12) has temperatures 19_201_830 and (3524 << 22) / 301
-	## = 49_105_406, q = (37 * 29_903_576) >> 22 = 263. [6] second_world: in
-	## both sequences the second world's run changed its hash (the four
-	## pairs of (4, 4) move 46 each in the first cycle by the chain of [4])
-	## and the product's world and sleeper equal the new pass's. Expected:
-	## no difference and [1, 1, 1, 1, 1, 1, 1].
+	## [1] a cell of thermal mass 0: (2, 2) beside (3, 2), and (15, 10).
+	## [2] a tie: two cells of air at ambient, 19_201_830 both, and (5, 4)-
+	## (6, 4), 24_441_226 both. [3] two temperatures that move nothing:
+	## (9, 3)-(10, 3) at tick 1, the wall at 19_202_046 beside air at
+	## 19_201_830, q = (75 * 216) >> 22 = 0. Neither cell changes in either
+	## cycle: in the first, every pair of (9, 3), (10, 3) and of their
+	## neighbours (8, 3), (9, 2), (9, 4), (10, 2), (10, 4), (11, 3) is a tie
+	## or an air-wall pair at ambient of q 0, so none of the six changes;
+	## the second cycle's snapshot finds (9, 3)'s and (10, 3)'s neighbours as
+	## they were, so its pairs of the two are the same ties and pairs of q 0
+	## (what (8, 4) gains from (8, 5) in the first cycle reaches (8, 3) in
+	## the second, and (9, 4) the 93 the wall (9, 5) gained, neither yet
+	## (9, 3) or (10, 3)). [4] across a chunk border: (15, 8)-(16, 8) at
+	## tick 1, chunks 4 and 5, 1754 against 1378: k = 20_971 / 20 = 1048,
+	## clamp mul_div(301, 301, 2408) = 37, q = (37 * 5_239_396) >> 22 = 46.
+	## [5] in the ragged corner chunk 5 (x 16 to 19, y 8 to 12): at tick 1
+	## its pairs are ties, then the burner sets (17, 12) to energy_at(301,
+	## 800 << 16) = floor(301 * 800 / 64) = 3762 and the boundary takes
+	## (3762 - 1378) / 10 = 238 of it, 3524; at tick 2 (17, 11)-(17, 12) has
+	## temperatures 19_201_830 and (3524 << 22) / 301 = 49_105_406, q = (37 *
+	## 29_903_576) >> 22 = 263. [6] second_world: in both sequences the
+	## second world's run changed its hash (the four pairs of (4, 4) move 46
+	## each in the first cycle by the chain of [4]) and the product's world
+	## and sleeper equal the new pass's. [7] and [8], sequence 3's tick 2:
+	## the settling tick 1 walked every chunk (a new sleeper's mark_all), all
+	## pairs ties, so heat_active [0, 0, 0, 0, 0, 0] and the record 1; (8, 8)
+	## is chunk 4's first cell (column 1, row 1 of 3 by 2), and its mark
+	## makes begin_tick wake all six chunks, five of them by that mark
+	## alone; with one cycle, the record 1, no mark since begin_tick and two
+	## ticks against heat_ticks 1 the rule is on, and chunk 4 alone is
+	## visited. Its left neighbour 3 and upper neighbour 1 are passed by, so
+	## (7, 8)-(8, 8) [7] and (8, 7)-(8, 8) [8] are listed from chunk 4: 1754
+	## against 1378, k = 20_971 / 10 = 2097, clamp 37, q = (37 * 5_239_396)
+	## >> 22 = 46 each. (8, 8) is met first as the first cell of its right
+	## pair (8, 8)-(9, 8), the first pair chunk 4 lists, so the first cell's
+	## copy of thermal_mass's portion term is reached on an open cell that
+	## moves. [9] the weighted mean decides: (2, 10)-(3, 10) at tick 1, sand
+	## 3_055_610 over (2_621_440 * 209_715) >> 20 = 524_287, temperature
+	## (3_055_610 << 22) / 524_287 = 24_444_926, beside the cell of air ONE
+	## and sand ONE, thermal mass 301 + 524_287 = 524_588, e_ambient
+	## (524_588 * T_AMBIENT_Q) >> 22 = 2_401_629, temperature (2_401_629 <<
+	## 22) / 524_588 = 19_202_044; its conductivity, the slots' sum
+	## ((ONE * 20_971) >> 20) + ((ONE * 314_572) >> 20) = 335_543 times ONE
+	## over the total 2 * ONE, is 167_771, below sand's 314_572; k = 167_771 / 20 = 8388 under clamp
+	## mul_div(524_287, 524_588, 4 * 1_048_875) = 65_554, q = (8388 *
+	## 5_242_882) >> 22 = 10_485 (without the division by the total it
+	## would be 314_572 / 20 = 15_728 and q 19_660; with the slot index
+	## fixed at slot 0, air twice, 20_971 / 20 = 1048 and the mass 602).
+	## Expected: no difference and [1, 1, 1, 1, 1, 1, 1, 1, 1, 1].
 	## Break: the wall's term left out of the thermal mass formed in the
 	## loop (the wall's thermal mass reads 0 there, (8, 5)-(9, 5) moves
 	## nothing in the product, and the worlds part at tick 1 by state_hash).
 	var p := H.make_props()
-	var seen := PackedInt32Array([0, 0, 0, 0, 0, 0, 0])
+	var seen := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 	var first := ""
 	var compared := 0
 	var second_ok := 0
@@ -2017,11 +2133,13 @@ static func _test_heat_walk_is_the_reference_walk() -> Dictionary:
 		for tick in range(6):
 			var snap := _law_snapshot(wa, p)
 			sa.begin_tick()
+			var visited := _chunks_visited(sa, on, 2)
 			hp.run(wa, p, burner, boundary, sa)
 			sb.begin_tick()
 			ref.run(wb, p, burner, boundary, sb)
 			compared += 1
 			_scan_walk_pairs(wa, snap, 2, seen)
+			_scan_pass_by(wa, snap, sa, visited, 2, seen)
 			var what := _walk_differ(hp, ref, wa, wb, sa, sb)
 			if what != "" and first == "":
 				first = "by_marks %s, tick %d: %s" % [str(on), tick + 1, what]
@@ -2052,8 +2170,35 @@ static func _test_heat_walk_is_the_reference_walk() -> Dictionary:
 			second_ok += 1
 	if second_ok == 2:
 		seen[6] = 1
-	var ok := first == "" and compared == 14 and seen == PackedInt32Array([1, 1, 1, 1, 1, 1, 1])
-	var msg := "expected 14 runs compared with no difference and the witnesses [1, 1, 1, 1, 1, 1, 1]; got %d runs, %s, witnesses %s" % [
+	var w3a := _air_world(20, 13, p)
+	var w3b := _air_world(20, 13, p)
+	var s3a := ChunkSleep.new(w3a.width, w3a.height)
+	var s3b := ChunkSleep.new(w3b.width, w3b.height)
+	var hp3 := HeatPass.new()
+	var ref3 := ReferenceHeatPass.new()
+	var hot := w3a.idx(8, 8)
+	for tick in range(4):
+		if tick == 1:
+			w3a.energy[hot] = E_AIR_373
+			s3a.mark_cell(hot)
+			w3b.energy[hot] = E_AIR_373
+			s3b.mark_cell(hot)
+		var snap3 := _law_snapshot(w3a, p)
+		s3a.begin_tick()
+		var visited3 := _chunks_visited(s3a, true, 1)
+		hp3.run(w3a, p, NONE, NONE, s3a)
+		s3b.begin_tick()
+		ref3.run(w3b, p, NONE, NONE, s3b)
+		compared += 1
+		_scan_walk_pairs(w3a, snap3, 1, seen)
+		_scan_pass_by(w3a, snap3, s3a, visited3, 1, seen)
+		var what3 := _walk_differ(hp3, ref3, w3a, w3b, s3a, s3b)
+		if what3 == "" and hp3.visited_chunks != visited3.count(1):
+			what3 = "visited_chunks %d against the %d of _chunks_visited" % [hp3.visited_chunks, visited3.count(1)]
+		if what3 != "" and first == "":
+			first = "sequence 3, tick %d: %s" % [tick + 1, what3]
+	var ok := first == "" and compared == 18 and seen == PackedInt32Array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+	var msg := "expected 18 runs compared with no difference and the witnesses [1, 1, 1, 1, 1, 1, 1, 1, 1, 1]; got %d runs, %s, witnesses %s" % [
 		compared, "no difference" if first == "" else first, str(seen)]
 	return H.result("heat_walk_is_the_reference_walk", ok, msg)
 
@@ -2127,10 +2272,13 @@ static func _test_heat_by_marks_on_a_ragged_world() -> Dictionary:
 	## and it gains 46 by the chain of heat_neighbour_woken_border_pair. Each
 	## of the four pairs of (18, 11) lies inside chunk 5, so heat_active is
 	## [0, 0, 0, 0, 0, 1]; the hash and heat_active are the off run's.
-	## Break: _conduct_chunk reading the chunk's origin by the world's width
-	## in whole chunks, maxi(1, width / CHUNK) (20 / 8 = 2), where the
-	## sleeper's chunks_x is 3 (chunk 5's origin reads (8, 16), below the
-	## world, and (19, 11) gains nothing).
+	## Break: the chunk index the walk forms for next_active, (y / CHUNK) *
+	## chunks_x + x / CHUNK, formed by the world's width in whole chunks
+	## (20 / 8 = 2) in place of chunks_x, 3 (the four pairs that move, all in
+	## chunk 5 at column 2, row 1, mark index 1 * 2 + 2 = 4: heat_active
+	## [0, 0, 0, 0, 1, 0]); or _conduct_chunk reading the chunk's origin by
+	## the world's width in whole chunks, maxi(1, width / CHUNK) (chunk 5's
+	## origin reads (8, 16), below the world, and (19, 11) gains nothing).
 	var on := _hot_case(Vector2i(20, 13), Vector2i(18, 11), Vector2i(19, 11), true)
 	var off := _hot_case(Vector2i(20, 13), Vector2i(18, 11), Vector2i(19, 11), false)
 	var heat := PackedInt32Array([0, 0, 0, 0, 0, 1])
