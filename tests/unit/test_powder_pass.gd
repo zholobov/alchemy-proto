@@ -14,6 +14,7 @@ extends RefCounted
 ## 309_165), the chain of CellWorld.thermal_mass_fine_of.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const P := preload("res://tests/unit/pass_speed_helpers.gd")
 const ONE := FixedMath.FRAC_ONE
 const POS := FixedMath.POS_ONE
 const POWDER := CellWorld.OWNER_POWDER
@@ -37,6 +38,8 @@ const E_GRAVEL_293 := 2_112_218
 const F_SAND_ASH := 838_860
 ## (838_860 * POS_ONE) >> FRAC_SHIFT = 838_860 >> 4 = floor(52_428.75).
 const INC_SAND_ASH := 52_428
+## The witnesses of powder_walks_are_the_reference_walks, by index.
+const W_COUNT := 23
 
 
 static func run_tests() -> Array:
@@ -99,6 +102,8 @@ static func run_tests() -> Array:
 		_test_pass_by_empty_pour_exact(),
 		_test_second_world_resizes(),
 		_test_no_search_at_rest(),
+		_test_powder_walks_are_the_reference_walks(),
+		_test_powder_walks_count(),
 		_test_constants(),
 	]
 
@@ -2349,6 +2354,608 @@ static func _test_no_search_at_rest() -> Dictionary:
 			str(w_a.state_hash() == before), str(s_b.active), pp_b.holder_searches, str(s_c.active),
 			pp_c.holder_searches]
 	return H.result("powder_no_search_at_rest", ok, msg)
+
+
+static func _walks_world(p: CellProps) -> CellWorld:
+	## The scene of powder_walks_are_the_reference_walks: 21 by 13 (3 by 2
+	## chunks of 8: chunk columns x 0-7, 8-15 and 16-20, five wide; chunk
+	## rows y 0-7 and 8-12, five high; chunk c = cy * 3 + cx), air ONE at
+	## ambient in every open cell, and laid by hand:
+	## walls (iron) at (0, 6), (1, 6), (6, 7), (7, 7), (8, 3), (8, 4),
+	## (9, 4), (10, 3), (10, 4), (13, 3), (14, 6), (15, 6), (8, 11),
+	## (9, 11), (14, 11), (14, 12), (15, 12), (16, 12), and W = (2, 4), a
+	## wall cell holding sand ONE;
+	## sand ONE at G2 = (2, 2) over G1 = (2, 3) on W; RR = (10, 2) on a
+	## wall; SR = (15, 3) in the air above the wall (15, 6); B = (7, 6) on
+	## the walls (6, 7) and (7, 7); SG = (18, 2) in the air of chunk 2;
+	## (7, 9) in the air of chunk 3; (8, 10) on the walls (8, 11), (9, 11);
+	## Ga = (6, 3) on the wall (6, 4) under Gb = (6, 2), beside Gc = (7, 2)
+	## on the wall (7, 3), with (7, 4) air: in pair (6, 7) at tick 0 k 0 Ga
+	## rolls into (7, 4), then in row 2 the left side Gb steps straight down
+	## into (6, 3) before the right side's turn, and Gc, whose target is
+	## (6, 3), stays (walked right side first, Gc would take (6, 3) and Gb
+	## stay); the wall (7, 3) also keeps Q' from rolling its rest away at
+	## k 1, so the uncompacted amount-0 slot of Q' outlives tick 0; Gl =
+	## (10, 8) on the wall (10, 9) under Gh = (10, 7), across the border of
+	## chunk rows 1 and 0: in pair (10, 11) at tick 0 k 0 Gl, of chunk row 1,
+	## rolls into (11, 9) before Gh, of chunk row 0, steps straight down
+	## into (10, 8) (walked top down, Gh would roll into (11, 8));
+	## the heap over columns 11 to 13: sand at (11, 12), (12, 11), (12, 12),
+	## ash ONE at (11, 11), (13, 10), (13, 11) and at (15, 11), with (13, 12)
+	## air: in the vertical phase of tick 0 k 0 column 13, walked bottom up,
+	## lets (13, 11) fall into the grid's last row and (13, 10) into (13, 11)
+	## behind it, so in pair (12, 13) (12, 11), over the sand (12, 12), has
+	## f 838_860 toward the ash now in (13, 12) and does not roll (without
+	## that fall it would roll whole into (13, 12), air); and (13, 11) is
+	## full of ash through tick 0, so the ash of X' has f 0 toward it at
+	## k 1 as toward (15, 11) at k 0 and k 2;
+	## and X = (11, 10) and X' = (14, 10) each [ash ONE / 2, sand ONE / 2,
+	## air], X' on the wall (14, 11);
+	## R = (0, 5) and R' = (9, 3), each [ash ONE / 2, air] on a wall with
+	## both diagonal cells below walls; Q = (0, 4) over R and Q' = (8, 2) on
+	## the wall (8, 3) beside R', each [ash amount 0 (powder-owned, solvent
+	## -1, left uncompacted), air, sand ONE]; T = (5, 1) in the air and
+	## RL = (13, 2) on a wall, each [ash ONE / 2, air, sand ONE / 2]; D =
+	## (11, 6) in the air, [water ONE (liquid), sand ONE / 4 powder-owned
+	## dissolved in slot 0 (solvent 0), air]. Every cell at ambient for
+	## what it holds.
+	var w := CellWorld.new(21, 13)
+	for v: Vector2i in [Vector2i(0, 6), Vector2i(1, 6), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 3),
+			Vector2i(8, 4), Vector2i(9, 4), Vector2i(10, 3), Vector2i(10, 4), Vector2i(13, 3), Vector2i(14, 6),
+			Vector2i(15, 6), Vector2i(8, 11), Vector2i(9, 11), Vector2i(14, 11), Vector2i(14, 12),
+			Vector2i(15, 12), Vector2i(16, 12), Vector2i(6, 4), Vector2i(7, 3), Vector2i(10, 9),
+			Vector2i(2, 4)]:
+		_wall(w, v.x, v.y)
+	w.add_portion(w.idx(2, 4), H.SAND, ONE, POWDER)
+	for v: Vector2i in [Vector2i(2, 2), Vector2i(2, 3), Vector2i(10, 2), Vector2i(15, 3), Vector2i(7, 6),
+			Vector2i(18, 2), Vector2i(7, 9), Vector2i(8, 10), Vector2i(6, 2), Vector2i(7, 2), Vector2i(6, 3),
+			Vector2i(10, 7), Vector2i(10, 8), Vector2i(11, 12), Vector2i(12, 11), Vector2i(12, 12)]:
+		_sand(w, v.x, v.y)
+	for v: Vector2i in [Vector2i(11, 11), Vector2i(13, 10), Vector2i(13, 11), Vector2i(15, 11)]:
+		_ash(w, v.x, v.y)
+	for v: Vector2i in [Vector2i(0, 5), Vector2i(9, 3), Vector2i(5, 1), Vector2i(13, 2)]:
+		_ash(w, v.x, v.y, ONE / 2)
+	for v: Vector2i in [Vector2i(11, 10), Vector2i(14, 10)]:
+		_ash(w, v.x, v.y, ONE / 2)
+		_sand(w, v.x, v.y, ONE / 2)
+	for v: Vector2i in [Vector2i(0, 4), Vector2i(8, 2)]:
+		_ash(w, v.x, v.y)
+		w.amount[w.idx(v.x, v.y) * CellWorld.SLOTS] = 0
+	var d := w.idx(11, 6)
+	w.add_portion(d, H.WATER, ONE, LIQUID)
+	w.add_portion(d, H.SAND, ONE / 4, POWDER, 0)
+	H.fill_air(w, p)
+	for v: Vector2i in [Vector2i(5, 1), Vector2i(13, 2)]:
+		_sand(w, v.x, v.y, ONE / 2)
+		w.set_ambient(w.idx(v.x, v.y), p)
+	for v: Vector2i in [Vector2i(0, 4), Vector2i(8, 2)]:
+		_sand(w, v.x, v.y)
+		w.set_ambient(w.idx(v.x, v.y), p)
+	return w
+
+
+static func _choice(w: CellWorld, p: CellProps, cell: int, below: int, target: int, roll: bool) -> PackedInt32Array:
+	## The step the laws give the cell's slots in a walk (CellWorld.is_powder,
+	## PowderPass._speed_factor): each slot's f toward below and, in the
+	## diagonal phase (roll), toward target where f below is 0. Returns
+	## [chosen: the first is_powder slot whose f is above 0, -1 when none;
+	## its f; its destination; zero: 1 when a powder-owned slot of solvent
+	## -1 and amount 0 whose f is above 0 stands before the chosen one
+	## (anywhere, when none is chosen); dissolved: the same for a
+	## powder-owned slot of amount above 0 and solvent not -1; blocked: 1
+	## when an is_powder slot of f 0 stands before the chosen one; powders:
+	## the is_powder slots of the cell].
+	var out := PackedInt32Array([-1, 0, -1, 0, 0, 0, 0])
+	for s in range(w.count[cell]):
+		var i := cell * CellWorld.SLOTS + s
+		var dst := below
+		var f := PowderPass._speed_factor(w, p, cell, s, below)
+		if roll and f == 0:
+			dst = target
+			f = PowderPass._speed_factor(w, p, cell, s, target)
+		if w.is_powder(i):
+			out[6] += 1
+			if out[0] < 0 and f > 0:
+				out[0] = s
+				out[1] = f
+				out[2] = dst
+			elif out[0] < 0:
+				out[5] = 1
+		elif out[0] < 0 and w.owner[i] == POWDER and f > 0:
+			if w.amount[i] == 0 and w.solvent[i] == -1:
+				out[3] = 1
+			elif w.amount[i] > 0 and w.solvent[i] != -1:
+				out[4] = 1
+	return out
+
+
+static func _waits(w: CellWorld, p: CellProps, cell: int, below: int, target: int, roll: bool, sub: int) -> bool:
+	## Whether the cell holds an is_powder slot of a substance other than
+	## sub whose f (formed as _choice forms it) gives a carry increment
+	## (f * POS_ONE) >> FRAC_SHIFT above 0.
+	for s in range(w.count[cell]):
+		var i := cell * CellWorld.SLOTS + s
+		if not w.is_powder(i) or w.substance[i] == sub:
+			continue
+		var f := PowderPass._speed_factor(w, p, cell, s, below)
+		if roll and f == 0:
+			f = PowderPass._speed_factor(w, p, cell, s, target)
+		if (f * POS) >> FixedMath.FRAC_SHIFT > 0:
+			return true
+	return false
+
+
+static func _holds_zero(w: CellWorld, cell: int) -> bool:
+	## Whether the cell holds a powder-owned slot of solvent -1 and amount 0.
+	for s in range(w.count[cell]):
+		var i := cell * CellWorld.SLOTS + s
+		if w.owner[i] == POWDER and w.solvent[i] == -1 and w.amount[i] == 0:
+			return true
+	return false
+
+
+static func _see(seen: PackedInt32Array, where: PackedStringArray, n: int, at: String) -> void:
+	## Sets witness n, keeping where it was first seen.
+	if seen[n] == 0:
+		seen[n] = 1
+		where[n] = at
+
+
+static func _seen_before(w: CellWorld, p: CellProps, s: ChunkSleep, cell: int, below: int, target: int,
+		roll: bool, at: String, seen: PackedInt32Array, where: PackedStringArray) -> PackedInt32Array:
+	## The witnesses a walked cell's state shows before its step (the
+	## indices of powder_walks_are_the_reference_walks, r 0 in the vertical
+	## phase and 1 in the diagonal): 6 + r an amount-0 slot passed, 8 + r a
+	## dissolved slot passed, 12 + r an is_powder slot of f 0 passed before
+	## the chosen one; and, where the chosen portion's carry reaches POS_ONE
+	## (fall_carry + ((f * POS_ONE) >> FRAC_SHIFT), _advance's rule), 0 a
+	## fall, 1 a straight-down step in the diagonal phase, 2 a roll right, 3
+	## a roll left, 20 and 21 a roll right or left into a chunk that is not
+	## active. Returns [reached, chosen, its substance, its amount, whether
+	## the cell holds an amount-0 slot, powders] for _seen_after.
+	var r := 1 if roll else 0
+	var ch := _choice(w, p, cell, below, target, roll)
+	if ch[3] == 1:
+		_see(seen, where, 6 + r, at)
+	if ch[4] == 1:
+		_see(seen, where, 8 + r, at)
+	if ch[0] < 0:
+		return PackedInt32Array([0, -1, -1, 0, 0, ch[6]])
+	if ch[5] == 1:
+		_see(seen, where, 12 + r, at)
+	var i := cell * CellWorld.SLOTS + ch[0]
+	var reached := w.fall_carry[cell] + ((ch[1] * POS) >> FixedMath.FRAC_SHIFT) >= POS
+	if reached and not roll:
+		_see(seen, where, 0, at)
+	elif reached and ch[2] == below:
+		_see(seen, where, 1, at)
+	elif reached:
+		var right := w.cell_x(ch[2]) > w.cell_x(cell)
+		_see(seen, where, 2 if right else 3, at)
+		if s.active[s.chunk_of(ch[2])] == 0:
+			_see(seen, where, 20 if right else 21, at)
+	return PackedInt32Array([1 if reached else 0, ch[0], w.substance[i], w.amount[i],
+		1 if _holds_zero(w, cell) else 0, ch[6]])
+
+
+static func _seen_after(w: CellWorld, p: CellProps, cell: int, below: int, target: int, roll: bool,
+		pre: PackedInt32Array, at: String, seen: PackedInt32Array, where: PackedStringArray) -> void:
+	## The witnesses a walked cell's step shows, from _seen_before's
+	## record: 4 + r a portion of another substance left waiting with a
+	## carry increment above 0 after the chosen one's carry reached POS_ONE
+	## (the cell held two is_powder slots or more); 14 + r the chosen
+	## portion left in part (its amount below what it was and above 0) by a
+	## cell that holds an amount-0 slot.
+	if pre[0] == 0:
+		return
+	var r := 1 if roll else 0
+	if pre[5] >= 2 and _waits(w, p, cell, below, target, roll, pre[2]):
+		_see(seen, where, 4 + r, at)
+	var i := cell * CellWorld.SLOTS + pre[1]
+	var left := w.amount[i]
+	if pre[4] == 1 and w.owner[i] == POWDER and w.substance[i] == pre[2] and left > 0 and left < pre[3]:
+		_see(seen, where, 14 + r, at)
+
+
+static func _side_passed(o: PowderPass, w: CellWorld, p: CellProps, s: ChunkSleep, x: int, y: int, c: int,
+		partner_x: int, roll: bool, at: String, seen: PackedInt32Array, where: PackedStringArray) -> void:
+	## A cell (x, y) of a chunk c that a walk passes by (partner_x its
+	## pair's other column in the diagonal phase): witness 18 + r when the
+	## chunk is active (so its flag of rule W1 is 0); 16 + r when it is not
+	## and the cell, open, holding slots and (in the diagonal phase) not
+	## fed, has a portion the laws would step (_choice).
+	var r := 1 if roll else 0
+	if s.active[c] == 1:
+		_see(seen, where, 18 + r, at)
+		return
+	var cell := w.idx(x, y)
+	if w.count[cell] == 0 or w.mask[cell] == CellWorld.MASK_WALL or (roll and o._fed[cell] == 1):
+		return
+	var below := -1
+	var target := -1
+	if y + 1 < w.height:
+		below = cell + w.width
+		if roll:
+			target = w.idx(partner_x, y + 1)
+	if _choice(w, p, cell, below, target, roll)[0] >= 0:
+		_see(seen, where, 16 + r, at)
+
+
+static func _wall_seen(w: CellWorld, p: CellProps, cell: int, below: int, target: int, roll: bool, at: String,
+		seen: PackedInt32Array, where: PackedStringArray) -> void:
+	## Witness 10 + r: a wall cell holding a portion the laws would step
+	## (_choice), which the walk passes by.
+	if w.mask[cell] == CellWorld.MASK_WALL and w.count[cell] > 0 and _choice(w, p, cell, below, target, roll)[0] >= 0:
+		_see(seen, where, 11 if roll else 10, at)
+
+
+static func _observed_run(o: ReferencePowderPass, w: CellWorld, p: CellProps, s: ChunkSleep, tick: int,
+		seen: PackedInt32Array, where: PackedStringArray) -> void:
+	## PowderPass.run's statements (its counts aside) with the reference's
+	## walks (ReferencePowderPass._fall_column, _roll_pair) written out,
+	## each walked cell's step (o._fall_cell, o._roll_cell) between the
+	## witnesses _seen_before and _seen_after look for, and each cell a walk
+	## passes by looked at (_side_passed, _wall_seen): the witnesses of
+	## powder_walks_are_the_reference_walks on the state each cell's step
+	## meets.
+	o._size_scratch(w.cell_count)
+	o._moved.fill(0)
+	for k in range(PowderPass.FALL_SUBSTEPS):
+		var g := tick * PowderPass.FALL_SUBSTEPS + k
+		o._fed.fill(0)
+		o._find_holders(w, s)
+		for u in range(w.width):
+			var x := (w.width - 1 - u) if o.reverse_units else u
+			var cx := x / CellWorld.CHUNK
+			for cy in range(s.chunks_y - 1, -1, -1):
+				var c := cy * s.chunks_x + cx
+				var y1 := mini((cy + 1) * CellWorld.CHUNK, w.height)
+				if s.active[c] == 0 or o._holds[c] == 0:
+					for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+						_side_passed(o, w, p, s, x, y, c, -1, false, "tick %d k %d (%d, %d)" % [tick, k, x, y], seen,
+							where)
+					continue
+				for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+					var cell := y * w.width + x
+					var below := cell + w.width if y + 1 < w.height else -1
+					var at := "tick %d k %d (%d, %d)" % [tick, k, x, y]
+					if w.count[cell] == 0 or w.mask[cell] == CellWorld.MASK_WALL:
+						_wall_seen(w, p, cell, below, -1, false, at, seen, where)
+						continue
+					var pre := _seen_before(w, p, s, cell, below, -1, false, at, seen, where)
+					o._fall_cell(w, p, s, cell, below)
+					_seen_after(w, p, cell, below, -1, false, pre, at, seen, where)
+		var parity := g & 1
+		var pairs := (w.width - parity) / 2
+		for u in range(pairs):
+			var pair := (pairs - 1 - u) if o.reverse_units else u
+			_observed_pair(o, w, p, s, parity + 2 * pair, "tick %d k %d" % [tick, k], seen, where)
+		o._rest(w, p, s)
+	o._settle(w, s)
+	w.sort_spawn_requests()
+
+
+static func _observed_pair(o: ReferencePowderPass, w: CellWorld, p: CellProps, s: ChunkSleep, x0: int,
+		when: String, seen: PackedInt32Array, where: PackedStringArray) -> void:
+	## ReferencePowderPass._roll_pair's statements for the pair (x0, x0 + 1),
+	## with _roll_cell's guard and its below and target written out around
+	## each walked cell's step (o._roll_cell) and each side passed by looked
+	## at; the witnesses as _observed_run gives them.
+	var left_cx := x0 / CellWorld.CHUNK
+	var right_cx := (x0 + 1) / CellWorld.CHUNK
+	for cy in range(s.chunks_y - 1, -1, -1):
+		var chunk_row := cy * s.chunks_x
+		var left_awake := s.active[chunk_row + left_cx] == 1 and o._holds[chunk_row + left_cx] == 1
+		var right_awake := s.active[chunk_row + right_cx] == 1 and o._holds[chunk_row + right_cx] == 1
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, w.height)
+		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+			for side in range(2):
+				var x := x0 + side
+				var partner_x := x0 + 1 - side
+				var at := "%s (%d, %d)" % [when, x, y]
+				if not (left_awake if side == 0 else right_awake):
+					_side_passed(o, w, p, s, x, y, chunk_row + (left_cx if side == 0 else right_cx), partner_x, true, at,
+						seen, where)
+					continue
+				var cell := w.idx(x, y)
+				var below := -1
+				var target := -1
+				if y + 1 < w.height:
+					below = cell + w.width
+					target = w.idx(partner_x, y + 1)
+				if w.count[cell] == 0 or w.mask[cell] == CellWorld.MASK_WALL or o._fed[cell] == 1:
+					_wall_seen(w, p, cell, below, target, true, at, seen, where)
+					o._roll_cell(w, p, s, x, y, partner_x)
+					continue
+				var pre := _seen_before(w, p, s, cell, below, target, true, at, seen, where)
+				o._roll_cell(w, p, s, x, y, partner_x)
+				_seen_after(w, p, cell, below, target, true, pre, at, seen, where)
+
+
+static func _walks_differ(wa: CellWorld, wb: CellWorld, sa: ChunkSleep, sb: ChunkSleep) -> String:
+	## "" when the two worlds and sleepers are alike (PassSpeedHelpers.
+	## worlds_differ) and the two spawn request lists equal; else what
+	## differs.
+	var what := P.worlds_differ(wa, wb, sa, sb)
+	if what != "":
+		return what
+	if wa.spawn_requests != wb.spawn_requests:
+		return "spawn_requests %s against %s" % [str(wa.spawn_requests), str(wb.spawn_requests)]
+	return ""
+
+
+static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
+	## Form F9 (round 2): the powder pass's two walks, _fall_column and
+	## _roll_pair, each one loop that steps a cell's portions in place,
+	## against ReferencePowderPass, the walks the round started from, on
+	## copies of one scene. Scene: _walks_world, 21 by 13. Four sequences:
+	## pass_by_empty (rule W1) true and false, each with reverse_units false
+	## and true, the same settings in the product and the reference. Each
+	## sequence: thirty ticks, tick index 0 up, each a begin_tick of every
+	## world and every sleeper (new sleepers, so tick 0 has every chunk
+	## active) and, for ticks 0 to 9, chunks 2 and 3 set asleep (active 0)
+	## after it, as H.half_awake sets its flags; then one run of each pass.
+	## Then the same two passes run on a second world, 24 by 16, air ONE at
+	## ambient with sand ONE at (0, 15), the scene of
+	## powder_walked_chunks_count (a sleeper of every chunk awake each),
+	## beside a new PowderPass of the same settings on a third copy. After
+	## every run the two worlds and sleepers are alike
+	## (PassSpeedHelpers.worlds_differ) and the spawn request lists equal,
+	## 4 * 30 + 4 = 124 runs compared. A third copy of the scene is run by a
+	## second ReferencePowderPass whose run and walks are written out here
+	## (_observed_run, _observed_pair), each walked cell's step its own
+	## _fall_cell or _roll_cell; it is held to the reference after every
+	## run, and before and after each step it reads the witnesses from the
+	## state that step meets, by the laws (_choice: CellWorld.is_powder and
+	## PowderPass._speed_factor; a carry reaches POS_ONE by _advance's rule,
+	## fall_carry + ((f * POS_ONE) >> FRAC_SHIFT) >= POS_ONE). Parities: the
+	## substep k of tick t has g = 3t + k, so the diagonal phase pairs
+	## (x, x + 1) for even x at tick 0's k 0 and k 2 and tick 1's k 1, and
+	## for odd x at tick 0's k 1 and tick 1's k 0 and k 2. f of a portion
+	## toward air ONE is ONE (room ONE above 0); toward a full cell it is 0
+	## unless lighter powder is there: sand over a full cell of ash, d =
+	## (ONE * 524_288) >> 20 = 524_288 against rho 2_621_440, f =
+	## mul_div(2_097_152, ONE, 2_621_440) = 838_860, an increment of
+	## 838_860 >> 4 = 52_428 a substep; ash over ash, d 524_288 >= rho
+	## 524_288, f 0; sand over sand, f 0. The witnesses, each 1 where first
+	## seen (the message prints where, for the first sequence), r 0 for the
+	## vertical phase and 1 for the diagonal:
+	## [0] a fall's carry reaches POS_ONE: Q (0, 4) at tick 0 k 0, its sand
+	## toward R, which holds ash ONE / 2: room ONE / 2, f ONE, carry 0 +
+	## POS_ONE.
+	## [1] a straight-down step in the diagonal phase: G2 (2, 2) at tick 0
+	## k 0, pair (2, 3). Neither G1 nor G2 took a step in the vertical
+	## phase (G1 over the wall W, f 0; G2 over G1, sand over sand, f 0), so
+	## neither is fed; the pair walks row 3 before row 2, G1 rolls (witness
+	## [2]) and (2, 3) holds air alone: G2's f straight down is ONE.
+	## [2] a roll right: G1 (2, 3) at tick 0 k 0, f 0 toward the wall W
+	## below, ONE toward (3, 4), air.
+	## [3] a roll left: (11, 11), ash ONE of the heap, at tick 0 k 0, pair
+	## (10, 11), right side: over the sand (11, 12), f 0; toward (10, 12),
+	## air, ONE. (RL rolls left in the same phase, pair (12, 13).)
+	## [4] and [5] a second powder slot left waiting: T (5, 1) at tick 0 k 0
+	## (r 0): its first powder slot, ash ONE / 2, moves whole into (5, 2)
+	## (room ONE), the cell is compacted to [air, sand ONE / 2], and the sand
+	## toward (5, 2), now room ONE / 2, has f ONE: an increment above 0 the
+	## walk does not give it. RL (13, 2) at tick 0 k 0 (r 1), pair (12, 13),
+	## right side: the ash rolls whole into (12, 3) and the sand, f 0 below
+	## (the wall), has f ONE toward (12, 3).
+	## [6] and [7] an amount-0 slot passed: Q at tick 0 k 0 (r 0), its slot
+	## 0, ash of amount 0, f ONE toward R; Q' (8, 2) at tick 0 k 0 (r 1),
+	## pair (8, 9), left side, not fed (over the wall (8, 3) every f is 0 in
+	## the vertical phase): its amount-0 slot has f 0 below and ONE toward
+	## R' (9, 3), room ONE / 2.
+	## [8] and [9] a dissolved slot passed: D (11, 6) at tick 0 k 0, in both
+	## phases (pair (10, 11), right side; no is_powder slot, so not fed):
+	## its sand ONE / 4 of solvent 0 has f ONE toward (11, 7), air.
+	## [10] and [11] a wall cell holding a portion with a positive f: W
+	## (2, 4) at tick 0 k 0, its sand toward (2, 5), air: ONE; both walks
+	## pass it by.
+	## [12] and [13] an is_powder slot of f 0 before the chosen one: X
+	## (11, 10) at tick 0 k 0 (r 0): ash ONE / 2 over the ash (11, 11), f 0;
+	## its sand, f 838_860 (an increment of 52_428, the carry below
+	## POS_ONE). X' (14, 10) at tick 0 k 0 (r 1), pair (14, 15), left side,
+	## not fed (over the wall (14, 11) every f is 0 in the vertical phase):
+	## ash f 0 below and 0 toward the ash (15, 11); sand f 0 below and
+	## 838_860 toward (15, 11).
+	## [14] and [15] a portion left in part by a cell holding an amount-0
+	## slot: Q at tick 0 k 0 (r 0): its sand ONE meets room ONE / 2 in R,
+	## min(ONE, ONE / 2) moves and ONE / 2 stays; Q' at tick 0 k 0 (r 1):
+	## its sand rolls ONE / 2 into R'.
+	## [16] and [17] a chunk passed by asleep where a cell holds a portion
+	## with a positive f: chunk 3 at tick 0 k 0, (7, 9), sand over air: f
+	## ONE (column 7, r 0; pair (6, 7), r 1, not fed: no walk reaches chunk
+	## 3).
+	## [18] and [19] a chunk passed by awake for rule W1 (its flag 0): chunk
+	## 5 (x 16 to 20, y 8 to 12) at tick 0 k 0, which holds no
+	## powder-owned slot and no carry (its one wall, (16, 12), holds no
+	## slot): column 16 (r 0), pair (16, 17) (r 1). With the rule off every
+	## flag is 1, and a chunk is passed by only asleep: 0 in the two
+	## sequences of the rule off.
+	## [20] a roll right into a chunk not active: SR (15, 3) falls to
+	## (15, 4) at tick 0 k 0 and to (15, 5), over the wall (15, 6), at k 1
+	## (f ONE, carry 0 + POS_ONE each time; fed both times, so it takes no
+	## diagonal step); at k 2 (pair (14, 15), right side) its target (14, 6)
+	## is a wall; at tick 1 k 0, pair (15, 16), its chunk 1 awake and
+	## chunk 2 set asleep, it rolls into (16, 6), f ONE.
+	## [21] a roll left into a chunk not active: (8, 10) over the wall
+	## (8, 11) at tick 0 k 1, pair (7, 8), right side (chunk 4 awake, chunk 3
+	## set asleep): at k 0 its target (9, 11) was a wall; now (7, 11), air,
+	## f ONE.
+	## [22] a hand-off: RR (10, 2) rolls into (11, 3) at tick 0 k 0 and falls
+	## to (11, 4) and (11, 5) at k 1 and k 2; at tick 1 k 0, toward D, it
+	## sinks (carrier_amount ONE >= LIQ_MIN_Q, density 2_621_440 above
+	## water's 1_048_576): f ONE, a spawn request behind tick 1's run.
+	## second_world: in all four sequences the second world's run settles
+	## the grain (settled 0 to 1, so the hash changes) and the product's
+	## world equals the reference's and the new pass's.
+	## Expected: no difference, 124 runs, the second world 4 of 4, and the
+	## witnesses twenty-three 1 in the two sequences of the rule on, and the
+	## same with [18] and [19] 0 in the two of the rule off.
+	## Break: the break behind the first move left out of the in-loop fall
+	## (T's sand ONE / 2 then moves in the same substep too, and the worlds
+	## part at tick 0 by state_hash).
+	var p := H.make_props()
+	var lists: Array[PackedInt32Array] = []
+	var firsts := PackedStringArray()
+	var where0 := PackedStringArray()
+	var compared := 0
+	var second_ok := 0
+	for on: bool in [true, false]:
+		for reverse: bool in [false, true]:
+			var wa := _walks_world(p)
+			var wb := _walks_world(p)
+			var wc := _walks_world(p)
+			var sa := ChunkSleep.new(wa.width, wa.height)
+			var sb := ChunkSleep.new(wb.width, wb.height)
+			var sc := ChunkSleep.new(wc.width, wc.height)
+			var hp := PowderPass.new()
+			var ref := ReferencePowderPass.new()
+			var obs := ReferencePowderPass.new()
+			for each: PowderPass in [hp, ref, obs]:
+				each.pass_by_empty = on
+				each.reverse_units = reverse
+			var seen := PackedInt32Array()
+			seen.resize(W_COUNT)
+			seen.fill(0)
+			var where := PackedStringArray()
+			where.resize(W_COUNT)
+			var first := ""
+			for tick in range(30):
+				for w: CellWorld in [wa, wb, wc]:
+					w.begin_tick()
+				for s: ChunkSleep in [sa, sb, sc]:
+					s.begin_tick()
+					if tick < 10:
+						s.active[2] = 0
+						s.active[3] = 0
+				hp.run(wa, p, sa, tick)
+				ref.run(wb, p, sb, tick)
+				_observed_run(obs, wc, p, sc, tick, seen, where)
+				if wc.spawn_requests.size() > 0:
+					_see(seen, where, 22, "tick %d" % tick)
+				compared += 1
+				var what := _walks_differ(wa, wb, sa, sb)
+				if what == "":
+					what = _walks_differ(wb, wc, sb, sc)
+					if what != "":
+						what = "the observed reference: " + what
+				if what != "" and first == "":
+					first = "tick %d: %s" % [tick, what]
+			var w2a := CellWorld.new(24, 16)
+			_sand(w2a, 0, 15)
+			H.fill_air(w2a, p)
+			var w2b := CellWorld.new(24, 16)
+			w2b.copy_from(w2a)
+			var w2c := CellWorld.new(24, 16)
+			w2c.copy_from(w2a)
+			var h0 := w2a.state_hash()
+			var fresh := PowderPass.new()
+			fresh.pass_by_empty = on
+			fresh.reverse_units = reverse
+			var s2a := H.awake(w2a)
+			var s2b := H.awake(w2b)
+			var s2c := H.awake(w2c)
+			hp.run(w2a, p, s2a, 0)
+			ref.run(w2b, p, s2b, 0)
+			fresh.run(w2c, p, s2c, 0)
+			compared += 1
+			var what2 := _walks_differ(w2a, w2b, s2a, s2b)
+			if what2 != "" and first == "":
+				first = "the second world: %s" % what2
+			if what2 == "" and _walks_differ(w2a, w2c, s2a, s2c) == "" and w2a.state_hash() != h0:
+				second_ok += 1
+			lists.append(seen)
+			firsts.append(first if first != "" else "none")
+			if where0.is_empty():
+				where0 = where
+	var all_on := PackedInt32Array()
+	all_on.resize(W_COUNT)
+	all_on.fill(1)
+	var all_off := all_on.duplicate()
+	all_off[18] = 0
+	all_off[19] = 0
+	var no_diff := firsts == PackedStringArray(["none", "none", "none", "none"])
+	var ok := (no_diff and compared == 124 and second_ok == 4 and lists[0] == all_on and lists[1] == all_on
+		and lists[2] == all_off and lists[3] == all_off)
+	var msg := ("expected 124 runs compared with no difference, the second world [4 of 4] and the witnesses %s (on), "
+		+ "%s (off); got %d runs, differences (on, on reversed, off, off reversed) %s, second world %d of 4, "
+		+ "witnesses %s, %s, %s, %s; first seen (on): %s") % [str(all_on), str(all_off), compared, str(firsts),
+			second_ok, str(lists[0]), str(lists[1]), str(lists[2]), str(lists[3]), str(where0)]
+	return H.result("powder_walks_are_the_reference_walks", ok, msg)
+
+
+static func _walk_counts(pp: PowderPass, w: CellWorld, p: CellProps, on: bool) -> PackedInt32Array:
+	## Two runs of the pass over w, each of tick index 0 with a new sleeper
+	## of every chunk awake (H.awake), rule W1 set by on; returns
+	## [fall_walks, roll_walks, settle_walks] behind the first run, then
+	## behind the second.
+	pp.pass_by_empty = on
+	var counts := PackedInt32Array()
+	for _n in range(2):
+		pp.run(w, p, H.awake(w), 0)
+		counts.append_array(PackedInt32Array([pp.fall_walks, pp.roll_walks, pp.settle_walks]))
+	return counts
+
+
+static func _test_powder_walks_count() -> Dictionary:
+	## The counts of form F9 over rule W1's walks (round 2, R2-L5; ledger
+	## ruling PS-R22): fall_walks, the column and chunk pairs _fall_column
+	## walked; roll_walks, the pair and chunk-row pairs _roll_pair walked (a
+	## side or both); settle_walks, the chunks _settle walked; each over a
+	## run and set to 0 at its head. The three worlds of
+	## powder_walked_chunks_count: 24 by 16, (24 + 7) / 8 = 3 by (16 + 7) /
+	## 8 = 2 = 6 chunks of air ONE at ambient, every chunk awake (H.awake),
+	## tick index 0, so the substeps' global indices 0, 1, 2 have parities
+	## 0, 1, 0, with (24 - 0) / 2 = 12 pairs (x0 0, 2, ..., 22), (24 - 1) /
+	## 2 = 11 (x0 1, 3, ..., 21; column 23 unpaired) and 12. Air, rule on:
+	## no powder-owned slot and no carry, so _find_holders flags no chunk
+	## and no walk goes on to a chunk's rows: [0, 0, 0]. Air, rule off:
+	## every flag 1; the fall walks each of 24 columns through 2 chunk rows
+	## in each of 3 substeps, 24 * 2 * 3 = 144; the roll walks each pair
+	## through 2 chunk rows, (12 + 11 + 12) * 2 = 70; the settle walks the
+	## 6 chunks once: [144, 70, 6]. The grain, sand ONE at (0, 15) on the
+	## bottom row, rule on: it has no exit (below is off the grid and both
+	## diagonal targets are -1), so nothing moves and no _mark flags another
+	## chunk, and chunk (15 / 8) * 3 + 0 / 8 = 3 alone is flagged at each
+	## substep's head. The fall walks columns 0 to 7 in chunk row 1, 8 a
+	## substep, 24; the roll walks, in chunk row 1, the pairs with a side in
+	## chunk column 0: at parity 0 x0 0, 2, 4, 6, and at parity 1 x0 1, 3,
+	## 5 and 7 (the pair (7, 8) straddles chunk columns 0 and 1 and is
+	## walked once, for its left side), 4 + 4 + 4 = 12; the settle walks
+	## chunk 3: [24, 12, 1]. Each world's pass runs twice (tick index 0, a
+	## new sleeper of every chunk awake each time); the second run meets
+	## what the first did (the air is unchanged, the grain still at rest),
+	## so it reads the same three counts: each is its last run's. A
+	## ReferencePowderPass on the same three worlds overrides the two walks
+	## that count, so it reads fall_walks and roll_walks 0; its _settle is
+	## the product's, so settle_walks reads as the product's: [0, 0, 0],
+	## [0, 0, 6] and [0, 0, 1], each twice.
+	## Break: the fall's pass-by reading sleep.active alone (the grain's
+	## world reads 144 for the fall: every chunk is walked).
+	var p := H.make_props()
+	var air := CellWorld.new(24, 16)
+	H.fill_air(air, p)
+	var air_off := CellWorld.new(24, 16)
+	H.fill_air(air_off, p)
+	var got := [_walk_counts(PowderPass.new(), air, p, true), _walk_counts(PowderPass.new(), air_off, p, false),
+		_walk_counts(PowderPass.new(), _rest_scene(p), p, true)]
+	var air_r := CellWorld.new(24, 16)
+	H.fill_air(air_r, p)
+	var air_off_r := CellWorld.new(24, 16)
+	H.fill_air(air_off_r, p)
+	var ref := [_walk_counts(ReferencePowderPass.new(), air_r, p, true),
+		_walk_counts(ReferencePowderPass.new(), air_off_r, p, false),
+		_walk_counts(ReferencePowderPass.new(), _rest_scene(p), p, true)]
+	var want := [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([144, 70, 6, 144, 70, 6]),
+		PackedInt32Array([24, 12, 1, 24, 12, 1])]
+	var want_ref := [PackedInt32Array([0, 0, 0, 0, 0, 0]), PackedInt32Array([0, 0, 6, 0, 0, 6]),
+		PackedInt32Array([0, 0, 1, 0, 0, 1])]
+	var ok := got == want and ref == want_ref
+	var msg := ("expected [fall_walks, roll_walks, settle_walks] behind each of two runs %s (air, air with the rule "
+		+ "off, the grain at (0,15)) "
+		+ "and %s for the reference; got %s and %s") % [str(want), str(want_ref), str(got), str(ref)]
+	return H.result("powder_walks_count", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

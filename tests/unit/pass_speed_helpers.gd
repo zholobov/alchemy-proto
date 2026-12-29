@@ -43,23 +43,34 @@ static func set_references(t: CellTick) -> void:
 	## Puts the reference of each form of round 2 into the tick in its
 	## pass's place, each carrying over the public settings of the object it
 	## replaces (R2-L3): the heat pass by ReferenceHeatPass (burner_on,
-	## burner_temperature_q, substeps, by_marks). Called before the tick's
-	## first run_tick, and again on a loaded tick, whose passes are new.
+	## burner_temperature_q, substeps, by_marks) and the powder pass by
+	## ReferencePowderPass (reverse_units, pass_by_empty). Called before the
+	## tick's first run_tick, and again on a loaded tick, whose passes are
+	## new.
 	var heat := ReferenceHeatPass.new()
 	heat.burner_on = t.heat.burner_on
 	heat.burner_temperature_q = t.heat.burner_temperature_q
 	heat.substeps = t.heat.substeps
 	heat.by_marks = t.heat.by_marks
 	t.heat = heat
+	var powder := ReferencePowderPass.new()
+	powder.reverse_units = t.powder.reverse_units
+	powder.pass_by_empty = t.powder.pass_by_empty
+	t.powder = powder
 
 
 static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## The counts of round 2's forms as the tick's passes hold them behind
 	## their last run, by name (R2-L5): each is incremented only by its
 	## form's own text, so a tick of references (set_references) reads 0 in
-	## every one. "conductivities_formed", HeatPass.conductivities_formed.
+	## every one. "conductivities_formed", HeatPass.conductivities_formed;
+	## "fall_walks" and "roll_walks", PowderPass.fall_walks and roll_walks
+	## (not settle_walks, which _settle counts, the product's own in a
+	## reference too).
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
+	counts["fall_walks"] = t.powder.fall_walks
+	counts["roll_walks"] = t.powder.roll_walks
 	return counts
 
 

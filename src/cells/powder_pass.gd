@@ -82,6 +82,18 @@ var walked_chunks := 0
 ## pass_by_empty false, 0: no search is made); set to 0 at the head of
 ## every run.
 var holder_searches := 0
+## Rule W1's count over the vertical phase (design E3): the column and
+## chunk pairs the last run's _fall_column walked, a column's cells within
+## one chunk, over its FALL_SUBSTEPS substeps; set to 0 at the head of
+## every run.
+var fall_walks := 0
+## The same over the diagonal phase: the pair and chunk-row pairs the last
+## run's _roll_pair walked (a pair's rows within one chunk row, one side
+## or both); set to 0 at the head of every run.
+var roll_walks := 0
+## The same over the settling: the chunks the last run's _settle walked;
+## set to 0 at the head of every run.
+var settle_walks := 0
 
 ## Per-cell scratch sized once (S5): 1 where a portion moved in or out this
 ## tick (such a cell is not settled).
@@ -96,7 +108,9 @@ var _fed := PackedInt32Array()
 ## holds a powder-owned slot or a cell whose fall carry is not 0 at the
 ## substep's head, or where a step's destination lies (_mark), and 0
 ## elsewhere; an active chunk at 0 is passed by: none of its cells holds
-## powder or a carry, so walking it would write nothing.
+## powder or a carry, so walking it would write nothing. It is sized
+## inside run alone: a caller of _move or _mark outside a run sizes it
+## first (_find_holders).
 var _holds := PackedInt32Array()
 
 
@@ -107,9 +121,13 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	## neither left nor arrived, and spawn_requests is put in its canonical
 	## order so it does not depend on the order of units. Rule W1's flags
 	## are found at each substep's head while some chunk is active
-	## (_find_holders).
+	## (_find_holders). The counts of the walks (walked_chunks,
+	## holder_searches, fall_walks, roll_walks, settle_walks) start at 0.
 	walked_chunks = 0
 	holder_searches = 0
+	fall_walks = 0
+	roll_walks = 0
+	settle_walks = 0
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
@@ -173,107 +191,133 @@ func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int)
 	## row skipped whole while asleep, each origin cell's powder portions
 	## stepped toward the cell below (none on the bottom row). A chunk row
 	## whose chunk holds no powder and no carry (rule W1, _holds 0) is
-	## skipped as a sleeping one is.
+	## skipped as a sleeping one is; each chunk row walked counts in
+	## fall_walks. Each origin cell, in one loop: the first powder portion
+	## in slot order (CellWorld.is_powder's three terms: powder-owned,
+	## room-taking, amount above 0) whose f toward below (-1 on the bottom
+	## row) is positive feeds the cell's carry by the rule of _advance and
+	## moves when the carry reaches POS_ONE; its cell-mates wait for a later
+	## substep (the carry is the cell's and grows once per substep). Slots
+	## added by the move (gas pushed back, powder swapped up) are not
+	## stepped in this phase. The cell is compacted when the portion left it
+	## entirely. The world's arrays and the pass's flags are read through
+	## locals that are the arrays themselves, so a write by _advance is read
+	## where the loop reads it next (the amount behind the move).
 	var cx := x / CellWorld.CHUNK
+	var width := world.width
+	var height := world.height
+	var chunks_x := sleep.chunks_x
+	var active := sleep.active
+	var holds := _holds
+	var count_a := world.count
+	var mask_a := world.mask
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var amt_a := world.amount
 	for cy in range(sleep.chunks_y - 1, -1, -1):
-		var c := cy * sleep.chunks_x + cx
-		if sleep.active[c] == 0 or _holds[c] == 0:
+		var c := cy * chunks_x + cx
+		if active[c] == 0 or holds[c] == 0:
 			continue
-		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		fall_walks += 1
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, height)
 		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
-			var cell := y * world.width + x
-			if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+			var cell := y * width + x
+			var held := count_a[cell]
+			if held == 0 or mask_a[cell] == CellWorld.MASK_WALL:
 				continue
-			_fall_cell(world, props, sleep, cell, cell + world.width if y + 1 < world.height else -1)
-
-
-func _fall_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int,
-		below: int) -> void:
-	## The vertical phase of one origin cell: the first powder portion in
-	## slot order whose f toward below (-1 on the bottom row) is positive
-	## feeds the cell's carry by the rule of _advance and moves when the
-	## carry reaches POS_ONE; its cell-mates wait for a later substep (the
-	## carry is the cell's and grows once per substep). Slots added by the
-	## move (gas pushed back, powder swapped up) are not stepped in this
-	## phase. Compacts the cell when the portion left it entirely.
-	for s in range(world.count[cell]):
-		var i := cell * CellWorld.SLOTS + s
-		if not world.is_powder(i):
-			continue
-		var f := _speed_factor(world, props, cell, s, below)
-		if f > 0:
-			_advance(world, props, sleep, cell, s, below, f)
-			if world.amount[i] == 0:
-				world.compact(cell)
-			return
+			var below := cell + width if y + 1 < height else -1
+			var base := cell * CellWorld.SLOTS
+			for s in range(held):
+				var i := base + s
+				# In place: CellWorld.is_powder
+				if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
+					continue
+				var f := _speed_factor(world, props, cell, s, below)
+				if f > 0:
+					_advance(world, props, sleep, cell, s, below, f)
+					if amt_a[i] == 0:
+						world.compact(cell)
+					break
 
 
 func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) -> void:
 	## The diagonal phase of one pair unit, columns x0 and x0 + 1: rows bottom
 	## up, the left column first within a row, a chunk row skipped whole
-	## while both its chunks sleep; each origin cell's blocked powder
-	## portions are stepped toward the partner column's cell one row down,
-	## or straight down where a roll earlier in this walk has freed the cell
-	## below (_roll_cell). Each side's chunk that holds no powder and no
-	## carry (rule W1, _holds 0) is passed by as a sleeping one is.
+	## while both its chunks sleep. Each side's chunk that holds no powder
+	## and no carry (rule W1, _holds 0) is passed by as a sleeping one is;
+	## each chunk row walked (one side or both) counts in roll_walks. Each
+	## origin cell (x, y), in one loop: a cell fed this substep (a portion
+	## of it took the vertical phase's increment or arrived by a move) is
+	## skipped whole: the carry grows once per substep, so a grain that fell
+	## rolls only in a later substep. Else the first powder portion in slot
+	## order (CellWorld.is_powder's three terms) with a positive f straight
+	## down or, when the cell below blocks it (f 0 straight down, the bottom
+	## row included), a positive f toward the partner column's cell one row
+	## down feeds the cell's carry by the rule of _advance toward that
+	## target and moves when the carry reaches POS_ONE; its cell-mates wait
+	## for a later substep. The vertical phase found every portion of a cell
+	## reaching this point blocked, so a positive f straight down here means
+	## a roll earlier in this pair's walk vacated the cell below (or left
+	## lighter powder there by a swap): the portion takes that straight-down
+	## step in this phase instead of waiting for the next vertical phase
+	## (amended 2026-11-02; passed over before, which dilated a landed packed
+	## column into a lattice of one-row holes). The cell below is in the
+	## pair's own column, so the unit still reads and writes only its two
+	## columns. The cell is compacted when the portion left it entirely. The
+	## world's arrays and the pass's flags are read through locals that are
+	## the arrays themselves, as in _fall_column.
 	var left_cx := x0 / CellWorld.CHUNK
 	var right_cx := (x0 + 1) / CellWorld.CHUNK
+	var width := world.width
+	var height := world.height
+	var chunks_x := sleep.chunks_x
+	var active := sleep.active
+	var holds := _holds
+	var fed := _fed
+	var count_a := world.count
+	var mask_a := world.mask
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var amt_a := world.amount
 	for cy in range(sleep.chunks_y - 1, -1, -1):
-		var chunk_row := cy * sleep.chunks_x
-		var left_awake := sleep.active[chunk_row + left_cx] == 1 and _holds[chunk_row + left_cx] == 1
-		var right_awake := sleep.active[chunk_row + right_cx] == 1 and _holds[chunk_row + right_cx] == 1
+		var chunk_row := cy * chunks_x
+		var left_awake := active[chunk_row + left_cx] == 1 and holds[chunk_row + left_cx] == 1
+		var right_awake := active[chunk_row + right_cx] == 1 and holds[chunk_row + right_cx] == 1
 		if not left_awake and not right_awake:
 			continue
-		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		roll_walks += 1
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, height)
 		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
-			if left_awake:
-				_roll_cell(world, props, sleep, x0, y, x0 + 1)
-			if right_awake:
-				_roll_cell(world, props, sleep, x0 + 1, y, x0)
-
-
-func _roll_cell(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int, y: int,
-		partner_x: int) -> void:
-	## The diagonal phase of one origin cell (x, y): the first powder portion
-	## in slot order with a positive f straight down or, when the cell below
-	## blocks it (f 0 straight down, the bottom row included), a positive f
-	## toward (partner_x, y + 1) feeds the cell's carry by the rule of
-	## _advance toward that target and moves when the carry reaches POS_ONE;
-	## its cell-mates wait for a later substep. A cell fed this substep (a
-	## portion of it took the vertical phase's increment or arrived by a
-	## move) is skipped whole: the carry grows once per substep, so a grain
-	## that fell rolls only in a later substep. The vertical phase found
-	## every portion of a cell reaching this point blocked, so a positive f
-	## straight down here means a roll earlier in this pair's walk vacated
-	## the cell below (or left lighter powder there by a swap): the portion
-	## takes that straight-down step in this phase instead of waiting for
-	## the next vertical phase (amended 2026-11-02; passed over before, which
-	## dilated a landed packed column into a lattice of one-row holes). The
-	## cell below is in the pair's own column, so the unit still reads and
-	## writes only its two columns. Compacts the cell when the portion left
-	## it entirely.
-	var cell := world.idx(x, y)
-	if world.count[cell] == 0 or world.mask[cell] == CellWorld.MASK_WALL or _fed[cell] == 1:
-		return
-	var below := -1
-	var target := -1
-	if y + 1 < world.height:
-		below = cell + world.width
-		target = world.idx(partner_x, y + 1)
-	for s in range(world.count[cell]):
-		var i := cell * CellWorld.SLOTS + s
-		if not world.is_powder(i):
-			continue
-		var dst := below
-		var f := _speed_factor(world, props, cell, s, below)
-		if f == 0:
-			dst = target
-			f = _speed_factor(world, props, cell, s, target)
-		if f > 0:
-			_advance(world, props, sleep, cell, s, dst, f)
-			if world.amount[i] == 0:
-				world.compact(cell)
-			return
+			for side in range(2):
+				if (side == 0 and not left_awake) or (side == 1 and not right_awake):
+					continue
+				var x := x0 if side == 0 else x0 + 1
+				var partner_x := x0 + 1 if side == 0 else x0
+				var cell := y * width + x
+				var held := count_a[cell]
+				if held == 0 or mask_a[cell] == CellWorld.MASK_WALL or fed[cell] == 1:
+					continue
+				var below := -1
+				var target := -1
+				if y + 1 < height:
+					below = cell + width
+					target = (y + 1) * width + partner_x
+				var base := cell * CellWorld.SLOTS
+				for s in range(held):
+					var i := base + s
+					# In place: CellWorld.is_powder
+					if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
+						continue
+					var dst := below
+					var f := _speed_factor(world, props, cell, s, below)
+					if f == 0:
+						dst = target
+						f = _speed_factor(world, props, cell, s, target)
+					if f > 0:
+						_advance(world, props, sleep, cell, s, dst, f)
+						if amt_a[i] == 0:
+							world.compact(cell)
+						break
 
 
 func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, s: int,
@@ -568,10 +612,11 @@ func _settle(world: CellWorld, sleep: ChunkSleep) -> void:
 	## left nor arrived in any substep is settled; _mark cleared the others.
 	## A chunk that held no powder at the last substep's head and that no
 	## grain entered since (rule W1, _holds 0) holds none, and is passed by
-	## as a sleeping one is.
+	## as a sleeping one is. Every chunk walked counts in settle_walks.
 	for c in range(sleep.chunk_count):
 		if sleep.active[c] == 0 or _holds[c] == 0:
 			continue
+		settle_walks += 1
 		var x0 := (c % sleep.chunks_x) * CellWorld.CHUNK
 		var y0 := (c / sleep.chunks_x) * CellWorld.CHUNK
 		var x1 := mini(x0 + CellWorld.CHUNK, world.width)

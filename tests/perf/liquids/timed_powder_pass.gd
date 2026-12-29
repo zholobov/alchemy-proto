@@ -66,6 +66,9 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	var rest := 0
 	walked_chunks = 0
 	holder_searches = 0
+	fall_walks = 0
+	roll_walks = 0
+	settle_walks = 0
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
