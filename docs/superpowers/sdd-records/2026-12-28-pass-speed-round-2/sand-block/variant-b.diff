@@ -1,0 +1,4 @@
+737c737
+< 	GasDisplacement.run(world, props, sleep, blob, true, func(_cell: int) -> bool: return true)
+---
+> 	GasDisplacement.run(world, props, sleep, blob, true, func(cell: int) -> bool: return world.powder_amount(cell) == 0)

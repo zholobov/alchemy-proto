@@ -1,0 +1,18 @@
+16:08  up 12 days,  3:25, 7 users, load averages: 11.15 11.62 11.81
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+rows 0, W1 on: sand cells 0; asleep behind tick 1; rest us a tick [792, 792, 799] (active chunks after 0, hash 4583966146953827430); puff: 60 ticks in 757.0 ms, 12.616 ms a tick, active chunks a tick 25.3, walked a tick 0.0, hash -90995510881471159
+rows 0, W1 off: sand cells 0; asleep behind tick 1; rest us a tick [755, 747, 755] (active chunks after 0, hash 4583966146953827430); puff: 60 ticks in 1079.0 ms, 17.983 ms a tick, active chunks a tick 25.3, walked a tick 76.0, hash -90995510881471159
+rows 12, W1 on: sand cells 499; asleep behind tick -1; rest us a tick [24545, 22376, 19783] (active chunks after 18, hash 1102719789984954240); puff: 60 ticks in 1927.3 ms, 32.121 ms a tick, active chunks a tick 53.1, walked a tick 37.0, hash 4757337323292534530
+rows 12, W1 off: sand cells 499; asleep behind tick -1; rest us a tick [26627, 24025, 21034] (active chunks after 18, hash 1102719789984954240); puff: 60 ticks in 2441.3 ms, 40.688 ms a tick, active chunks a tick 53.1, walked a tick 159.2, hash 4757337323292534530
+rows 30, W1 on: sand cells 2011; asleep behind tick -1; rest us a tick [73296, 73081, 73737] (active chunks after 60, hash 1890565766677022313); puff: 60 ticks in 8104.1 ms, 135.068 ms a tick, active chunks a tick 104.8, walked a tick 126.0, hash 5151799394718983509
+rows 30, W1 off: sand cells 2011; asleep behind tick -1; rest us a tick [75269, 75625, 75811] (active chunks after 60, hash 1890565766677022313); puff: 60 ticks in 8857.7 ms, 147.628 ms a tick, active chunks a tick 104.8, walked a tick 314.6, hash 5151799394718983509
+rows 0, W1 off: sand cells 0; asleep behind tick 1; rest us a tick [736, 740, 738] (active chunks after 0, hash 4583966146953827430); puff: 60 ticks in 1075.4 ms, 17.923 ms a tick, active chunks a tick 25.3, walked a tick 76.0, hash -90995510881471159
+rows 0, W1 on: sand cells 0; asleep behind tick 1; rest us a tick [777, 768, 775] (active chunks after 0, hash 4583966146953827430); puff: 60 ticks in 745.1 ms, 12.418 ms a tick, active chunks a tick 25.3, walked a tick 0.0, hash -90995510881471159
+rows 12, W1 off: sand cells 499; asleep behind tick -1; rest us a tick [26542, 23954, 21095] (active chunks after 18, hash 1102719789984954240); puff: 60 ticks in 2433.6 ms, 40.561 ms a tick, active chunks a tick 53.1, walked a tick 159.2, hash 4757337323292534530
+rows 12, W1 on: sand cells 499; asleep behind tick -1; rest us a tick [24007, 22057, 19482] (active chunks after 18, hash 1102719789984954240); puff: 60 ticks in 1919.2 ms, 31.987 ms a tick, active chunks a tick 53.1, walked a tick 37.0, hash 4757337323292534530
+rows 30, W1 off: sand cells 2011; asleep behind tick -1; rest us a tick [73989, 73700, 72503] (active chunks after 60, hash 1890565766677022313); puff: 60 ticks in 8390.1 ms, 139.835 ms a tick, active chunks a tick 104.8, walked a tick 314.6, hash 5151799394718983509
+rows 30, W1 on: sand cells 2011; asleep behind tick -1; rest us a tick [67503, 66170, 66952] (active chunks after 60, hash 1890565766677022313); puff: 60 ticks in 7288.9 ms, 121.482 ms a tick, active chunks a tick 104.8, walked a tick 126.0, hash 5151799394718983509
+Loaded 19 substances
+status 0
+16:15  up 12 days,  3:32, 7 users, load averages: 8.03 10.70 11.46

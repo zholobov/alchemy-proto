@@ -1,0 +1,263 @@
+extends SceneTree
+## The controller's scratch probe (not in the repository): what keeps a block
+## of sand laid into a 96x72 vessel's lowest rows awake. Three ways of laying
+## the block:
+##   --mode=bare    each cell emptied of everything, then sand ONE (the earlier
+##                  scratch scene: the pores hold no gas at all)
+##   --mode=pore    each cell by the tick suite's paint fixture _fill_sand: the
+##                  cell's gas keeps the pore share, sand takes the room
+##   --mode=events  each cell by a powder paint event, as the sandbox paints,
+##                  the whole block in one tick
+##   --mode=stroke  the block painted as a hand would: two 3x3 blobs a tick,
+##                  from the floor up, until the block is full
+##   --mode=pour    a 3x3 blob painted at (48, 30) in each of the first 80
+##                  ticks, the sand falling and heaping (rows is not used)
+## Run without -d:
+##   godot --path . --headless --script tests/perf/sand_block_probe.gd -- --mode=bare --rows=12 --ticks=3000
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const TCT := preload("res://tests/unit/test_cell_tick.gd")
+const ONE := FixedMath.FRAC_ONE
+const S := CellWorld.SLOTS
+
+## The cells painted in each of the first ticks, a list a tick (stroke, pour).
+var _strokes: Array[PackedInt32Array] = []
+
+
+func _init() -> void:
+	var mode := "bare"
+	var rows := 12
+	var ticks := 3000
+	var every := 100
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mode="):
+			mode = a.substr(7)
+		elif a.begins_with("--rows="):
+			rows = int(a.substr(7))
+		elif a.begins_with("--ticks="):
+			ticks = int(a.substr(8))
+		elif a.begins_with("--every="):
+			every = int(a.substr(8))
+	_run(mode, rows, ticks, every)
+	quit()
+
+
+func _block_cells(w: CellWorld, rows: int) -> PackedInt32Array:
+	var cells := PackedInt32Array()
+	for y in range(w.height - rows, w.height):
+		for x in range(w.width):
+			var cell := w.idx(x, y)
+			if w.mask[cell] == CellWorld.MASK_WALL or w.count[cell] == 0:
+				continue
+			cells.append(cell)
+	return cells
+
+
+func _build(mode: String, rows: int) -> CellTick:
+	var w := CellWorld.new(96, 72)
+	var p: CellProps = H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	var cells := _block_cells(w, rows)
+	if mode == "bare":
+		for cell in cells:
+			for s in range(w.count[cell]):
+				w.amount[cell * S + s] = 0
+			w.compact(cell)
+			w.add_portion(cell, H.SAND, ONE, CellWorld.OWNER_POWDER)
+			w.set_ambient(cell, p)
+	elif mode == "pore":
+		for cell in cells:
+			TCT._fill_sand(w, p, cell)
+	var t := CellTick.new(w, p, v)
+	if mode == "events":
+		var events: Array = []
+		for cell in cells:
+			events.append({"tick": t.tick_index, "type": "paint", "cell": cell,
+				"substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+		t.apply_inputs(events)
+	elif mode == "stroke":
+		var inside := {}
+		for cell in cells:
+			inside[cell] = true
+		var centres: Array[Vector2i] = []
+		var y := w.height - 2
+		while y >= w.height - rows:
+			for x in range(1, w.width, 3):
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if w.in_bounds(x + dx, y + dy) and inside.has(w.idx(x + dx, y + dy)):
+							if centres.is_empty() or centres[-1] != Vector2i(x, y):
+								centres.append(Vector2i(x, y))
+			y -= 3
+		var k := 0
+		while k < centres.size():
+			var one := PackedInt32Array()
+			for j in range(2):
+				if k + j >= centres.size():
+					break
+				var cv: Vector2i = centres[k + j]
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if w.in_bounds(cv.x + dx, cv.y + dy) and inside.has(w.idx(cv.x + dx, cv.y + dy)):
+							one.append(w.idx(cv.x + dx, cv.y + dy))
+			_strokes.append(one)
+			k += 2
+	elif mode == "pour":
+		for n in range(80):
+			var one := PackedInt32Array()
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					one.append(w.idx(48 + dx, 30 + dy))
+			_strokes.append(one)
+	return t
+
+
+func _sums(w: CellWorld, pw: PackedInt64Array, gs: PackedInt64Array) -> void:
+	## Per cell: the powder-owned amount and the gas-owned amount.
+	var amount := w.amount
+	var owner := w.owner
+	for c in range(w.cell_count):
+		var base := c * S
+		var a := 0
+		var g := 0
+		for s in range(S):
+			var o := owner[base + s]
+			if o == CellWorld.OWNER_POWDER:
+				a += amount[base + s]
+			elif o == CellWorld.OWNER_GAS:
+				g += amount[base + s]
+		pw[c] = a
+		gs[c] = g
+
+
+func _run(mode: String, rows: int, ticks: int, every: int) -> void:
+	var t := _build(mode, rows)
+	var w := t.world
+	var n_cells := w.cell_count
+	var pw := PackedInt64Array()
+	var gs := PackedInt64Array()
+	pw.resize(n_cells)
+	gs.resize(n_cells)
+	var ppw := PackedInt64Array()
+	var pgs := PackedInt64Array()
+	_sums(w, pw, gs)
+	ppw = pw.duplicate()
+	pgs = gs.duplicate()
+	var prev_amount := w.amount.duplicate()
+	var prev_owner := w.owner.duplicate()
+	var prev_energy := w.energy.duplicate()
+	var air0 := H.total_amount(w, H.AIR)
+	var sand0 := H.total_amount(w, H.SAND)
+	print("mode %s, rows %d: block cells %d, air %d, sand %d at the start (before tick 0)" % [
+		mode, rows, _block_cells(w, rows).size() if mode != "events" else -1, air0, sand0])
+	var asleep_at := -1
+	var woke_after := 0
+	var powder_last := -1
+	var gas_last := -1
+	var energy_last := -1
+	var win_p := 0
+	var win_g := 0
+	var win_e := 0
+	var win_gmax := 0
+	var win_ymin := 999
+	var win_ymax := -1
+	var win_pticks := 0
+	var win_gticks := 0
+	var quiet := 0
+	var t0 := Time.get_ticks_msec()
+	for n in range(ticks):
+		if n < _strokes.size():
+			var events: Array = []
+			for cell in _strokes[n]:
+				events.append({"tick": t.tick_index, "type": "paint", "cell": cell,
+					"substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+			t.apply_inputs(events)
+		t.run_tick()
+		var active := t.sleep.active_count()
+		if w.amount != prev_amount or w.owner != prev_owner:
+			_sums(w, pw, gs)
+			var dp := 0
+			var dg := 0
+			for c in range(n_cells):
+				if pw[c] != ppw[c]:
+					dp += 1
+				if gs[c] != pgs[c]:
+					dg += 1
+					var d := absi(gs[c] - pgs[c])
+					if d > win_gmax:
+						win_gmax = d
+					var y := c / w.width
+					if y < win_ymin:
+						win_ymin = y
+					if y > win_ymax:
+						win_ymax = y
+			if dp > 0:
+				powder_last = n
+				win_pticks += 1
+			if dg > 0:
+				gas_last = n
+				win_gticks += 1
+			win_p += dp
+			win_g += dg
+			ppw = pw.duplicate()
+			pgs = gs.duplicate()
+			prev_amount = w.amount.duplicate()
+			prev_owner = w.owner.duplicate()
+		if w.energy != prev_energy:
+			var de := 0
+			for c in range(n_cells):
+				if w.energy[c] != prev_energy[c]:
+					de += 1
+			win_e += de
+			energy_last = n
+			prev_energy = w.energy.duplicate()
+		if active == 0 and n >= _strokes.size():
+			if asleep_at < 0:
+				asleep_at = n
+			quiet += 1
+		elif n >= _strokes.size():
+			if asleep_at >= 0:
+				woke_after += 1
+			quiet = 0
+		if n < 3 or (n + 1) % every == 0 or quiet == 1 or n + 1 == _strokes.size():
+			var pore := 0
+			var sand_cells := 0
+			var carry := 0
+			for c in range(n_cells):
+				if pw[c] > 0:
+					sand_cells += 1
+					pore += gs[c]
+				if w.fall_carry[c] != 0:
+					carry += 1
+			if n + 1 == _strokes.size():
+				print("the painting ends with tick %d" % n)
+			print("tick %d: active chunks %d; since the last line: powder changed in %d ticks (%d cell changes), gas in %d ticks (%d cell changes, largest %d, rows %d to %d), energy cell changes %d; sand cells %d, gas in them %d (%d a cell), fall carries %d, air in the world %d, timings %s" % [
+				n, active, win_pticks, win_p, win_gticks, win_g, win_gmax, win_ymin, win_ymax, win_e,
+				sand_cells, pore, pore / maxi(sand_cells, 1), carry, H.total_amount(w, H.AIR), str(t.timings_us)])
+			win_p = 0
+			win_g = 0
+			win_e = 0
+			win_gmax = 0
+			win_ymin = 999
+			win_ymax = -1
+			win_pticks = 0
+			win_gticks = 0
+		if quiet >= 60 and n >= _strokes.size():
+			break
+	var took := Time.get_ticks_msec() - t0
+	print("end: ran to tick %d in %d ms; first asleep at tick %d, ticks awake after that %d; the last tick with a powder change %d, with a gas change %d, with an energy change %d; sand %d (start %d), air %d (start %d)" % [
+		t.tick_index, took, asleep_at, woke_after, powder_last, gas_last, energy_last,
+		H.total_amount(w, H.SAND), sand0, H.total_amount(w, H.AIR), air0])
+	# The column x = 48 from six rows above the block to the floor: powder and gas a cell.
+	var line := "column 48, y: powder / gas:"
+	for y in range(maxi(w.height - rows - 6, 0), w.height):
+		var c := w.idx(48, y)
+		line += " [%d: %d / %d]" % [y, pw[c], gs[c]]
+	print(line)
+	# Which chunks are still active.
+	var act := ""
+	for ch in range(t.sleep.chunk_count):
+		if t.sleep.active[ch] == 1:
+			act += " (%d,%d)" % [ch % t.sleep.chunks_x, ch / t.sleep.chunks_x]
+	print("active chunks at the end:%s" % act)

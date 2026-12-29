@@ -1,0 +1,22 @@
+#!/bin/zsh
+# The controller's runs of the sand block probe, in the scratch copy of the
+# head (never the checkout). One Godot run at a time, each with a time limit.
+# Arguments: mode:rows:ticks ...
+T=/private/tmp/claude-501/s/920716249564/scratchpad/sand
+cd $T/tree || exit 1
+if [ ! -d .godot ]; then
+  timeout 1800 godot --headless --import --path . < /dev/null > $T/logs/import.log 2>&1
+  echo "import status $?"
+fi
+for spec in "$@"; do
+  mode=${spec%%:*}
+  rest=${spec#*:}
+  rows=${rest%%:*}
+  ticks=${rest#*:}
+  log=$T/logs/$mode-$rows-$ticks.log
+  { date '+%H:%M'; uptime; } > $log
+  timeout 1500 godot --path . --headless --script tests/perf/sand_block_probe.gd -- --mode=$mode --rows=$rows --ticks=$ticks < /dev/null >> $log 2>&1
+  echo "status $? $spec" >> $log
+  { date '+%H:%M'; uptime; } >> $log
+  echo "done $spec"
+done

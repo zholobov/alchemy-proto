@@ -1,0 +1,15 @@
+23:42
+23:42  up 12 days, 11 hrs, 7 users, load averages: 8.65 10.19 10.28
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+mode pore, rows 12: block cells 499, air 5711540644, sand 523239424 at the start (before tick 0)
+tick 0: active chunks 108; since the last line: powder changed in 0 ticks (0 cell changes), gas in 0 ticks (0 cell changes, largest 0, rows 999 to -1), energy cell changes 0; sand cells 499, gas in them 26161572 (52428 a cell), fall carries 0, air in the world 5711540644, timings { "sleep": 93, "heat": 12318, "powder": 10312, "gas": 34936, "total": 57659 }
+tick 1: active chunks 0; since the last line: powder changed in 0 ticks (0 cell changes), gas in 0 ticks (0 cell changes, largest 0, rows 999 to -1), energy cell changes 0; sand cells 499, gas in them 26161572 (52428 a cell), fall carries 0, air in the world 5711540644, timings { "sleep": 97, "heat": 188, "powder": 495, "gas": 4, "total": 784 }
+tick 2: active chunks 0; since the last line: powder changed in 0 ticks (0 cell changes), gas in 0 ticks (0 cell changes, largest 0, rows 999 to -1), energy cell changes 0; sand cells 499, gas in them 26161572 (52428 a cell), fall carries 0, air in the world 5711540644, timings { "sleep": 88, "heat": 198, "powder": 451, "gas": 5, "total": 742 }
+end: ran to tick 61 in 108 ms; first asleep at tick 1, ticks awake after that 0; the last tick with a powder change -1, with a gas change -1, with an energy change -1; sand 523239424 (start 523239424), air 5711540644 (start 5711540644)
+column 48, y: powder / gas: [54: 0 / 1048576] [55: 0 / 1048576] [56: 0 / 1048576] [57: 0 / 1048576] [58: 0 / 1048576] [59: 0 / 1048576] [60: 1048576 / 52428] [61: 1048576 / 52428] [62: 1048576 / 52428] [63: 1048576 / 52428] [64: 1048576 / 52428] [65: 1048576 / 52428] [66: 1048576 / 52428] [67: 1048576 / 52428] [68: 1048576 / 52428] [69: 1048576 / 52428] [70: 1048576 / 52428] [71: 0 / 0]
+active chunks at the end:
+Loaded 19 substances
+status 0 pore:12:3000
+23:42
+23:42  up 12 days, 11 hrs, 7 users, load averages: 8.92 10.22 10.29
