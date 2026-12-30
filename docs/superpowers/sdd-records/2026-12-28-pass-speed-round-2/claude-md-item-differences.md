@@ -27,3 +27,19 @@ Each statement of the proposal was checked against the tree at `43da042` by the 
 ## The final review's reading (2026-12-30)
 
 The final whole-branch reviewer read the item against the tree and found the seven differences as listed here, none of them sending a writer to a wrong action. Of the seven it holds (f) and (g) to be the two that matter: F1's displacement by arrays has no count, and the third tick does not hold it on the paint's road. It adds one more: "every place a form repeats a law function's statements" is true of the forms F1 to F9 and says nothing of law text repeated by earlier work, which carries no marker (`GasField.refresh_list`, `LiquidBridge._drop_liquid`) or of the entry condition of the build's direct paths; the comment of `guard_in_place_copies_listed` now names those three places.
+
+## What was applied (2026-12-30)
+
+The owner's word on the questions of the round's close, 2026-12-30 at about 12:08: "for the other questions do your recommendations" (`owner-answers-2026-12-30.md`). The controller's recommendation on this one is the proposal above, so the proposal replaced the item in `CLAUDE.md`, with one phrase changed.
+
+Before applying it the controller checked each statement of the proposal against the head `ac2815d` by script: the seven reference files and their base classes, `ReferenceGasDisplacement` (a `RefCounted` of static functions), the four references `PassSpeedHelpers.set_references` makes, the twelve differentials by the names their suites list, the twelve tests of the soak, the 103 markers (92 of the form `<Class>.<function>`, 11 in words), and the two tests the proposal names. One phrase was not exact: the pattern `*_is_the_reference*` also matches `soak_reference_tick_is_the_references`, which is a scene of the soak and no differential. The phrase
+
+> (twelve, named `*_is_the_reference*` or `*_are_the_reference_*`)
+
+was therefore applied as
+
+> (twelve, named `*_is_the_reference_*` or `*_are_the_reference_*`, and `gas_field_refresh_touched_is_the_reference`)
+
+which the twelve match (six, five and one) and no other test of `tests/unit` does.
+
+The final review's eighth point is not in the item: the three places that repeat law text without a marker (`GasField.refresh_list`, `LiquidBridge._drop_liquid`, the entry condition of the build's direct paths) are named in the comment of `guard_in_place_copies_listed`, the first of them also in the `CLAUDE.md` item on W1 to W5, and markers on them are one of the candidates held for the work after the playtest. No test opens `CLAUDE.md`.
