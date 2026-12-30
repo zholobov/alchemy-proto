@@ -2,7 +2,7 @@ The controller's run of the bridge probe's rest scene on three trees (2026-12-30
 
 Not a gate's run: evidence beside gate M2's resting row, made because M2 ran at
 machine loads of 12.6 to 14.3 and 3 of its 12 rounds of `rest` read above 1.10
-on their own (tests/perf/passes/REPORT.md, section (7.5)).
+on their own (tests/perf/passes/REPORT.md, section (7.4)).
 
 Trees (scratch copies made with git archive, imported):
   head2 = 4cfd9c9, the head of round 1's gates
