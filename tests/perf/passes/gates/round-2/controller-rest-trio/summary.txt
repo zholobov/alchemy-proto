@@ -1,0 +1,35 @@
+The controller's run of the bridge probe's rest scene on three trees (2026-12-30, 08:58 to 09:01)
+
+Not a gate's run: evidence beside gate M2's resting row, made because M2 ran at
+machine loads of 12.6 to 14.3 and 3 of its 12 rounds of `rest` read above 1.10
+on their own (tests/perf/passes/REPORT.md, section (7.5)).
+
+Trees (scratch copies made with git archive, imported):
+  head2 = 4cfd9c9, the head of round 1's gates
+  start = 4b7826c, round 2's start (git diff 4cfd9c9 4b7826c -- src: comment lines alone)
+  head  = 662d407, the head of round 2's gates
+Each take: godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --only=rest
+(no -d), one at a time, the trees' order rotated every round (rest_trio.sh.txt).
+The figure is each take's "the whole tick on the main thread: mean" in ms.
+Printed by summarize_rest_trio.py.txt from logs/:
+
+round  head2   start   head    start/head2  head/start
+    1  0.680   0.654   0.628   0.9618       0.9602
+    2  0.645   0.655   0.632   1.0155       0.9649
+    3  0.653   0.656   0.632   1.0046       0.9634
+    4  0.657   0.657   0.630   1.0000       0.9589
+    5  0.647   0.646   0.643   0.9985       0.9954
+    6  0.645   0.638   0.650   0.9891       1.0188
+    7  0.653   0.672   0.642   1.0291       0.9554
+    8  0.657   0.641   0.658   0.9756       1.0265
+    9  0.679   0.661   0.632   0.9735       0.9561
+   10  0.668   0.654   0.634   0.9790       0.9694
+   11  0.663   0.660   0.633   0.9955       0.9591
+   12  0.676   0.673   0.627   0.9956       0.9316
+
+medians of 12 rounds (ms): head2 0.6570, start 0.6555, head 0.6325
+ratios of the medians: start/head2 0.9977, head/start 0.9649
+single rounds: start/head2 0.9618 to 1.0291; head/start 0.9316 to 1.0265; rounds with head/start above 1.10: 0
+loads (the 1-minute figure of every uptime line, 72 readings): 4.07 to 4.71
+state hash behind the last tick, all takes: -5445726393865922208
+exit lines: 0 x 36

@@ -1,0 +1,51 @@
+"""Summarizes the controller's run of the bridge probe's rest scene on three trees.
+
+Usage: python3 -B summarize_rest_trio.py <logs dir>
+Reads rest-r<round>-<tree>.log (made by rest_trio.sh) and prints, for each
+round, the whole tick's mean on each tree and the two ratios; then each tree's
+median over the rounds, the ratios of the medians, the range of each ratio
+over the single rounds, the loads read from every uptime line, the state hash
+and every take's exit line. Read-only.
+"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+d = sys.argv[1]
+TREES = ["head2", "start", "head"]
+tick = {}
+loads = []
+hashes = set()
+exits = {}
+for p in sorted(glob.glob(os.path.join(d, "rest-r*-*.log"))):
+    m = re.match(r"rest-r(\d+)-(\w+)\.log", os.path.basename(p))
+    r, t = int(m.group(1)), m.group(2)
+    text = open(p, errors="replace").read()
+    v = re.search(r"the whole tick on the main thread: mean ([0-9.]+) ms", text)
+    tick[(r, t)] = float(v.group(1))
+    for u in re.finditer(r"load averages: ([0-9.]+)", text):
+        loads.append(float(u.group(1)))
+    h = re.search(r"state hash after the last tick (-?\d+)", text)
+    hashes.add(h.group(1))
+    e = re.findall(r"^exit (\d+)$", text, re.M)
+    exits[e[-1] if e else "none"] = exits.get(e[-1] if e else "none", 0) + 1
+
+rounds = sorted({r for r, _t in tick})
+print("round  head2   start   head    start/head2  head/start")
+r_sh2, r_hs = [], []
+for r in rounds:
+    a, b, c = tick[(r, "head2")], tick[(r, "start")], tick[(r, "head")]
+    r_sh2.append(b / a)
+    r_hs.append(c / b)
+    print("%5d  %.3f   %.3f   %.3f   %.4f       %.4f" % (r, a, b, c, b / a, c / b))
+med = {t: statistics.median(tick[(r, t)] for r in rounds) for t in TREES}
+print()
+print("medians of %d rounds (ms): head2 %.4f, start %.4f, head %.4f" % (len(rounds), med["head2"], med["start"], med["head"]))
+print("ratios of the medians: start/head2 %.4f, head/start %.4f" % (med["start"] / med["head2"], med["head"] / med["start"]))
+print("single rounds: start/head2 %.4f to %.4f; head/start %.4f to %.4f; rounds with head/start above 1.10: %d"
+      % (min(r_sh2), max(r_sh2), min(r_hs), max(r_hs), sum(1 for x in r_hs if x > 1.10)))
+print("loads (the 1-minute figure of every uptime line, %d readings): %.2f to %.2f" % (len(loads), min(loads), max(loads)))
+print("state hash behind the last tick, all takes: %s" % ", ".join(sorted(hashes)))
+print("exit lines: %s" % ", ".join("%s x %d" % (k, v) for k, v in sorted(exits.items())))
