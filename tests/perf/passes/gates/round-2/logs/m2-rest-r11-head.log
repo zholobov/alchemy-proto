@@ -1,0 +1,19 @@
+tree head (/private/tmp/claude-501/s/920716249564/scratchpad/pass-gates-2/head), round 11, order head start, Wed Dec 30 08:43:22 PST 2026
+ 8:43  up 13 days, 20:01, 7 users, load averages: 13.24 11.62 10.59
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 13.24 11.62 10.59
+--- rest: the cauldron half full at rest: 2377 cells of water ONE in rows 38 to 70, one readback, the held one from the second tick on ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 0 of them with gas beside it; its state hash after the last tick -5445726393865922208
+  the whole tick on the main thread: mean 1.198 ms, max 1.614 ms (CellTick's own total, the inputs out: mean 1.191 ms, max 1.601 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.003 ms, max 0.008 ms
+    the bridge's build alone (the world's side): mean 0.018 ms, max 0.048 ms; 0.01 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 0.039 ms, max 0.129 ms; 0.02 us a cell of liquid
+    the handoffs: mean 0.023 ms, max 0.137 ms; heat mean 0.274 ms, max 0.491 ms; powder mean 0.676 ms, max 1.038 ms; gas mean 0.006 ms, max 0.020 ms; the sleep flags mean 0.147 ms, max 0.528 ms
+    the bridge's builds since the scene was laid: ran 2, skipped 118 as the identity; chunks active in a tick's passes mean 0.0, max 0 of 108; edits sent a tick mean 0.0, max 0; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair under the budget (load 13.24 11.62 10.59)
+=== done (load 13.24 11.62 10.59) ===
+Loaded 19 substances
+exit 0
+ 8:43  up 13 days, 20:01, 7 users, load averages: 13.24 11.62 10.59

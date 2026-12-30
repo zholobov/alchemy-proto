@@ -1,0 +1,1 @@
+Round 2, Task 10: the 24 gas logs of M2's takes (round-2/logs/m2-gas-r<round>-<tree>.log), each normalised by gates/gas_norm.py.txt (into the plan's working folder, logs/task-10/m2-gas-norm/) and compared by cmp with round-2/logs/e4-gas-base.norm.txt (the base 40d9f59), Wed Dec 30 08:43:56 PST 2026: 24 logs, 0 differ.

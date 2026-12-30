@@ -1,0 +1,50 @@
+M1: every take (plain pass's whole tick, ms; load = uptime's 1-minute figure before and after the take; exit = the probe's exit status)
+| round | order | tree | load before | load after | exit | moving | layered_moving |
+|---|---|---|---|---|---|---|---|
+| 1 | start head base | base | 9.72 | 8.82 | 0 | 110.396 | 111.018 |
+| 1 | start head base | start | 7.61 | 8.00 | 0 | 57.989 | 58.780 |
+| 1 | start head base | head | 8.00 | 9.72 | 0 | 29.839 | 30.015 |
+| 2 | head base start | base | 8.81 | 7.89 | 0 | 117.269 | 116.080 |
+| 2 | head base start | start | 7.89 | 7.38 | 0 | 57.106 | 51.401 |
+| 2 | head base start | head | 8.82 | 8.81 | 0 | 28.952 | 28.227 |
+| 3 | base start head | base | 7.38 | 6.71 | 0 | 101.394 | 107.995 |
+| 3 | base start head | start | 6.71 | 5.51 | 0 | 59.463 | 57.661 |
+| 3 | base start head | head | 5.51 | 5.71 | 0 | 29.250 | 30.884 |
+| 4 | start head base | base | 6.07 | 8.98 | 0 | 112.818 | 121.981 |
+| 4 | start head base | start | 5.71 | 6.15 | 0 | 59.302 | 63.615 |
+| 4 | start head base | head | 6.15 | 6.07 | 0 | 32.538 | 30.643 |
+| 5 | head base start | base | 8.37 | 9.77 | 0 | 115.934 | 149.793 |
+| 5 | head base start | start | 9.77 | 12.23 | 0 | 80.273 | 80.275 |
+| 5 | head base start | head | 8.98 | 8.37 | 0 | 33.386 | 35.235 |
+| 6 | base start head | base | 12.23 | 13.68 | 0 | 154.368 | 169.666 |
+| 6 | base start head | start | 13.68 | 13.10 | 0 | 92.419 | 93.323 |
+| 6 | base start head | head | 13.10 | 13.31 | 0 | 47.277 | 45.576 |
+
+scene moving: the whole tick, median of the takes, ms (least to greatest)
+  base   114.376 (101.394 to 154.368, 6 takes); takes 110.396, 117.269, 101.394, 112.818, 115.934, 154.368
+  start  59.383 (57.106 to 92.419, 6 takes); takes 57.989, 57.106, 59.463, 59.302, 80.273, 92.419
+  head   31.188 (28.952 to 47.277, 6 takes); takes 29.839, 28.952, 29.250, 32.538, 33.386, 47.277
+  M1 head/start: 31.188 / 59.383 = 0.5252 (gate at most 0.60): PASS
+  M1 head/base:  31.188 / 114.376 = 0.2727 (gate at most 0.35): PASS
+  (for reference, start/base: 0.5192)
+  base heat chunks visited (timed pass, mean/max) per take: 99.6/100, 99.6/100, 99.6/100, 99.6/100, 99.6/100, 99.6/100
+  base state hashes (plain, timed) per take: 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 'the two state hashes are equal' in every take: True
+  start heat chunks visited (timed pass, mean/max) per take: 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68
+  start state hashes (plain, timed) per take: 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 'the two state hashes are equal' in every take: True
+  head heat chunks visited (timed pass, mean/max) per take: 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68
+  head state hashes (plain, timed) per take: 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 3357900841158740455,3357900841158740455; 'the two state hashes are equal' in every take: True
+
+scene layered_moving: the whole tick, median of the takes, ms (least to greatest)
+  base   119.030 (107.995 to 169.666, 6 takes); takes 111.018, 116.080, 107.995, 121.981, 149.793, 169.666
+  start  61.198 (51.401 to 93.323, 6 takes); takes 58.780, 51.401, 57.661, 63.615, 80.275, 93.323
+  head   30.764 (28.227 to 45.576, 6 takes); takes 30.015, 28.227, 30.884, 30.643, 35.235, 45.576
+  M1 head/start: 30.764 / 61.198 = 0.5027 (gate at most 0.60): PASS
+  M1 head/base:  30.764 / 119.030 = 0.2585 (gate at most 0.35): PASS
+  (for reference, start/base: 0.5141)
+  base heat chunks visited (timed pass, mean/max) per take: 99.6/100, 99.6/100, 99.6/100, 99.6/100, 99.6/100, 99.6/100
+  base state hashes (plain, timed) per take: 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 'the two state hashes are equal' in every take: True
+  start heat chunks visited (timed pass, mean/max) per take: 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68
+  start state hashes (plain, timed) per take: 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 'the two state hashes are equal' in every take: True
+  head heat chunks visited (timed pass, mean/max) per take: 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68, 67.3/68
+  head state hashes (plain, timed) per take: 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 974940593262287895,974940593262287895; 'the two state hashes are equal' in every take: True
+

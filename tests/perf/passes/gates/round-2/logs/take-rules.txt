@@ -1,0 +1,11 @@
+Round 2, Task 10: the rule for the takes, written Wed Dec 30 08:01:36 PST 2026 before the first take.
+
+Every take is in the tables. Each gate's figure is the median of its rounds'
+takes (M1: six rounds, M2: twelve), with each row's least and greatest take
+beside it. A take is left out of a median only if its own log shows it did
+not finish (a time limit, an exit status other than 0, a missing line); the
+record then names it. Never for the load. No round is repeated to make a
+gate pass; a round beyond the brief's count is announced, with its reason,
+before its figures are read, and all its takes are reported.
+The trees' order rotates every round: M1 "base start head" rotated left by
+r % 3; M2 "start head" rotated left by r % 2.

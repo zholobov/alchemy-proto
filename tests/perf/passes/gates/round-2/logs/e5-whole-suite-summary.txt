@@ -1,0 +1,15 @@
+Round 2, Task 10, Step 4 (E5): the whole unit suite in the checkout, through tests/godot_safe.sh.
+The full log is in the plan's working folder: .superpowers/sdd/2026-12-28-pass-speed-round-2/logs/task-10/e5-whole-suite-head-1.log (738148 bytes), to be archived with the round's records under docs/superpowers/sdd-records/2026-12-28-pass-speed-round-2/.
+Command: GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null
+Commit: checkout 662d407, plus the owner's uncommitted line in project.godot
+Start: Wed Dec 30 08:02:43 PST 2026
+End: Wed Dec 30 08:09:10 PST 2026
+Seconds: 387
+Loads (uptime before; after): 7.66 13.84 15.28;8.61 9.72 12.64
+Totals line (the runner's own, the log's line that begins "Total:"): Total: 1148  Passed: 1148  Failed: 0
+[FAIL] lines: 0
+WARNING lines: 0
+SCRIPT ERROR lines: 0
+PARTIAL RUN lines: 0
+The wrapper's last line: godot_safe: no script error (Godot's exit status 0).
+Exit status of the wrapper: wrapper exit 0

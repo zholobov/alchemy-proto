@@ -1,0 +1,22 @@
+Round 2, Task 10: the unit suite's timing takes (not gates), copied from the
+takes' logs in the plan's working folder
+(.superpowers/sdd/2026-12-28-pass-speed-round-2/logs/task-10/, archived with
+the round's records). Every take through the wrapper of the tree it ran in:
+GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd [-- --suite=test_pass_speed_soak] < /dev/null
+"seconds" is date +%s after the wrapper less date +%s before it. Loads are
+uptime's 1-minute figure written before and after each take. One Godot run at
+a time, in the order below. Every take: the wrapper's last line
+"godot_safe: no script error (Godot's exit status 0).", 0 WARNING, 0 SCRIPT
+ERROR, 0 [FAIL] lines; the one-suite takes print PARTIAL RUN (not runs of record).
+
+order | log                         | tree, where                                 | began    | seconds | load before -> after | Total
+1     | e5-whole-suite-head-1.log   | head 662d407, the repository (E5's run)     | 08:02:43 | 387     | 7.66 -> 8.61         | Total: 1148  Passed: 1148  Failed: 0
+2     | whole-suite-start-1.log     | start 4b7826c, pass-gates-2/start           | 08:09:23 | 314     | 8.73 -> 7.62         | Total: 1121  Passed: 1121  Failed: 0
+3     | whole-suite-head-2.log      | head 662d407, the repository                | 08:14:42 | 410     | 7.57 -> 9.17         | Total: 1148  Passed: 1148  Failed: 0
+4     | soak-start-1.log            | start, the soak alone                       | 08:21:42 | 87      | 8.46 -> 6.05         | Total: 10  Passed: 10  Failed: 0
+5     | soak-head-1.log             | head, the soak alone                        | 08:23:09 | 186     | 6.05 -> 15.42        | Total: 12  Passed: 12  Failed: 0
+6     | soak-start-2.log            | start, the soak alone                       | 08:26:15 | 116     | 15.42 -> 11.47       | Total: 10  Passed: 10  Failed: 0
+7     | soak-head-2.log             | head, the soak alone                        | 08:28:11 | 141     | 11.47 -> 8.25        | Total: 12  Passed: 12  Failed: 0
+
+Date: 2026-12-30 (PST). The integration runner (E5, headless) ran between
+takes 1 and 2: logs/e5-integration-headless.log.

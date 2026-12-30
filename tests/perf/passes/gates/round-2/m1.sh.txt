@@ -1,0 +1,27 @@
+#!/bin/bash
+# Round 2, Task 10, Step 5 (M1): the bridge probe's moving and layered_moving
+# scenes with --parts on the three trees, base (40d9f59), start (4b7826c) and
+# head (662d407). The trees' order rotates every round (round 1's final review,
+# Minor 8): round r runs "base start head" rotated left by r % 3, so six rounds
+# take each of the three orders twice. One Godot run at a time, each with a
+# time limit and < /dev/null, uptime written before and after each take.
+# Round 1's gates/m1.sh.txt with three trees, the rotation and a dry listing.
+# Usage: bash m1.sh.txt <first round> <last round> [dry]
+#   dry: print each round's order and run nothing.
+P=/private/tmp/claude-501/s/920716249564/scratchpad/pass-gates-2
+L=/Users/zholobov/src/gd-alchemy-proto/tests/perf/passes/gates/round-2/logs
+TREES=(base start head)
+order() { # <round>: the trees rotated left by round % 3
+  local k=$(( $1 % 3 )) i out=""
+  for i in 0 1 2; do out="$out ${TREES[$(( (i + k) % 3 ))]}"; done
+  echo $out
+}
+for r in $(seq "$1" "$2"); do
+  if [ "${3:-}" = dry ]; then echo "round $r: $(order "$r")"; continue; fi
+  for t in $(order "$r"); do
+    cd "$P/$t" || exit 1
+    n="m1-r$r-$t.log"
+    { echo "tree $t ($P/$t), round $r, order $(order "$r"), $(date)"; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts --only=moving,layered_moving < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+    echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+  done
+done

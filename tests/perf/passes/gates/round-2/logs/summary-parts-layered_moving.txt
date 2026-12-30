@@ -1,0 +1,69 @@
+scene layered_moving: median of the takes, ms (least to greatest), and its share of the same pass's whole tick
+  base (6 takes)
+    whole tick (plain)                    119.030 (107.995 to 169.666)  100.0 %
+    F1 the bridge's build                  16.419 (14.915 to 23.760)   13.8 %
+    F5 the bridge's apply                   4.401 (3.998 to 6.162)    3.7 %
+    heat                                   12.497 (11.371 to 17.693)   10.5 %
+    powder                                 20.696 (18.889 to 29.080)   17.4 %
+    gas                                    64.213 (58.104 to 91.849)   53.9 %
+    whole tick (timed)                    121.941 (111.575 to 173.127)  100.0 %
+    F3 heat: the pairs' walk               12.371 (11.348 to 17.424)   10.1 %
+    F6 gas: the snapshot                   13.816 (12.802 to 19.723)   11.3 %
+    F4 gas: links                           3.643 (3.292 to 5.060)    3.0 %
+    F2 gas: advection                      30.823 (27.819 to 44.403)   25.3 %
+    F8 gas: diffusion                       9.672 (8.813 to 13.450)    7.9 %
+    F7 gas: the touched cells' refresh      2.800 (2.593 to 3.988)    2.3 %
+    F4 gas: pooling                         4.293 (3.915 to 6.171)    3.5 %
+    F9 powder: the vertical phase           7.591 (6.970 to 10.519)    6.2 %
+    F9 powder: the diagonal phase          10.707 (9.841 to 15.039)    8.8 %
+  start (6 takes)
+    whole tick (plain)                     61.198 (51.401 to 93.323)  100.0 %
+    F1 the bridge's build                  16.143 (13.375 to 25.038)   26.4 %
+    F5 the bridge's apply                   4.349 (3.624 to 6.538)    7.1 %
+    heat                                    9.037 (7.791 to 13.912)   14.8 %
+    powder                                  0.528 (0.452 to 0.804)    0.9 %
+    gas                                    30.355 (25.510 to 45.885)   49.6 %
+    whole tick (timed)                     61.688 (51.471 to 99.555)  100.0 %
+    F3 heat: the pairs' walk                8.689 (7.425 to 14.131)   14.1 %
+    F6 gas: the snapshot                    6.456 (5.476 to 10.296)   10.5 %
+    F4 gas: links                           3.556 (2.995 to 5.428)    5.8 %
+    F2 gas: advection                       9.438 (7.833 to 15.383)   15.3 %
+    F8 gas: diffusion                       3.546 (2.967 to 5.543)    5.7 %
+    F7 gas: the touched cells' refresh      2.827 (2.338 to 4.647)    4.6 %
+    F4 gas: pooling                         4.090 (3.414 to 6.731)    6.6 %
+    F9 powder: the vertical phase           0.286 (0.229 to 0.441)    0.5 %
+    F9 powder: the diagonal phase           0.236 (0.194 to 0.367)    0.4 %
+  head (6 takes)
+    whole tick (plain)                     30.764 (28.227 to 45.576)  100.0 %
+    F1 the bridge's build                   7.534 (6.941 to 11.278)   24.5 %
+    F5 the bridge's apply                   1.597 (1.466 to 2.406)    5.2 %
+    heat                                    4.277 (3.839 to 6.224)   13.9 %
+    powder                                  0.499 (0.475 to 0.724)    1.6 %
+    gas                                    16.087 (14.796 to 23.839)   52.3 %
+    whole tick (timed)                     30.626 (28.859 to 46.727)  100.0 %
+    F3 heat: the pairs' walk                3.781 (3.600 to 5.659)   12.3 %
+    F6 gas: the snapshot                    5.007 (4.783 to 7.609)   16.3 %
+    F4 gas: links                           0.603 (0.587 to 0.958)    2.0 %
+    F2 gas: advection                       5.162 (4.812 to 7.980)   16.9 %
+    F8 gas: diffusion                       1.276 (1.190 to 1.869)    4.2 %
+    F7 gas: the touched cells' refresh      0.746 (0.698 to 1.149)    2.4 %
+    F4 gas: pooling                         2.579 (2.426 to 4.035)    8.4 %
+    F9 powder: the vertical phase           0.270 (0.262 to 0.411)    0.9 %
+    F9 powder: the diagonal phase           0.185 (0.181 to 0.280)    0.6 %
+  head - start and head / start of the medians:
+    whole tick (plain)                   start   61.198  head   30.764  diff  -30.434  ratio 0.503
+    F1 the bridge's build                start   16.143  head    7.534  diff   -8.610  ratio 0.467
+    F5 the bridge's apply                start    4.349  head    1.597  diff   -2.753  ratio 0.367
+    heat                                 start    9.037  head    4.277  diff   -4.760  ratio 0.473
+    powder                               start    0.528  head    0.499  diff   -0.029  ratio 0.946
+    gas                                  start   30.355  head   16.087  diff  -14.268  ratio 0.530
+    whole tick (timed)                   start   61.688  head   30.626  diff  -31.062  ratio 0.496
+    F3 heat: the pairs' walk             start    8.689  head    3.781  diff   -4.908  ratio 0.435
+    F6 gas: the snapshot                 start    6.456  head    5.007  diff   -1.449  ratio 0.776
+    F4 gas: links                        start    3.556  head    0.603  diff   -2.954  ratio 0.169
+    F2 gas: advection                    start    9.438  head    5.162  diff   -4.276  ratio 0.547
+    F8 gas: diffusion                    start    3.546  head    1.276  diff   -2.271  ratio 0.360
+    F7 gas: the touched cells' refresh   start    2.827  head    0.746  diff   -2.080  ratio 0.264
+    F4 gas: pooling                      start    4.090  head    2.579  diff   -1.511  ratio 0.630
+    F9 powder: the vertical phase        start    0.286  head    0.270  diff   -0.016  ratio 0.942
+    F9 powder: the diagonal phase        start    0.236  head    0.185  diff   -0.050  ratio 0.786

@@ -1,0 +1,4 @@
+gas probe, pour, tick 1: median of the twelve takes, ms (least to greatest)
+  total           start 34.377 (25.451 to 43.672)  head 24.024 (18.189 to 29.968)  diff -10.352  ratio 0.699  (takes 12, 12)
+  gas             start 16.510 (12.224 to 20.514)  head 10.338 (7.671 to 12.957)  diff -6.172  ratio 0.626  (takes 12, 12)
+  total less gas  start 17.867 (13.227 to 23.158)  head 13.783 (10.166 to 17.011)  diff -4.083  ratio 0.771  (takes 12, 12)

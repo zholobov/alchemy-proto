@@ -1,0 +1,13 @@
+dry listings, Wed Dec 30 08:01:32 PST 2026
+m1.sh.txt 1 6 dry:
+round 1: start head base
+round 2: head base start
+round 3: base start head
+round 4: start head base
+round 5: head base start
+round 6: base start head
+m2.sh.txt 1 4 dry:
+round 1: head start
+round 2: start head
+round 3: head start
+round 4: start head

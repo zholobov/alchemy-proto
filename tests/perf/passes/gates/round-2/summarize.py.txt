@@ -1,0 +1,174 @@
+"""Round 2, Task 10 (M1, M2): round 1's gates/summarize.py.txt changed for the
+round's trees and gates. What changed: three trees in M1 (base 40d9f59, start
+4b7826c, head 662d407) and two in M2 (start, head); each figure is the median
+of the rounds' takes, given with its least and greatest take (round 1 took
+the mean in M1); the ratios are head over start (M1 at most 0.60, M2 at most
+1.10) and head over base (M1 at most 0.35); every take's row gives the order
+of the trees its round ran in, read from the log's first line.
+
+M1: logs/m1-r<round>-<tree>.log, the bridge probe with --parts on moving and
+layered_moving. The gate's figure is the line "the whole tick on the main
+thread: mean X ms" of each scene's plain pass, the first of the scene's two
+blocks (its head line "--- <scene>:"), never the timed pass's block ("---
+<scene>, the passes timed by their parts:").
+
+M2: logs/m2-rest-r<round>-<tree>.log (the bridge probe's rest scene, the whole
+tick's mean), logs/m2-idle-r<round>-<tree>.log (the idle probe's second row,
+"the same pool with no chunk marked", its whole tick's mean) and
+logs/m2-gas-r<round>-<tree>.log (the gas probe's pour and puff, the first
+tick's total, the whole tick).
+
+A take is left out of a median only by the rule written in
+logs/take-rules.txt before the first take; the list EXCLUDE below holds the
+takes left out by it, each with its reason (empty unless the record says
+otherwise).
+
+Usage: python3 -B summarize.py.txt <round-2 folder> m1|m2"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+G = sys.argv[1]
+WHAT = sys.argv[2]
+L = os.path.join(G, "logs")
+EXCLUDE = {}  # (kind, round, tree) -> reason
+
+
+def loads(text):
+    return re.findall(r"load averages: ([0-9.]+)", text)
+
+
+def exit_line(text):
+    m = re.search(r"^exit (\d+)$", text, re.M)
+    return m.group(1) if m else "none"
+
+
+def order_of(text):
+    m = re.search(r"order ([a-z ]+), ", text.split("\n", 1)[0])
+    return m.group(1) if m else "-"
+
+
+def mean_of(block, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", block)
+    return float(m.group(1)) if m else None
+
+
+def blocks(text):
+    out = {}
+    for b in re.split(r"\n(?=--- )", text):
+        head = b.split("\n", 1)[0]
+        m = re.match(r"--- (\w+)(, the passes timed by their parts)?:", head)
+        if m:
+            out[(m.group(1), bool(m.group(2)))] = b
+    return out
+
+
+def rounds_of(kind):
+    rs = set()
+    for p in glob.glob(os.path.join(L, "%s-r*-*.log" % kind)):
+        rs.add(int(re.search(r"-r(\d+)-", os.path.basename(p)).group(1)))
+    return sorted(rs)
+
+
+def med(vals):
+    return "%.3f (%.3f to %.3f, %d takes)" % (statistics.median(vals), min(vals), max(vals), len(vals))
+
+
+def m1():
+    trees = ["base", "start", "head"]
+    scenes = ["moving", "layered_moving"]
+    data = {}
+    print("M1: every take (plain pass's whole tick, ms; load = uptime's 1-minute figure before and after the take; exit = the probe's exit status)")
+    print("| round | order | tree | load before | load after | exit | moving | layered_moving |")
+    print("|---|---|---|---|---|---|---|---|")
+    for r in rounds_of("m1"):
+        for t in trees:
+            text = open(os.path.join(L, "m1-r%d-%s.log" % (r, t)), errors="replace").read()
+            bl = blocks(text)
+            ld = loads(text)
+            row = {}
+            for s in scenes:
+                plain = bl.get((s, False), "")
+                timed = bl.get((s, True), "")
+                d = {"tick": mean_of(plain, "the whole tick on the main thread:")}
+                hv = re.search(r"the pairs' walk mean [0-9.]+ ms, max [0-9.]+ ms \(mean ([0-9.]+), max (\d+) chunks visited", timed)
+                d["visited"] = (hv.group(1), hv.group(2)) if hv else ("-", "-")
+                d["hashes"] = re.findall(r"state hash after the last tick (-?\d+)", plain + timed)
+                d["equal_line"] = "the two state hashes are equal" in timed
+                row[s] = d
+                if ("m1", r, t) not in EXCLUDE:
+                    data.setdefault((t, s), []).append(d)
+            mark = (" (left out: %s)" % EXCLUDE[("m1", r, t)]) if ("m1", r, t) in EXCLUDE else ""
+            print("| %d | %s | %s | %s | %s | %s | %.3f | %.3f |%s" % (
+                r, order_of(text), t, ld[0] if ld else "-", ld[-1] if ld else "-", exit_line(text),
+                row["moving"]["tick"], row["layered_moving"]["tick"], mark))
+    print()
+    for s in scenes:
+        print("scene %s: the whole tick, median of the takes, ms (least to greatest)" % s)
+        m = {}
+        for t in trees:
+            vals = [d["tick"] for d in data[(t, s)]]
+            m[t] = statistics.median(vals)
+            print("  %-6s %s; takes %s" % (t, med(vals), ", ".join("%.3f" % v for v in vals)))
+        r1 = m["head"] / m["start"]
+        r2 = m["head"] / m["base"]
+        print("  M1 head/start: %.3f / %.3f = %.4f (gate at most 0.60): %s" % (m["head"], m["start"], r1, "PASS" if r1 <= 0.60 else "MISS"))
+        print("  M1 head/base:  %.3f / %.3f = %.4f (gate at most 0.35): %s" % (m["head"], m["base"], r2, "PASS" if r2 <= 0.35 else "MISS"))
+        print("  (for reference, start/base: %.4f)" % (m["start"] / m["base"]))
+        for t in trees:
+            print("  %s heat chunks visited (timed pass, mean/max) per take: %s" % (t, ", ".join("%s/%s" % d["visited"] for d in data[(t, s)])))
+            print("  %s state hashes (plain, timed) per take: %s; 'the two state hashes are equal' in every take: %s" % (
+                t, "; ".join(",".join(d["hashes"]) for d in data[(t, s)]), all(d["equal_line"] for d in data[(t, s)])))
+        print()
+
+
+def m2():
+    trees = ["start", "head"]
+
+    def rest(text):
+        return mean_of(blocks(text).get(("rest", False), ""), "the whole tick on the main thread:")
+
+    def idle(text):
+        m = re.search(r"--- the same pool with no chunk marked[^\n]*\n\s*the whole tick: mean ([0-9.]+) ms", text)
+        return float(m.group(1)) if m else None
+
+    def gas_first(scene):
+        def f(text):
+            m = re.search(r"--- %s:.*?\ntick +1: [^\n]*total +([0-9.]+) ms" % scene, text, re.S)
+            return float(m.group(1)) if m else None
+        return f
+
+    rows = [("rest", "rest", rest), ("idle", "idle", idle),
+            ("gas", "pour", gas_first("pour")), ("gas", "puff", gas_first("puff"))]
+    for kind, label, f in rows:
+        print("M2 %s: every take, ms (load before/after; exit; the round's order)" % label)
+        vals = {"start": [], "head": []}
+        for r in rounds_of("m2-" + kind):
+            cells = []
+            od = "-"
+            for t in trees:
+                text = open(os.path.join(L, "m2-%s-r%d-%s.log" % (kind, r, t)), errors="replace").read()
+                od = order_of(text)
+                v = f(text)
+                ld = loads(text)
+                left = ("m2-" + kind, r, t) in EXCLUDE
+                if not left:
+                    vals[t].append(v)
+                cells.append("%s %.3f (load %s/%s; exit %s)%s" % (
+                    t, v, ld[0] if ld else "-", ld[-1] if ld else "-", exit_line(text),
+                    " LEFT OUT: " + EXCLUDE[("m2-" + kind, r, t)] if left else ""))
+            print("  r%-2d [%s] %s" % (r, od, " | ".join(cells)))
+        ms = statistics.median(vals["start"])
+        mh = statistics.median(vals["head"])
+        ratio = mh / ms
+        print("  medians: start %s, head %s" % (med(vals["start"]), med(vals["head"])))
+        print("  M2 ratio head/start of the medians: %.3f / %.3f = %.4f (gate at most 1.10): %s" % (mh, ms, ratio, "PASS" if ratio <= 1.10 else "MISS"))
+        print()
+
+
+if WHAT == "m1":
+    m1()
+else:
+    m2()

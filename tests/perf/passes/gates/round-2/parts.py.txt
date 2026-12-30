@@ -1,0 +1,108 @@
+"""Round 2, Task 10, Step 7: each form's own part, read from the gate's own
+takes (no further run).
+
+m1: from M1's logs (logs/m1-r<round>-<tree>.log), for one scene, the median
+of the six takes of every line a form changed, on each tree, with its least
+and greatest take and its share of the same pass's whole tick (the median
+line over the median tick of the same block). The plain pass's lines (the
+first block of the scene): the whole tick, the bridge's build (F1), the
+bridge's apply (F5), heat, powder, gas. The timed pass's lines (the block
+"<scene>, the passes timed by their parts"): its whole tick, heat's pairs'
+walk (F3), gas's snapshot (F6, the bodies' rebuild in it), links (F4),
+advection (F2), diffusion (F8), the touched cells' refresh (F7), pooling
+(F4), the powder pass's vertical and diagonal phases (F9).
+
+pour: from M2's gas logs (logs/m2-gas-r<round>-<tree>.log), the pour's
+first tick: the gas line, the total line and the total less the gas (what
+the tick spent outside the gas pass: the powder pass with heat, the handoffs
+and the sleep flags; the gas probe prints no line of the powder pass alone).
+
+Usage: python3 -B parts.py.txt <round-2 folder> m1 <scene>
+       python3 -B parts.py.txt <round-2 folder> pour"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+L = os.path.join(sys.argv[1], "logs")
+TREES = ["base", "start", "head"]
+
+PLAIN = [("whole tick (plain)", "the whole tick on the main thread:"),
+         ("F1 the bridge's build", "the bridge's build alone"),
+         ("F5 the bridge's apply", "the bridge's apply"),
+         ("heat", "; heat"), ("powder", "; powder"), ("gas", "; gas")]
+TIMED = [("whole tick (timed)", "the whole tick on the main thread:"),
+         ("F3 heat: the pairs' walk", "the pairs' walk"),
+         ("F6 gas: the snapshot", "the snapshot"),
+         ("F4 gas: links", "; links"),
+         ("F2 gas: advection", "; advection"),
+         ("F8 gas: diffusion", "; diffusion"),
+         ("F7 gas: the touched cells' refresh", "; the touched cells' refresh"),
+         ("F4 gas: pooling", "; pooling"),
+         ("F9 powder: the vertical phase", "the vertical phase"),
+         ("F9 powder: the diagonal phase", "; the diagonal phase")]
+
+
+def mean_of(block, label):
+    m = re.search(re.escape(label) + r"[^m]*?mean ([0-9.]+) ms", block)
+    return float(m.group(1)) if m else None
+
+
+def cut(text, scene):
+    plain = timed = ""
+    for b in re.split(r"\n(?=--- )", text):
+        if b.startswith("--- %s:" % scene):
+            plain = b
+        elif b.startswith("--- %s, the passes timed by their parts:" % scene):
+            timed = b
+    return plain, timed
+
+
+def m1(scene):
+    vals = {}
+    for t in TREES:
+        paths = sorted(glob.glob(os.path.join(L, "m1-r*-%s.log" % t)))
+        for p in paths:
+            plain, timed = cut(open(p, errors="replace").read(), scene)
+            for name, label in PLAIN:
+                vals.setdefault((t, name), []).append(mean_of(plain, label))
+            for name, label in TIMED:
+                vals.setdefault((t, name), []).append(mean_of(timed, label))
+    print("scene %s: median of the takes, ms (least to greatest), and its share of the same pass's whole tick" % scene)
+    for t in TREES:
+        tp = statistics.median(vals[(t, "whole tick (plain)")])
+        tt = statistics.median(vals[(t, "whole tick (timed)")])
+        print("  %s (%d takes)" % (t, len(vals[(t, "whole tick (plain)")])))
+        for names, tick in (([n for n, _ in PLAIN], tp), ([n for n, _ in TIMED], tt)):
+            for n in names:
+                v = vals[(t, n)]
+                print("    %-36s %8.3f (%.3f to %.3f)  %5.1f %%" % (n, statistics.median(v), min(v), max(v), 100.0 * statistics.median(v) / tick))
+    print("  head - start and head / start of the medians:")
+    for n, _ in PLAIN + TIMED:
+        s = statistics.median(vals[("start", n)])
+        h = statistics.median(vals[("head", n)])
+        print("    %-36s start %8.3f  head %8.3f  diff %+8.3f  ratio %s" % (n, s, h, h - s, ("%.3f" % (h / s)) if s else "-"))
+
+
+def pour():
+    print("gas probe, pour, tick 1: median of the twelve takes, ms (least to greatest)")
+    g = {}
+    for t in ("start", "head"):
+        for p in sorted(glob.glob(os.path.join(L, "m2-gas-r*-%s.log" % t))):
+            m = re.search(r"--- pour:.*?\ntick +1: [^\n]*gas +([0-9.]+) ms, total +([0-9.]+) ms", open(p, errors="replace").read(), re.S)
+            gas, total = float(m.group(1)), float(m.group(2))
+            g.setdefault((t, "gas"), []).append(gas)
+            g.setdefault((t, "total"), []).append(total)
+            g.setdefault((t, "total less gas"), []).append(total - gas)
+    for n in ("total", "gas", "total less gas"):
+        s, h = g[("start", n)], g[("head", n)]
+        print("  %-15s start %.3f (%.3f to %.3f)  head %.3f (%.3f to %.3f)  diff %+.3f  ratio %.3f  (takes %d, %d)" % (
+            n, statistics.median(s), min(s), max(s), statistics.median(h), min(h), max(h),
+            statistics.median(h) - statistics.median(s), statistics.median(h) / statistics.median(s), len(s), len(h)))
+
+
+if sys.argv[2] == "m1":
+    m1(sys.argv[3])
+else:
+    pour()

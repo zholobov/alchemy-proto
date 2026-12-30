@@ -1,0 +1,2 @@
+diff spike-1/hashes/h_base.txt gates/round-2/logs/e4-hashes-head.txt, Wed Dec 30 08:02:14 PST 2026
+diff exit 0
