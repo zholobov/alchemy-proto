@@ -34,14 +34,7 @@ func _init() -> void:
 		if file_name.begins_with("test_") and file_name.ends_with(".gd") and wanted(file_name, suite):
 			matched += 1
 			var path := "res://tests/unit/" + file_name
-			var script := load(path)
-			if script and script.has_method("run_tests"):
-				var suite_results: Variant = script.run_tests()
-				if not suite_results is Array:
-					results.append(_null_result(file_name, "run_tests() returned no Array"))
-				else:
-					for r in suite_results:
-						results.append(checked(r, file_name))
+			results.append_array(results_of(load(path), file_name))
 		file_name = dir.get_next()
 	dir.list_dir_end()
 
@@ -74,7 +67,31 @@ func _init() -> void:
 	quit(0 if failed == 0 else 1)
 
 
-func _null_result(suite: String, why: String) -> Dictionary:
+static func results_of(script: Variant, file_name: String) -> Array[Dictionary]:
+	## What the run lists for one suite file, given what `load` handed back
+	## for it. Null (the file did not load) and a script with no run_tests
+	## (a file that does not parse loads as such a script, its parse error
+	## in the console) each give one failing result named after the file,
+	## so the file counts in the totals; a run_tests that returns no Array
+	## gives _null_result's failure; each result it returns goes through
+	## checked.
+	var listed: Array[Dictionary] = []
+	if not script is Object:
+		listed.append({"name": file_name, "pass": false, "msg": "the file did not load (read the console)"})
+		return listed
+	if not (script as Object).has_method("run_tests"):
+		listed.append({"name": file_name, "pass": false, "msg": "the script has no run_tests() (a parse error? read the console)"})
+		return listed
+	var suite_results: Variant = script.run_tests()
+	if not suite_results is Array:
+		listed.append(_null_result(file_name, "run_tests() returned no Array"))
+		return listed
+	for r in suite_results:
+		listed.append(checked(r, file_name))
+	return listed
+
+
+static func _null_result(suite: String, why: String) -> Dictionary:
 	## A failure standing in for a result the suite did not produce: a suite
 	## whose dependency failed to parse returns null from each of its tests.
 	return {"name": suite, "pass": false, "msg": why + " (half-compiled suite? read the console for the parse error)"}

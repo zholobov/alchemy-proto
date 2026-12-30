@@ -15,6 +15,7 @@ static func run_tests() -> Array:
 		_test_unit_runner_suite_of_args(),
 		_test_unit_runner_wanted(),
 		_test_unit_runner_checked_result(),
+		_test_unit_runner_results_of_a_script(),
 	]
 
 
@@ -74,3 +75,53 @@ static func _test_unit_runner_checked_result() -> Dictionary:
 	ok = ok and null_r["pass"] == false and short["pass"] == false
 	return H.result("unit_runner_checked_result", ok, "expected the result kept and three failures named test_x.gd; got %s, %s, %s and %s" % [
 		str(kept), str(empty), str(null_r), str(short)])
+
+
+static func _test_unit_runner_results_of_a_script() -> Dictionary:
+	## results_of lists what one suite file gives, from what load handed
+	## back for it. Each script is made here in memory (GDScript.new(), its
+	## source_code, reload()), never a file that does not parse, whose
+	## printed parse error would make the wrapper call the run invalid.
+	## (a) null, a file that did not load: not an Object, so one result,
+	## {"name": "test_x.gd", "pass": false, "msg": "the file did not load
+	## (read the console)"}, the file's own name and results_of's text.
+	## (b) a script of "extends RefCounted" alone, which parses and has no
+	## run_tests (a file that does not parse loads as such a script, the
+	## hole's log shows): one result, the file's name, pass false and the
+	## text "the script has no run_tests() (a parse error? read the
+	## console)". (c) a run_tests returning 7, no Array: _null_result's
+	## failure, {"name": "test_x.gd", "pass": false, "msg": "run_tests()
+	## returned no Array" + " (half-compiled suite? read the console for the
+	## parse error)"}. (d) a run_tests returning [{"name": "a", "pass":
+	## true, "msg": "m"}, {}]: each through checked, so two results, the
+	## first the well-formed Dictionary itself and the second what checked
+	## gives for {}, which lacks all three keys: pass false, name
+	## "test_x.gd". Each case is an exact equality on the Array returned.
+	## Break: results_of returning an empty Array for null (mutation-12-1,
+	## (a) got []), for a script with no run_tests, the hole itself
+	## (mutation-12-2, (b) got []), or for a run_tests that returns no Array
+	## (mutation-12-3, (c) got []): each one-suite run of test_unit_runner
+	## lists this test [FAIL] and reads "Total: 4  Passed: 3  Failed: 1".
+	var no_suite := GDScript.new()
+	no_suite.source_code = "extends RefCounted\n"
+	var no_suite_err := no_suite.reload()
+	var seven := GDScript.new()
+	seven.source_code = "extends RefCounted\n\n\nstatic func run_tests() -> int:\n\treturn 7\n"
+	var seven_err := seven.reload()
+	var two := GDScript.new()
+	two.source_code = "extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn [{\"name\": \"a\", \"pass\": true, \"msg\": \"m\"}, {}]\n"
+	var two_err := two.reload()
+
+	var got_a := RUNNER.results_of(null, "test_x.gd")
+	var got_b := RUNNER.results_of(no_suite, "test_x.gd")
+	var got_c := RUNNER.results_of(seven, "test_x.gd")
+	var got_d := RUNNER.results_of(two, "test_x.gd")
+	var want_a: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "the file did not load (read the console)"}]
+	var want_b: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "the script has no run_tests() (a parse error? read the console)"}]
+	var want_c: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "run_tests() returned no Array (half-compiled suite? read the console for the parse error)"}]
+	var ok := no_suite_err == OK and seven_err == OK and two_err == OK
+	ok = ok and got_a == want_a and got_b == want_b and got_c == want_c
+	ok = ok and got_d.size() == 2 and got_d[0] == {"name": "a", "pass": true, "msg": "m"}
+	ok = ok and got_d.size() == 2 and got_d[1]["pass"] == false and got_d[1]["name"] == "test_x.gd"
+	return H.result("unit_runner_results_of_a_script", ok, "expected (a) %s, (b) %s, (c) %s and (d) the good result then a failure named test_x.gd; reload gave %d, %d, %d; got %s, %s, %s and %s" % [
+		str(want_a), str(want_b), str(want_c), no_suite_err, seven_err, two_err, str(got_a), str(got_b), str(got_c), str(got_d)])
