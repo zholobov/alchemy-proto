@@ -57,7 +57,13 @@ extends RefCounted
 ##    traps it at the next tick (the entrainment of 7.4). A sky cell is
 ##    exempt (ruling R76): nothing of the merge enters it (step 3), so the
 ##    merge closes no sky cell; its gas stays as the gas pass left it and
-##    it stays an exit for the gas of a cell the merge does close;
+##    it stays an exit for the gas of a cell the merge does close. In a
+##    build whose readback has no overflow entry the blob's test of a cell
+##    that holds a portion and is no wall is one walk of its slots and one
+##    of its merge slots, with gas_quantity, room and _closes written in
+##    place and the arrays read through locals taken once, counting such
+##    cells (blob_tested); in a build that has one, gas_quantity and
+##    _closes themselves test each cell;
 ## 3. in cell order, the portions enter through add_with_energy: first the
 ##    escaped portions carried from the previous build (below), then the
 ##    cell's merge slots as OWNER_LIQUID with their amounts and energies (a
@@ -487,6 +493,13 @@ var builds_skipped := 0
 ## (the liquid rests) leaves the last walk's figure. A count for the
 ## tests, not state: no hash and no save holds it.
 var shares_in_place := 0
+## The cells of the last build that ran whose blob test _displace made in
+## its loop: each cell of the build's list that holds a portion and is no
+## wall, in a build whose readback has no overflow entry (counted before
+## its gas is tested). Set to 0 at _displace's head; a build that is not
+## made (the identity) leaves the last figure. A count for the tests, not
+## state: no hash and no save holds it.
+var blob_tested := 0
 ## The cells the last build that ran left a liquid-owned portion in,
 ## ascending (plan Task 22b): the cells step 1 of the next build drops,
 ## the cells the apply forms its SET_ENERGY figures for and the cells
@@ -1486,10 +1499,66 @@ func _displace(sleep: ChunkSleep, cells: PackedInt32Array) -> void:
 	## Step 2: the blob, ascending, and the displacement law over it with
 	## keep 0 and the exits the merge does not close. The blob's cells are
 	## among `cells`, the cells of steps 2 and 3: the merge closes no cell
-	## it does not name.
+	## it does not name. A cell of `cells` that holds no portion or is a
+	## wall joins no blob. In a build whose readback has no overflow entry
+	## each other cell is tested in one walk of its slots (its gas, as
+	## CellWorld.gas_quantity sums it, and the room-taking amounts that
+	## CellWorld.room takes from one cell) and, when it holds gas and is no
+	## sky cell, one walk of its merge slots (the merge's room-taking sum
+	## and its liquid, as _closes sums them with no overflow entry), and
+	## counted in blob_tested; in a build that has one, gas_quantity and
+	## _closes test it.
+	blob_tested = 0
 	var blob := PackedInt32Array()
+	var count_a := world.count
+	var mask_a := world.mask
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var amt_a := world.amount
+	var r_sub := readback.slot_substance
+	var r_amt := readback.slot_amount
+	var r_kind := readback.slot_kind
+	var no_overflow := _overflow_of.is_empty()
 	for cell in cells:
-		if world.count[cell] != 0 and world.mask[cell] != CellWorld.MASK_WALL and world.gas_quantity(cell) > 0 and _closes(cell):
+		var held := count_a[cell]
+		var m := mask_a[cell]
+		if held == 0 or m == CellWorld.MASK_WALL:
+			continue
+		if not no_overflow:
+			if world.gas_quantity(cell) > 0 and _closes(cell):
+				blob.append(cell)
+			continue
+		blob_tested += 1
+		var base := cell * CellWorld.SLOTS
+		var gas := 0
+		var taken := 0
+		# In place: CellWorld.gas_quantity
+		# In place: CellWorld.room
+		# In place: CellWorld.is_room_taking
+		for k in range(held):
+			var i := base + k
+			if own_a[i] == CellWorld.OWNER_GAS:
+				gas += amt_a[i]
+			elif solv_a[i] == -1:
+				taken += amt_a[i]
+		if gas <= 0:
+			continue
+		# In place: LiquidBridge._closes
+		# In place: CellWorld.room
+		# In place: LiquidBridge._merge_room_taking
+		# In place: LiquidBridge._merge_liquid
+		# In place: BridgeReadback.cell_fill_liquid
+		if m == CellWorld.MASK_SKY:
+			continue
+		var at := cell * LiquidConstants.MERGE_SLOTS
+		var merge_room := 0
+		var merge_liquid := 0
+		for k in range(LiquidConstants.MERGE_SLOTS):
+			if r_sub[at + k] != 0:
+				merge_room += r_amt[at + k]
+				if r_kind[at + k] != LiquidConstants.KIND_GAS:
+					merge_liquid += r_amt[at + k]
+		if maxi(0, FixedMath.FRAC_ONE - taken) - merge_room <= 0 and merge_liquid >= CellWorld.LIQ_MIN_Q:
 			blob.append(cell)
 	if blob.is_empty():
 		return

@@ -50,7 +50,9 @@ static func set_references(t: CellTick) -> void:
 	## and the gas pass writes its advection's pass_by_dead before every
 	## advection run; its links and diffusion are the round's-start walks)
 	## and, when the tick has a solver, the bridge by ReferenceBridgeWalks
-	## made on the tick's world and props. The bridge has no public setting
+	## made on the tick's world and props (its apply's two walks and its
+	## build's blob the round's-start walks, the blob's displacement law
+	## ReferenceGasDisplacement.run). The bridge has no public setting
 	## to carry: its public members are state (the ledger, the readback,
 	## the edits, the obstacle mask, the rows that wait or are carried), so
 	## the replacement is sound only on a tick that has not run, where every
@@ -99,7 +101,10 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## LiquidBridge.shares_in_place (form F5), which the bridge's
 	## _form_set_energy sets to 0 at its head and a ReferenceBridgeWalks
 	## never writes (0 on a tick without a solver, whose bridge makes no
-	## apply).
+	## apply); "blob_tested", LiquidBridge.blob_tested (form F1's first
+	## half), which the bridge's _displace sets to 0 at its head and a
+	## ReferenceBridgeWalks never writes (0 on a tick without a solver,
+	## whose bridge makes no build).
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
@@ -111,6 +116,7 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	counts["flood_cells"] = 0 if t.gas.field == null else t.gas.field.flood_cells
 	counts["list_refreshed"] = 0 if t.gas.field == null else t.gas.field.list_refreshed
 	counts["shares_in_place"] = t.bridge.shares_in_place
+	counts["blob_tested"] = t.bridge.blob_tested
 	return counts
 
 

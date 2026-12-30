@@ -1,32 +1,41 @@
 class_name ReferenceBridgeWalks
 extends LiquidBridge
 ## A test helper, not a suite (no test_ prefix): the liquid bridge with
-## the two walks of its apply that cross the world in the form they had
-## at the start of the pass-speed plan's second round (design
-## 2026-12-28, section 15; form F5), the reference of
-## bridge_apply_walks_are_the_reference_walks and
-## bridge_shares_in_place_count (tests/unit/test_bridge_walks.gd, with the
-## scenes and their readers in tests/unit/bridge_walks.gd) and of the
-## soak's third tick (tests/unit/test_pass_speed_soak.gd,
-## PassSpeedHelpers.set_references puts one in a tick's bridge's place
-## when the tick has a solver). The round wrote
-## LiquidBridge._form_set_energy with CellWorld.liquid_energy_share
-## (liquid_fine_mass, energy_share, thermal_mass_fine,
-## thermal_mass_fine_of) in the loop over a cell's slots for a cell that
-## is no wall and holds no dissolved portion, the fine masses formed from
-## the tables _fine_tables forms at the walk's head, and the walk of
-## LiquidBridge._form_mask over the chunks written with is_obstacle
-## (powder_amount, owner_amount) in its loop, the arrays of both read
-## through locals taken once, with no result moved; this class is what
-## "no result" is held against: _form_set_energy and _form_mask below are
-## the round's-start text, statement for statement. Everything else (the
-## build, the apply that calls the two, is_obstacle, the load, the save,
-## _fine_tables, which only the product's _form_set_energy calls) is the
-## product's own. It adds no count and increments none: the product
-## counts shares_in_place in its _form_set_energy alone, the one
-## overridden here, so a reference reads 0 behind every apply. A law of
-## the bridge that changes on purpose changes here too, or the
-## differential says so. This is not ReferenceLiquidBridge
+## the two walks of its apply that cross the world and the blob's walk of
+## its build in the form they had at the start of the pass-speed plan's
+## second round (design 2026-12-28, section 15; forms F5 and F1's first
+## half), the reference of bridge_apply_walks_are_the_reference_walks,
+## bridge_shares_in_place_count, bridge_blob_is_the_reference_blob and
+## bridge_blob_tested_count (tests/unit/test_bridge_walks.gd, with the
+## scenes and their readers in tests/unit/bridge_walks.gd and
+## tests/unit/bridge_blob_walks.gd) and of the soak's third tick
+## (tests/unit/test_pass_speed_soak.gd, PassSpeedHelpers.set_references
+## puts one in a tick's bridge's place when the tick has a solver). The
+## round wrote LiquidBridge._displace with CellWorld.gas_quantity,
+## CellWorld.room and LiquidBridge._closes written in one walk of a cell's
+## slots and its merge slots, for a build whose readback has no overflow
+## entry, and GasDisplacement.run by arrays (ReferenceGasDisplacement holds
+## its round's-start text); _displace below is the round's-start text with
+## the call of the displacement law naming ReferenceGasDisplacement.run.
+## The round wrote LiquidBridge._form_set_energy with
+## CellWorld.liquid_energy_share (liquid_fine_mass, energy_share,
+## thermal_mass_fine, thermal_mass_fine_of) in the loop over a cell's
+## slots for a cell that is no wall and holds no dissolved portion, the
+## fine masses formed from the tables _fine_tables forms at the walk's
+## head, and the walk of LiquidBridge._form_mask over the chunks written
+## with is_obstacle (powder_amount, owner_amount) in its loop, the arrays
+## of both read through locals taken once, with no result moved; this
+## class is what "no result" is held against: _form_set_energy,
+## _form_mask and _displace below are the round's-start text, statement
+## for statement (_displace but the one token above). Everything else (the
+## build that calls _displace, the apply that calls the two, is_obstacle,
+## _closes, the load, the save, _fine_tables, which only the product's
+## _form_set_energy calls) is the product's own. It adds no count and
+## increments none: the product counts shares_in_place in its
+## _form_set_energy alone and blob_tested in its _displace alone, the two
+## overridden here, so a reference reads 0 in each behind every apply and
+## every build. A law of the bridge that changes on purpose changes here
+## too, or the differential says so. This is not ReferenceLiquidBridge
 ## (tests/unit/reference_liquid_bridge.gd), the bridge before plan Task
 ## 22b that the rest suite's third run uses.
 
@@ -116,3 +125,23 @@ func _form_mask(sleep: ChunkSleep) -> bool:
 					obstacle_mask[cell] = entry
 					differs = true
 	return differs
+
+
+func _displace(sleep: ChunkSleep, cells: PackedInt32Array) -> void:
+	## Step 2: the blob, ascending, and the displacement law over it with
+	## keep 0 and the exits the merge does not close. The blob's cells are
+	## among `cells`, the cells of steps 2 and 3: the merge closes no cell
+	## it does not name.
+	## The round's-start text, statement for statement, but one token: the
+	## call names ReferenceGasDisplacement.run, the displacement law's
+	## round's-start text, where the round's start named
+	## GasDisplacement.run (a static function, which no subclass can stand
+	## in for), so that the build of a tick of references runs the law of
+	## the round's start whole.
+	var blob := PackedInt32Array()
+	for cell in cells:
+		if world.count[cell] != 0 and world.mask[cell] != CellWorld.MASK_WALL and world.gas_quantity(cell) > 0 and _closes(cell):
+			blob.append(cell)
+	if blob.is_empty():
+		return
+	ReferenceGasDisplacement.run(world, props, sleep, blob, false, func(c: int) -> bool: return not _closes(c))

@@ -12,7 +12,17 @@ extends RefCounted
 ## exact equality.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const D := preload("res://tests/unit/displacement_walks.gd")
 const ONE := FixedMath.FRAC_ONE
+## The witnesses of displacement_run_is_the_reference_run, in the order its
+## list is asserted.
+const WITNESSES: PackedStringArray = ["line distance 0", "line distance 1", "line distance 2", "line distance 3",
+	"line distance 4", "block several at a distance", "block remainder with the first target",
+	"block remainder with the giver", "walled unreached", "wall up", "wall down", "wall left", "wall right",
+	"twice taken twice", "edge top row", "edge second row", "edge bottom row", "edge row above the bottom",
+	"edge first column", "edge second column", "edge last column", "edge column before the last", "empty blob",
+	"refused exit", "full keeps all", "fickle no target", "oblong", "block hot cell", "block six slots", "sky neighbour",
+	"refused move", "quantum kept", "meet slot order", "detour refused neighbour", "stale deep cell", "oblong second row"]
 
 
 static func run_tests() -> Array:
@@ -21,6 +31,7 @@ static func run_tests() -> Array:
 		_test_keep_zero_gives_all(),
 		_test_keep_zero_leaves_no_remainder(),
 		_test_target_predicate(),
+		_test_run_is_the_reference_run(),
 	]
 
 
@@ -297,3 +308,103 @@ static func _test_target_predicate() -> Dictionary:
 			"unchanged" if shut.state_hash() == before else "changed", sleep_shut.changed[0],
 			H.gas_of(shut, 1, 0, H.AIR), shut.energy[1]]
 	return H.result("displacement_target_predicate", ok, msg)
+
+
+static func _test_run_is_the_reference_run() -> Dictionary:
+	## Form F1's first half against its reference: GasDisplacement.run (the
+	## blob's membership and the exit distances in arrays a cell, a cell's
+	## open neighbours by _neighbours_into, the cells of each distance from a
+	## stable bucketing of the blob) held to ReferenceGasDisplacement.run, the
+	## round's-start text. Each case of DisplacementWalks (its header lays
+	## them) is run twice for keep_pore_gas false and twice for true, once
+	## by each run, on worlds built alike with the same arguments, each run
+	## with its own sleeper and an is_target that writes every cell it is
+	## asked, with its answer, into its own list; the two runs of a case
+	## leave the same worlds and the same marks
+	## (PassSpeedHelpers.worlds_differ) and ask the same cells in the same
+	## order with the same answers (DisplacementWalks.differs).
+	## Witnesses, read off the reference's runs (DisplacementWalks.note: the
+	## world before a run is the case's world, built again), as an exact list
+	## (WITNESSES). "line distance 0" to "4": a blob cell of the line at each
+	## exit distance (DisplacementWalks.distances: the law's breadth-first
+	## walk written again by name, up, down, left, right) that held gas and
+	## holds none behind the run with keep_pore_gas false (each gives all it
+	## holds downhill, the farthest first, and the exit (8, 5) takes it).
+	## "block several at a distance": a distance of the block held by two
+	## cells or more (0: five cells; 1: three). "block remainder with the
+	## first target": with keep_pore_gas false the corner (6, 4) gives its
+	## air ONE + 21, odd, to its two exits: share (ONE + 21) / 2 = 524_298
+	## each and the remainder 1 to the first, (6, 3) above, and its steam
+	## 1 (share 0) whole to (6, 3) as well, so (6, 3) gains 524_300 and
+	## (7, 4) 524_298, two more, and the corner holds no gas. "block
+	## remainder with the giver": with keep_pore_gas true the corner's air
+	## gives out = 996_167 (the header's chain), share 498_083 a side and the
+	## remainder 1 stays: its air is (ONE + 21) - 996_167 + 1, the two exits
+	## gain alike (the steam's out, (1 * 996_148) >> 20, is 0). "walled
+	## unreached": a blob cell no path reaches whose gas, above 0, is where
+	## it was. "wall up", "down", "left", "right": a blob cell of the walled
+	## case with a wall neighbour on that side ((8, 9): up, down, left;
+	## (9, 9): right). "twice taken twice": with keep_pore_gas true the twice
+	## listed (4, 2), at distance 1, holds less gas behind the run than
+	## behind the reference's run of the blob that lists it once (each take
+	## gives what leaves of what it holds then). "edge ...": the edge case's
+	## blob holds a cell in row 0, in row 1, in the last row, in the row above
+	## it, in column 0, in column 1, in the last column and in the one before
+	## it. "empty blob": the empty case asks nothing and leaves the world's
+	## hash. "refused exit": the refuse case's is_target answered 0 and 1.
+	## "full keeps all": with keep_pore_gas true (9, 3), its room R_MIN_Q,
+	## holds the gas it held. "fickle no target": (9, 2) at distance 0 holds
+	## the gas it held, its exit (9, 3) asked twice (accepted, then
+	## refused). "oblong": the oblong world, width under height, asked
+	## (4, 11), the cell below (4, 10). "oblong second row": the oblong case
+	## asked (1, 0), above (1, 1). "block hot cell": with keep_pore_gas
+	## true (5, 4), at twice its ambient energy (tau not ONE), holds less gas
+	## behind the run. "block six slots": (4, 6), six portions with gas in
+	## its last slot, holds less gas behind the run. "sky neighbour": the
+	## refuse case asked its four sky cells, one on each side of the blob
+	## (a sky cell is an open neighbour). "refused
+	## move": the refused move case asked (8, 9), six portions, and (7, 9)
+	## holds the gas it held. "quantum kept": with keep_pore_gas true the
+	## quantum case's (7, 2) holds its air 1 and chunk 1 is not marked.
+	## "meet slot order": with keep_pore_gas true the meet case's (8, 10),
+	## distance 0 below its two givers at distance 1, holds three portions,
+	## the air in its slot 1 and the steam in its slot 2. "detour refused
+	## neighbour": the detour case's (5, 5) at distance 2 gave gas, and
+	## (5, 4), asked and refused, holds the gas it held. "stale deep cell":
+	## with keep_pore_gas false the stale case's (4, 10), at distance 2,
+	## held gas and holds none.
+	## Two cases are outside the design (DisplacementWalks' header):
+	## "fickle", a predicate whose answer for a cell changes within a run,
+	## and "twice", a blob that lists a cell twice.
+	## Asserts: no difference in any case, and WITNESSES seen, each once at
+	## the least, as an exact list.
+	## Break: GasDisplacement.run taking the cells of one distance in reverse
+	## blob order: eleven differences, the cells asked in another order in
+	## block, edge, refuse, oblong and stale for keep_pore_gas false and
+	## true, and meet's world for keep_pore_gas true (by state_hash: (8, 10)
+	## holds the steam in its slot 1).
+	var differ := PackedStringArray()
+	var where := PackedStringArray()
+	var seen := {}
+	for case_name in D.CASES:
+		for keep: bool in [false, true]:
+			var a := D.run_case(case_name, keep, false)
+			var b := D.run_case(case_name, keep, true)
+			var what := D.differs(a, b)
+			if what != "":
+				differ.append("%s keep %s: %s" % [case_name, str(keep), what])
+				where.append("%s keep %s (%s)" % [case_name, str(keep), what.get_slice(" ", 0)])
+			D.note(case_name, keep, b, seen)
+	var got: Array[int] = []
+	var missing := PackedStringArray()
+	for name in WITNESSES:
+		got.append(1 if seen.has(name) else 0)
+		if not seen.has(name):
+			missing.append(name)
+	var ones: Array[int] = []
+	ones.resize(WITNESSES.size())
+	ones.fill(1)
+	var ok := differ.is_empty() and got == ones
+	var msg := "expected no difference in any case and every witness seen (%d); got %d difference(s) [%s]: %s; witnesses %s, missing %s" % [
+		WITNESSES.size(), differ.size(), ", ".join(where), "; ".join(differ.slice(0, 4)), str(got), str(missing)]
+	return H.result("displacement_run_is_the_reference_run", ok, msg)

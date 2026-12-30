@@ -9,11 +9,19 @@ extends RefCounted
 ## round's-start text of the two) on the scenes of tests/unit/bridge_walks.gd
 ## (BridgeWalks: the rest suite's crowd, a gap in it, and the bench, whose
 ## boundaries are made by hand), and the walk's count
-## LiquidBridge.shares_in_place pinned on a scene of its own.
+## LiquidBridge.shares_in_place pinned on a scene of its own. And the
+## differential of form F1's first half in the build: LiquidBridge._displace,
+## the blob's test written in one walk of a cell's slots and its merge
+## slots, with GasDisplacement.run's law by arrays behind it, held to
+## ReferenceBridgeWalks._displace (the round's-start text calling
+## ReferenceGasDisplacement.run) on the crowd and the blob bench of
+## tests/unit/bridge_blob_walks.gd (BridgeBlobWalks), and its count
+## LiquidBridge.blob_tested pinned on a scene of its own.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const W := preload("res://tests/unit/bridge_walks.gd")
+const B := preload("res://tests/unit/bridge_blob_walks.gd")
 
 const ONE := FixedMath.FRAC_ONE
 ## The witnesses of bridge_apply_walks_are_the_reference_walks, in the
@@ -27,12 +35,23 @@ const WITNESSES: PackedStringArray = ["crowd wall", "crowd alone", "crowd plain 
 	"bench two powders", "bench first chunk", "bench slots full", "bench after full", "bench corner", "bench late", "bench low",
 	"bench unmarked", "bench active", "bench zero chunk", "bench unmarked right", "bench gap", "bench other sleeper",
 	"bench stray", "bench gap still", "bench refused plain", "bench refused general", "bench refused alone", "corner sand"]
+## The witnesses of bridge_blob_is_the_reference_blob, in the order its
+## list is asserted.
+const BLOB_WITNESSES: PackedStringArray = ["blob closed with gas", "blob not closed", "blob no gas", "blob overflow", "blob sky",
+	"blob wall", "blob empty", "blob body", "blob dissolved", "blob six slots", "blob gas slot of no amount", "blob bubble",
+	"blob liquid's floor", "blob one quantum", "blob one quantum overflow", "blob under the floor", "blob bubble first",
+	"blob two givers one exit"]
+## LiquidBridge.blob_tested behind each step of the blob bench
+## (bridge_blob_is_the_reference_blob derives them).
+const BLOB_TESTED: Array[int] = [23, 0, 23]
 
 
 static func run_tests() -> Array:
 	return [
 		_test_bridge_apply_walks_are_the_reference_walks(),
 		_test_bridge_shares_in_place_count(),
+		_test_bridge_blob_is_the_reference_blob(),
+		_test_bridge_blob_tested_count(),
 	]
 
 
@@ -232,3 +251,171 @@ static func _test_bridge_shares_in_place_count() -> Dictionary:
 	var msg := "expected counts [2, 2, 2, 1, 3], a dissolved portion, the list %s, shares_in_place 3 and the reference's 0; got %s, %s, %s, %d and %d" % [
 		str(want), str(counts), str(dissolved), str(listed), t.bridge.shares_in_place, ref.bridge.shares_in_place]
 	return H.result("bridge_shares_in_place_count", ok, msg)
+
+
+static func _test_bridge_blob_is_the_reference_blob() -> Dictionary:
+	## Form F1's first half in the build against its reference: the blob of
+	## step 2 (LiquidBridge._displace: CellWorld.gas_quantity, CellWorld.room
+	## and LiquidBridge._closes written in one walk of a cell's slots and its
+	## merge slots for a build whose readback has no overflow entry, the
+	## displacement law by arrays) held to ReferenceBridgeWalks (its
+	## _displace the round's-start text calling ReferenceGasDisplacement.run).
+	## Two pairs, each a product tick and a tick of references
+	## (PassSpeedHelpers.set_references), stepped alike and compared behind
+	## every step by TestLiquidBridgeRest._differ (BridgeWalks.pair_differs,
+	## with the stubs' calls and Task 7's count), the reference's blob_tested
+	## 0 behind every step and its bridge a ReferenceBridgeWalks.
+	## The crowd (BridgeWalks.crowd), five ticks (TestLiquidBridgeRest._tick),
+	## as bridge_apply_walks_are_the_reference_walks runs it.
+	## The blob bench (BridgeBlobWalks: the header lays every cell, the
+	## figure behind each and the merge), three steps, each the cells laid
+	## (lay_cells) and a boundary (BridgeWalks.boundary) on readback A, B
+	## and A. Behind each step the product's blob_tested is BLOB_TESTED[n]:
+	## at steps 0 and 2 (readback A, no overflow entry) the walk tests every
+	## cell of the build's list that holds a portion and is no wall. The list
+	## is the twenty-five cells NAMED: at step 0 no cell holds liquid (the
+	## first build walks every cell for it and finds none) and the readback
+	## names the twenty-five; at step 2 the cells step 1's build left liquid
+	## are among them (no other cell is named, and a merge enters no cell it
+	## does not name) and the hand has emptied them of it. Of the
+	## twenty-five, C_WALL is a wall and C_EMPTY holds no portion; the
+	## twenty-three others hold at least one portion each (the header): 23. At step 1 (readback B, one
+	## overflow entry) every cell goes to LiquidBridge._closes and none is
+	## counted: 0. BridgeBlobWalks.observed reads the same off the state
+	## before each build, and the test asserts it equal as well.
+	## Witnesses, read off the state before each build of the bench and the
+	## readback the stub hands at it (BridgeBlobWalks.note), by the law
+	## functions, as an exact list (BLOB_WITNESSES): a cell of the list with
+	## no gas that the merge closes (C_DRY, C_ZERO); one holding gas that the
+	## merge does not close (C_OPEN and others); one with an overflow entry,
+	## holding gas, that closes (C_OVER under readback B, tested by
+	## LiquidBridge._closes itself); one closed and holding gas in a build
+	## with no overflow entry (C_CLOSED and others); a sky cell holding gas
+	## that the merge would fill (C_SKY, never closed); and a wall holding gas
+	## that the merge would fill were it open (C_WALL), a cell with no portion
+	## (C_EMPTY), a cell closed by its body's coverage (C_BODY), a cell left
+	## open by a dissolved portion's taking no room (C_DISSOLVED), a cell of
+	## six portions closed (C_SIX), a gas slot of no amount (C_ZERO and
+	## C_LAST_ZERO, at step 0), a bubble in the merge (C_BUBBLE), a cell
+	## closed at the liquid's floor LIQ_MIN_Q (C_FLOOR), a cell closed with
+	## one quantum of gas in a build with no overflow entry and in one with
+	## (C_QUANTUM), a cell whose room closes and whose liquid stands one
+	## quantum under the floor (C_UNDER), and a cell whose merge's first slot
+	## is a bubble and a later one liquid (C_BUBBLE_FIRST), and two closed
+	## cells holding two gases beside one exit that holds neither
+	## (C_GIVE_AIR, C_GIVE_STEAM, C_TAKER: the order of the blob's cells
+	## within a distance shows in the order of the exit's slots).
+	## Laid by hand and not claimed reachable (BridgeBlobWalks' header):
+	## C_DISSOLVED's dissolved sand (no writer under src dissolves a
+	## portion), the gas slots of no amount of C_ZERO and C_LAST_ZERO (a
+	## build's step 1 compacts them away from the second build on) and
+	## C_WALL's air (a wall holding a portion).
+	## Asserts: no difference behind any step, the counts as above, and
+	## BLOB_WITNESSES seen, each once at the least, as an exact list.
+	## Break: LiquidBridge._displace's room leaving out a body's coverage:
+	## the blob bench differs behind its three steps (behind step 0 by the
+	## world's hash, substance, amount, owner, count and energy among
+	## others).
+	var differ := PackedStringArray()
+	var a := {"tick": W.crowd(false), "owes": false}
+	var b := {"tick": W.crowd(true), "owes": false}
+	for n in range(5):
+		TestLiquidBridgeRest._tick(a)
+		TestLiquidBridgeRest._tick(b)
+		differ.append_array(_blob_pair(a["tick"], b["tick"], "crowd tick %d" % n, -1))
+	var seen := {}
+	var pa := B.bench(false)
+	var pb := B.bench(true)
+	var observed: Array[int] = []
+	for n in range(B.STEPS):
+		B.lay_cells(pa)
+		B.lay_cells(pb)
+		B.note(pa, n, seen)
+		observed.append(B.observed(pa, (pa.solver as StubLiquidSolver).laid[n]))
+		W.boundary(pa, Callable(), Callable())
+		W.boundary(pb, Callable(), Callable())
+		differ.append_array(_blob_pair(pa, pb, "blob bench step %d" % n, BLOB_TESTED[n]))
+	var got: Array[int] = []
+	var missing := PackedStringArray()
+	for name in BLOB_WITNESSES:
+		got.append(1 if seen.has(name) else 0)
+		if not seen.has(name):
+			missing.append(name)
+	var ones: Array[int] = []
+	ones.resize(BLOB_WITNESSES.size())
+	ones.fill(1)
+	var ok := differ.is_empty() and got == ones and observed == BLOB_TESTED
+	var msg := "expected no difference behind any step, blob_tested %s observed, and every witness seen (%d); got %d difference(s): %s; observed %s; witnesses %s, missing %s" % [
+		str(BLOB_TESTED), BLOB_WITNESSES.size(), differ.size(), "; ".join(differ.slice(0, 4)), str(observed), str(got), str(missing)]
+	return H.result("bridge_blob_is_the_reference_blob", ok, msg)
+
+
+static func _blob_pair(a: CellTick, b: CellTick, step: String, tested: int) -> PackedStringArray:
+	## BridgeWalks.pair_differs, and the counts of form F1's first half: the
+	## reference's blob_tested 0 with its bridge a ReferenceBridgeWalks,
+	## and, where `tested` is not -1, the product's equal to it.
+	var lines := W.pair_differs(a, b, step)
+	var names := PackedStringArray()
+	if tested != -1 and a.bridge.blob_tested != tested:
+		names.append("blob_tested %d against %d" % [a.bridge.blob_tested, tested])
+	if b.bridge.blob_tested != 0 or not (b.bridge is ReferenceBridgeWalks):
+		names.append("the reference's blob_tested %d (a ReferenceBridgeWalks: %s)" % [b.bridge.blob_tested, str(b.bridge is ReferenceBridgeWalks)])
+	if not names.is_empty():
+		lines.append("%s: %s" % [step, ", ".join(names)])
+	return lines
+
+
+static func _test_bridge_blob_tested_count() -> Dictionary:
+	## The count of form F1's first half (R2-L5): LiquidBridge.blob_tested,
+	## the cells of the last build whose blob test _displace made in its
+	## loop: a cell of the build's list that holds a portion and is no wall,
+	## in a build whose readback has no overflow entry. Scene
+	## (BridgeBlobWalks.count_scene): BridgeWalks.count_scene's 8 by 8 ring
+	## world full of air at ambient, its five cells and its readback (water
+	## ONE / 2 into each cell of COUNT_HALF and into COUNT_DISSOLVED, water
+	## ONE into COUNT_WHOLE), and three cells more named by the readback: the
+	## ring's wall COUNT_WALL holding air ONE / 4 laid by hand (water ONE / 2),
+	## COUNT_EMPTY emptied of its air (water ONE / 2), COUNT_DRY holding sand
+	## ONE / 2 alone (water ONE / 4); a second readback, the first's merge and
+	## an overflow entry of water ONE / 2 in COUNT_WHOLE. Two ticks
+	## (run_tick); the build of each is made (the readback is another object
+	## at each). Asserted before the first tick: COUNT_WALL a wall with one
+	## portion, COUNT_EMPTY no portion, COUNT_DRY one portion and no gas.
+	## The first build's list: no cell holds liquid (the build walks every
+	## cell for it and finds none), so it is the eight cells the readback
+	## names. Of them COUNT_HALF's three, COUNT_WHOLE and COUNT_DISSOLVED hold
+	## air (and the last its dissolved sand) and COUNT_DRY its sand, none a
+	## wall: six tested, each before its gas test (COUNT_DRY has no gas and
+	## counts); COUNT_WALL holds a portion and is a wall, COUNT_EMPTY holds
+	## none: not tested. So blob_tested == 6 behind the first tick, among
+	## them the brief's "fourth laid cell that the merge fills whole over its
+	## air", COUNT_WHOLE: its air ONE less no room-taking portion is room ONE,
+	## less the merge's ONE is 0, its liquid ONE at or above LIQ_MIN_Q: it
+	## closes, holds gas and joins the blob, and the law (keep 0) moves its
+	## air out, so that behind the tick it holds the water alone (count 1).
+	## The second build's readback has an overflow entry: every cell of its
+	## list goes to LiquidBridge._closes and none is tested: blob_tested == 0
+	## (the build is made: rested false). A ReferenceBridgeWalks (its
+	## _displace the round's-start text, which writes no count) reads 0
+	## behind each.
+	## Break: blob_tested counted before the cell's first test (a wall and a
+	## cell with no portion counted as well): 8 then 8 against 6 then 0.
+	var t := B.count_scene(false)
+	var ref := B.count_scene(true)
+	var w := t.world
+	var laid := (w.mask[B.COUNT_WALL] == CellWorld.MASK_WALL and w.count[B.COUNT_WALL] == 1 and w.count[B.COUNT_EMPTY] == 0
+		and w.count[B.COUNT_DRY] == 1 and w.gas_quantity(B.COUNT_DRY) == 0)
+	t.run_tick()
+	ref.run_tick()
+	var first := t.bridge.blob_tested
+	var ref_first := ref.bridge.blob_tested
+	var whole := w.count[W.COUNT_WHOLE]
+	t.run_tick()
+	ref.run_tick()
+	var second := t.bridge.blob_tested
+	var ref_second := ref.bridge.blob_tested
+	var ok: bool = (laid and first == 6 and whole == 1 and second == 0 and not t.bridge.rested and ref_first == 0
+		and ref_second == 0 and ref.bridge is ReferenceBridgeWalks)
+	var msg := "expected the cells laid, blob_tested 6 then 0 (the second build made), COUNT_WHOLE count 1 behind the first tick and the reference's 0 and 0; got laid %s, %d then %d (rested %s), count %d, the reference's %d and %d" % [
+		str(laid), first, second, str(t.bridge.rested), whole, ref_first, ref_second]
+	return H.result("bridge_blob_tested_count", ok, msg)
