@@ -59,7 +59,7 @@ Two candidates' first forms kept every hash and every probe line equal and still
 
 So the hashes alone do not hold a form: the pinned counts and the references did the work the design gives them.
 
-## The controller's checks (2026-12-30, 14:59 to 15:10)
+## The controller's checks (2026-12-30, 14:59 to 15:02)
 
 - `logs/timesum.txt` holds the headline figures as the report gives them, three rounds a tree, loads 1.7 to 2.5.
 - The twelve unit logs: ten read `Total: 1150  Passed: 1150  Failed: 0` with no WARNING, SCRIPT ERROR or `[FAIL]` line and the wrapper's `no script error (Godot's exit status 0)`; H1's first form reads 1149 of 1150; A3b's first form ends with the wrapper's `RUN STOPPED`.
