@@ -2816,8 +2816,12 @@ static func _test_powder_walks_are_the_reference_walks() -> Dictionary:
 	## B: carry 52_428 (the f of the slot's own substance; formed for slot
 	## 0's ash it would be 0, and the target a wall, so C would not step).
 	## k 2's vertical phase: C's sand reaches 104_856 and swaps ONE / 2 into
-	## B. Behind tick 0: C holds ash ONE and no sand, B sand ONE / 2
-	## (swap_ok, in each sequence).
+	## B. The rest rule at each substep's end keeps the two carries the
+	## chain adds to (_rest clears a carry only where _has_exit is false):
+	## behind k 0 B's 52_428 beside its sand's f 838_860 toward the ash
+	## (0, 2), and behind k 1 C's 52_428 beside its sand's f 838_860
+	## straight down toward the ash in B. Behind tick 0: C holds ash ONE
+	## and no sand, B sand ONE / 2 (swap_ok, in each sequence).
 	## Expected: no difference, 136 runs (124 and the swap world's 3 in
 	## each sequence), the swap world 4 of 4, the second world 4 of 4, and the
 	## witnesses twenty-three 1 in the two sequences of the rule on, and the

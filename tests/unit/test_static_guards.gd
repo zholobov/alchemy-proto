@@ -339,6 +339,127 @@ const PROPS_MUST_SCAN: PackedStringArray = [
 	"src/cells/heat_pass.gd", "src/cells/gas_field.gd", "src/cells/cell_tick.gd", "tools/convert_substance_data.gd",
 ]
 
+## The markers' guard (pass-speed design 2026-12-28, section 15; round 2's
+## R2-L14): the directory whose scripts it reads, the start of a marker
+## line behind its indentation, and the marker lines of src/cells as
+## the forms' tasks wrote them (Tasks 1 to 9 of the round 2 plan, each
+## file's lines under the form that wrote them), `file: text`.
+const IN_PLACE_DIR := "res://src/cells/"
+const IN_PLACE_PREFIX := "# In place:"
+const IN_PLACE_COPIES: PackedStringArray = [
+	# gas_advection.gd: form F2, advection's listing and rise
+	"gas_advection.gd: # In place: the chunk test (active or marked)",
+	"gas_advection.gd: # In place: the origin test (free or pile)",
+	"gas_advection.gd: # In place: GasAdvection._feeding_slot",
+	"gas_advection.gd: # In place: GasAdvection._lift",
+	"gas_advection.gd: # In place: GasAdvection._feeding_slot",
+	"gas_advection.gd: # In place: GasAdvection._lift",
+	"gas_advection.gd: # In place: GasAdvection._set_carry",
+	"gas_advection.gd: # In place: the chunk test (active or marked)",
+	"gas_advection.gd: # In place: the origin test (free or pile)",
+	"gas_advection.gd: # In place: GasAdvection._set_carry",
+	"gas_advection.gd: # In place: GasAdvection._lift",
+	# gas_displacement.gd: form F1, the displacement by arrays
+	"gas_displacement.gd: # In place: the exit's test",
+	"gas_displacement.gd: # In place: the exit's test",
+	# gas_field.gd: form F6, the bodies' flood fill
+	"gas_field.gd: # In place: the neighbour's scan (right)",
+	"gas_field.gd: # In place: the neighbour's scan (down)",
+	"gas_field.gd: # In place: the neighbour's scan (left)",
+	"gas_field.gd: # In place: the neighbour's scan (up)",
+	# gas_pass.gd: form F4's links and form F8, diffusion's walk
+	"gas_pass.gd: # In place: GasPass._list_link",
+	"gas_pass.gd: # In place: GasPass._list_link",
+	"gas_pass.gd: # In place: GasPass._list_link",
+	"gas_pass.gd: # In place: GasPass._list_link",
+	"gas_pass.gd: # In place: GasPass._diffuses",
+	"gas_pass.gd: # In place: GasPass._list_diffusion",
+	"gas_pass.gd: # In place: GasPass._diffuses",
+	"gas_pass.gd: # In place: GasPass._list_diffusion",
+	"gas_pass.gd: # In place: GasPass._diffuses",
+	"gas_pass.gd: # In place: ChunkSleep.is_active",
+	"gas_pass.gd: # In place: GasPass._list_diffusion",
+	"gas_pass.gd: # In place: GasPass._diffuses",
+	"gas_pass.gd: # In place: ChunkSleep.is_active",
+	"gas_pass.gd: # In place: GasPass._list_diffusion",
+	"gas_pass.gd: # In place: GasPass._diffuses",
+	# gas_pooling.gd: form F4's pooling, the surplus and the delivery
+	"gas_pooling.gd: # In place: CellWorld.thermal_mass_fine_of",
+	"gas_pooling.gd: # In place: CellWorld.energy_share",
+	"gas_pooling.gd: # In place: CellWorld.thermal_mass_fine",
+	"gas_pooling.gd: # In place: CellWorld.thermal_mass_fine_of",
+	"gas_pooling.gd: # In place: GasPooling._pool_index",
+	"gas_pooling.gd: # In place: CellWorld.compact",
+	"gas_pooling.gd: # In place: GasPooling._note_change",
+	"gas_pooling.gd: # In place: GasPooling._pool_total",
+	"gas_pooling.gd: # In place: GasPooling._note_change",
+	"gas_pooling.gd: # In place: GasPooling._deliver",
+	"gas_pooling.gd: # In place: GasPooling._pool_thermal_mass",
+	"gas_pooling.gd: # In place: CellWorld.thermal_mass_fine_of",
+	"gas_pooling.gd: # In place: CellWorld.add_portion",
+	"gas_pooling.gd: # In place: CellWorld.find_portion",
+	"gas_pooling.gd: # In place: CellWorld.thermal_mass_fine_of",
+	# heat_pass.gd: form F3, heat's pairs' walk
+	"heat_pass.gd: # In place: CellWorld.thermal_mass",
+	"heat_pass.gd: # In place: CellWorld.thermal_mass_of",
+	"heat_pass.gd: # In place: CellWorld.mass_of",
+	"heat_pass.gd: # In place: CellWorld.thermal_mass",
+	"heat_pass.gd: # In place: CellWorld.thermal_mass_of",
+	"heat_pass.gd: # In place: CellWorld.mass_of",
+	"heat_pass.gd: # In place: CellWorld.conductivity_of",
+	# liquid_bridge.gd: forms F1 (the build's entries, its drop, the blob's test) and F5 (the apply)
+	"liquid_bridge.gd: # In place: the entry into an empty cell",
+	"liquid_bridge.gd: # In place: LiquidBridge._enter_slots",
+	"liquid_bridge.gd: # In place: LiquidBridge._take",
+	"liquid_bridge.gd: # In place: LiquidBridge._add_liquid",
+	"liquid_bridge.gd: # In place: CellWorld.add_with_energy",
+	"liquid_bridge.gd: # In place: CellWorld.add_portion",
+	"liquid_bridge.gd: # In place: CellWorld.find_portion",
+	"liquid_bridge.gd: # In place: LiquidBridge._changed",
+	"liquid_bridge.gd: # In place: LiquidBridge._enter_slots",
+	"liquid_bridge.gd: # In place: LiquidBridge._take",
+	"liquid_bridge.gd: # In place: LiquidBridge._add_liquid",
+	"liquid_bridge.gd: # In place: CellWorld.add_with_energy",
+	"liquid_bridge.gd: # In place: CellWorld.add_portion",
+	"liquid_bridge.gd: # In place: CellWorld.find_portion",
+	"liquid_bridge.gd: # In place: LiquidBridge._note_fill",
+	"liquid_bridge.gd: # In place: LiquidBridge._note_portion",
+	"liquid_bridge.gd: # In place: CellWorld.compact",
+	"liquid_bridge.gd: # In place: LiquidBridge._changed",
+	"liquid_bridge.gd: # In place: LiquidBridge._holds_liquid",
+	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine_of",
+	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_fine_mass",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.energy_share",
+	"liquid_bridge.gd: # In place: LiquidBridge.is_obstacle",
+	"liquid_bridge.gd: # In place: CellWorld.powder_amount",
+	"liquid_bridge.gd: # In place: CellWorld.owner_amount",
+	"liquid_bridge.gd: # In place: LiquidBridge._drop_liquid",
+	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine_of",
+	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_fine_mass",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.compact",
+	"liquid_bridge.gd: # In place: CellWorld.gas_quantity",
+	"liquid_bridge.gd: # In place: CellWorld.room",
+	"liquid_bridge.gd: # In place: CellWorld.is_room_taking",
+	"liquid_bridge.gd: # In place: LiquidBridge._closes",
+	"liquid_bridge.gd: # In place: CellWorld.room",
+	"liquid_bridge.gd: # In place: LiquidBridge._merge_room_taking",
+	"liquid_bridge.gd: # In place: LiquidBridge._merge_liquid",
+	"liquid_bridge.gd: # In place: BridgeReadback.cell_fill_liquid",
+	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine_of",
+	# powder_pass.gd: form F9, the fall and the roll
+	"powder_pass.gd: # In place: CellWorld.is_powder",
+	"powder_pass.gd: # In place: CellWorld.is_powder",
+]
+
 
 static func run_tests() -> Array:
 	return [
@@ -356,6 +477,7 @@ static func run_tests() -> Array:
 		_test_spawn_no_limit_named_by_no_source(),
 		_test_liquids_hold_no_static_state(),
 		_test_props_columns_written_by_cell_props_alone(),
+		_test_in_place_copies_listed(),
 	]
 
 
@@ -1807,7 +1929,20 @@ static func _test_props_columns_written_by_cell_props_alone() -> Dictionary:
 	## by name (`set("density_q", ...)`, `set_indexed`), a column handed to
 	## a function that writes its parameter, and a CellProps built anew in
 	## place of the old (`t.props = CellProps.new()`, which writes no
-	## column). Break: assign props.density_q[i] in a pass, or make the
+	## column). Three limits of the patterns themselves (ruling PS-R24's
+	## Minors; the guard is not widened: seeing these needs a parser, not a
+	## pattern, and the differential tests hold the result): the index of
+	## the assignment form sees one level of brackets inside an index and
+	## one line, so a write whose index nests two deep
+	## (`props.density_q[a[b[i]]] = 0`) or whose statement is split over
+	## lines is not seen; props_columns reads a `var` at the line's head
+	## alone, so a column declared otherwise (an annotation before its
+	## `var`) is not read and its writes are not looked for; and the
+	## patterns match a column's name through any receiver, so they would
+	## find a write to a member of that name on any object (`phase`,
+	## `names` and `colors` among the columns, names another class may
+	## hold), which is more than the props table. Break: assign
+	## props.density_q[i] in a pass, or make the
 	## scan blind to the compound forms (the fixture's lines 2, 5 and 8
 	## then pass).
 	var columns := props_columns(FileAccess.get_file_as_string(PROPS_FILE))
@@ -1850,3 +1985,126 @@ static func _test_props_columns_written_by_cell_props_alone() -> Dictionary:
 			PROPS_FILE, scanned.size(), PROPS_MUST_SCAN.size(), str(columns), str(written_lines), read_found.size(),
 			"; ".join(read_found), ", ".join(unreached), found.size(), "; ".join(found)]
 	return H.result("guard_props_columns_written_by_cell_props_alone", ok, msg)
+
+
+static func in_place_lines(text: String, label: String) -> PackedStringArray:
+	## The marker lines of a script's text, as `label: text`, in the text's
+	## order: every line whose first characters behind its indentation are
+	## IN_PLACE_PREFIX, its text taken from there on. A comment that names
+	## the words "In place" inside a sentence, a doc comment, a comment
+	## behind code and a comment "# In place of ..." are not marker lines.
+	var lines := PackedStringArray()
+	for line in text.split("\n"):
+		var marker := line.strip_edges(true, false)
+		if marker.begins_with(IN_PLACE_PREFIX):
+			lines.append(label + ": " + marker)
+	return lines
+
+
+static func in_place_copies(texts: Dictionary) -> Dictionary:
+	## The marker lines of the scripts of IN_PLACE_DIR among texts (a
+	## script's text by its path under res://): the paths in sorted order,
+	## each path that begins with IN_PLACE_DIR scanned and labelled by its
+	## path under IN_PLACE_DIR, every other path passed by unread. Returns
+	## the lines found and the labels of the scripts scanned.
+	var found := PackedStringArray()
+	var scanned := PackedStringArray()
+	var paths: Array = texts.keys()
+	paths.sort()
+	for path: String in paths:
+		if not path.begins_with(IN_PLACE_DIR):
+			continue
+		var label := path.trim_prefix(IN_PLACE_DIR)
+		scanned.append(label)
+		found.append_array(in_place_lines(texts[path], label))
+	return {"found": found, "scanned": scanned}
+
+
+static func first_difference(want: PackedStringArray, got: PackedStringArray) -> String:
+	## "" when the two lists are equal, else the first place at which they
+	## differ with the two entries there ("none" past a list's end).
+	for i in range(maxi(want.size(), got.size())):
+		var pinned: String = want[i] if i < want.size() else "none"
+		var seen: String = got[i] if i < got.size() else "none"
+		if pinned != seen:
+			return "at %d the pinned \"%s\", the tree's \"%s\"" % [i, pinned, seen]
+	return ""
+
+
+static func _test_in_place_copies_listed() -> Dictionary:
+	## The markers' guard (pass-speed design 2026-12-28, section 15; the
+	## round 2 plan's R2-L14 and Task 11). Each of the forms F1 to F9 is
+	## written once in src/cells, and where a form repeats the statements of
+	## a law function in its loop, a line `# In place: ...` stands above the
+	## copy: a change to such a law function is made in the function and in
+	## each copy (the form's differential test fails until both are changed),
+	## and the list below is where the copies are found. A marker has one of
+	## two forms (the round's rulings PS2-R6 and PS2-R19): `# In place:
+	## <Class>.<function>` for a function that is in src (one line for each
+	## function written in at that place, a nested one included, the calling
+	## function's line above the nested one's), and words for a helper that
+	## left src (`# In place: the exit's test`), the same words at each place
+	## its statements stand. The guard reads every .gd file of src/cells and
+	## of every directory under it (in_place_texts) and asserts that its
+	## marker lines (in_place_copies: `file: text`, the file's path under
+	## src/cells, the line from `# In place:` on with its indentation taken
+	## off) equal IN_PLACE_COPIES entry for entry, in the files' order by
+	## name and each file's lines in the file's order, a line that stands
+	## several times listed that many times; and that every script read was
+	## scanned. A copy added without its marker is not seen here (its
+	## differential is its holder); a marker added, removed or reworded, or
+	## two exchanged, is, and the list changes with it in the same commit.
+	## The scanner proves itself on a fixture of its own: two marker lines in
+	## a file of src/cells, one indented and one at the line's head, and an
+	## indented one in a file of a directory under it are found; a doc
+	## comment that names the words "In place" in a sentence, a comment "# In
+	## place of ...", a marker behind code and a `## In place:` doc line are
+	## not; and a marker in a file outside src/cells (under tests/unit,
+	## src/liquids or a directory whose name begins with "cells") is not this
+	## guard's: its file is neither scanned nor listed. Break: a marker
+	## removed from heat_pass.gd (its `# In place:
+	## CellWorld.conductivity_of`: 102 marker lines against the 103 pinned,
+	## the first difference at 53, the pinned "heat_pass.gd: # In place:
+	## CellWorld.conductivity_of" against the tree's "liquid_bridge.gd: # In
+	## place: the entry into an empty cell"); or a marker added (104 against
+	## 103), one reworded or two exchanged (103 lines, the first difference
+	## at the place); or the scanner's file loop one short (24 of the 25
+	## scripts read scanned, the lines alike).
+	var texts := in_place_texts(IN_PLACE_DIR)
+	var scan := in_place_copies(texts)
+	var found: PackedStringArray = scan["found"]
+	var scanned: PackedStringArray = scan["scanned"]
+	var fixture := {
+		"res://src/cells/fixture_a.gd": ("func f() -> void:\n\t\t# In place: CellWorld.mass_of\n\tvar m := 0\n"
+			+ "## taken once, each place marked \"In place\": the surplus removal\n\t# In place of the call, the loop\n"
+			+ "\tvar k := 1  # In place: CellWorld.idx\n## In place: the doc line\n# In place: the exit's test\n"),
+		"res://src/cells/sub/fixture_b.gd": "\t\t\t# In place: GasPass._diffuses\n",
+		"res://tests/unit/fixture_c.gd": "\t# In place: CellWorld.room\n",
+		"res://src/liquids/fixture_d.gd": "\t# In place: CellWorld.room\n",
+		"res://src/cells_more/fixture_e.gd": "\t# In place: CellWorld.room\n",
+	}
+	var fixture_scan := in_place_copies(fixture)
+	var fixture_found: PackedStringArray = fixture_scan["found"]
+	var fixture_scanned: PackedStringArray = fixture_scan["scanned"]
+	var fixture_want := PackedStringArray(["fixture_a.gd: # In place: CellWorld.mass_of",
+		"fixture_a.gd: # In place: the exit's test", "sub/fixture_b.gd: # In place: GasPass._diffuses"])
+	var fixture_files := PackedStringArray(["fixture_a.gd", "sub/fixture_b.gd"])
+	var difference := first_difference(IN_PLACE_COPIES, found)
+	var ok := (fixture_found == fixture_want and fixture_scanned == fixture_files and scanned.size() == texts.size()
+		and texts.size() > 20 and difference == "")
+	var msg := ("expected the fixture's lines %s found and its files %s scanned, every one of the %d scripts read under "
+		+ "%s scanned, and their %d marker lines equal to the %d pinned; got the fixture's lines %s and files %s, %d "
+		+ "scanned, %s") % [str(fixture_want), str(fixture_files), texts.size(), IN_PLACE_DIR, found.size(),
+			IN_PLACE_COPIES.size(), str(fixture_found), str(fixture_scanned), scanned.size(),
+			"no difference" if difference == "" else "the first difference " + difference]
+	return H.result("guard_in_place_copies_listed", ok, msg)
+
+
+static func in_place_texts(dir_path: String) -> Dictionary:
+	## The text of every .gd file of the directory and of every directory
+	## under it, by its path under res://.
+	var texts := {}
+	for sub_dir in dirs_under(dir_path):
+		for file_name in _files(sub_dir, ".gd"):
+			texts[sub_dir + file_name] = FileAccess.get_file_as_string(sub_dir + file_name)
+	return texts

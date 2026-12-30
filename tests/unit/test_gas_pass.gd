@@ -2376,12 +2376,27 @@ static func _test_diffusion_one_way_pair() -> Dictionary:
 	## (7, 0) holds air ONE - 1, (8, 0) air ONE - 49 and steam 51; it marks
 	## chunk 0 (the source) and chunk 1 (the destination) and touches the
 	## two cells, which refresh_touched refreshes: quantity ONE - 1 and ONE
-	## + 2. Pooling: the bodies are x 0-8 and x 10-23; with every cell at
-	## ambient, capacity is ONE (room ONE, tau ONE). The first body's
+	## + 2. Pooling: the bodies are x 0-8 and x 10-23, and every cell's
+	## capacity is ONE, (max(room, R_MIN_Q) * tau) >> 20 = (ONE * ONE) >>
+	## 20. Room: gas takes no room, so a cell that holds gas alone has room
+	## ONE. Tau, mul_div(e_ambient(cap), ONE, energy): a cell of air ONE
+	## has mass (ONE * 1258) >> 20 = 1258 and thermal mass (1258 * 251_658)
+	## >> 20 = 301, and at ambient energy e_ambient(301) = (301 *
+	## T_AMBIENT_Q) >> 22 = 1378, so tau is mul_div(1378, ONE, 1378) = ONE;
+	## (8, 0) before the move, air ONE - 50 of mass ((ONE - 50) * 1258) >>
+	## 20 = 1257 and thermal mass (1257 * 251_658) >> 20 = 301 beside steam
+	## 51 of mass (51 * 629) >> 20 = 0, holds 301 and 1378 as well. The
+	## move keeps both cells' thermal mass and energy: one quantum of air has
+	## fine thermal mass (1 * 1258 * 251_658) >> 30 = 316_585_764 >> 30 = 0,
+	## so the energy_share it carries is 0 (CellWorld.move_amount); (7, 0)
+	## at air ONE - 1 has mass ((ONE - 1) * 1258) >> 20 = 1257 and (8, 0) at
+	## air ONE - 49 mass 1257 beside the steam's 0, thermal mass 301 each,
+	## energy 1378 each, tau ONE at each. The first body's
 	## pressure is mul_div(9 ONE + 1, ONE, 9 ONE) = ONE (floor), each
 	## target (ONE * ONE) >> 20 = ONE, the deltas -1 at (7, 0) and +2 at
 	## (8, 0) and 0 elsewhere, all within the band (PRESSURE_EPS_Q * ONE)
-	## >> 20 = 5242 (GasPooling._classify): the body is passed by, no cell
+	## >> 20 = 5242 (GasPooling._classify_and_collect): the body is passed
+	## by, no cell
 	## written, none marked; the second body is at its target exactly. No
 	## closed cell and no sky: the trap and the sky reset write nothing. So
 	## chunk 0's only write is the source's and chunk 1's the

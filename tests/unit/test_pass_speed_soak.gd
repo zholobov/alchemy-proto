@@ -484,7 +484,16 @@ static func _test_soak_burner_under_liquid() -> Dictionary:
 	## entered_alone 142620, 60 * 2377; dropped_in_place 140243, 59 *
 	## 2377). These two assertions hold that PassSpeedHelpers.fast_counts
 	## reads each of the three counts under its own name: in no other
-	## scene do the three part so.
+	## scene do the three part so. fast["blob_tested"] reads 0 here (the
+	## sum over the 60 ticks the test prints) and no assertion stands on
+	## it: LiquidBridge._displace counts a cell of the build's list that
+	## holds a portion and is no wall as its walk reaches it, and no cell of
+	## the list holds one there. LaidPools.resting takes the air out of
+	## every cell its readback names, so before the first build those cells
+	## hold nothing; each later build's step 1 drops in the walk of its list
+	## the liquid the build before it entered (dropped_in_place above), and
+	## behind the drop the cell holds no portion again, as the printed sum 0
+	## shows. A build is made at every tick (entered_alone 60 * 2377).
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
 	## old predicate (heat-active or active): the pair parts at tick 1 by
 	## state_hash; or set_rules not writing gas.pass_by_dead: it stops at
@@ -528,12 +537,8 @@ static func _test_soak_burner_under_moving_pool() -> Dictionary:
 	## so the heat run of one cycle passes them by. fast["flood_cells"]
 	## above 0 (_flooded), and fast["blob_tested"] above 0 as in
 	## soak_pool_moving. (soak_burner_under_liquid's blob_tested reads 0, and
-	## no assertion stands there: its stub hands the one readback at every
-	## tick, so the first build is the one made (the others are the
-	## identity and leave its figure), and LaidPools.resting takes the air
-	## out of the cells that readback names, so no cell of that build's
-	## list holds a portion.) The build's three counts above 0 as in
-	## soak_pool_moving (_entered).
+	## no assertion stands there; its comment gives why.) The build's three
+	## counts above 0 as in soak_pool_moving (_entered).
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
 	## old predicate (heat-active or active): the pair parts at tick 2 by
 	## state_hash; or the clamp of HeatPass._conduct_chunk's loop formed over

@@ -1296,7 +1296,9 @@ static func _test_neighbour_woken_border_pair() -> Dictionary:
 	## left pair to (7, 3) is listed by chunk 1 only because the chunk to its
 	## left is not visited; 8 by 16 with (3, 8) hot, the first row of the
 	## lower chunk, whose up pair to (3, 7) is listed likewise. The pair's
-	## flux by _exchange's chain: air 1754 beside air 1378, thermal mass 301
+	## flux by the chain _conduct_chunk's pair loop writes (the statements
+	## HeatPass._exchange held before the walk was one loop): air 1754 beside
+	## air 1378, thermal mass 301
 	## both; temperatures (1754 << 22) / 301 = 24_441_226 and (1378 << 22) /
 	## 301 = 19_201_830, diff 5_239_396; k = 20_971 / 10 = 2097; clamp =
 	## mul_div(301, 301, 4 * 602) = 90_601 / 2408 = 37; rate 37; q = (37 *
@@ -1584,7 +1586,9 @@ static func _cycles_case(width: int, idle: bool, on: bool) -> Dictionary:
 static func _test_cycles_change_visits_as_today() -> Dictionary:
 	## A run of one cycle behind a run of two visits as today, because a pair
 	## that weighed nothing at two cycles may weigh a quantum at one
-	## (pass-speed design E2 and C14). The pair, by _exchange's chain: two
+	## (pass-speed design E2 and C14). The pair, by the chain
+	## _conduct_chunk's pair loop writes (the statements HeatPass._exchange
+	## held before the walk was one loop): two
 	## full cells of sand, thermal mass 524_287 each. The rate's term is k =
 	## min(cond) / (TICK_HZ * substeps): 314_572 / 10 = 31_457 at one cycle
 	## and 314_572 / 20 = 15_728 at two, both under the clamp mul_div(524_287,
@@ -2109,7 +2113,21 @@ static func _test_heat_walk_is_the_reference_walk() -> Dictionary:
 	## Expected: no difference and [1, 1, 1, 1, 1, 1, 1, 1, 1, 1].
 	## Break: the wall's term left out of the thermal mass formed in the
 	## loop (the wall's thermal mass reads 0 there, (8, 5)-(9, 5) moves
-	## nothing in the product, and the worlds part at tick 1 by state_hash).
+	## nothing in the product, and the worlds part at tick 1 by state_hash);
+	## or one of the nine breaks of _conduct_chunk's loop of the round's
+	## Task 1, fix round 1, each parting the worlds by state_hash but the
+	## eighth: (1) cell a's thermal-mass copy without its portion term, at
+	## sequence 3, tick 2; (2) cell b's without its portion term, at the
+	## by_marks true sequence, tick 1, witness [6] 0; (3) the conductivity
+	## copy's mean without its `* FRAC_ONE / total`, (4) its slot index
+	## fixed at the cell's first slot, (5) the rate without its division by
+	## div, each at the by_marks true sequence, tick 1; (6) the left-in
+	## listing with cell + 1 for cell - 1 and (7) the up-in listing with
+	## cell + width for cell - width, each at sequence 3, tick 2; (8) the
+	## in-loop next_active chunk index with width / CHUNK for chunks_x, at
+	## sequence 3, tick 2, by sleep.heat_active [0, 1, 1, 1, 0, 0] against
+	## [0, 1, 0, 1, 1, 0]; (9) cell b's thermal-mass copy with its slot
+	## index fixed at the first slot, at the by_marks true sequence, tick 1.
 	var p := H.make_props()
 	var seen := PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 	var first := ""
