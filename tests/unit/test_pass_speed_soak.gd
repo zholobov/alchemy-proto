@@ -37,7 +37,13 @@ extends RefCounted
 ## on run (fast["shares_in_place"] above 0), and the same three, the
 ## powder into the pool and the burner under the moving pool that the
 ## bridge's build tested cells for its blob in its loop in the on run
-## (fast["blob_tested"] above 0). The twin pour is the one scene
+## (fast["blob_tested"] above 0), and those five that the bridge's build
+## entered cells by each of the two direct entries of its step 3 and
+## dropped cells in step 1's walk of its list in the on run
+## (fast["entered_alone"], fast["entered_open"] and
+## fast["dropped_in_place"] above 0, _entered), and the burner under the
+## resting pool the first and the third of these. The twin pour is the
+## one scene
 ## under a real solver (LiquidTwinSolver): the solver answers the apply,
 ## and the next readback is what it made of the edits and the mask.
 
@@ -158,6 +164,24 @@ static func _flooded(r: Dictionary) -> bool:
 	return int(r["fast"]["flood_cells"]) > 0
 
 
+static func _entered(r: Dictionary) -> bool:
+	## Whether the bridge's build (form F1's second half) entered a cell by
+	## each of the two direct entries of its step 3 and dropped a cell in
+	## step 1's walk of its list in the on run (fast["entered_alone"],
+	## fast["entered_open"] and fast["dropped_in_place"] above 0 over the
+	## ticks run; each is set to 0 at every build's head, so a sum is its
+	## builds' own figures). The assertions hold that some build's step 3
+	## reached an open cell with no escaped and no overflow entry, every
+	## merge slot in use above 0, that held no portion and whose slots sum
+	## to the portion's bound or less; that some build's reached such a
+	## cell that the first entry does not take, with a slot for each of
+	## its merge slots; and that some build walked a list (one behind the
+	## run's first: the first build walks every cell and adds 0) that
+	## holds a cell that is no wall and has no portion with a solvent word.
+	var fast: Dictionary = r["fast"]
+	return int(fast["entered_alone"]) > 0 and int(fast["entered_open"]) > 0 and int(fast["dropped_in_place"]) > 0
+
+
 static func _above(r: Dictionary, rules: PackedStringArray) -> bool:
 	## Whether every rule named passed something by.
 	var p: Dictionary = r["passed"]
@@ -253,7 +277,25 @@ static func _test_soak_pool_moving() -> Dictionary:
 	## bridge's build tests cells for its blob in its loop in the on run
 	## (fast["blob_tested"] above 0): the readbacks hold no overflow entry
 	## (LaidPools writes no overflow list), and the assertion holds that a
-	## build's list holds a cell with a portion that is no wall.
+	## build's list holds a cell with a portion that is no wall. The
+	## bridge's build enters cells by each of its two direct entries and
+	## drops cells in the walk of its list in the on run (_entered). The
+	## readbacks name the pool's 2377 open cells, in pairs of ten kinds
+	## (LaidPools.moving): 1188 whole pairs, kinds 0 to 7 of 119 pairs each
+	## and 8 and 9 of 118, and a last cell alone that is still. The still
+	## pairs and the pairs that stay open (kinds 0 and 2 to 5: 5 * 119
+	## pairs and the last cell, 1191 cells) keep their air, so the first
+	## build's step 3 reaches each holding one portion and with one merge
+	## slot in use, a slot for it: the second entry's. The other pairs
+	## (kinds 1 and 6 to 9: 3 * 119 + 2 * 118 pairs, 1186 cells) have their
+	## air taken out and hold no portion, and their one slot holds fourteen
+	## twelfths of a cell at most, under the portion's bound of 32 cells:
+	## the first entry's. The readbacks hold no escaped and no overflow
+	## entry and no slot of no amount. So behind tick 0 entered_alone is
+	## 1186 and entered_open 1191 (the sums over the 60 ticks are above
+	## those; the assertions ask no more than above 0), and every build
+	## behind the first walks the list the build before it left, which
+	## holds those cells, none a wall.
 	## Break: set_rules not writing gas.pass_by_dead: the pair stops at tick
 	## 14, the off run's gas.advection.passed_segments 80, not 0; or
 	## GasPooling._remove_surplus forming a share's fine thermal mass
@@ -264,7 +306,14 @@ static func _test_soak_pool_moving() -> Dictionary:
 	## LiquidBridge._displace not counting blob_tested: fast's blob_tested
 	## reads 0; or ReferenceBridgeWalks without its _displace (the
 	## product's then runs in the third tick): the third tick parts at tick
-	## 0, its blob_tested 1191, not 0.
+	## 0, its blob_tested 1191, not 0; or LiquidBridge.build not counting
+	## entered_alone, or entered_open, or LiquidBridge._drop_and_list not
+	## counting dropped_in_place: fast's count of that name reads 0; or
+	## ReferenceBridgeWalks without its build (the product's then runs in
+	## the third tick): the third tick stops at tick 0, "the reference
+	## tick's count entered_alone is not 0" (1186); or ReferenceBridgeWalks
+	## without its _drop_and_list: the third tick stops at tick 1, "the
+	## reference tick's count dropped_in_place is not 0" (2377).
 	var on := _moving_pool(false)
 	var off := _off(_moving_pool(false))
 	var was := _was(_moving_pool(false))
@@ -274,8 +323,8 @@ static func _test_soak_pool_moving() -> Dictionary:
 	var shares: int = r["fast"]["shares_in_place"]
 	var tested: int = r["fast"]["blob_tested"]
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4"])) and _was_clean(r)
-		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0)
-	return H.result("soak_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"] and fast[\"blob_tested\"] above 0; got %s" % P.said(r))
+		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0 and _entered(r))
+	return H.result("soak_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_layered_pool_moving() -> Dictionary:
@@ -286,12 +335,17 @@ static func _test_soak_layered_pool_moving() -> Dictionary:
 	## same air; fast["unwalked_origins"] above 0 as there, the pattern of
 	## the pairs being the same, and fast["fast_deliveries"],
 	## fast["flood_cells"], fast["shares_in_place"] and fast["blob_tested"]
-	## above 0 as there.
+	## above 0 as there, and the build's three counts above 0 as there
+	## (_entered).
 	## Break: set_rules not writing gas.pass_by_dead: the pair stops at tick
 	## 14, the off run's gas.advection.passed_segments 80, not 0; or
 	## LiquidBridge._form_set_energy not counting shares_in_place: fast's
 	## shares_in_place reads 0; or LiquidBridge._displace not counting
-	## blob_tested: fast's blob_tested reads 0.
+	## blob_tested: fast's blob_tested reads 0; or LiquidBridge.build not
+	## counting entered_open: fast's entered_open reads 0; or the search
+	## of the second direct entry of LiquidBridge.build's step 3 without
+	## its substance term (a cell's second liquid joined to its first):
+	## the pair agrees and its third tick parts at tick 0 by state_hash.
 	var on := _moving_pool(true)
 	var off := _off(_moving_pool(true))
 	var was := _was(_moving_pool(true))
@@ -301,8 +355,8 @@ static func _test_soak_layered_pool_moving() -> Dictionary:
 	var shares: int = r["fast"]["shares_in_place"]
 	var tested: int = r["fast"]["blob_tested"]
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4"])) and _was_clean(r)
-		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0)
-	return H.result("soak_layered_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"] and fast[\"blob_tested\"] above 0; got %s" % P.said(r))
+		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0 and _entered(r))
+	return H.result("soak_layered_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_powder_into_pool() -> Dictionary:
@@ -314,12 +368,15 @@ static func _test_soak_powder_into_pool() -> Dictionary:
 	## through hold powder, and the rest rule passes the others by; W3, the
 	## air around the falling sand and above the pool stands in pairs of
 	## the same one gas. fast["flood_cells"] above 0 (_flooded), and
-	## fast["blob_tested"] above 0 as in soak_pool_moving.
+	## fast["blob_tested"] above 0 as in soak_pool_moving, and the build's
+	## three counts above 0 as there (_entered).
 	## Break: W1's flags found once a run and a grain's entry not flagging
 	## its destination's chunk: the pair parts at tick 1 by state_hash; or
 	## set_rules not writing gas.pass_by_dead: it stops at tick 5, the off
 	## run's gas.advection.passed_segments 640; or LiquidBridge._displace
-	## not counting blob_tested: fast's blob_tested reads 0.
+	## not counting blob_tested: fast's blob_tested reads 0; or
+	## LiquidBridge.build not counting entered_open: fast's entered_open
+	## reads 0.
 	var on := _moving_pool(false)
 	var off := _off(_moving_pool(false))
 	var was := _was(_moving_pool(false))
@@ -331,8 +388,8 @@ static func _test_soak_powder_into_pool() -> Dictionary:
 			t.apply_inputs(events)
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w3"])) and _was_clean(r)
-		and _walked(r) and _flooded(r) and int(r["fast"]["blob_tested"]) > 0)
-	return H.result("soak_powder_into_pool", ok, "expected no difference, none in the third tick, every form's count 0 there, w1, w3 above 0 and fall_walks, roll_walks, flood_cells and blob_tested above 0 in the on run; got %s" % P.said(r))
+		and _walked(r) and _flooded(r) and int(r["fast"]["blob_tested"]) > 0 and _entered(r))
+	return H.result("soak_powder_into_pool", ok, "expected no difference, none in the third tick, every form's count 0 there, w1, w3 above 0 and fall_walks, roll_walks, flood_cells, blob_tested, entered_alone, entered_open and dropped_in_place above 0 in the on run; got %s" % P.said(r))
 
 
 static func _steam_columns(t: CellTick) -> CellTick:
@@ -409,14 +466,39 @@ static func _test_soak_burner_under_liquid() -> Dictionary:
 	## burner's cells and the warming wall mark their chunks, whose
 	## neighbours wake by those marks alone, and the ones away from the
 	## warm front are not heat-active, so the heat run passes them by.
-	## fast["flood_cells"] above 0 (_flooded).
+	## fast["flood_cells"] above 0 (_flooded). The bridge's build enters
+	## cells by the first direct entry of its step 3 and drops cells in the
+	## walk of its list in the on run (fast["entered_alone"] and
+	## fast["dropped_in_place"] above 0): the assertions hold that some
+	## build's step 3 reached an open cell the readback names that held no
+	## portion (LaidPools.resting takes the air out of the cells its
+	## readback names), and that some build behind the first walked a list
+	## holding a cell that is no wall and has no dissolved portion.
+	## fast["entered_open"] is 0 and fast["dropped_in_place"] is under
+	## fast["entered_alone"]: the readback names the same 2377 cells at
+	## every tick, each holding no portion as step 3 reaches it (the second
+	## entry takes a cell that holds one), so every build enters them by
+	## the first entry; the first build walks every cell and adds 0 to
+	## dropped_in_place, and each later build drops in its walk the cells
+	## the build before it entered (measured over the 60 ticks:
+	## entered_alone 142620, 60 * 2377; dropped_in_place 140243, 59 *
+	## 2377). These two assertions hold that PassSpeedHelpers.fast_counts
+	## reads each of the three counts under its own name: in no other
+	## scene do the three part so.
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
 	## old predicate (heat-active or active): the pair parts at tick 1 by
 	## state_hash; or set_rules not writing gas.pass_by_dead: it stops at
 	## tick 12, the off run's gas.advection.passed_segments 50; or the clamp
 	## of HeatPass._conduct_chunk's loop formed over 2 * (cap_h + cap_c) in
 	## place of 4 *: the pair agrees and its third tick parts at tick 1 by
-	## state_hash.
+	## state_hash; or LiquidBridge.build not counting entered_alone: fast's
+	## entered_alone reads 0; or LiquidBridge._drop_and_list not counting
+	## dropped_in_place: fast's dropped_in_place reads 0; or
+	## PassSpeedHelpers.fast_counts reading one of the three counts for
+	## another: entered_open for entered_alone, which then reads 0;
+	## entered_alone for entered_open, which then reads 142620;
+	## entered_alone for dropped_in_place, which then reads 142620, not
+	## under entered_alone.
 	var on := _resting_pool()
 	var off := _off(_resting_pool())
 	var was := _was(_resting_pool())
@@ -425,8 +507,10 @@ static func _test_soak_burner_under_liquid() -> Dictionary:
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var fast: Dictionary = r["fast"]
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w3", "w4"])) and _was_clean(r)
-		and int(fast["conductivities_formed"]) > 0 and _flooded(r))
-	return H.result("soak_burner_under_liquid", ok, "expected no difference, none in the third tick, every form's count 0 there, w3, w4 above 0 and fast conductivities_formed and flood_cells above 0; got %s" % P.said(r))
+		and int(fast["conductivities_formed"]) > 0 and _flooded(r) and int(fast["entered_alone"]) > 0
+		and int(fast["dropped_in_place"]) > 0 and int(fast["entered_open"]) == 0
+		and int(fast["dropped_in_place"]) < int(fast["entered_alone"]))
+	return H.result("soak_burner_under_liquid", ok, "expected no difference, none in the third tick, every form's count 0 there, w3, w4 above 0 and fast conductivities_formed, flood_cells, entered_alone and dropped_in_place above 0, entered_open 0 and dropped_in_place under entered_alone; got %s" % P.said(r))
 
 
 static func _test_soak_burner_under_moving_pool() -> Dictionary:
@@ -448,13 +532,16 @@ static func _test_soak_burner_under_moving_pool() -> Dictionary:
 	## tick, so the first build is the one made (the others are the
 	## identity and leave its figure), and LaidPools.resting takes the air
 	## out of the cells that readback names, so no cell of that build's
-	## list holds a portion.)
+	## list holds a portion.) The build's three counts above 0 as in
+	## soak_pool_moving (_entered).
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
 	## old predicate (heat-active or active): the pair parts at tick 2 by
 	## state_hash; or the clamp of HeatPass._conduct_chunk's loop formed over
 	## 2 * (cap_h + cap_c) in place of 4 *: the pair agrees and its third
 	## tick parts at tick 1 by state_hash; or LiquidBridge._displace not
-	## counting blob_tested: fast's blob_tested reads 0.
+	## counting blob_tested: fast's blob_tested reads 0; or
+	## LiquidBridge.build not counting entered_open: fast's entered_open
+	## reads 0.
 	var on := _moving_pool(false)
 	var off := _off(_moving_pool(false))
 	var was := _was(_moving_pool(false))
@@ -463,8 +550,8 @@ static func _test_soak_burner_under_moving_pool() -> Dictionary:
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var fast: Dictionary = r["fast"]
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w3", "w4"])) and _was_clean(r)
-		and int(fast["conductivities_formed"]) > 0 and _flooded(r) and int(fast["blob_tested"]) > 0)
-	return H.result("soak_burner_under_moving_pool", ok, "expected no difference, none in the third tick, every form's count 0 there, w3, w4 above 0 and fast conductivities_formed, flood_cells and blob_tested above 0; got %s" % P.said(r))
+		and int(fast["conductivities_formed"]) > 0 and _flooded(r) and int(fast["blob_tested"]) > 0 and _entered(r))
+	return H.result("soak_burner_under_moving_pool", ok, "expected no difference, none in the third tick, every form's count 0 there, w3, w4 above 0 and fast conductivities_formed, flood_cells, blob_tested, entered_alone, entered_open and dropped_in_place above 0; got %s" % P.said(r))
 
 
 static func _thin_pour() -> CellTick:
@@ -624,14 +711,23 @@ static func _test_soak_twin_pour() -> Dictionary:
 	## cauldron's air), the bridge's build testing cells for its blob in
 	## its loop in the on run (fast["blob_tested"] above 0: the assertion
 	## holds that some build met no overflow entry and a cell of its list
-	## that holds a portion and is no wall), and
+	## that holds a portion and is no wall), the bridge's build entering
+	## cells by each of its two direct entries and dropping cells in the
+	## walk of its list in the on run (_entered: the pour's water enters
+	## cells of the cauldron's air, which the second entry takes, and the
+	## assertion on entered_alone holds that some build's step 3 reached a
+	## cell of the pour that held no portion; its sum over the 16 ticks is
+	## 6, beside entered_open 368 and dropped_in_place 315), and
 	## at the end liquid-owned and powder-owned portions in the on run's
 	## world (the pour's water and the sand of tick 4).
 	## Break: LiquidBridge._form_set_energy forming a portion's fine thermal
 	## mass without its low term: the third tick parts from the on run at
 	## tick 1 by state_hash; or run_pair running no substeps: liquid-owned
 	## slots 0 at the end; or LiquidBridge._displace not counting
-	## blob_tested: fast's blob_tested reads 0.
+	## blob_tested: fast's blob_tested reads 0; or LiquidBridge.build not
+	## counting entered_alone, or entered_open, or
+	## LiquidBridge._drop_and_list not counting dropped_in_place: fast's
+	## count of that name reads 0.
 	var on := _twin_pour()
 	var off := _off(_twin_pour())
 	var was := _was(_twin_pour())
@@ -640,9 +736,9 @@ static func _test_soak_twin_pour() -> Dictionary:
 	var tested: int = r["fast"]["blob_tested"]
 	var liquid := on.world.owner.count(CellWorld.OWNER_LIQUID)
 	var powder := on.world.owner.count(CellWorld.OWNER_POWDER)
-	var ok: bool = (r["diff_tick"] == -1 and r["ticks"] == 16 and _was_clean(r) and shares > 0 and tested > 0 and liquid > 0
-		and powder > 0)
-	return H.result("soak_twin_pour", ok, "expected 16 ticks with no difference, none in the third tick, every form's count 0 there, fast[\"shares_in_place\"] and fast[\"blob_tested\"] above 0, and liquid-owned and powder-owned slots at the end above 0; got %s; liquid-owned slots %d, powder-owned %d" % [
+	var ok: bool = (r["diff_tick"] == -1 and r["ticks"] == 16 and _was_clean(r) and shares > 0 and tested > 0 and _entered(r)
+		and liquid > 0 and powder > 0)
+	return H.result("soak_twin_pour", ok, "expected 16 ticks with no difference, none in the third tick, every form's count 0 there, fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0, and liquid-owned and powder-owned slots at the end above 0; got %s; liquid-owned slots %d, powder-owned %d" % [
 		P.said(r), liquid, powder])
 
 
@@ -703,7 +799,10 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## plain run); or TimedLiquidBridge extending ReferenceBridgeWalks (the
 	## first part parts at tick 0 by bridge.shares_in_place, 1424 against
 	## 0); or LiquidBridge._displace not counting blob_tested (blob_tested 0
-	## behind tick 0 of the plain run).
+	## behind tick 0 of the plain run); or LiquidBridge.build not counting
+	## entered_alone, or entered_open (the count 0 behind tick 0 of the
+	## plain run), or LiquidBridge._drop_and_list not counting
+	## dropped_in_place (0 behind tick 1 of the plain run).
 	## The bridge: LaidPools.new_tick gives both runs the probes' timed
 	## bridge (TimedLiquidBridge, which extends LiquidBridge and wraps its
 	## take_readback, build and apply by super); the plain run's is replaced
@@ -714,7 +813,14 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## run (shares_zero_tick -1), as the assertion holds it; and equal
 	## bridge.blob_tested (form F1's count, which the timed bridge carries
 	## through the build it wraps), above 0 behind every tick of the plain
-	## run (blob_zero_tick -1), as the assertion holds it.
+	## run (blob_zero_tick -1), as the assertion holds it; and equal
+	## bridge.entered_alone, bridge.entered_open and bridge.dropped_in_place
+	## (the counts of form F1's second half, which the timed bridge carries
+	## through the build it wraps), the first two above 0 behind every tick
+	## of the plain run (alone_zero_tick and open_zero_tick -1) and the
+	## third 0 behind tick 0 (dropped_first 0: the first build walks every
+	## cell, its bridge not knowing its list) and above 0 behind every
+	## later tick (dropped_zero_tick -1), as the assertions hold them.
 	var plain := _moving_pool(false)
 	plain.bridge = LiquidBridge.new(plain.world, plain.props)
 	var timed := _moving_pool(false)
@@ -730,6 +836,10 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	var listed_zero_tick := -1
 	var shares_zero_tick := -1
 	var blob_zero_tick := -1
+	var alone_zero_tick := -1
+	var open_zero_tick := -1
+	var dropped_zero_tick := -1
+	var dropped_first := -1
 	while diff == "" and tick < 10:
 		plain.run_tick()
 		timed.run_tick()
@@ -757,6 +867,14 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 			shares_zero_tick = tick
 		if blob_zero_tick == -1 and plain.bridge.blob_tested <= 0:
 			blob_zero_tick = tick
+		if alone_zero_tick == -1 and plain.bridge.entered_alone <= 0:
+			alone_zero_tick = tick
+		if open_zero_tick == -1 and plain.bridge.entered_open <= 0:
+			open_zero_tick = tick
+		if tick == 0:
+			dropped_first = plain.bridge.dropped_in_place
+		elif dropped_zero_tick == -1 and plain.bridge.dropped_in_place <= 0:
+			dropped_zero_tick = tick
 		if plain.state_hash() != timed.state_hash():
 			diff = "state_hash %d against %d" % [plain.state_hash(), timed.state_hash()]
 		elif plain.heat.visited_chunks != timed.heat.visited_chunks:
@@ -796,6 +914,12 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 			diff = "bridge.shares_in_place %d against %d" % [plain.bridge.shares_in_place, timed.bridge.shares_in_place]
 		elif plain.bridge.blob_tested != timed.bridge.blob_tested:
 			diff = "bridge.blob_tested %d against %d" % [plain.bridge.blob_tested, timed.bridge.blob_tested]
+		elif plain.bridge.entered_alone != timed.bridge.entered_alone:
+			diff = "bridge.entered_alone %d against %d" % [plain.bridge.entered_alone, timed.bridge.entered_alone]
+		elif plain.bridge.entered_open != timed.bridge.entered_open:
+			diff = "bridge.entered_open %d against %d" % [plain.bridge.entered_open, timed.bridge.entered_open]
+		elif plain.bridge.dropped_in_place != timed.bridge.dropped_in_place:
+			diff = "bridge.dropped_in_place %d against %d" % [plain.bridge.dropped_in_place, timed.bridge.dropped_in_place]
 		if diff != "":
 			diff = "tick %d: %s" % [tick, diff]
 		tick += 1
@@ -831,7 +955,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		pour_tick += 1
 	var ok: bool = (diff == "" and tick == 10 and unwalked_zero_tick == -1 and diffusion_zero_tick == -1
 		and deliveries_zero_tick == -1 and flood_zero_tick == -1 and listed_zero_tick == -1 and shares_zero_tick == -1
-		and blob_zero_tick == -1
+		and blob_zero_tick == -1 and alone_zero_tick == -1 and open_zero_tick == -1 and dropped_zero_tick == -1
+		and dropped_first == 0
 		and pour_diff == "" and pour_tick == 10 and walks[0] > 0 and walks[1] > 0 and walks[2] > 0 and walks[3] > 0
 		and zero_tick == -1)
 	var msg := "expected the timed doubles in step with the passes over 10 ticks, unwalked_origins and diffusion_calls above 0 behind every tick of the plain run (the first tick with each 0: -1), and the powder and gas doubles over the pour's 10 ticks with fall_walks, roll_walks, settle_walks and link_calls above 0 behind every tick (the first tick with one of them 0: -1) and summed above 0; got %s after %d ticks (last counts: visited %d, walked %d, same-sole pairs %d, heat cycles %d); the pour: %s after %d ticks, the first tick with one of them 0: %d, sums %s" % [
@@ -843,6 +968,9 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		+ "behind every tick as well), bridge.blob_tested behind tick %d (expected above 0 behind every tick as well)") % [
 			unwalked_zero_tick, diffusion_zero_tick, deliveries_zero_tick, flood_zero_tick, listed_zero_tick, shares_zero_tick,
 			blob_zero_tick]
+	msg += ("; bridge.entered_alone first 0 behind tick %d, bridge.entered_open behind tick %d (both expected above 0 behind "
+		+ "every tick: -1), bridge.dropped_in_place %d behind tick 0 (expected 0) and first 0 behind a later tick %d "
+		+ "(expected -1)") % [alone_zero_tick, open_zero_tick, dropped_first, dropped_zero_tick]
 	return H.result("soak_timed_doubles_in_step", ok, msg)
 
 

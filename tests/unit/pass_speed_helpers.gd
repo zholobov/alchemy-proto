@@ -104,7 +104,13 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## apply); "blob_tested", LiquidBridge.blob_tested (form F1's first
 	## half), which the bridge's _displace sets to 0 at its head and a
 	## ReferenceBridgeWalks never writes (0 on a tick without a solver,
-	## whose bridge makes no build).
+	## whose bridge makes no build); "entered_alone", "entered_open" and
+	## "dropped_in_place", LiquidBridge.entered_alone, entered_open and
+	## dropped_in_place (form F1's second half: the two direct entries of
+	## the build's step 3 and the drop in step 1's walk of the bridge's
+	## list), which the bridge's build sets to 0 at its head, a build that
+	## is not made included, and a ReferenceBridgeWalks' build never
+	## increments (0 on a tick without a solver).
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
@@ -117,6 +123,9 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	counts["list_refreshed"] = 0 if t.gas.field == null else t.gas.field.list_refreshed
 	counts["shares_in_place"] = t.bridge.shares_in_place
 	counts["blob_tested"] = t.bridge.blob_tested
+	counts["entered_alone"] = t.bridge.entered_alone
+	counts["entered_open"] = t.bridge.entered_open
+	counts["dropped_in_place"] = t.bridge.dropped_in_place
 	return counts
 
 

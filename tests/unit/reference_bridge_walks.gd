@@ -1,14 +1,15 @@
 class_name ReferenceBridgeWalks
 extends LiquidBridge
 ## A test helper, not a suite (no test_ prefix): the liquid bridge with
-## the two walks of its apply that cross the world and the blob's walk of
-## its build in the form they had at the start of the pass-speed plan's
-## second round (design 2026-12-28, section 15; forms F5 and F1's first
-## half), the reference of bridge_apply_walks_are_the_reference_walks,
-## bridge_shares_in_place_count, bridge_blob_is_the_reference_blob and
-## bridge_blob_tested_count (tests/unit/test_bridge_walks.gd, with the
-## scenes and their readers in tests/unit/bridge_walks.gd and
-## tests/unit/bridge_blob_walks.gd) and of the soak's third tick
+## the two walks of its apply that cross the world and the walks of its
+## build in the form they had at the start of the pass-speed plan's second
+## round (design 2026-12-28, section 15; forms F5 and F1), the reference of
+## bridge_apply_walks_are_the_reference_walks, bridge_shares_in_place_count,
+## bridge_blob_is_the_reference_blob, bridge_blob_tested_count,
+## bridge_build_walks_are_the_reference_walks and bridge_build_paths_count
+## (tests/unit/test_bridge_walks.gd, with the scenes and their readers in
+## tests/unit/bridge_walks.gd, tests/unit/bridge_blob_walks.gd and
+## tests/unit/bridge_build_walks.gd) and of the soak's third tick
 ## (tests/unit/test_pass_speed_soak.gd, PassSpeedHelpers.set_references
 ## puts one in a tick's bridge's place when the tick has a solver). The
 ## round wrote LiquidBridge._displace with CellWorld.gas_quantity,
@@ -24,18 +25,33 @@ extends LiquidBridge
 ## fine masses formed from the tables _fine_tables forms at the walk's
 ## head, and the walk of LiquidBridge._form_mask over the chunks written
 ## with is_obstacle (powder_amount, owner_amount) in its loop, the arrays
-## of both read through locals taken once, with no result moved; this
-## class is what "no result" is held against: _form_set_energy,
-## _form_mask and _displace below are the round's-start text, statement
-## for statement (_displace but the one token above). Everything else (the
-## build that calls _displace, the apply that calls the two, is_obstacle,
-## _closes, the load, the save, _fine_tables, which only the product's
-## _form_set_energy calls) is the product's own. It adds no count and
-## increments none: the product counts shares_in_place in its
-## _form_set_energy alone and blob_tested in its _displace alone, the two
-## overridden here, so a reference reads 0 in each behind every apply and
-## every build. A law of the bridge that changes on purpose changes here
-## too, or the differential says so. This is not ReferenceLiquidBridge
+## of both read through locals taken once, with no result moved. And the
+## round wrote step 3's loop of LiquidBridge.build with two direct entries
+## in it (an open cell that holds no portion and whose merge slots each
+## hold an amount above 0 and together no more than the portion's bound,
+## which _enter_alone entered at the round's start; and an open cell that
+## has a slot for each of its merge slots, entered in the words of
+## _enter_slots, _take, _add_liquid, CellWorld.add_with_energy, _note_fill
+## and _note_portion), and the walk of LiquidBridge._drop_and_list over the
+## bridge's list with _drop_liquid's words in it for a cell that is no wall
+## and holds no dissolved portion, counting the cells of each
+## (entered_alone, entered_open, dropped_in_place). This class is what "no
+## result" is held against: _form_set_energy, _form_mask, _displace, build
+## and _drop_and_list below are the round's-start text, statement for
+## statement (_displace but the one token above), and _enter_alone, which
+## the round's-start build calls and the round took out of the bridge,
+## stands here with that text. Everything else (the apply that calls the
+## first two, is_obstacle, _closes, _drop_liquid, _enter_slots, _take,
+## _add_liquid, _note_fill, _note_portion, _changed, the load, the save,
+## _fine_tables, which only the product's walks call) is the product's
+## own. It adds no count and increments none: the product counts
+## shares_in_place in its _form_set_energy alone, blob_tested in its
+## _displace alone, entered_alone and entered_open in its build alone
+## (which sets the three of the build to 0 at its head) and
+## dropped_in_place in its _drop_and_list alone, all overridden here, so a
+## reference reads 0 in each behind every apply and every build. A law of
+## the bridge that changes on purpose changes here too, or the
+## differential says so. This is not ReferenceLiquidBridge
 ## (tests/unit/reference_liquid_bridge.gd), the bridge before plan Task
 ## 22b that the rest suite's third run uses.
 
@@ -145,3 +161,214 @@ func _displace(sleep: ChunkSleep, cells: PackedInt32Array) -> void:
 	if blob.is_empty():
 		return
 	ReferenceGasDisplacement.run(world, props, sleep, blob, false, func(c: int) -> bool: return not _closes(c))
+
+
+func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
+	## The build described above, on the readback just taken
+	## (take_readback, asserted): the spawn entries the pool refused handed
+	## again (ruling R108) and the handed books cleared; then, unless the
+	## build is the identity (_build_is_identity: it is then not made, and
+	## rested says so), the books, step 1 over the cells that hold liquid,
+	## the displacement and step 3 over the cells that can differ
+	## (_drop_and_list), with the marking; the refused portions are booked
+	## once at the end. In step 3
+	## a sky cell's merge portions leave the world, booked in the ledger's
+	## sky figures with a remove queued for the tick's apply (ruling R76),
+	## and step 2 passes a sky cell over. Last, one message when a portion
+	## handed on stands above the portion's bound (rulings R65 and R135)
+	## and one when an open cell's whole fill does (ruling R147); and what
+	## the next build needs to know this one by: the readback, the cells
+	## left liquid and whether a message of its own was said.
+	assert(_taken, "LiquidBridge.build: no readback was taken for this build")
+	_taken = false
+	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
+	_built = true
+	ledger.clear_handed()
+	_hand_refused_again(messages)
+	var identity := _build_is_identity(sleep)
+	_gapped = (denied & 32) != 0
+	_built_sleep = sleep
+	_built_ticks = sleep.ticks
+	rested = identity and not _never_rests
+	if rested:
+		builds_skipped += 1
+		return
+	builds_run += 1
+	var said_from := messages.size()
+	_refused_energy.fill(0)
+	if readback.spigot_amount != 0 or readback.spigot_energy != 0:
+		ledger.book_spigot(readback.spigot_substance, readback.spigot_amount, readback.spigot_energy)
+	var carried := in_cell_order(carried_over)
+	carried_over = []
+	var refused: Array[Dictionary] = []
+	_over_count = 0
+	_over_amount = 0
+	_fill_cell = -1
+	_fill_count = 0
+	_fill_largest = 0
+	_slots_handed = 0
+	_index_overflow()
+	var cells := _drop_and_list(carried)
+	assert(world.owner.find(CellWorld.OWNER_LIQUID) < 0, "LiquidBridge.build: a liquid-owned portion stands in a cell step 1 did not drop (the list of the cells that hold liquid is not complete)")
+	_displace(sleep, cells)
+	var escaped_at := 0
+	var carried_at := 0
+	var liquid := PackedInt32Array()
+	for cell in cells:
+		while carried_at < carried.size() and int(carried[carried_at]["cell"]) == cell:
+			var e := carried[carried_at]
+			_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
+			carried_at += 1
+		var entered := _enter_alone(cell, escaped_at, sleep)
+		if entered < 0:
+			_enter_slots(cell, refused, messages)
+			escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
+			_enter_overflow(cell, refused, messages)
+			world.compact(cell)
+			if _changed(cell):
+				sleep.mark_cell(cell)
+			entered = 1 if _holds_liquid(cell) else 0
+		if entered > 0:
+			liquid.append(cell)
+	assert(escaped_at == readback.escaped_cell.size(), "LiquidBridge.build: the escaped list is not cell-ascending")
+	assert(_slots_handed == readback.slot_substance.size() - readback.slot_substance.count(0), "LiquidBridge.build: a merge slot is in use in a cell the build did not enter (a cell's slots are taken from its first on, by which the build finds the cell)")
+	ledger.book_handed(refused)
+	if _over_count > 0:
+		messages.append("tick build: %d liquid portion(s) above the bound of %d quanta, the largest %d of %s (kind %d) in cell %d" % [
+			_over_count, CellWorld.PORTION_MAX_Q, _over_amount, props.names[_over_substance], _over_kind, _over_cell])
+	if _fill_count > 0:
+		messages.append("tick build: %d cell(s) hold more liquid than the bound of %d quanta, every key together, the fullest %d in cell %d" % [
+			_fill_count, CellWorld.PORTION_MAX_Q, _fill_largest, _fill_largest_cell])
+	_liquid_cells = liquid
+	_liquid_known = true
+	_chunks_known = false
+	_built_on = readback
+	_said = messages.size() != said_from
+
+
+func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
+	## Step 1 over the cells that hold liquid, and the cells of steps 2
+	## and 3, ascending (the class header: the cells a build walks). The
+	## cells of _liquid_cells are dropped (_drop_liquid), or, while the
+	## bridge does not know the world's liquid, every cell that holds a
+	## liquid-owned portion. Then the cells the build may enter something
+	## in are listed with them: a cell whose first merge slot is in use
+	## (one walk of the readback's first slots, a word a cell), the cells
+	## of the overflow entries, of the escaped entries and of the carried
+	## rows. For a cell step 1 did not drop the marking's scratch is laid
+	## here, before the displacement can change the cell: its energy, and
+	## no dropped portion.
+	_build_number += 1
+	var cells := PackedInt32Array()
+	if _liquid_known:
+		cells = _liquid_cells
+		for cell in cells:
+			_drop_liquid(cell)
+			_listed[cell] = _build_number
+	else:
+		for cell in range(world.cell_count):
+			if _holds_liquid(cell):
+				_drop_liquid(cell)
+				_listed[cell] = _build_number
+				cells.append(cell)
+	var named := PackedInt32Array()
+	var at := 0
+	for cell in range(world.cell_count):
+		if readback.slot_substance[at] != 0 and _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+		at += LiquidConstants.MERGE_SLOTS
+	for cell: int in _overflow_of:
+		if _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+	for cell in readback.escaped_cell:
+		if _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+	for e in carried:
+		var cell: int = e["cell"]
+		if _listed[cell] != _build_number:
+			_listed[cell] = _build_number
+			named.append(cell)
+	if named.is_empty():
+		return cells
+	for cell in named:
+		_energy_before[cell] = world.energy[cell]
+		_dropped_n[cell] = 0
+	cells.append_array(named)
+	cells.sort()
+	return cells
+
+
+func _enter_alone(cell: int, escaped_at: int, sleep: ChunkSleep) -> int:
+	## Step 3 on a cell that takes its merge slots and nothing else into
+	## no portion of its own: an open cell (neither wall nor sky) that
+	## holds no portion as step 3 reaches it, with no escaped entry (the
+	## cursor's next entry is another cell's) and no overflow entry, whose
+	## slots hold an amount above 0 each and no more than the portion's
+	## bound together. Returns the liquid-owned portions the cell then
+	## holds, or -1 when the cell is not such a one and nothing was done:
+	## the build then enters it by the general functions. To the words of
+	## those: each slot in slot order is a portion behind the ones before
+	## it, or joins the earlier portion of its substance (add_portion's
+	## rule), its kind asserted to agree with its substance's phase and
+	## its energy added to the cell's; nothing can be refused (an empty
+	## cell has a slot for each of four); no measure fires (a cell's fill
+	## at or under the bound holds no portion above it); no slot is left
+	## empty for the compaction; and the cell is marked when it changed,
+	## which is read on the scratch directly where the portions stand as
+	## they were dropped, in their order, and by _changed otherwise. The
+	## words are add_portion's and add_with_energy's written a second
+	## time; _drop_liquid says what holds the copy to them. The slots in
+	## use are counted for the build's closing assert (_slots_handed).
+	if world.count[cell] != 0 or world.mask[cell] != CellWorld.MASK_OPEN:
+		return -1
+	if escaped_at < readback.escaped_cell.size() and readback.escaped_cell[escaped_at] == cell:
+		return -1
+	if not _overflow_of.is_empty() and _overflow_of.has(cell):
+		return -1
+	var at := cell * LiquidConstants.MERGE_SLOTS
+	var fill := 0
+	var used := 0
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		if readback.slot_substance[at + k] != 0:
+			if readback.slot_amount[at + k] <= 0:
+				return -1
+			fill += readback.slot_amount[at + k]
+			used += 1
+	if fill > CellWorld.PORTION_MAX_Q:
+		return -1
+	_slots_handed += used
+	var base := cell * CellWorld.SLOTS
+	var n := 0
+	var energy := world.energy[cell]
+	for k in range(LiquidConstants.MERGE_SLOTS):
+		var sub := readback.slot_substance[at + k]
+		if sub == 0:
+			continue
+		assert(kind_agrees(props, sub, readback.slot_kind[at + k]),
+			"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
+		var into := 0
+		while into < n and world.substance[base + into] != sub:
+			into += 1
+		if into < n:
+			world.amount[base + into] += readback.slot_amount[at + k]
+		else:
+			world.substance[base + n] = sub
+			world.amount[base + n] = readback.slot_amount[at + k]
+			world.owner[base + n] = CellWorld.OWNER_LIQUID
+			world.solvent[base + n] = -1
+			n += 1
+		energy += readback.slot_energy[at + k]
+	world.count[cell] = n
+	world.energy[cell] = energy
+	var changed := energy != _energy_before[cell] or n != _dropped_n[cell]
+	if not changed:
+		for k in range(n):
+			if _dropped_sub[base + k] != world.substance[base + k] or _dropped_amt[base + k] != world.amount[base + k]:
+				changed = _changed(cell)
+				break
+	if changed:
+		sleep.mark_cell(cell)
+	return n

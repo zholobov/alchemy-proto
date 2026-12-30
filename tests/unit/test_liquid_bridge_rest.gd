@@ -879,9 +879,10 @@ static func _marks_room(mode: int) -> CellTick:
 
 
 static func _test_cells_entered_alone_are_marked_as_before() -> Dictionary:
-	## The marking of a cell the build enters by itself (LiquidBridge.
-	## _enter_alone reads the build's scratch where the general walk asks
-	## _changed), against the bridge that walked every cell: a cell is
+	## The marking of a cell the build enters by itself (the first direct
+	## entry of LiquidBridge.build's step 3 reads the build's scratch where
+	## the general walk asks _changed), against the bridge that walked
+	## every cell: a cell is
 	## marked when its energy changed, when the count of its liquid
 	## portions changed or when one of them is another substance or
 	## amount, and a cell the build names without having dropped it is
@@ -2900,48 +2901,17 @@ static func _dropped_by_the_world(w: CellWorld, p: CellProps, cell: int) -> void
 	w.compact(cell)
 
 
-static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
-	## The build's two direct paths write a cell's words themselves where
-	## the general functions call CellWorld's (LiquidBridge._enter_alone
-	## for add_with_energy; _drop_liquid's whole-cell drop for
-	## liquid_energy_share and compact). Today the differential's run on
-	## the bridge as it was is their guard against CellWorld's laws
-	## moving under them; this test holds them to those laws by itself
-	## and stays if that reference is retired (the source review's note
-	## on the report's concern 7). An 8x8 ring world and a second like
-	## it, a readback laid by hand, no tick.
-	## What the paths take: seven cells, each emptied: water ONE; water
-	## and mercury; sand as sediment and water; water and a bubble of two
-	## quanta of steam; sand, ash, water and gravel; water in two slots;
-	## and two quanta of steam alone at an energy of 9, a portion with no
-	## fine thermal mass. For each: (enter) _enter_alone on the bridge's
-	## world against add_with_energy, slot by slot, on the second world:
-	## every word of the cell equal (_slot_words), the portions the
-	## direct path says it left equal to the cell's count; (drop)
-	## _drop_liquid on the first world against the second world's own
-	## functions (_dropped_by_the_world): every word equal again, and
-	## the bridge's scratch holds the portions as they stood. By hand:
-	## the first cell entered is one slot [water, liquid, ONE] at
-	## 4_800_512, and dropped it holds no slot and energy 0; the cell of
-	## steam, dropped, holds no slot and the 9 it held (no share leaves
-	## with a portion that has no thermal mass).
-	## What the paths leave to the general functions: a wall cell that
-	## holds water (laid by add_with_energy in both worlds: no direct
-	## path enters a wall) is dropped to the world's own words, the wall
-	## keeping its share of the cell's energy (WALL_KEPT, pinned by
-	## replay: not 0, which a whole-cell drop would leave); and
-	## _enter_alone answers -1 and writes no word for each of six cells:
-	## a sky cell, a cell that kept its air, a cell with an escaped entry
-	## at the cursor, a cell with an overflow entry, a cell with a slot of
-	## no amount, and a cell whose slots sum to one quantum above the
-	## portion's bound. Not held here: which cells the entry marks for
-	## the sleeper, a law of the bridge's own and no word of CellWorld's
-	## (rest_cells_entered_alone_are_marked_as_before holds it).
-	## Break: let either path leave a word CellWorld's functions write
-	## (the owner of an emptied slot, a slot's energy, the join of a key
-	## laid twice); take the energy of a cell whose liquid has no thermal
-	## mass; drop a wall cell whole; or take any of the six cells the
-	## entry must refuse.
+static func _direct_scene() -> Dictionary:
+	## The worlds, the readback and the cells of
+	## rest_direct_paths_write_the_worlds_own_words, whose comment says what
+	## each cell is: {"p" the props, "a" the bridge's world, "b" the second
+	## world, "r" the readback laid on a, "cases" the seven cases' slots,
+	## "cells" their cells, "massless" the cell of steam alone, "refused"
+	## [the sky cell, the cell that kept its air, the cell with an escaped
+	## entry, the cell with an overflow entry, the cell with a slot of no
+	## amount, the cell one quantum above the portion's bound]}. No bridge
+	## and no build. bridge_build_paths_count (tests/unit/test_bridge_walks.gd)
+	## pins the build's counts on the same laid readback.
 	var p := L.props()
 	var cases: Array = [
 		[[H.WATER, KIND_LIQUID, ONE]],
@@ -2954,8 +2924,6 @@ static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
 	]
 	var a := L.ring_world(8, 8, p)
 	var b := L.ring_world(8, 8, p)
-	var bridge := LiquidBridge.new(a, p)
-	var sleep := ChunkSleep.new(8, 8)
 	var r := _blank(a)
 	var cells: Array[int] = []
 	for k in range(cases.size()):
@@ -2973,7 +2941,7 @@ static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
 			_lay(a, p, r, cell, sub, kind, amount, k)
 	var massless := cells[6]
 	r.slot_energy[massless * LiquidConstants.MERGE_SLOTS] = 9
-	# The six cells the entry must refuse, each laid on the same readback.
+	# The six cells the first path must not take, each laid on the same readback.
 	var sky := a.idx(2, 4)
 	var aired := a.idx(3, 4)
 	var escaping := a.idx(4, 4)
@@ -2998,38 +2966,213 @@ static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
 	r.escaped_amount.append(4)
 	r.escaped_energy.append(a.ambient_energy_of(4, H.STEAM, p))
 	r.overflow = [{"cell": fifth, "substance": H.MERCURY, "kind": KIND_LIQUID, "amount": ONE / 8, "energy": a.ambient_energy_of(ONE / 8, H.MERCURY, p)}]
-	bridge.readback = r
-	bridge.call("_index_overflow")
+	return {"p": p, "a": a, "b": b, "r": r, "cases": cases, "cells": cells, "massless": massless, "refused": refused_cells}
+
+
+static func _built(bridge: LiquidBridge, solver: LiquidSolver, sleep: ChunkSleep) -> PackedStringArray:
+	## One build by hand with no tick, as LiquidTestHelpers.build makes it
+	## on a tick: the solver's readback taken, the world's begin, the
+	## ledger's clear and the bridge's build; returns the build's messages.
+	var messages := PackedStringArray()
+	bridge.take_readback(solver)
+	bridge.world.begin_tick()
+	bridge.ledger.clear()
+	bridge.build(sleep, messages)
+	return messages
+
+
+static func _dropped_alike(a: CellWorld, b: CellWorld, bridge: LiquidBridge, cell: int, stood: Array[int], energy_before: int) -> String:
+	## "" when a cell dropped by the bridge on world a holds the words the
+	## world's own functions left on world b and the bridge's scratch holds
+	## the portions as they stood and the energy the cell had; else what
+	## differs.
+	var dropped_n: PackedInt32Array = bridge.get("_dropped_n")
+	var dropped_sub: PackedInt32Array = bridge.get("_dropped_sub")
+	var dropped_amt: PackedInt64Array = bridge.get("_dropped_amt")
+	var before: PackedInt64Array = bridge.get("_energy_before")
+	var noted: Array[int] = []
+	for n in range(dropped_n[cell]):
+		noted.append_array([dropped_sub[cell * CellWorld.SLOTS + n], dropped_amt[cell * CellWorld.SLOTS + n]])
+	if _slot_words(a, cell) != _slot_words(b, cell) or noted != stood or before[cell] != energy_before:
+		return "%s against %s; noted %s of %s, energy before %d of %d" % [str(_slot_words(a, cell)), str(_slot_words(b, cell)),
+			str(noted), str(stood), before[cell], energy_before]
+	return ""
+
+
+static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
+	## The build's direct paths write a cell's words themselves where the
+	## general functions call CellWorld's: the first entry in the loop of
+	## LiquidBridge.build's step 3 (an open cell that holds no portion) for
+	## add_with_energy; the drop in the walk of LiquidBridge._drop_and_list
+	## over the bridge's list and _drop_liquid's whole-cell drop for
+	## liquid_energy_share and compact. The differentials' runs
+	## (ReferenceLiquidBridge, which calls CellWorld's functions, and
+	## ReferenceBridgeWalks) are their guard against CellWorld's laws
+	## moving under them; this test holds them to those laws by itself
+	## and stays if those references are retired (the source review's note
+	## on the report's concern 7). An 8x8 ring world and a second like it,
+	## a readback laid by hand (_direct_scene), no tick: the builds are
+	## made by hand (_built) with a stub solver that hands the laid
+	## readback and then a blank one.
+	## What the paths take: seven cells, each emptied: water ONE; water
+	## and mercury; sand as sediment and water; water and a bubble of two
+	## quanta of steam; sand, ash, water and gravel; water in two slots;
+	## and two quanta of steam alone at an energy of 9, a portion with no
+	## fine thermal mass. (enter) One whole build on the laid readback
+	## enters them, against add_with_energy, slot by slot, on the second
+	## world: every word of each cell equal (_slot_words), its count 1 or
+	## more and the cell on the bridge's list (the build lists a cell its
+	## path says it left liquid in), and the build's count of the first
+	## path's cells, entered_alone, 7: the seven, since each of the six
+	## cells below goes another way. (drop) A second build, on a blank
+	## readback, drops them in the walk of its list, against the second
+	## world's own functions (_dropped_by_the_world): every word equal
+	## again, and the bridge's scratch holds the portions as they stood
+	## (_dropped_alike). Its count dropped_in_place is 11: the list the
+	## first build left is the seven cells and four of the six below (the
+	## cell that kept its air holds its water; the cell with the escaped
+	## entry its water; the cell with the overflow entry its water and its
+	## mercury; the cell above the bound its water and its mercury; the
+	## sky cell's portion left the world and the portion of no amount was
+	## compacted away), none of the eleven is a wall and none holds a
+	## portion with a solvent word. Then each of the seven is laid again
+	## by add_with_energy in both worlds and dropped by _drop_liquid on
+	## the first against the world's functions on the second, to the same
+	## comparisons (the function's whole-cell drop, which a wall, a
+	## dissolved portion and a build that does not know its list still
+	## reach). By hand: the first cell entered is one slot [water, liquid,
+	## ONE] at 4_800_512, and dropped it holds no slot and energy 0; the
+	## cell of steam, dropped by the second build, holds no slot and the 9
+	## it held (no share leaves with a portion that has no thermal mass).
+	## What the first path leaves to the others: a wall cell that holds
+	## water (laid by add_with_energy in both worlds: no direct path
+	## enters a wall) is dropped by _drop_liquid to the world's own words,
+	## the wall keeping its share of the cell's energy (WALL_KEPT, pinned
+	## by replay: not 0, which a whole-cell drop would leave); and six
+	## cells: a sky cell, a cell that kept its air, a cell with an escaped
+	## entry, a cell with an overflow entry, a cell with a slot of no
+	## amount, and a cell whose slots sum to one quantum above the
+	## portion's bound. The round's-start build (an ObservedBridgeBuild, a
+	## ReferenceBridgeWalks that notes what its _enter_alone answers) runs
+	## on a copy of the first world taken before the build, on the same
+	## readback: its _enter_alone answers -1 for each of the six, each of
+	## the six holds on the first world the words that build leaves on the
+	## copy, the two builds say the same messages, and entered_open is 2:
+	## the cell that kept its air (one portion and one slot in use, every
+	## amount above 0) and the cell above the bound (no portion, two slots
+	## in use) each have a slot for every merge slot and no escaped or
+	## overflow entry, so the second path takes them; the sky cell, the
+	## cells with an escaped and with an overflow entry and the cell with
+	## a slot of no amount go by the general functions. The reference's
+	## two counts read 0. Behind the second build each of the six holds
+	## again the words the round's-start build leaves on the copy, on its
+	## own blank readback: every slot of the cell, those behind its count
+	## too (the compaction of the drop in the walk clears what it leaves
+	## behind the portions it keeps). Not held here: which cells the
+	## entry marks for the sleeper, a law of the bridge's own and no word
+	## of CellWorld's (rest_cells_entered_alone_are_marked_as_before
+	## holds it).
+	## Break: let a path leave a word CellWorld's functions write (the
+	## compaction of the drop in LiquidBridge._drop_and_list's walk not
+	## clearing the slots behind the portions it keeps: the cell that
+	## kept its air and the cell with the escaped entry part from the
+	## copy behind the second build, [1, 0, 0, 1, 1, 1]); take the energy
+	## of a cell whose liquid has no thermal mass (the drop in the walk
+	## with its test of a thermal mass always true: 2 wrong, the steam's
+	## cell left [0, 0]); drop a wall cell whole (LiquidBridge._drop_liquid
+	## with its wall test always true: 1 wrong, the wall left [0, 0,
+	## 8956300]); or let the first path take any of the six cells (its
+	## test of the fill always true: the counts [8, 1, 0, 0]).
+	var scene := _direct_scene()
+	var p: CellProps = scene["p"]
+	var cases: Array = scene["cases"]
+	var a: CellWorld = scene["a"]
+	var b: CellWorld = scene["b"]
+	var r: BridgeReadback = scene["r"]
+	var cells: Array[int] = []
+	cells.assign(scene["cells"])
+	var massless: int = scene["massless"]
+	var refused_cells: Array[int] = []
+	refused_cells.assign(scene["refused"])
+	var copy := CellWorld.new(8, 8)
+	copy.copy_from(a)
+	var bridge := LiquidBridge.new(a, p)
+	var sleep := ChunkSleep.new(8, 8)
+	var was := ObservedBridgeBuild.new(copy, p)
+	var stub := StubLiquidSolver.new()
+	stub.laid.append(r)
+	stub.laid.append(_blank(a))
+	var was_stub := StubLiquidSolver.new()
+	was_stub.laid.append(r)
+	was_stub.laid.append(_blank(a))
+	var was_sleep := ChunkSleep.new(8, 8)
+	# The entries: one whole build on the laid readback, and the round's-start build on the copy.
+	var said := _built(bridge, stub, sleep)
+	var was_said := _built(was, was_stub, was_sleep)
+	var counts: Array[int] = [bridge.entered_alone, bridge.entered_open, was.entered_alone, was.entered_open]
+	var listed: PackedInt32Array = bridge.get("_liquid_cells")
 	var wrong := PackedStringArray()
+	if said != was_said:
+		wrong.append("the build's messages: %s against the round's-start build's %s" % [str(said), str(was_said)])
 	var first: Array = []
 	for k in range(cases.size()):
 		var cell := cells[k]
-		var entered: int = bridge.call("_enter_alone", cell, 0, sleep)
 		for n in range(LiquidConstants.MERGE_SLOTS):
 			var at := cell * LiquidConstants.MERGE_SLOTS + n
 			if r.slot_substance[at] != 0:
 				b.add_with_energy(cell, r.slot_substance[at], r.slot_amount[at], LIQUID, r.slot_energy[at])
-		if _slot_words(a, cell) != _slot_words(b, cell) or entered != b.count[cell] or entered < 1:
-			wrong.append("case %d entered: %s against %s (the direct path said %d)" % [k, str(_slot_words(a, cell)), str(_slot_words(b, cell)), entered])
+		if _slot_words(a, cell) != _slot_words(b, cell) or a.count[cell] < 1 or not listed.has(cell):
+			wrong.append("case %d entered: %s against %s (on the bridge's list: %s)" % [k, str(_slot_words(a, cell)), str(_slot_words(b, cell)),
+				str(listed.has(cell))])
 		if k == 0:
 			first.append(_slot_words(a, cell))
-		var stood := L.liquid_portions(a, cell)
-		var energy_before := a.energy[cell]
-		bridge.call("_drop_liquid", cell)
+	# The six: -1 from the round's-start _enter_alone, and the words its build leaves on the copy.
+	var answered: Dictionary = was.rec["answers"]
+	var answers: Array[int] = []
+	var as_the_copy: Array[int] = []
+	for cell in refused_cells:
+		answers.append(int(answered[cell]))
+		as_the_copy.append(1 if _slot_words(a, cell) == _slot_words(copy, cell) else 0)
+	# The plain drop: a second build, on a blank readback, drops the cells of the list in its walk.
+	var stood: Array = []
+	var held: Array[int] = []
+	for cell in cells:
+		stood.append(L.liquid_portions(a, cell))
+		held.append(a.energy[cell])
+	_built(bridge, stub, sleep)
+	var dropped: int = bridge.dropped_in_place
+	_built(was, was_stub, was_sleep)
+	for k in range(cases.size()):
+		var cell := cells[k]
 		_dropped_by_the_world(b, p, cell)
-		var dropped_n: PackedInt32Array = bridge.get("_dropped_n")
-		var dropped_sub: PackedInt32Array = bridge.get("_dropped_sub")
-		var dropped_amt: PackedInt64Array = bridge.get("_dropped_amt")
-		var before: PackedInt64Array = bridge.get("_energy_before")
-		var noted: Array[int] = []
-		for n in range(dropped_n[cell]):
-			noted.append_array([dropped_sub[cell * CellWorld.SLOTS + n], dropped_amt[cell * CellWorld.SLOTS + n]])
-		if _slot_words(a, cell) != _slot_words(b, cell) or noted != stood or before[cell] != energy_before:
-			wrong.append("case %d dropped: %s against %s; noted %s of %s, energy before %d of %d" % [k, str(_slot_words(a, cell)), str(_slot_words(b, cell)),
-				str(noted), str(stood), before[cell], energy_before])
+		var stood_k: Array[int] = []
+		stood_k.assign(stood[k])
+		var what := _dropped_alike(a, b, bridge, cell, stood_k, held[k])
+		if what != "":
+			wrong.append("case %d dropped by the build: %s" % [k, what])
 		if k == 0:
 			first.append(_slot_words(a, cell))
 	var steam_left: Array[int] = [a.count[massless], a.energy[massless]]
+	var dropped_as_the_copy: Array[int] = []
+	for cell in refused_cells:
+		if L.liquid_portions(a, cell) != []:
+			wrong.append("cell %d holds liquid behind the second build: %s" % [cell, str(_slot_words(a, cell))])
+		dropped_as_the_copy.append(1 if _slot_words(a, cell) == _slot_words(copy, cell) else 0)
+	# _drop_liquid itself: each case laid again by the world's own function in both worlds, then dropped by each road.
+	for k in range(cases.size()):
+		var cell := cells[k]
+		for n in range(LiquidConstants.MERGE_SLOTS):
+			var at := cell * LiquidConstants.MERGE_SLOTS + n
+			if r.slot_substance[at] != 0:
+				for w: CellWorld in [a, b]:
+					w.add_with_energy(cell, r.slot_substance[at], r.slot_amount[at], LIQUID, r.slot_energy[at])
+		var stood_k := L.liquid_portions(a, cell)
+		var energy_before := a.energy[cell]
+		bridge.call("_drop_liquid", cell)
+		_dropped_by_the_world(b, p, cell)
+		var what := _dropped_alike(a, b, bridge, cell, stood_k, energy_before)
+		if what != "":
+			wrong.append("case %d dropped by _drop_liquid: %s" % [k, what])
 	# The wall: water laid by the world's own function in both worlds, then dropped by each road.
 	var wall := a.idx(0, 3)
 	for w: CellWorld in [a, b]:
@@ -3040,21 +3183,17 @@ static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
 	if _slot_words(a, wall) != _slot_words(b, wall):
 		wrong.append("the wall dropped: %s against %s" % [str(_slot_words(a, wall)), str(_slot_words(b, wall))])
 	var wall_left: Array[int] = [a.count[wall], a.energy[wall], wall_held]
-	# The refusals: -1 and no word written.
-	var answers: Array[int] = []
-	var untouched: Array[int] = []
-	for cell in refused_cells:
-		var words := _slot_words(a, cell)
-		answers.append(int(bridge.call("_enter_alone", cell, 0, sleep)))
-		untouched.append(1 if _slot_words(a, cell) == words else 0)
 	var none := PackedInt32Array([0, 0, 0, 0, 0, 0])
 	var entered_by_hand: Array = [PackedInt32Array([H.WATER, 0, 0, 0, 0, 0]), PackedInt64Array([ONE, 0, 0, 0, 0, 0]), PackedInt32Array([LIQUID, 0, 0, 0, 0, 0]),
 		PackedInt32Array([-1, -1, -1, -1, -1, -1]), 1, 4_800_512]
 	var dropped_by_hand: Array = [none, PackedInt64Array([0, 0, 0, 0, 0, 0]), none, PackedInt32Array([-1, -1, -1, -1, -1, -1]), 0, 0]
 	var ok: bool = (wrong.is_empty() and first == [entered_by_hand, dropped_by_hand] and steam_left == [0, 9] and wall_left == WALL_KEPT
-		and answers == [-1, -1, -1, -1, -1, -1] and untouched == [1, 1, 1, 1, 1, 1])
-	var msg := "expected each of seven cells entered by the direct path and dropped by it to hold the words CellWorld's own functions leave, the first cell's words entered %s and dropped %s, the cell of steam without thermal mass left [no portion, energy] = [0, 9], the wall dropped to the world's words and left [no portion, its energy, of what it held] = %s, and the entry to answer -1 and write no word for [a sky cell, a cell with its air, an escaped entry, an overflow entry, a slot of no amount, a fill above the bound]; got %d wrong: %s; the first cell %s; the steam's %s; the wall %s; the entry's answers %s, untouched %s" % [
-		str(entered_by_hand), str(dropped_by_hand), str(WALL_KEPT), wrong.size(), "; ".join(wrong.slice(0, 2)), str(first), str(steam_left), str(wall_left), str(answers), str(untouched)]
+		and answers == [-1, -1, -1, -1, -1, -1] and as_the_copy == [1, 1, 1, 1, 1, 1] and counts == [7, 2, 0, 0] and dropped == 11
+		and dropped_as_the_copy == [1, 1, 1, 1, 1, 1]
+		and was is ReferenceBridgeWalks)
+	var msg := "expected each of seven cells entered by the build's first path and dropped in the walk of its list, and by _drop_liquid, to hold the words CellWorld's own functions leave, the first cell's words entered %s and dropped %s, the cell of steam without thermal mass left [no portion, energy] = [0, 9], the wall dropped to the world's words and left [no portion, its energy, of what it held] = %s, the round's-start entry to answer -1 for [a sky cell, a cell with its air, an escaped entry, an overflow entry, a slot of no amount, a fill above the bound], each of the six to hold the words the round's-start build leaves on a copy, behind the first build and behind the second, [entered_alone, entered_open, the reference's two] = [7, 2, 0, 0] and dropped_in_place 11 behind the second build; got %d wrong: %s; the first cell %s; the steam's %s; the wall %s; the entry's answers %s, as the copy %s and, dropped, %s; counts %s, dropped_in_place %d" % [
+		str(entered_by_hand), str(dropped_by_hand), str(WALL_KEPT), wrong.size(), "; ".join(wrong.slice(0, 2)), str(first), str(steam_left), str(wall_left),
+		str(answers), str(as_the_copy), str(dropped_as_the_copy), str(counts), dropped]
 	return H.result("rest_direct_paths_write_the_worlds_own_words", ok, msg)
 
 
@@ -3081,8 +3220,9 @@ static func _test_premises_of_the_walks_are_asserted() -> Dictionary:
 	## slot in use has its first in use); in _form_set_energy, that the
 	## readback holds four slots a cell (the sum there is written for
 	## four); in _init, that a cell of the world has a slot for each
-	## merge slot (_enter_alone writes one portion a merge slot into an
-	## empty cell). Break: take any of the four lines out.
+	## merge slot (the first direct entry of build's step 3 writes one
+	## portion a merge slot into an empty cell). Break: take any of the
+	## four lines out.
 	var text := FileAccess.get_file_as_string("res://src/cells/liquid_bridge.gd")
 	var rows: Array = [
 		["func build(", "assert\\(world\\.owner\\.find\\(CellWorld\\.OWNER_LIQUID\\) < 0,"],

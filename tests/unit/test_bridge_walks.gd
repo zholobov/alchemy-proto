@@ -16,12 +16,22 @@ extends RefCounted
 ## ReferenceBridgeWalks._displace (the round's-start text calling
 ## ReferenceGasDisplacement.run) on the crowd and the blob bench of
 ## tests/unit/bridge_blob_walks.gd (BridgeBlobWalks), and its count
-## LiquidBridge.blob_tested pinned on a scene of its own.
+## LiquidBridge.blob_tested pinned on a scene of its own. And the
+## differential of form F1's second half in the build: step 3's two direct
+## entries written in LiquidBridge.build's loop and step 1's drop written
+## in LiquidBridge._drop_and_list's walk of the bridge's list, held to
+## ReferenceBridgeWalks.build, _drop_and_list and _enter_alone (the
+## round's-start text of the three) on the crowd, seven rooms and the
+## scenes of tests/unit/bridge_build_walks.gd (BridgeBuildWalks: the
+## bench, the lone cell, the trio and the scene apart), and the three
+## counts LiquidBridge.entered_alone, entered_open and dropped_in_place
+## pinned on the scene of rest_direct_paths_write_the_worlds_own_words.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
 const W := preload("res://tests/unit/bridge_walks.gd")
 const B := preload("res://tests/unit/bridge_blob_walks.gd")
+const G := preload("res://tests/unit/bridge_build_walks.gd")
 
 const ONE := FixedMath.FRAC_ONE
 ## The witnesses of bridge_apply_walks_are_the_reference_walks, in the
@@ -44,6 +54,63 @@ const BLOB_WITNESSES: PackedStringArray = ["blob closed with gas", "blob not clo
 ## LiquidBridge.blob_tested behind each step of the blob bench
 ## (bridge_blob_is_the_reference_blob derives them).
 const BLOB_TESTED: Array[int] = [23, 0, 23]
+## The witnesses of bridge_build_walks_are_the_reference_walks, in the
+## order its list is asserted.
+const BUILD_WITNESSES: PackedStringArray = ["crowd: the list not known", "crowd: alone", "crowd: open", "crowd: general: wall",
+	"crowd: general: sky", "crowd: general: escaped", "crowd: general: overflow", "crowd: general: no room", "crowd: drop: wall",
+	"crowd: drop: alone", "crowd: drop: share", "crowd: general: escaped, else open", "crowd: general: escaped, else alone",
+	"crowd: alone, a substance twice", "crowd: general: an overflow entry and no slot", "crowd: drop: six portions",
+	"crowd: drop: a liquid portion before another's", "crowd: drop: behind a cell of six portions, a share",
+	"crowd: drop: behind a cell of six portions, liquid alone", "crowd: drop: five portions kept beside one liquid",
+	"crowd: open beside its own substance under another owner", "crowd: open, no slot in use",
+	"crowd: open, no slot in use, behind a cell that holds liquid", "crowd: open, the last free slot taken",
+	"crowd: alone, no slot in use", "crowd: general: one slot short", "crowd: alone, an energy in the cell",
+	"crowd: open, behind a cell of four merge slots", "crowd: open, before a cell the merge names",
+	"crowd: alone, before a cell the merge names", "crowd: alone, behind a cell of four merge slots",
+	"crowd: alone, a substance twice in two slots running", "five keys: general: overflow", "five keys: the list not known",
+	"five keys: drop: share", "five keys: drop: six portions", "five keys: open", "five keys: drop: no liquid",
+	"five keys: open, before a cell the merge names", "no amount: general: no amount", "no amount: the list not known",
+	"sky: general: sky", "sky: the list not known", "full cell: general: no room", "full cell: the list not known",
+	"full cell: general: one slot short", "full cell: open", "full cell: drop: share",
+	"full cell: drop: behind a cell of six portions, a share", "full cell: open, before a cell the merge names",
+	"full cell with steam: general: no room", "full cell with steam: the list not known", "full cell with steam: general: one slot short",
+	"full cell with steam: open", "full cell with steam: drop: share",
+	"full cell with steam: drop: behind a cell of six portions, a share", "full cell with steam: open, before a cell the merge names",
+	"hand room: alone", "hand room: drop: alone", "hand room: the list not known", "hand room anew: the list not known",
+	"hand room anew: alone", "hand room anew: drop: alone", "bench: the list not known", "bench: alone", "bench: alone, no slot in use",
+	"bench: alone, four portions", "bench: alone, a substance twice", "bench: alone at the bound", "bench: alone, an energy in the cell",
+	"bench: open", "bench: open, no portion and a fill above the bound", "bench: open, no slot in use",
+	"bench: open, the last free slot taken", "bench: open, a substance twice", "bench: open beside its own substance under another owner",
+	"bench: open at the bound", "bench: open, a portion above the bound", "bench: open, then the compaction",
+	"bench: open, the last slot of no amount", "bench: open, a solvent word held", "bench: general: wall", "bench: general: sky",
+	"bench: general: escaped", "bench: general: escaped, else alone", "bench: general: escaped, else open", "bench: general: overflow",
+	"bench: general: no amount", "bench: general: no amount in a later slot", "bench: general: no room", "bench: general: one slot short",
+	"bench: drop: wall", "bench: drop: dissolved", "bench: drop: alone", "bench: drop: alone light", "bench: drop: share",
+	"bench: drop: share equal", "bench: drop: share of no mass", "bench: drop: no liquid", "bench: drop: no liquid, a slot of no amount",
+	"bench: drop: a liquid portion before another's", "bench: drop: six portions", "bench: no mark, Q_SAME", "bench: no mark, Q_ORDER",
+	"bench: no mark, Q_OPEN_SAME", "bench: no mark, Q_SKY", "bench: marked, Q_ENERGY", "bench: marked, Q_COUNT",
+	"bench: marked, Q_SUBSTANCE", "bench: marked, Q_AMOUNT", "bench: marked, Q_SLOT", "bench: marked, Q_SLOT_SUB",
+	"bench: marked, Q_OPEN_AMOUNT", "bench: marked, Q_NIL", "bench: alone, a solvent word in a slot it writes",
+	"bench: open, a solvent word in the slot it writes", "bench: drop: a solvent word behind the portions, alone",
+	"bench: drop: a solvent word behind the portions, share", "bench: drop: a solvent word behind the portions, no liquid",
+	"bench: drop: behind a cell of six portions, liquid alone", "bench: drop: behind a cell of six portions, a share",
+	"bench: drop: five portions kept beside one liquid", "bench: open, no portion and a substance twice",
+	"bench: open, a substance twice behind a solvent word in the first slot", "bench: general: an overflow entry and no slot",
+	"bench: open, no slot in use, behind a cell that holds liquid", "bench: open, its one slot of no amount", "bench: no mark, C_FIRST",
+	"bench: marked, Q_GONE", "bench: alone, before a cell the merge names", "bench: alone, a substance twice in two slots running",
+	"bench: open, behind a cell of four merge slots", "bench: open, before a cell the merge names",
+	"bench: alone, behind a cell of four merge slots", "bench: alone at the bound, behind a cell of four merge slots",
+	"bench: open, a substance twice in two slots running", "bench: drop: alone, six portions",
+	"bench: open, no slot in use and every portion with a solvent word", "bench: marked, Q_CARRIED, by its carried row alone",
+	"bench: marked, Q_ESCAPED, by its escaped entry alone", "bench: marked, Q_CLOSED, by the displacement alone",
+	"bench: marked, Q_FULL, by the general functions' mark alone", "lone: the list not known", "lone: open", "lone: drop: share",
+	"lone: the one fill summed, in the cell of the build before", "trio: the list not known", "trio: alone", "trio: drop: alone",
+	"trio: marked, T_SUB", "trio: marked, T_AMT", "trio: no mark, T_FIRST", "trio: a gap before the build", "apart: the list not known",
+	"apart: alone", "apart: general: overflow", "apart: general: an overflow entry and no slot", "apart: open",
+	"apart: open, a substance twice", "apart: a join at a slot whose word in the first cell is not -1", "apart: drop: alone",
+	"apart: drop: a solvent word behind the portions, alone", "apart: drop: share", "apart: alone, no slot in use",
+	"apart: listed by an overflow entry alone, the first cell of the index",
+	"apart: listed by an overflow entry alone, the last cell of the index"]
 
 
 static func run_tests() -> Array:
@@ -52,6 +119,8 @@ static func run_tests() -> Array:
 		_test_bridge_shares_in_place_count(),
 		_test_bridge_blob_is_the_reference_blob(),
 		_test_bridge_blob_tested_count(),
+		_test_bridge_build_walks_are_the_reference_walks(),
+		_test_bridge_build_paths_count(),
 	]
 
 
@@ -419,3 +488,347 @@ static func _test_bridge_blob_tested_count() -> Dictionary:
 	var msg := "expected the cells laid, blob_tested 6 then 0 (the second build made), COUNT_WHOLE count 1 behind the first tick and the reference's 0 and 0; got laid %s, %d then %d (rested %s), count %d, the reference's %d and %d" % [
 		str(laid), first, second, str(t.bridge.rested), whole, ref_first, ref_second]
 	return H.result("bridge_blob_tested_count", ok, msg)
+
+
+static func _test_bridge_build_walks_are_the_reference_walks() -> Dictionary:
+	## Form F1's second half in the build against its reference: step 3's
+	## two direct entries (LiquidBridge.build: an open cell with no escaped
+	## and no overflow entry whose merge slots in use each hold an amount
+	## above 0 is entered in the loop, by the first path where it holds no
+	## portion and its slots' sum is at or under CellWorld.PORTION_MAX_Q,
+	## by the second where its portions and its slots in use fit
+	## CellWorld.SLOTS) and step 1's drop written in the walk of the
+	## bridge's list (LiquidBridge._drop_and_list: a cell that is no wall
+	## and holds no solvent word), held to ReferenceBridgeWalks, whose
+	## build, _drop_and_list and _enter_alone are the round's-start text:
+	## every cell dropped by LiquidBridge._drop_liquid and entered by
+	## _enter_alone or the general functions.
+	## Pairs, each a product tick and an observed tick of references
+	## (BridgeBuildWalks.observe: PassSpeedHelpers.set_references and an
+	## ObservedBridgeBuild, the reference's build with a reader at three
+	## places), stepped alike and compared behind every step by
+	## BridgeBuildWalks.pair_differs: TestLiquidBridgeRest._differ
+	## (everything a tick leaves, its messages among it), the stubs'
+	## calls, the bridge's scratch, measures and the words its build's
+	## head writes (bridges_differ), the two objects the head keeps, each
+	## against its own tick's, the product's three counts against what the
+	## observer read off the state at that build, the reference's counts
+	## 0 with its bridge a ReferenceBridgeWalks, and the observer's word
+	## for the first path against what the reference's _enter_alone
+	## answered.
+	## The crowd (BridgeWalks.crowd against the rest suite's crowd,
+	## observed), five ticks, as bridge_apply_walks_are_the_reference_walks
+	## runs it.
+	## Seven rooms (BridgeBuildWalks.ROOMS, room()), each for the ticks
+	## of the rest suite's own row (ROOM_TICKS): six of the rest suite's,
+	## each by its maker, _five_keys (a fifth substance: an overflow
+	## entry), _nil_room (a slot of no amount), _sky_drop (a sky cell),
+	## _full_cell without and with escaped steam (no free slot),
+	## _hand_room(mode, true) (the brief's "a fill at the bound": its
+	## bound is the particle pool's, and the room's one cell of water ONE
+	## rests, so its pair shows a build that rests; the fill at the
+	## portion's bound stands in the bench, C_BOUND and C_AT); and the
+	## hand room again with a second readback laid, so that every build
+	## of it is made and the spawn entries the full pool refused are
+	## handed again on a built readback.
+	## The bench (BridgeBuildWalks: the header lays every cell, what the
+	## hand does before each build and the two readbacks), six boundaries
+	## made by hand (bench_step); behind each, beside pair_differs, the
+	## build's messages and the sleeper's marks behind the build compared
+	## (noted_differ).
+	## The lone cell (BridgeBuildWalks.lone), LONE_STEPS boundaries made by
+	## hand (boundary): one cell, the world's first, entered by the second
+	## path at every build, the one fill each build sums.
+	## The trio (BridgeBuildWalks.trio), TRIO_STEPS boundaries: three
+	## cells, one a chunk, entered by the first path at every build; one
+	## changes its substance and one its amount from build to build, to
+	## the substance and the amount the world's first slot holds, and a
+	## tick with no build (gap) stands before the build of step TRIO_GAP.
+	## The scene apart (BridgeBuildWalks.apart), APART_STEPS boundaries:
+	## four cells, each a state no tick can reach that the bench cannot
+	## hold.
+	## Witnesses (BUILD_WITNESSES, an exact list: each seen once at the
+	## least, and no witness seen that the list does not hold), each led
+	## by its scene: what the observer read at each build (read_drops,
+	## read_entry: the kind of each drop, the way of each entry, the
+	## reasons that send a cell to the general functions, and the states
+	## the header names, such as "open, no portion and a fill above the
+	## bound" or "drop: five portions kept beside one liquid"), the marks
+	## behind the bench's builds (note_marks: "bench: no mark, <cell>" and
+	## "bench: marked, <cell>" for the cells of chunk rows 0, 2 and 3),
+	## for the lone cell "the one fill summed, in the cell of the build
+	## before", the trio's marks and its gap (note_trio) and the scene
+	## apart's three (note_apart).
+	## States no tick can reach (the helper's header names each beside
+	## its cell by its class, says why from the texts of both sides of the
+	## bridge, and lists the rows of the task's mutation table each class
+	## holds): [dissolved], [stale] and [dangling] (a solvent word other
+	## than -1: no statement under src writes one into a world that holds
+	## none), [zero] (a portion of amount 0 held at a build: every pass
+	## compacts the cell an amount left), [nil], [twice], [order],
+	## [over-only] and [over-order] (the merge lays a cell's keys once
+	## each, in id order, from the first slot on, with amounts above 0,
+	## and an overflow entry behind four slots alone, cell by cell),
+	## [spigot] (the spigot's energy with no amount), [held] (a held
+	## readback behind an apply that handed spawn entries: the hand room
+	## from its tick 7 on) and [apart] (the scene apart). The crowd and
+	## the rooms hold states of these classes too: the crowd names a
+	## substance twice among a cell's slots and overflow entries
+	## ([twice]), gives a cell with no slot an overflow entry
+	## ([over-only]) and reverses its overflow list at odd ticks
+	## ([over-order]), and _nil_room lays a slot of no amount ([nil]).
+	## The task's report proves each row seen on such states alone
+	## equivalent on every state a tick can reach.
+	## The rows of the task's mutation table that the differential sees
+	## on a class's states and on no state a tick can reach (a row under
+	## two classes is seen on either alone): [apart] 9-547, 9-550, 9-553,
+	## 9-554, 9-555, 9-556, 9-558, 9-566, 9-567, 9-568, 9-914, 9-1010,
+	## 9-1329, 9-1332, 9-1333, 9-1360, 9-1361, 9-1370, 9-1373, 9-1424,
+	## 9-1425, 9-1430, 9-1529; [dissolved] 9-578; [twice] 9-1, 9-433,
+	## 9-439, 9-441, 9-443, 9-446, 9-447, 9-448, 9-468, 9-540, 9-547,
+	## 9-550, 9-553, 9-554, 9-555, 9-556, 9-558, 9-562, 9-566, 9-567,
+	## 9-568, 9-569, 9-570, 9-597, 9-626, 9-627, 9-1407, 9-1408, 9-1425,
+	## 9-1426; [order] 9-496, 9-504; [nil] 9-366, 9-367, 9-369, 9-370,
+	## 9-402, 9-512, 9-720, 9-721; [stale] 9-220, 9-457, 9-459, 9-578,
+	## 9-580, 9-811, 9-914, 9-1010, 9-1123, 9-1125, 9-1127, 9-1203,
+	## 9-1233, 9-1238, 9-1413, 9-1430, 9-1513, 9-1529, 9-1564; [dangling]
+	## 9-5, 9-640, 9-642, 9-644, 9-645, 9-647, 9-649, 9-650, 9-667,
+	## 9-1434; [zero] 9-5, 9-633, 9-635, 9-637, 9-639, 9-643, 9-645,
+	## 9-647, 9-649, 9-650, 9-667, 9-1124, 9-1126, 9-1433; [over-only]
+	## 9-1329, 9-1332, 9-1333, 9-1370, 9-1373; [over-order] none;
+	## [spigot] 9-136; [held] none; [dissolved+twice] 9-559.
+	## Break: the second path taking a cell whose slots would not all fit
+	## (`held + used <= CellWorld.SLOTS + 1` in LiquidBridge.build's
+	## second condition): 27 difference(s), the first behind crowd tick
+	## 1, where the product's counts read [30, 106, 121] against the
+	## observer's [30, 105, 121] (a cell of seven portions, the seventh
+	## in the next cell's first slot), and the run is invalid by its
+	## script errors (CellWorld.compact's index out of bounds on that
+	## cell, and the next build's assert that no liquid-owned portion
+	## stands behind step 1).
+	var differ := PackedStringArray()
+	var seen := {}
+	var a := {"tick": W.crowd(false), "owes": false}
+	var b := {"tick": G.observe(TestLiquidBridgeRest._crowd(TestLiquidBridgeRest.FAST)), "owes": false}
+	for n in range(5):
+		TestLiquidBridgeRest._tick(a)
+		TestLiquidBridgeRest._tick(b)
+		G.note(b["tick"], "crowd", seen)
+		differ.append_array(G.pair_differs(a["tick"], b["tick"], "crowd tick %d" % n))
+	for k in range(G.ROOMS.size()):
+		var ra := {"tick": G.room(k), "owes": false}
+		var rb := {"tick": G.observe(G.room(k)), "owes": false}
+		for n in range(G.ROOM_TICKS[k]):
+			TestLiquidBridgeRest._tick(ra)
+			TestLiquidBridgeRest._tick(rb)
+			G.note(rb["tick"], G.ROOMS[k], seen)
+			differ.append_array(G.pair_differs(ra["tick"], rb["tick"], "%s tick %d" % [G.ROOMS[k], n]))
+	var pa := G.bench(false)
+	var pb := G.bench(true)
+	for n in range(G.BENCH_STEPS):
+		var na := G.bench_step(pa, n)
+		var nb := G.bench_step(pb, n)
+		G.note(pb, "bench", seen)
+		G.note_marks(nb, n, seen)
+		differ.append_array(G.pair_differs(pa, pb, "bench step %d" % n))
+		differ.append_array(G.noted_differ(na, nb, "bench step %d" % n))
+	var la := G.lone(false)
+	var lb := G.lone(true)
+	for n in range(G.LONE_STEPS):
+		var na := G.boundary(la)
+		var nb := G.boundary(lb)
+		G.note(lb, "lone", seen)
+		if n > 0 and G.lone_fill(lb):
+			seen["lone: the one fill summed, in the cell of the build before"] = true
+		differ.append_array(G.pair_differs(la, lb, "lone step %d" % n))
+		differ.append_array(G.noted_differ(na, nb, "lone step %d" % n))
+	var ta := G.trio(false)
+	var tb := G.trio(true)
+	for n in range(G.TRIO_STEPS):
+		if n == G.TRIO_GAP:
+			G.gap(ta)
+			G.gap(tb)
+		var na := G.boundary(ta)
+		var nb := G.boundary(tb)
+		G.note(tb, "trio", seen)
+		G.note_trio(nb, n, tb, seen)
+		differ.append_array(G.pair_differs(ta, tb, "trio step %d" % n))
+		differ.append_array(G.noted_differ(na, nb, "trio step %d" % n))
+	var xa := G.apart(false)
+	var xb := G.apart(true)
+	for n in range(G.APART_STEPS):
+		var na := G.boundary(xa)
+		var nb := G.boundary(xb)
+		G.note(xb, "apart", seen)
+		G.note_apart(n, xb, seen)
+		differ.append_array(G.pair_differs(xa, xb, "apart step %d" % n))
+		differ.append_array(G.noted_differ(na, nb, "apart step %d" % n))
+	var got: Array[int] = []
+	var missing := PackedStringArray()
+	for name in BUILD_WITNESSES:
+		got.append(1 if seen.has(name) else 0)
+		if not seen.has(name):
+			missing.append(name)
+	var unlisted := PackedStringArray()
+	for name: String in seen:
+		if not BUILD_WITNESSES.has(name):
+			unlisted.append(name)
+	var ones: Array[int] = []
+	ones.resize(BUILD_WITNESSES.size())
+	ones.fill(1)
+	var ok := differ.is_empty() and got == ones and unlisted.is_empty()
+	var msg := "expected no difference behind any step, every witness seen (%d) and no other; got %d difference(s): %s; witnesses %s, missing %s, not listed %s" % [
+		BUILD_WITNESSES.size(), differ.size(), "; ".join(differ.slice(0, 4)), str(got), str(missing), str(unlisted)]
+	return H.result("bridge_build_walks_are_the_reference_walks", ok, msg)
+
+
+static func _test_bridge_build_paths_count() -> Dictionary:
+	## The three counts of form F1's second half (R2-L5):
+	## LiquidBridge.entered_alone and entered_open, the cells the last
+	## build entered by its first and by its second direct path, and
+	## dropped_in_place, the cells whose liquid the walk of the build's
+	## list dropped in its loop; each 0 at the head of every build and 0
+	## on a ReferenceBridgeWalks, whose build enters and drops by the
+	## general functions.
+	## Scene (TestLiquidBridgeRest._direct_scene, the worlds and the
+	## readback of rest_direct_paths_write_the_worlds_own_words): an 8 by 8
+	## ring world, thirteen cells named by one readback, and a blank
+	## readback behind it (the stub hands the two in turn, so both builds
+	## are made: rested 0). The bridge builds twice on that world; an
+	## ObservedBridgeBuild (the reference's build, which records the way
+	## its general functions took for each cell: BridgeBuildWalks'
+	## header) builds twice on a copy of it, and the two worlds are alike
+	## behind the two builds (state_hash).
+	## The first build. No list is known, so the walk of every cell looks
+	## for liquid and finds none: no cell is dropped by the walk of a list,
+	## dropped_in_place 0. Its list is the thirteen cells the readback
+	## names. Each cell's way, and the term that decides it. The paths
+	## stand behind one test (the cell open, the escaped cursor's entry not
+	## this cell's, no overflow entry for the cell) and a scan of the
+	## cell's merge slots (positive: every slot in use holds an amount
+	## above 0; fill: their sum; used: their number):
+	## - the seven cases (emptied cells; water ONE; water ONE / 2 and
+	##   mercury ONE / 4; sand ONE / 8 and water 7/8 ONE; water ONE / 4 and
+	##   steam 2; sand, ash, water, gravel; water ONE and water ONE / 4;
+	##   steam 2 alone): open, no escaped and no overflow entry, every
+	##   amount above 0, no portion held (held == 0) and the fill at most
+	##   5/4 ONE, under the bound: the first path, 7. The sixth case
+	##   names water in two slots, which no merge does (a state outside
+	##   the design: BridgeBuildWalks' header, [twice]); it is counted as a
+	##   cell of one slot would be.
+	## - the sky cell (water ONE / 2): the test's first term, the mask is
+	##   MASK_SKY: neither path; the general functions.
+	## - the cell that kept its air (water ONE / 2): the test holds and
+	##   the scan is positive; the first path's second term fails (held is
+	##   1, the air); the second path's test holds, held + used = 1 + 1 <=
+	##   SLOTS: the second path.
+	## - the cell with an escaped entry (water ONE / 2; steam 4 escaped):
+	##   the test's second term, the cursor's entry is this cell's: the
+	##   general functions.
+	## - the cell with an overflow entry (water ONE / 2; mercury ONE / 8 in
+	##   the overflow): the test's third term, the index names the cell:
+	##   the general functions.
+	## - the cell with a slot of no amount (water 0, a state outside the
+	##   design, [nil]): the scan's positive is false, the first term of
+	##   both paths: the general functions, whose _take says the message.
+	## - the cell one quantum above the bound (emptied; water
+	##   PORTION_MAX_Q and mercury 1): the test holds, positive, held == 0,
+	##   and the first path's third term fails (fill is the bound and 1);
+	##   the second path's test holds, 0 + 2 <= SLOTS: the second path.
+	## So entered_alone 7 and entered_open 2.
+	## The second build (the blank readback). Its list is the cells the
+	## first build left liquid: the thirteen but the sky cell (its portion
+	## left by the sky) and the cell of no amount (nothing entered), 11.
+	## None is a wall and none holds a solvent word, so the walk drops each
+	## in its loop: dropped_in_place 11 (the observer names the branch of
+	## LiquidBridge._drop_liquid each takes: "alone" for the six cases of
+	## liquid alone and for the two cells of water and mercury, "alone
+	## light" for the steam, whose fine thermal mass is 0, "share" for the
+	## cell that kept its air and for the cell the escaped steam entered,
+	## each holding gas beside its water). Then every cell of the list
+	## passes the test (the readback names nothing) with no slot in use
+	## (positive, fill 0, used 0): the nine cells the drop left empty take
+	## the first path (held == 0), the two that hold gas the second
+	## (held + 0 <= SLOTS): entered_alone 9, entered_open 2.
+	## Asserted: [entered_alone, entered_open, dropped_in_place, rested,
+	## the reference's three counts] behind each build, [7, 2, 0, 0, 0, 0,
+	## 0] and [9, 2, 11, 0, 0, 0, 0]; the observer's reading of the
+	## reference's own builds, [the cells its general functions entered
+	## with the first path's condition true, with the second's, the cells
+	## it dropped that are no wall and hold no solvent word] = [7, 2, 0]
+	## and [9, 2, 11], the same figures by another road; the way of each of
+	## the thirteen cells at each build and the branch of each drop, by
+	## name; the two asserts of a merge slot's kind in build's text (one in
+	## each path's loop, the general functions' assert repeated) and the
+	## seven asserts of build's body in all (with those two: that a
+	## readback was taken, that it is the world's size, that step 1 left
+	## no liquid-owned portion, that the escaped list was walked to its
+	## end, that every merge slot in use was handed): a failed assert
+	## stops a run, so the lines are held by text; the two worlds alike.
+	## Break: entered_alone added for the second path's cells as well
+	## (`entered_alone += 1` behind `entered_open += 1` in
+	## LiquidBridge.build): the product's entered_alone reads 9 behind
+	## the first build and 11 behind the second, where 7 and 9 are
+	## derived (the counts got: [[9, 2, 0, 0, 0, 0, 0], [7, 2, 0], [11,
+	## 2, 11, 0, 0, 0, 0], [9, 2, 11]]); or either assert of a merge
+	## slot's kind taken out of LiquidBridge.build: asserts [1, 6]; or
+	## another assert of build's body taken out: asserts [2, 6].
+	var scene := TestLiquidBridgeRest._direct_scene()
+	var p: CellProps = scene["p"]
+	var a: CellWorld = scene["a"]
+	var r: BridgeReadback = scene["r"]
+	var cells: Array[int] = []
+	cells.assign(scene["cells"])
+	cells.append_array(scene["refused"])
+	var copy := CellWorld.new(a.width, a.height)
+	copy.copy_from(a)
+	var bridge := LiquidBridge.new(a, p)
+	var was := ObservedBridgeBuild.new(copy, p)
+	var stub := StubLiquidSolver.new()
+	stub.laid.append(r)
+	stub.laid.append(TestLiquidBridgeRest._blank(a))
+	var was_stub := StubLiquidSolver.new()
+	was_stub.laid.append(r)
+	was_stub.laid.append(TestLiquidBridgeRest._blank(a))
+	var sleep := ChunkSleep.new(a.width, a.height)
+	var was_sleep := ChunkSleep.new(a.width, a.height)
+	var counts: Array = []
+	var kinds: Array = []
+	var asserted: Array[int] = []
+	var text := FileAccess.get_file_as_string("res://src/cells/liquid_bridge.gd")
+	asserted.append(TestStaticGuards.findings(L.body_of(text, "func build("),
+		PackedStringArray(["assert\\(kind_agrees\\(props, sub, r_kind\\[at \\+ k\\]\\),"]), "bridge").size())
+	asserted.append(TestStaticGuards.findings(L.body_of(text, "func build("), PackedStringArray(["^\\s*assert\\("]), "bridge").size())
+	for n in range(2):
+		TestLiquidBridgeRest._built(bridge, stub, sleep)
+		TestLiquidBridgeRest._built(was, was_stub, was_sleep)
+		counts.append([bridge.entered_alone, bridge.entered_open, bridge.dropped_in_place, 1 if bridge.rested else 0,
+			was.entered_alone, was.entered_open, was.dropped_in_place])
+		var rec := was.rec
+		var entries: Dictionary = rec["entries"]
+		var whys: Dictionary = rec["why"]
+		var drops: Dictionary = rec["drops"]
+		var row: Array = []
+		for cell in cells:
+			var kind := String(entries.get(cell, "not listed"))
+			if kind == "general":
+				kind = ", ".join(whys[cell] as PackedStringArray)
+			row.append(kind)
+		kinds.append(row)
+		if n == 1:
+			var dropped: Array = []
+			for cell in cells:
+				dropped.append(String(drops.get(cell, "not listed")))
+			kinds.append(dropped)
+		counts.append([G.alone(rec), G.opened(rec), G.dropped(rec)])
+	var alike := a.state_hash() == copy.state_hash()
+	var want_counts: Array = [[7, 2, 0, 0, 0, 0, 0], [7, 2, 0], [9, 2, 11, 0, 0, 0, 0], [9, 2, 11]]
+	var want_kinds: Array = [
+		["alone", "alone", "alone", "alone", "alone", "alone", "alone", "sky", "open", "escaped", "overflow", "no amount", "open"],
+		["alone", "alone", "alone", "alone", "alone", "alone", "alone", "not listed", "open", "open", "alone", "not listed", "alone"],
+		["alone", "alone", "alone", "alone", "alone", "alone", "alone light", "not listed", "share", "share", "alone", "not listed", "alone"],
+	]
+	var ok := counts == want_counts and kinds == want_kinds and asserted == [2, 7] and alike
+	var msg := "expected [entered_alone, entered_open, dropped_in_place, rested, the reference's three] and the observer's reading [alone, open, dropped] %s behind the two builds, the thirteen cells' ways %s, the build's two asserts of a slot's kind and its seven asserts in all, and the two worlds alike; got %s, %s, asserts %s, alike %s" % [
+		str(want_counts), str(want_kinds), str(counts), str(kinds), str(asserted), str(alike)]
+	return H.result("bridge_build_paths_count", ok, msg)

@@ -278,18 +278,23 @@ const BRIDGE_SEAM_LINES: PackedStringArray = ["var _never_rests := false", "rest
 ## The writes of the liquid owner (the same task: the bridge knows the
 ## cells that hold liquid because nothing but its build enters a
 ## liquid-owned portion): an assignment of OWNER_LIQUID to a slot's
-## owner, and a call of one of the world's writers that names it.
-## LIQUID_WRITE_LINES are the two lines of src that may, and
-## LIQUID_WRITE_HEADS the functions of the bridge that hold them.
+## owner, the array named as the world names it (owner) or as the
+## build's loop names its local for it (own_a), and a call of one of the
+## world's writers that names it. LIQUID_WRITE_LINES are the three lines
+## of src that may, in the file's order (the first and the second direct
+## entry of the build's step 3, and _add_liquid's add), and
+## LIQUID_WRITE_HEADS the functions of the bridge that hold them, line
+## for line.
 const LIQUID_WRITE_PATTERNS: PackedStringArray = [
-	"\\bowner\\[[^\\]]*\\]\\s*=\\s*(CellWorld\\.)?OWNER_LIQUID\\b",
+	"\\b(owner|own_a)\\[[^\\]]*\\]\\s*=\\s*(CellWorld\\.)?OWNER_LIQUID\\b",
 	"\\b(add_portion|add_with_energy|move_owner)\\(.*\\bOWNER_LIQUID\\b",
 ]
 const LIQUID_WRITE_LINES: PackedStringArray = [
-	"world.owner[base + n] = CellWorld.OWNER_LIQUID",
+	"own_a[base + n] = CellWorld.OWNER_LIQUID",
+	"own_a[base + held] = CellWorld.OWNER_LIQUID",
 	"var slot := world.add_with_energy(cell, sub, amount, CellWorld.OWNER_LIQUID, energy)",
 ]
-const LIQUID_WRITE_HEADS: PackedStringArray = ["func _enter_alone(", "func _add_liquid("]
+const LIQUID_WRITE_HEADS: PackedStringArray = ["func build(", "func build(", "func _add_liquid("]
 ## The approximate comparison, the float helpers' tolerance test and the
 ## absolute difference that a tolerance test is built on.
 const TOLERANCE_PATTERNS: PackedStringArray = ["\\bis_equal_approx\\b", "\\bnear\\(", "\\babsf\\("]
@@ -1530,16 +1535,21 @@ static func _test_liquid_portions_entered_by_the_build_alone() -> Dictionary:
 	## cell, which is complete only while nothing but the build enters a
 	## liquid-owned portion. Every .gd file of res://src and of every
 	## directory under it is read, a line's code alone: an assignment of
-	## OWNER_LIQUID to a slot's owner and a call of add_portion,
-	## add_with_energy or move_owner that names OWNER_LIQUID stand in two
-	## lines of src (LIQUID_WRITE_LINES), both in liquid_bridge.gd, the
-	## one in the body of _enter_alone and the other in the body of
-	## _add_liquid. The scanner proves itself: an assignment, with and
-	## without the class's name, and a call of each of the three writers,
-	## one of them with a call among its arguments, are found; a
+	## OWNER_LIQUID to a slot's owner (the array named owner, or own_a,
+	## the name the build's loop gives its local for the world's owner
+	## array) and a call of add_portion, add_with_energy or move_owner
+	## that names OWNER_LIQUID stand in three lines of src
+	## (LIQUID_WRITE_LINES), all in liquid_bridge.gd: two in the body of
+	## build, the new portion of each of the two direct entries of its
+	## step 3, and the third in the body of _add_liquid. The scanner
+	## proves itself: an assignment, with and without the class's name
+	## and through the build's local, and a call of each of the three
+	## writers, one of them with a call among its arguments, are found; a
 	## comparison of an owner with OWNER_LIQUID, a find_portion that
 	## names it and a comment are not. What a guard of a name cannot see:
-	## a writer handed the owner in a variable (the paint's
+	## an assignment through a local of another name, one whose value
+	## stands on another line than its array or comes in a variable, a
+	## writer handed the owner in a variable (the paint's
 	## add_with_energy, which CellTick reaches for the powder and the gas
 	## owners alone: a liquid paint is a spawn request) and move_amount,
 	## which keeps the owner of what it moves (each pass asks the owner
@@ -1566,11 +1576,12 @@ static func _test_liquid_portions_entered_by_the_build_alone() -> Dictionary:
 	for k in range(LIQUID_WRITE_HEADS.size()):
 		in_bodies.append(1 if LiquidTestHelpers.body_of(bridge_text, LIQUID_WRITE_HEADS[k]).contains(LIQUID_WRITE_LINES[k]) else 0)
 	var rejects := findings("\tworld.owner[i] = CellWorld.OWNER_LIQUID\n\towner[base + s] = OWNER_LIQUID\n\tw.add_portion(w.idx(x, y), sub, q, CellWorld.OWNER_LIQUID)\n"
-		+ "\tvar s := world.add_with_energy(dst, sub, m, OWNER_LIQUID, e)\n\tworld.move_owner(cell, s, CellWorld.OWNER_LIQUID)\n", LIQUID_WRITE_PATTERNS, "fixture").size()
+		+ "\tvar s := world.add_with_energy(dst, sub, m, OWNER_LIQUID, e)\n\tworld.move_owner(cell, s, CellWorld.OWNER_LIQUID)\n"
+		+ "\town_a[base + n] = CellWorld.OWNER_LIQUID\n", LIQUID_WRITE_PATTERNS, "fixture").size()
 	var passes := findings("\tif world.owner[i] == CellWorld.OWNER_LIQUID or owner[i] != OWNER_LIQUID:\n\tvar s := world.find_portion(cell, sub, CellWorld.OWNER_LIQUID)\n"
 		+ "\t## add_portion(cell, sub, q, OWNER_LIQUID) is the build's\n", LIQUID_WRITE_PATTERNS, "fixture").size()
-	var ok := lines == LIQUID_WRITE_LINES and in_bridge and in_bodies == [1, 1] and rejects == 5 and passes == 0 and scanned > 20
-	var msg := "expected the liquid owner written in two code lines of the %d sources under %s, %s, both in cells/%s, in the bodies of _enter_alone and _add_liquid ([1, 1]), the five fixture lines that write it found and the three that read or name it passed; got %d finding(s): %s; in the bodies %s; fixture %d and %d" % [
+	var ok := lines == LIQUID_WRITE_LINES and in_bridge and in_bodies == [1, 1, 1] and rejects == 6 and passes == 0 and scanned > 20
+	var msg := "expected the liquid owner written in three code lines of the %d sources under %s, %s, all in cells/%s, in the bodies of build, build and _add_liquid ([1, 1, 1]), the six fixture lines that write it found and the three that read or name it passed; got %d finding(s): %s; in the bodies %s; fixture %d and %d" % [
 		scanned, SEAM_SRC, str(LIQUID_WRITE_LINES), BRIDGE_FILE, found.size(), "; ".join(found), str(in_bodies), rejects, passes]
 	return H.result("guard_liquid_portions_entered_by_the_build_alone", ok, msg)
 

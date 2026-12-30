@@ -226,10 +226,18 @@ extends RefCounted
 ## the slots, the escaped entries, the overflow entries. The overflow
 ## list is read through an index by cell, made once a build
 ## (_index_overflow), where three functions walked the whole list for
-## every cell. Two kinds of cell skip the general functions, to the same
-## words: a cell that holds nothing but undissolved liquid is dropped
-## whole (_drop_liquid), and an open cell that step 1 left empty takes
-## its slots directly (_enter_alone).
+## every cell. Three kinds of cell skip the general functions, to the
+## same words. A cell of the list of the cells that hold liquid that is
+## no wall and holds no portion with a solvent word is dropped in step
+## 1's walk of that list (_drop_and_list), its share formed from the
+## tables _fine_tables forms at that walk's head; _drop_liquid drops
+## every other cell, and whole one that holds nothing but undissolved
+## liquid. And step 3's loop (build) enters by itself an open cell that
+## has no escaped entry and no overflow entry and whose merge slots in
+## use hold an amount above 0 each: into no portion of its own, when it
+## holds none as step 3 reaches it and its slots sum to the portion's
+## bound or less; else beside the portions it holds, when it has a slot
+## for each of its merge slots in use.
 ##
 ## apply(solver, tick_index, spigot, sleep), design 3 step 4 and 7.3, the
 ## boundary's step 4 after the passes and the handoff pass: the edits the
@@ -500,14 +508,39 @@ var shares_in_place := 0
 ## made (the identity) leaves the last figure. A count for the tests, not
 ## state: no hash and no save holds it.
 var blob_tested := 0
+## The cells of the last build that step 3 entered by its first direct
+## entry, in its loop: each open cell of the build's cells with no
+## escaped entry and no overflow entry, whose merge slots in use hold an
+## amount above 0 each, that holds no portion as step 3 reaches it
+## (behind its carried rows) and whose merge slots sum to
+## CellWorld.PORTION_MAX_Q or less; a cell that no merge slot names is
+## among them. Set to 0 at build's head, as the two counts below, so a
+## build that is not made (the identity) reads 0 in the three. A count
+## for the tests, not state: no hash and no save holds it.
+var entered_alone := 0
+## The cells of the last build that step 3 entered by its second direct
+## entry, in its loop: each cell of the same kind (open, no escaped entry,
+## no overflow entry, every merge slot in use above 0) that the first
+## entry does not take and whose portions and merge slots in use are
+## together CellWorld.SLOTS or fewer. Set to 0 at build's head. A count
+## for the tests, not state: no hash and no save holds it.
+var entered_open := 0
+## The cells of the last build that step 1 dropped in its walk of the
+## list of the cells that hold liquid (_drop_and_list): each cell of
+## that list that is no wall and holds no portion with a solvent word,
+## whatever else it holds; none in a build that walks every cell (the
+## bridge does not know its list). Set to 0 at build's head. A count for
+## the tests, not state: no hash and no save holds it.
+var dropped_in_place := 0
 ## The cells the last build that ran left a liquid-owned portion in,
 ## ascending (plan Task 22b): the cells step 1 of the next build drops,
 ## the cells the apply forms its SET_ENERGY figures for and the cells
 ## whose chunks must sleep for the liquid to rest. It is every cell of
 ## the world that holds an OWNER_LIQUID portion, for as long as nothing
-## but the build enters one: the build's _add_liquid and _enter_alone
-## hold the only lines under src that write that owner (the static guard
-## guard_liquid_portions_entered_by_the_build_alone); the handoff pass
+## but the build enters one: the two direct entries of build's step 3
+## and _add_liquid hold the only lines under src that write that owner
+## (the static guard guard_liquid_portions_entered_by_the_build_alone);
+## the handoff pass
 ## re-owns sediment at rest as powder, which leaves a cell of the list
 ## without liquid (it then drops nothing and forms no figure); a paint
 ## of liquid is a spawn request and enters nothing; and no pass moves a
@@ -573,10 +606,11 @@ var _build_number := 0
 var _overflow_of: Dictionary[int, PackedInt32Array] = {}
 ## Whether any apply uploaded the mask: the first always does.
 var _mask_uploaded := false
-## The merge slots in use that the build has handed on, counted by the
-## two walks that enter a cell's slots (_enter_slots, _enter_alone) and
-## held at the build's end to the readback's own count of slots in use
-## (an assert: a slot in use in a cell the build did not find).
+## The merge slots in use that the build has handed on, counted where a
+## cell's slots are entered (_enter_slots and the two direct entries of
+## build's step 3) and held at the build's end to the readback's own
+## count of slots in use (an assert: a slot in use in a cell the build
+## did not find).
 var _slots_handed := 0
 ## The build's measure of the portions it handed on against
 ## CellWorld.PORTION_MAX_Q (the class header's step 3): how many are
@@ -612,8 +646,9 @@ var _capacity := 0
 ## split at FINE_SHIFT: _fine_hi its high part (product >> FINE_SHIFT),
 ## _fine_lo its low part (product & FINE_MASK), by substance id. They are
 ## members of the bridge, sized and formed again by _fine_tables at the
-## head of every _form_set_energy, their one reader; between two walks
-## nothing reads or writes them.
+## head of each of their two readers: every _form_set_energy, and every
+## walk of _drop_and_list over the list of the cells that hold liquid.
+## Between two of those walks nothing reads or writes them.
 var _fine_hi := PackedInt64Array()
 var _fine_lo := PackedInt64Array()
 
@@ -631,7 +666,7 @@ func _init(p_world: CellWorld, p_props: CellProps) -> void:
 	_refused_energy.resize(world.cell_count)
 	_amount_edited.resize(world.cell_count)
 	_listed.resize(world.cell_count)
-	assert(world.substance.size() >= world.cell_count * LiquidConstants.MERGE_SLOTS, "LiquidBridge: a cell of the world has fewer slots than a cell of the merge (_enter_alone writes a portion a merge slot into an empty cell)")
+	assert(world.substance.size() >= world.cell_count * LiquidConstants.MERGE_SLOTS, "LiquidBridge: a cell of the world has fewer slots than a cell of the merge (the build's first direct entry writes a portion a merge slot into an empty cell)")
 
 
 func take_readback(solver: LiquidSolver) -> String:
@@ -664,7 +699,39 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	## once at the end. In step 3
 	## a sky cell's merge portions leave the world, booked in the ledger's
 	## sky figures with a remove queued for the tick's apply (ruling R76),
-	## and step 2 passes a sky cell over. Last, one message when a portion
+	## and step 2 passes a sky cell over.
+	## Step 3's loop enters two kinds of cell by itself, to the words of
+	## the general functions (_enter_slots, _enter_escaped, _enter_overflow,
+	## the compaction, the marking), and every other cell by those. Both
+	## are open cells (neither wall nor sky) with no escaped entry (the
+	## cursor's next entry is another cell's) and no overflow entry, whose
+	## merge slots in use hold an amount above 0 each (a slot of no amount
+	## is said by _take, so its cell goes by it). The first (counted in
+	## entered_alone) holds no portion as step 3 reaches it, behind its
+	## carried rows, and its slots sum to the portion's bound or less: each
+	## slot in slot order is a portion behind the ones before it, or joins
+	## the earlier portion of its substance (CellWorld.add_portion's rule;
+	## every portion there is this walk's own), its kind asserted to agree
+	## with its substance's phase and its energy added to the cell's;
+	## nothing can be refused (an empty cell has a slot for each of four,
+	## _init's assert); no measure fires (a cell's fill at or under the
+	## bound holds no portion above it) and the fill's running sum is not
+	## touched (the next cell that sums starts its own); no slot is left
+	## empty for the compaction; and the cell is marked when it changed,
+	## which is read on the scratch directly where the portions stand as
+	## they were dropped, in their order, and by _changed otherwise. The
+	## second (counted in entered_open) is every other such cell whose
+	## portions and merge slots in use are together CellWorld.SLOTS or
+	## fewer, so that no add can be refused: each slot is handed on as
+	## _take hands it to an open cell (_add_liquid's add, the two measures
+	## _note_fill and _note_portion), the cell's count and energy kept in
+	## two locals and written behind the slots; the cell is compacted when
+	## it holds a slot of no amount or a solvent word (CellWorld.compact
+	## changes no other cell), marked as _changed says, and listed as
+	## holding liquid when a slot was entered. The slots in use are counted
+	## in both (_slots_handed). These are the general functions' and
+	## CellWorld's words written a second time; _drop_liquid says what
+	## holds the copies to them. Last, one message when a portion
 	## handed on stands above the portion's bound (rulings R65 and R135)
 	## and one when an open cell's whole fill does (ruling R147); and what
 	## the next build needs to know this one by: the readback, the cells
@@ -673,6 +740,9 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	_taken = false
 	assert(readback.width == world.width and readback.height == world.height, "LiquidBridge.build: the readback is not the world's size")
 	_built = true
+	entered_alone = 0
+	entered_open = 0
+	dropped_in_place = 0
 	ledger.clear_handed()
 	_hand_refused_again(messages)
 	var identity := _build_is_identity(sleep)
@@ -704,12 +774,149 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	var escaped_at := 0
 	var carried_at := 0
 	var liquid := PackedInt32Array()
+	# The loop's arrays, each read and written through a local taken once
+	# (a local names the array itself: a write through it is a write of
+	# the world), and the three figures no statement of the loop changes.
+	var esc := readback.escaped_cell
+	var esc_n := esc.size()
+	var no_overflow := _overflow_of.is_empty()
+	var r_sub := readback.slot_substance
+	var r_amt := readback.slot_amount
+	var r_kind := readback.slot_kind
+	var r_e := readback.slot_energy
+	var count_a := world.count
+	var mask_a := world.mask
+	var energy_a := world.energy
+	var sub_a := world.substance
+	var amt_a := world.amount
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var carried_n := carried.size()
 	for cell in cells:
-		while carried_at < carried.size() and int(carried[carried_at]["cell"]) == cell:
+		while carried_at < carried_n and int(carried[carried_at]["cell"]) == cell:
 			var e := carried[carried_at]
 			_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
 			carried_at += 1
-		var entered := _enter_alone(cell, escaped_at, sleep)
+		var entered := -1
+		if mask_a[cell] == CellWorld.MASK_OPEN and not (escaped_at < esc_n and esc[escaped_at] == cell) and (no_overflow or not _overflow_of.has(cell)):
+			# The cell's merge slots in use: how many, their sum, and
+			# whether each holds an amount above 0.
+			var at := cell * LiquidConstants.MERGE_SLOTS
+			var fill := 0
+			var used := 0
+			var positive := true
+			for k in range(LiquidConstants.MERGE_SLOTS):
+				if r_sub[at + k] != 0:
+					if r_amt[at + k] <= 0:
+						positive = false
+						break
+					fill += r_amt[at + k]
+					used += 1
+			var held := count_a[cell]
+			var base := cell * CellWorld.SLOTS
+			if positive and held == 0 and fill <= CellWorld.PORTION_MAX_Q:
+				# In place: the entry into an empty cell
+				entered_alone += 1
+				_slots_handed += used
+				var n := 0
+				var energy := energy_a[cell]
+				# In place: LiquidBridge._enter_slots
+				for k in range(LiquidConstants.MERGE_SLOTS):
+					var sub := r_sub[at + k]
+					if sub == 0:
+						continue
+					assert(kind_agrees(props, sub, r_kind[at + k]),
+						"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
+					# In place: LiquidBridge._take
+					# In place: LiquidBridge._add_liquid
+					# In place: CellWorld.add_with_energy
+					# In place: CellWorld.add_portion
+					# In place: CellWorld.find_portion
+					var into := 0
+					while into < n and sub_a[base + into] != sub:
+						into += 1
+					if into < n:
+						amt_a[base + into] += r_amt[at + k]
+					else:
+						sub_a[base + n] = sub
+						amt_a[base + n] = r_amt[at + k]
+						own_a[base + n] = CellWorld.OWNER_LIQUID
+						solv_a[base + n] = -1
+						n += 1
+					energy += r_e[at + k]
+				count_a[cell] = n
+				energy_a[cell] = energy
+				# In place: LiquidBridge._changed
+				var changed := energy != _energy_before[cell] or n != _dropped_n[cell]
+				if not changed:
+					for k in range(n):
+						if _dropped_sub[base + k] != sub_a[base + k] or _dropped_amt[base + k] != amt_a[base + k]:
+							changed = _changed(cell)
+							break
+				if changed:
+					sleep.mark_cell(cell)
+				entered = n
+			elif positive and held + used <= CellWorld.SLOTS:
+				entered_open += 1
+				var energy := energy_a[cell]
+				# In place: LiquidBridge._enter_slots
+				for k in range(LiquidConstants.MERGE_SLOTS):
+					var sub := r_sub[at + k]
+					if sub == 0:
+						continue
+					assert(kind_agrees(props, sub, r_kind[at + k]),
+						"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
+					_slots_handed += 1
+					var amount := r_amt[at + k]
+					# In place: LiquidBridge._take
+					# In place: LiquidBridge._add_liquid
+					# In place: CellWorld.add_with_energy
+					# In place: CellWorld.add_portion
+					# In place: CellWorld.find_portion
+					var s := 0
+					while s < held and not (sub_a[base + s] == sub and own_a[base + s] == CellWorld.OWNER_LIQUID and solv_a[base + s] == -1):
+						s += 1
+					var figure := amount
+					if s < held:
+						amt_a[base + s] += amount
+						figure = amt_a[base + s]
+					else:
+						sub_a[base + held] = sub
+						amt_a[base + held] = amount
+						own_a[base + held] = CellWorld.OWNER_LIQUID
+						solv_a[base + held] = -1
+						held += 1
+					energy += r_e[at + k]
+					# In place: LiquidBridge._note_fill
+					if cell != _fill_cell:
+						_fill_cell = cell
+						_fill = 0
+					var before := _fill
+					_fill += amount
+					if _fill > CellWorld.PORTION_MAX_Q:
+						if before <= CellWorld.PORTION_MAX_Q:
+							_fill_count += 1
+						if _fill > _fill_largest:
+							_fill_largest = _fill
+							_fill_largest_cell = cell
+					# In place: LiquidBridge._note_portion
+					if figure > CellWorld.PORTION_MAX_Q:
+						_note_portion(cell, sub, r_kind[at + k], figure, amount)
+				count_a[cell] = held
+				energy_a[cell] = energy
+				# In place: CellWorld.compact
+				var plain := true
+				for k in range(held):
+					if amt_a[base + k] == 0 or solv_a[base + k] != -1:
+						plain = false
+						break
+				if not plain:
+					world.compact(cell)
+				# In place: LiquidBridge._changed
+				if energy != _energy_before[cell] or _changed(cell):
+					sleep.mark_cell(cell)
+				# In place: LiquidBridge._holds_liquid
+				entered = 1 if used > 0 or _holds_liquid(cell) else 0
 		if entered < 0:
 			_enter_slots(cell, refused, messages)
 			escaped_at = _enter_escaped(cell, escaped_at, refused, sleep, messages)
@@ -1384,9 +1591,27 @@ func _send_mask(solver: LiquidSolver) -> void:
 func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
 	## Step 1 over the cells that hold liquid, and the cells of steps 2
 	## and 3, ascending (the class header: the cells a build walks). The
-	## cells of _liquid_cells are dropped (_drop_liquid), or, while the
-	## bridge does not know the world's liquid, every cell that holds a
-	## liquid-owned portion. Then the cells the build may enter something
+	## cells of _liquid_cells are dropped, or, while the bridge does not
+	## know the world's liquid, every cell that holds a liquid-owned
+	## portion (_drop_liquid). The walk of _liquid_cells drops a cell by
+	## itself, to _drop_liquid's words, when the cell is no wall and holds
+	## no portion with a solvent word (counted in dropped_in_place), and
+	## hands every other cell of the list to _drop_liquid. One walk of the
+	## cell's slots reads the fine thermal mass of each portion from the
+	## tables _fine_tables forms at the walk's head (so the walk reads the
+	## props' columns as they stand at that build) and sums the cell's
+	## whole and its liquid's. A cell that holds nothing but liquid-owned
+	## portions is dropped whole, as _drop_liquid drops one. From any
+	## other the liquid's share of the energy leaves
+	## (CellWorld.liquid_energy_share: none of a cell without fine thermal
+	## mass, all where the liquid's is the whole, else the floor of
+	## energy * liquid / whole), the liquid-owned amounts are recorded for
+	## the marking and zeroed, and the cell is compacted
+	## (CellWorld.compact on a cell without a solvent word: unless every
+	## slot is kept, the portions of an amount other than 0 move down in
+	## their order and every slot behind them is cleared). The arrays are
+	## read and written through locals taken once. Then the cells the
+	## build may enter something
 	## in are listed with them: a cell whose first merge slot is in use
 	## (one walk of the readback's first slots, a word a cell), the cells
 	## of the overflow entries, of the escaped entries and of the carried
@@ -1397,9 +1622,106 @@ func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
 	var cells := PackedInt32Array()
 	if _liquid_known:
 		cells = _liquid_cells
+		_fine_tables()
+		var sub_a := world.substance
+		var amt_a := world.amount
+		var own_a := world.owner
+		var solv_a := world.solvent
+		var count_a := world.count
+		var mask_a := world.mask
+		var energy_a := world.energy
+		var fine_hi := _fine_hi
+		var fine_lo := _fine_lo
+		var listed := _listed
+		var number := _build_number
 		for cell in cells:
-			_drop_liquid(cell)
-			_listed[cell] = _build_number
+			listed[cell] = number
+			var base := cell * CellWorld.SLOTS
+			var held := count_a[cell]
+			# In place: LiquidBridge._drop_liquid
+			var plain := mask_a[cell] != CellWorld.MASK_WALL
+			var alone := true
+			var massive := false
+			var liquid_fine := 0
+			var whole_fine := 0
+			for k in range(held):
+				var i := base + k
+				if solv_a[i] != -1:
+					plain = false
+					break
+				var sub := sub_a[i]
+				var a := amt_a[i]
+				# In place: CellWorld.thermal_mass_fine_of
+				var fine := a * fine_hi[sub] + ((a * fine_lo[sub]) >> CellWorld.FINE_SHIFT)
+				# In place: CellWorld.thermal_mass_fine
+				whole_fine += fine
+				if own_a[i] == CellWorld.OWNER_LIQUID:
+					# In place: CellWorld.liquid_fine_mass
+					liquid_fine += fine
+					if fine > 0:
+						massive = true
+				else:
+					alone = false
+			if not plain:
+				_drop_liquid(cell)
+				continue
+			dropped_in_place += 1
+			var e := energy_a[cell]
+			_energy_before[cell] = e
+			if alone:
+				for k in range(held):
+					var i := base + k
+					_dropped_sub[i] = sub_a[i]
+					_dropped_amt[i] = amt_a[i]
+					sub_a[i] = 0
+					amt_a[i] = 0
+					own_a[i] = CellWorld.OWNER_NONE
+				_dropped_n[cell] = held
+				count_a[cell] = 0
+				# In place: CellWorld.liquid_energy_share
+				# In place: CellWorld.energy_share
+				if massive:
+					energy_a[cell] = 0
+				continue
+			# In place: CellWorld.liquid_energy_share
+			# In place: CellWorld.energy_share
+			var share := 0
+			if whole_fine != 0:
+				share = e if liquid_fine >= whole_fine else FixedMath.mul_div_wide(e, liquid_fine, whole_fine)
+			var n := 0
+			var kept := 0
+			for k in range(held):
+				var i := base + k
+				if own_a[i] != CellWorld.OWNER_LIQUID:
+					if amt_a[i] != 0:
+						kept += 1
+					continue
+				_dropped_sub[base + n] = sub_a[i]
+				_dropped_amt[base + n] = amt_a[i]
+				n += 1
+				amt_a[i] = 0
+			_dropped_n[cell] = n
+			energy_a[cell] = e - share
+			# In place: CellWorld.compact
+			if kept == held:
+				continue
+			var to := 0
+			for k in range(held):
+				var i := base + k
+				if amt_a[i] == 0:
+					continue
+				if to != k:
+					sub_a[base + to] = sub_a[i]
+					amt_a[base + to] = amt_a[i]
+					own_a[base + to] = own_a[i]
+				to += 1
+			for k in range(to, CellWorld.SLOTS):
+				var i := base + k
+				sub_a[i] = 0
+				amt_a[i] = 0
+				own_a[i] = CellWorld.OWNER_NONE
+				solv_a[i] = -1
+			count_a[cell] = to
 	else:
 		for cell in range(world.cell_count):
 			if _holds_liquid(cell):
@@ -1408,8 +1730,9 @@ func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
 				cells.append(cell)
 	var named := PackedInt32Array()
 	var at := 0
+	var r_sub := readback.slot_substance
 	for cell in range(world.cell_count):
-		if readback.slot_substance[at] != 0 and _listed[cell] != _build_number:
+		if r_sub[at] != 0 and _listed[cell] != _build_number:
 			_listed[cell] = _build_number
 			named.append(cell)
 		at += LiquidConstants.MERGE_SLOTS
@@ -1439,7 +1762,12 @@ func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
 func _drop_liquid(cell: int) -> void:
 	## Step 1 on one cell, recording its energy and its room-taking liquid
 	## portions for the marking: the share leaves, the OWNER_LIQUID amounts
-	## are zeroed, the cell is compacted. A cell that is no wall and holds
+	## are zeroed, the cell is compacted. _drop_and_list calls it for a
+	## wall and for a cell that holds a portion with a solvent word, in its
+	## walk of the list of the cells that hold liquid (which drops every
+	## other cell of the list by itself, to these words), and for every
+	## cell that holds liquid while the bridge does not know that list. A
+	## cell that is no wall and holds
 	## nothing but undissolved liquid-owned portions is dropped whole,
 	## without the general walk and to the same words: its share is all
 	## of its energy, the fine thermal mass moved being the cell's whole
@@ -1451,8 +1779,9 @@ func _drop_liquid(cell: int) -> void:
 	## on the bridge as it was (tests/unit/reference_liquid_bridge.gd,
 	## which calls CellWorld's functions), and, should that reference be
 	## retired, rest_direct_paths_write_the_worlds_own_words, which holds
-	## this path and _enter_alone to those functions cell by cell. A law
-	## of CellWorld that changes must change here.
+	## this path, the drop in _drop_and_list's walk and the first direct
+	## entry of build's step 3 to those functions cell by cell. A law of
+	## CellWorld that changes must change here and in those two.
 	_energy_before[cell] = world.energy[cell]
 	var base := cell * CellWorld.SLOTS
 	var held := world.count[cell]
@@ -1572,8 +1901,9 @@ func _fine_tables() -> void:
 	## _fine_hi and its low part (product & FINE_MASK) in _fine_lo, so that
 	## a portion's fine thermal mass is amt * _fine_hi[sub] + ((amt *
 	## _fine_lo[sub]) >> FINE_SHIFT), the law's figure. Called at the head
-	## of every _form_set_energy, so the walk reads the props' columns as
-	## they stand at that apply.
+	## of every _form_set_energy and of every walk of _drop_and_list over
+	## the list of the cells that hold liquid, so each walk reads the
+	## props' columns as they stand at that apply or that build.
 	var n := props.density_q.size()
 	_fine_hi.resize(n)
 	_fine_lo.resize(n)
@@ -1633,79 +1963,6 @@ func _index_overflow() -> void:
 		var places: PackedInt32Array = _overflow_of.get(cell, PackedInt32Array())
 		places.append(place)
 		_overflow_of[cell] = places
-
-
-func _enter_alone(cell: int, escaped_at: int, sleep: ChunkSleep) -> int:
-	## Step 3 on a cell that takes its merge slots and nothing else into
-	## no portion of its own: an open cell (neither wall nor sky) that
-	## holds no portion as step 3 reaches it, with no escaped entry (the
-	## cursor's next entry is another cell's) and no overflow entry, whose
-	## slots hold an amount above 0 each and no more than the portion's
-	## bound together. Returns the liquid-owned portions the cell then
-	## holds, or -1 when the cell is not such a one and nothing was done:
-	## the build then enters it by the general functions. To the words of
-	## those: each slot in slot order is a portion behind the ones before
-	## it, or joins the earlier portion of its substance (add_portion's
-	## rule), its kind asserted to agree with its substance's phase and
-	## its energy added to the cell's; nothing can be refused (an empty
-	## cell has a slot for each of four); no measure fires (a cell's fill
-	## at or under the bound holds no portion above it); no slot is left
-	## empty for the compaction; and the cell is marked when it changed,
-	## which is read on the scratch directly where the portions stand as
-	## they were dropped, in their order, and by _changed otherwise. The
-	## words are add_portion's and add_with_energy's written a second
-	## time; _drop_liquid says what holds the copy to them. The slots in
-	## use are counted for the build's closing assert (_slots_handed).
-	if world.count[cell] != 0 or world.mask[cell] != CellWorld.MASK_OPEN:
-		return -1
-	if escaped_at < readback.escaped_cell.size() and readback.escaped_cell[escaped_at] == cell:
-		return -1
-	if not _overflow_of.is_empty() and _overflow_of.has(cell):
-		return -1
-	var at := cell * LiquidConstants.MERGE_SLOTS
-	var fill := 0
-	var used := 0
-	for k in range(LiquidConstants.MERGE_SLOTS):
-		if readback.slot_substance[at + k] != 0:
-			if readback.slot_amount[at + k] <= 0:
-				return -1
-			fill += readback.slot_amount[at + k]
-			used += 1
-	if fill > CellWorld.PORTION_MAX_Q:
-		return -1
-	_slots_handed += used
-	var base := cell * CellWorld.SLOTS
-	var n := 0
-	var energy := world.energy[cell]
-	for k in range(LiquidConstants.MERGE_SLOTS):
-		var sub := readback.slot_substance[at + k]
-		if sub == 0:
-			continue
-		assert(kind_agrees(props, sub, readback.slot_kind[at + k]),
-			"LiquidBridge: a merge slot's kind disagrees with its substance's phase")
-		var into := 0
-		while into < n and world.substance[base + into] != sub:
-			into += 1
-		if into < n:
-			world.amount[base + into] += readback.slot_amount[at + k]
-		else:
-			world.substance[base + n] = sub
-			world.amount[base + n] = readback.slot_amount[at + k]
-			world.owner[base + n] = CellWorld.OWNER_LIQUID
-			world.solvent[base + n] = -1
-			n += 1
-		energy += readback.slot_energy[at + k]
-	world.count[cell] = n
-	world.energy[cell] = energy
-	var changed := energy != _energy_before[cell] or n != _dropped_n[cell]
-	if not changed:
-		for k in range(n):
-			if _dropped_sub[base + k] != world.substance[base + k] or _dropped_amt[base + k] != world.amount[base + k]:
-				changed = _changed(cell)
-				break
-	if changed:
-		sleep.mark_cell(cell)
-	return n
 
 
 func _enter_slots(cell: int, refused: Array[Dictionary], messages: PackedStringArray) -> void:
