@@ -59,11 +59,12 @@ extends RefCounted
 ##    merge closes no sky cell; its gas stays as the gas pass left it and
 ##    it stays an exit for the gas of a cell the merge does close. In a
 ##    build whose readback has no overflow entry the blob's test of a cell
-##    that holds a portion and is no wall is one walk of its slots and one
-##    of its merge slots, with gas_quantity, room and _closes written in
-##    place and the arrays read through locals taken once, counting such
-##    cells (blob_tested); in a build that has one, gas_quantity and
-##    _closes themselves test each cell;
+##    that holds a portion and is no wall is one walk of its slots and,
+##    when it holds gas and is no sky cell, one walk of its merge slots,
+##    with gas_quantity, room and _closes written in place and the arrays
+##    read through locals taken once, counting such cells (blob_tested);
+##    in a build that has one, gas_quantity and _closes themselves test
+##    each cell;
 ## 3. in cell order, the portions enter through add_with_energy: first the
 ##    escaped portions carried from the previous build (below), then the
 ##    cell's merge slots as OWNER_LIQUID with their amounts and energies (a
@@ -731,7 +732,23 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 	## holding liquid when a slot was entered. The slots in use are counted
 	## in both (_slots_handed). These are the general functions' and
 	## CellWorld's words written a second time; _drop_liquid says what
-	## holds the copies to them. Last, one message when a portion
+	## holds the copies to them. Three branches of the copies act on no
+	## state a tick reaches today (round 2's Task 9, its lemmas J1, J2 and
+	## P2): the first kind's join and the second kind's join, since the
+	## merge names a substance once a cell (its keys are (substance, kind),
+	## each laid once, BridgeReadback's header, and a slot's kind is the
+	## one its substance's phase gives, kind_agrees) and step 1 leaves no
+	## liquid-owned portion behind it for a slot to join; and the second
+	## kind's compaction, since at a build every portion a cell holds has
+	## an amount above 0 (a writer that empties a portion compacts its
+	## cell before its pass returns) and the solvent word -1 (no writer
+	## gives another while dissolution has no law), and each slot the
+	## second kind enters adds an amount above 0 with the word -1. They
+	## stand all the same: each kind's entry is the general functions'
+	## text on every state the types admit, which the design's V1 asks
+	## (2026-12-28, every result identical), and the differentials of
+	## round 2's Tasks 7 to 9 hold them there on states laid by hand.
+	## Last, one message when a portion
 	## handed on stands above the portion's bound (rulings R65 and R135)
 	## and one when an open cell's whole fill does (ruling R147); and what
 	## the next build needs to know this one by: the readback, the cells
