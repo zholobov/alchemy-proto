@@ -1,0 +1,69 @@
+extends TimedGasPass
+## Spike 3 (scratch): the timed gas pass with its links split in three: the
+## listing walk, the moves (_move_fraction and touch) and the refresh of the
+## touched cells; with the counts of each. The statements are the merged
+## _links' in their order (super's walk is not called).
+
+
+func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+	var t0 := Time.get_ticks_usec()
+	_clear_fluxes()
+	var w := world.width
+	var kind := field.kind
+	var n_cells := field.cell_count
+	var piles := 0
+	for a in range(_active_n):
+		var cell := _active_cells[a]
+		var kc := kind[cell]
+		if kc == GasField.KIND_FREE:
+			var xf := cell % w
+			if xf + 1 < w and kind[cell + 1] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell + 1, kc, true)
+			if cell + w < n_cells and kind[cell + w] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell + w, kc, true)
+			if xf > 0 and kind[cell - 1] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell - 1, kc, false)
+			if cell >= w and kind[cell - w] == GasField.KIND_PILE:
+				link_calls += 1
+				_list_link(sleep, cell, cell - w, kc, false)
+			continue
+		if kc != GasField.KIND_PILE:
+			continue
+		piles += 1
+		var x := cell % w
+		if x + 1 < w:
+			link_calls += 1
+			_list_link(sleep, cell, cell + 1, kc, true)
+		if cell + w < n_cells:
+			link_calls += 1
+			_list_link(sleep, cell, cell + w, kc, true)
+		if x > 0:
+			link_calls += 1
+			_list_link(sleep, cell, cell - 1, kc, false)
+		if cell >= w:
+			link_calls += 1
+			_list_link(sleep, cell, cell - w, kc, false)
+	var t1 := Time.get_ticks_usec()
+	var moved := 0
+	for k in range(_flux_n):
+		var src := _src[k]
+		var dst := _dst[k]
+		if _move_fraction(world, props, sleep, src, dst, _qty[k]):
+			moved += 1
+			field.touch(src)
+			field.touch(dst)
+	var t2 := Time.get_ticks_usec()
+	var touched := field.touched.size()
+	field.refresh_touched(world, props)
+	var t3 := Time.get_ticks_usec()
+	_note("links_list", t1 - t0)
+	_note("links_move", t2 - t1)
+	_note("links_refresh", t3 - t2)
+	_note("links_piles", piles)
+	_note("links_calls", link_calls)
+	_note("links_fluxes", _flux_n)
+	_note("links_moved", moved)
+	_note("links_touched", touched)

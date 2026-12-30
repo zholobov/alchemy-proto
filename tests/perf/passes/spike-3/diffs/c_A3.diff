@@ -1,0 +1,61 @@
+diff -ru start/src/cells/gas_advection.gd c_A3/src/cells/gas_advection.gd
+--- start/src/cells/gas_advection.gd	2026-12-30 12:47:53
++++ c_A3/src/cells/gas_advection.gd	2026-12-30 13:06:58
+@@ -79,6 +79,11 @@
+ ## cell able to feed an exchange; the gas pass writes it before every run.
+ ## false walks every segment, as before the rule.
+ var pass_by_dead := true
++## Spike 3, candidate A3: the rise's feeding test written into its walk
++## (_feeding_slot's and _lift's statements, the field's and the world's
++## arrays through locals): a cell's best slot found in one loop with no call.
++## false calls _feeding_slot, as before.
++var rise_in_place := true
+ ## The listed segments of listed columns the last run's ten substeps passed
+ ## by as not live (0 with pass_by_dead false); set to 0 at the head of
+ ## every run.
+@@ -276,6 +281,14 @@
+ 	var kind := field.kind
+ 	var carry_a := world.rise_carry
+ 	var carry_sub := world.rise_carry_sub
++	var perm_a := field.perm
++	var dens_a := field.density
++	var tau_a := field.tau
++	var count_a := world.count
++	var own_a := world.owner
++	var amt_a := world.amount
++	var sub_a := world.substance
++	var density_q := props.density_q
+ 	for cy in range(sleep.chunks_y):
+ 		var chunk := cy * chunks_x + cx
+ 		# In place: the chunk test (active or marked)
+@@ -294,7 +307,29 @@
+ 			if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
+ 				continue
+ 			var u := cell - width if y > 0 else -1
+-			var s := _feeding_slot(world, props, field, cell, u)
++			var s := -1
++			if not rise_in_place:
++				s = _feeding_slot(world, props, field, cell, u)
++			elif u >= 0:
++				# Spike 3 (a real build marks these two lines In place and pins them):
++				# GasAdvection._feeding_slot, GasAdvection._lift
++				var ku := kind[u]
++				if not (ku == GasField.KIND_WALL or ku == GasField.KIND_CLOSED or mini(perm_a[cell], perm_a[u]) == 0 or dens_a[u] <= 0):
++					var d_u := dens_a[u]
++					var t := tau_a[cell]
++					var best_f := 0
++					var base := cell * CellWorld.SLOTS
++					for k2 in range(count_a[cell]):
++						var i := base + k2
++						if own_a[i] != CellWorld.OWNER_GAS or amt_a[i] <= 0:
++							continue
++						var wt := (density_q[sub_a[i]] * t) >> FixedMath.FRAC_SHIFT
++						if wt >= d_u:
++							continue
++						var lf := clampi(FixedMath.mul_div(d_u - wt, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
++						if lf >= LIFT_EPS_Q and lf > best_f:
++							s = k2
++							best_f = lf
+ 			if s < 0:
+ 				# In place: GasAdvection._set_carry
+ 				if carry_a[cell] != 0 or carry_sub[cell] != -1:

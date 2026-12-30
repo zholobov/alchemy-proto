@@ -1,0 +1,14 @@
+#!/bin/bash
+# Spike 3: the combined set A/B in one process per scene (B = all candidates
+# on), plain passes then timed passes; one Godot process at a time.
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3
+ALL=G2,L1,A3,H1,P6,P8,P9,H2,S1
+for sc in moving layered_moving rest layered; do
+  "$S/scripts/bench.sh" work comb2-$sc --scene=$sc --on=$ALL > /dev/null
+  "$S/scripts/bench.sh" work comb2-$sc-timed --scene=$sc --on=$ALL --timed > /dev/null
+done
+for sc in stroke pour; do
+  "$S/scripts/bench.sh" work comb2-$sc --scene=$sc --on=$ALL --warm=0 --ticks=400 > /dev/null
+  "$S/scripts/bench.sh" work comb2-$sc-timed --scene=$sc --on=$ALL --warm=0 --ticks=400 --timed > /dev/null
+done
+grep -h "=== spike\|state hashes\|^  tick \|status" "$S"/logs/bench-comb2-*.log

@@ -1,0 +1,462 @@
+diff -ru start/src/cells/chunk_sleep.gd work/src/cells/chunk_sleep.gd
+--- start/src/cells/chunk_sleep.gd	2026-12-30 12:47:53
++++ work/src/cells/chunk_sleep.gd	2026-12-30 13:24:42
+@@ -58,6 +58,10 @@
+ ## correction of 2026-12-28; ruling PS-R16). Not state: nothing hashes or
+ ## saves it.
+ var heat_ticks := 0
++## Spike 3, candidate S1: begin_tick with no chunk marked fills `active` and
++## `neighbour_woken` with 0 (what its walk gives when no flag is 1). false
++## walks, as before.
++var quiet_fill := true
+ 
+ ## World width in cells, for chunk_of.
+ var _width: int
+@@ -107,6 +111,11 @@
+ 	## Computes active from changed, and neighbour_woken with it (1 where
+ 	## the chunk comes out active and its own changed flag was 0), then
+ 	## clears changed and counts the tick.
++	if quiet_fill and not changed.has(1):
++		active.fill(0)
++		neighbour_woken.fill(0)
++		ticks += 1
++		return
+ 	for c in range(chunk_count):
+ 		var cx := c % chunks_x
+ 		var cy := c / chunks_x
+diff -ru start/src/cells/gas_advection.gd work/src/cells/gas_advection.gd
+--- start/src/cells/gas_advection.gd	2026-12-30 12:47:53
++++ work/src/cells/gas_advection.gd	2026-12-30 13:06:58
+@@ -79,6 +79,11 @@
+ ## cell able to feed an exchange; the gas pass writes it before every run.
+ ## false walks every segment, as before the rule.
+ var pass_by_dead := true
++## Spike 3, candidate A3: the rise's feeding test written into its walk
++## (_feeding_slot's and _lift's statements, the field's and the world's
++## arrays through locals): a cell's best slot found in one loop with no call.
++## false calls _feeding_slot, as before.
++var rise_in_place := true
+ ## The listed segments of listed columns the last run's ten substeps passed
+ ## by as not live (0 with pass_by_dead false); set to 0 at the head of
+ ## every run.
+@@ -276,6 +281,14 @@
+ 	var kind := field.kind
+ 	var carry_a := world.rise_carry
+ 	var carry_sub := world.rise_carry_sub
++	var perm_a := field.perm
++	var dens_a := field.density
++	var tau_a := field.tau
++	var count_a := world.count
++	var own_a := world.owner
++	var amt_a := world.amount
++	var sub_a := world.substance
++	var density_q := props.density_q
+ 	for cy in range(sleep.chunks_y):
+ 		var chunk := cy * chunks_x + cx
+ 		# In place: the chunk test (active or marked)
+@@ -294,7 +307,29 @@
+ 			if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
+ 				continue
+ 			var u := cell - width if y > 0 else -1
+-			var s := _feeding_slot(world, props, field, cell, u)
++			var s := -1
++			if not rise_in_place:
++				s = _feeding_slot(world, props, field, cell, u)
++			elif u >= 0:
++				# Spike 3 (a real build marks these two lines In place and pins them):
++				# GasAdvection._feeding_slot, GasAdvection._lift
++				var ku := kind[u]
++				if not (ku == GasField.KIND_WALL or ku == GasField.KIND_CLOSED or mini(perm_a[cell], perm_a[u]) == 0 or dens_a[u] <= 0):
++					var d_u := dens_a[u]
++					var t := tau_a[cell]
++					var best_f := 0
++					var base := cell * CellWorld.SLOTS
++					for k2 in range(count_a[cell]):
++						var i := base + k2
++						if own_a[i] != CellWorld.OWNER_GAS or amt_a[i] <= 0:
++							continue
++						var wt := (density_q[sub_a[i]] * t) >> FixedMath.FRAC_SHIFT
++						if wt >= d_u:
++							continue
++						var lf := clampi(FixedMath.mul_div(d_u - wt, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
++						if lf >= LIFT_EPS_Q and lf > best_f:
++							s = k2
++							best_f = lf
+ 			if s < 0:
+ 				# In place: GasAdvection._set_carry
+ 				if carry_a[cell] != 0 or carry_sub[cell] != -1:
+diff -ru start/src/cells/gas_pass.gd work/src/cells/gas_pass.gd
+--- start/src/cells/gas_pass.gd	2026-12-30 12:47:53
++++ work/src/cells/gas_pass.gd	2026-12-30 13:06:58
+@@ -65,6 +65,24 @@
+ ## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
+ ## live cell. false walks every segment, as before the rule.
+ var pass_by_dead := true
++## Spike 3, candidate G2: the snapshot passes by (does not refresh) the cells
++## of a chunk that only a neighbour's mark woke (ChunkSleep.neighbour_woken)
++## and that this tick's heat and powder did not mark: no write reached its
++## cells since their last refresh, which every write's mark tells (rule W4's
++## reading of the marks). On only when the snapshot before ran on the same
++## world and sleeper one begin_tick ago. false refreshes every active or
++## changed chunk, as before.
++var snap_by_marks := true
++## Spike 3, candidate L1: the links' listing of a pile cell's four links
++## written into the walk (_list_link's statements, GasField.pressure's and
++## ChunkSleep.is_active's, the field's arrays through locals). false calls
++## _list_link, as before.
++var links_in_place := true
++## The cells the last snapshot passed by under G2.
++var snap_passed := 0
++var _snap_sleep: ChunkSleep = null
++var _snap_world: CellWorld = null
++var _snap_ticks := -1
+ ## The world the field, advection and pooling were built for, told apart by
+ ## identity, not size: a run on another world builds all three again.
+ var _world: CellWorld = null
+@@ -154,6 +172,12 @@
+ 	_refresh_n = 0
+ 	if _refresh_cells.size() < world.cell_count:
+ 		_refresh_cells.resize(world.cell_count)
++	var rule := snap_by_marks and sleep == _snap_sleep and world == _snap_world and sleep.ticks == _snap_ticks + 1
++	_snap_sleep = sleep
++	_snap_world = world
++	_snap_ticks = sleep.ticks
++	snap_passed = 0
++	var woken := sleep.neighbour_woken
+ 	var w := world.width
+ 	for y in range(world.height):
+ 		var row := y * w
+@@ -164,6 +188,12 @@
+ 			if not active and sleep.changed[c] == 0:
+ 				continue
+ 			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
++			if rule and woken[c] == 1 and sleep.changed[c] == 0:
++				snap_passed += x_end - cx * CellWorld.CHUNK
++				for x in range(cx * CellWorld.CHUNK, x_end):
++					_active_cells[_active_n] = row + x
++					_active_n += 1
++				continue
+ 			for x in range(cx * CellWorld.CHUNK, x_end):
+ 				var cell := row + x
+ 				_refresh_cells[_refresh_n] = cell
+@@ -241,6 +271,9 @@
+ 		if kc != GasField.KIND_PILE:
+ 			continue
+ 		var x := cell % w
++		if links_in_place:
++			_list_pile_links(sleep, cell, x, w, n_cells)
++			continue
+ 		if x + 1 < w:
+ 			link_calls += 1
+ 			_list_link(sleep, cell, cell + 1, kc, true)
+@@ -260,6 +293,62 @@
+ 			field.touch(src)
+ 			field.touch(dst)
+ 	field.refresh_touched(world, props)
++
++
++func _list_pile_links(sleep: ChunkSleep, c: int, x: int, w: int, n_cells: int) -> void:
++	## _list_link of a pile cell c toward each in-bounds neighbour, right,
++	## down, left, up, its statements in one function (spike 3, L1).
++	var kind := field.kind
++	var perm_a := field.perm
++	var qty := field.quantity
++	var cap := field.capacity
++	var active := sleep.active
++	var cxs := sleep.chunks_x
++	var p_c := qty[c] * FixedMath.FRAC_ONE / cap[c]
++	var perm_c := perm_a[c]
++	var c_c := cap[c]
++	for side in range(4):
++		var n := -1
++		var forward := side < 2
++		if side == 0:
++			if x + 1 >= w:
++				continue
++			n = c + 1
++		elif side == 1:
++			if c + w >= n_cells:
++				continue
++			n = c + w
++		elif side == 2:
++			if x <= 0:
++				continue
++			n = c - 1
++		else:
++			if c < w:
++				continue
++			n = c - w
++		link_calls += 1
++		# Spike 3 (a real build marks it In place): GasPass._list_link
++		var kn := kind[n]
++		if kn != GasField.KIND_FREE and kn != GasField.KIND_PILE:
++			continue
++		# Spike 3 (a real build marks it In place): ChunkSleep.is_active
++		if not (kn == GasField.KIND_FREE or forward or active[((n / w) / CellWorld.CHUNK) * cxs + (n % w) / CellWorld.CHUNK] != 1):
++			continue
++		var perm_pair := mini(perm_c, perm_a[n])
++		if perm_pair <= 0:
++			continue
++		# Spike 3 (a real build marks it In place): GasField.pressure
++		var p_n := qty[n] * FixedMath.FRAC_ONE / cap[n]
++		var h := c if p_c >= p_n else n
++		var l := n if p_c >= p_n else c
++		var dp := p_c - p_n if p_c >= p_n else p_n - p_c
++		if dp < GasField.PRESSURE_EPS_Q:
++			continue
++		var c_n := cap[n]
++		var q_eq := dp * (c_c * c_n / (c_c + c_n)) / FixedMath.FRAC_ONE
++		var q := ((perm_pair >> PORE_SHIFT) * q_eq) >> FixedMath.FRAC_SHIFT
++		if q > 0:
++			_push(h, l, -1, q)
+ 
+ 
+ func _list_link(sleep: ChunkSleep, c: int, n: int, kc: int, forward: bool) -> void:
+diff -ru start/src/cells/heat_pass.gd work/src/cells/heat_pass.gd
+--- start/src/cells/heat_pass.gd	2026-12-30 12:47:53
++++ work/src/cells/heat_pass.gd	2026-12-30 13:53:32
+@@ -40,6 +40,26 @@
+ ## writers' marks and the props columns the pass reads) and the remedy for
+ ## code that breaks either lean, ChunkSleep.mark_all().
+ var by_marks := true
++## Spike 3, candidate H1: a pair's clamp is tested before its conductivities
++## are formed; a pair whose clamp times its temperature difference floors to
++## 0 moves nothing whatever its rate (q = (min(rate, clamp) * dt) >> 22 and
++## 0 <= min(rate, clamp) <= clamp), so it is passed by before the
++## conductivity walk. The count conductivities_formed keeps its figure: a
++## pair passed by still counts each of its cells once a cycle
++## (_count_stamp), as the walk before counted it when it formed. false forms
++## them first, as before.
++var clamp_first := true
++## Spike 3, candidate H2: the relaxation passes by a boundary cell whose
++## chunk is neither active nor marked this tick, when this pass relaxed the
++## same list on the same world and sleeper one begin_tick ago: no write
++## reached the cell since that relaxation (every write marks; that
++## relaxation's own write would have marked it too), so it would write
++## nothing again. false relaxes every listed cell, as before.
++var relax_by_marks := true
++var _relax_world: CellWorld = null
++var _relax_sleep: ChunkSleep = null
++var _relax_tick := -1
++var _relax_list := PackedInt32Array()
+ ## The chunks the last run's conduction visited, summed over its cycles
+ ## (design E3).
+ var visited_chunks := 0
+@@ -73,6 +93,7 @@
+ var _delta := PackedInt64Array()
+ var _stamp := PackedInt64Array()
+ var _cond_stamp := PackedInt64Array()
++var _count_stamp := PackedInt64Array()
+ ## A cell's pairs as the walk lists them, at most four: _pa[i] and _pb[i].
+ var _pa := PackedInt32Array([0, 0, 0, 0])
+ var _pb := PackedInt32Array([0, 0, 0, 0])
+@@ -130,6 +151,8 @@
+ 		_stamp.fill(0)
+ 		_cond_stamp.resize(cell_count)
+ 		_cond_stamp.fill(0)
++		_count_stamp.resize(cell_count)
++		_count_stamp.fill(0)
+ 		_touched.resize(cell_count)
+ 		_substep_id = 0
+ 	if _next_active.size() != chunk_count:
+@@ -255,6 +278,8 @@
+ 	var sid := _substep_id
+ 	var stamp := _stamp
+ 	var cstamp := _cond_stamp
++	var nstamp := _count_stamp
++	var by_clamp := clamp_first
+ 	var cap_a := _cap
+ 	var en_a := _energy
+ 	var temp_a := _temp
+@@ -359,12 +384,22 @@
+ 					swap = cap_h
+ 					cap_h = cap_c
+ 					cap_c = swap
++				if by_clamp:
++					if nstamp[h] != sid:
++						nstamp[h] = sid
++						conductivities_formed += 1
++					if nstamp[c] != sid:
++						nstamp[c] = sid
++						conductivities_formed += 1
++					if ((cap_h * cap_c / (4 * (cap_h + cap_c))) * (t_h - t_c)) >> 22 == 0:
++						continue
+ 				for side in range(2):
+ 					var at := h if side == 0 else c
+ 					if cstamp[at] == sid:
+ 						continue
+ 					cstamp[at] = sid
+-					conductivities_formed += 1
++					if not by_clamp:
++						conductivities_formed += 1
+ 					# In place: CellWorld.conductivity_of
+ 					var k := 0
+ 					if w_mask[at] == CellWorld.MASK_WALL:
+@@ -433,7 +468,20 @@
+ 	## boundary_energy_out; otherwise d = (target - energy) / BOUNDARY_DIVISOR
+ 	## arrives as boundary_energy_in. Runs over the whole list every tick
+ 	## whatever the chunk flags; a changed cell is marked.
++	var quiet := (relax_by_marks and _relax_world == world and _relax_sleep == sleep and _relax_tick == sleep.ticks - 1
++		and _relax_list == boundary_cells)
++	_relax_world = world
++	_relax_sleep = sleep
++	_relax_tick = sleep.ticks
++	if _relax_list != boundary_cells:
++		_relax_list = boundary_cells.duplicate()
++	var active := sleep.active
++	var changed := sleep.changed
+ 	for cell in boundary_cells:
++		if quiet:
++			var ch := sleep.chunk_of(cell)
++			if active[ch] == 0 and changed[ch] == 0:
++				continue
+ 		var cap := world.thermal_mass(cell, props)
+ 		if cap == 0:
+ 			continue
+diff -ru start/src/cells/powder_pass.gd work/src/cells/powder_pass.gd
+--- start/src/cells/powder_pass.gd	2026-12-30 12:47:53
++++ work/src/cells/powder_pass.gd	2026-12-30 13:12:08
+@@ -72,6 +72,21 @@
+ ## passes it by in the settling (_holds). false walks every active chunk,
+ ## as before the rule.
+ var pass_by_empty := true
++## Spike 3, candidate P8: a run with no active chunk returns at its head
++## (behind its counters' reset and with the requests' sort it always ends
++## with): every walk of the pass reads `active` and passes an inactive chunk
++## by. false walks as before.
++var head_return := true
++## Spike 3, candidate P6: the fall's and the roll's speed factor in one walk
++## of the target's slots (_speed_walk: CellWorld's body_coverage,
++## carrier_amount, liquid_density, room, room_taking_density and
++## _lightest_powder_slot's test written into one loop). false calls
++## _speed_factor, as before.
++var speed_walk := true
++## Spike 3, candidate P9: a substep in which no chunk holds powder (after
++## _find_holders) passes by its fall, roll and rest walks, each of which
++## passes by every chunk that holds none. false walks as before.
++var skip_unheld := true
+ ## The chunks the rest rule walked over the last run's FALL_SUBSTEPS
+ ## substeps (with pass_by_empty false, FALL_SUBSTEPS times the active
+ ## chunks); set to 0 at the head of every run.
+@@ -128,12 +143,17 @@
+ 	fall_walks = 0
+ 	roll_walks = 0
+ 	settle_walks = 0
++	if head_return and not sleep.active.has(1):
++		world.sort_spawn_requests()
++		return
+ 	_size_scratch(world.cell_count)
+ 	_moved.fill(0)
+ 	for k in range(FALL_SUBSTEPS):
+ 		var g := tick_index * FALL_SUBSTEPS + k
+ 		_fed.fill(0)
+ 		_find_holders(world, sleep)
++		if skip_unheld and not _holds.has(1):
++			continue
+ 		for u in range(world.width):
+ 			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
+ 		var parity := g & 1
+@@ -214,6 +234,10 @@
+ 	var own_a := world.owner
+ 	var solv_a := world.solvent
+ 	var amt_a := world.amount
++	var sub_a := world.substance
++	var dens := props.density_q
++	var phase := props.phase
++	var walk := speed_walk
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+ 		var c := cy * chunks_x + cx
+ 		if active[c] == 0 or holds[c] == 0:
+@@ -232,7 +256,11 @@
+ 				# In place: CellWorld.is_powder
+ 				if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
+ 					continue
+-				var f := _speed_factor(world, props, cell, s, below)
++				var f := 0
++				if walk:
++					f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], below)
++				else:
++					f = _speed_factor(world, props, cell, s, below)
+ 				if f > 0:
+ 					_advance(world, props, sleep, cell, s, below, f)
+ 					if amt_a[i] == 0:
+@@ -279,6 +307,10 @@
+ 	var own_a := world.owner
+ 	var solv_a := world.solvent
+ 	var amt_a := world.amount
++	var sub_a := world.substance
++	var dens := props.density_q
++	var phase := props.phase
++	var walk := speed_walk
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+ 		var chunk_row := cy * chunks_x
+ 		var left_awake := active[chunk_row + left_cx] == 1 and holds[chunk_row + left_cx] == 1
+@@ -309,10 +341,17 @@
+ 					if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
+ 						continue
+ 					var dst := below
+-					var f := _speed_factor(world, props, cell, s, below)
++					var f := 0
++					if walk:
++						f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], below)
++					else:
++						f = _speed_factor(world, props, cell, s, below)
+ 					if f == 0:
+ 						dst = target
+-						f = _speed_factor(world, props, cell, s, target)
++						if walk:
++							f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], target)
++						else:
++							f = _speed_factor(world, props, cell, s, target)
+ 					if f > 0:
+ 						_advance(world, props, sleep, cell, s, dst, f)
+ 						if amt_a[i] == 0:
+@@ -399,6 +438,48 @@
+ 	if d >= rho or _lightest_powder_slot(world, props, dst, rho) < 0:
+ 		return 0
+ 	return clampi(FixedMath.mul_div(rho - d, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
++
++
++static func _speed_walk(count_a: PackedInt32Array, mask_a: PackedInt32Array, own_a: PackedInt32Array,
++		solv_a: PackedInt32Array, amt_a: PackedInt64Array, sub_a: PackedInt32Array, dens: PackedInt64Array,
++		phase: PackedInt32Array, sub: int, dst: int) -> int:
++	## _speed_factor of a powder portion of substance sub toward dst, its
++	## calls' statements in one walk of dst's slots (spike 3, P6).
++	if dst < 0 or mask_a[dst] == CellWorld.MASK_WALL:
++		return 0
++	var rho := dens[sub]
++	var body := 0
++	var carrier := 0
++	var carrier_mass := 0
++	var taken := 0
++	var taking_mass := 0
++	var lighter := false
++	var base := dst * CellWorld.SLOTS
++	for t in range(count_a[dst]):
++		var j := base + t
++		var o := own_a[j]
++		var a := amt_a[j]
++		var u := sub_a[j]
++		if o >= CellWorld.OWNER_BODY_BASE:
++			body += a
++		if solv_a[j] != -1:
++			continue
++		if o == CellWorld.OWNER_GAS:
++			continue
++		taken += a
++		taking_mass += (a * dens[u]) >> FixedMath.FRAC_SHIFT
++		if o == CellWorld.OWNER_LIQUID and phase[u] == SubstanceDef.Phase.LIQUID:
++			carrier += a
++			carrier_mass += a * dens[u]
++		elif o == CellWorld.OWNER_POWDER and a > 0 and dens[u] < rho:
++			lighter = true
++	if body >= BODY_SOLID_Q:
++		return 0
++	if (carrier >= CellWorld.LIQ_MIN_Q and rho > carrier_mass / carrier) or FixedMath.FRAC_ONE - taken > 0:
++		return FixedMath.FRAC_ONE
++	if taking_mass >= rho or not lighter:
++		return 0
++	return clampi(FixedMath.mul_div(rho - taking_mass, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
+ 
+ 
+ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int,

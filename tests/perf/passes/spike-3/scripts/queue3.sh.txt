@@ -1,0 +1,7 @@
+#!/bin/bash
+# Spike 3: A3b re-checked after its stamp clear is guarded for a caller that
+# never ran the listing (the reference advection's _process_cell).
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3
+"$S/scripts/check.sh" c_A3b
+"$S/scripts/bench.sh" c_A3b A3b2-moving-timed --scene=moving --base=A3 --on=A3,A3b --timed > /dev/null
+echo "queue3 done $(date '+%H:%M:%S')"

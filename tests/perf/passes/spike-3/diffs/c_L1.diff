@@ -1,0 +1,127 @@
+diff -ru start/src/cells/gas_pass.gd c_L1/src/cells/gas_pass.gd
+--- start/src/cells/gas_pass.gd	2026-12-30 12:47:53
++++ c_L1/src/cells/gas_pass.gd	2026-12-30 13:06:58
+@@ -65,6 +65,24 @@
+ ## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
+ ## live cell. false walks every segment, as before the rule.
+ var pass_by_dead := true
++## Spike 3, candidate G2: the snapshot passes by (does not refresh) the cells
++## of a chunk that only a neighbour's mark woke (ChunkSleep.neighbour_woken)
++## and that this tick's heat and powder did not mark: no write reached its
++## cells since their last refresh, which every write's mark tells (rule W4's
++## reading of the marks). On only when the snapshot before ran on the same
++## world and sleeper one begin_tick ago. false refreshes every active or
++## changed chunk, as before.
++var snap_by_marks := false
++## Spike 3, candidate L1: the links' listing of a pile cell's four links
++## written into the walk (_list_link's statements, GasField.pressure's and
++## ChunkSleep.is_active's, the field's arrays through locals). false calls
++## _list_link, as before.
++var links_in_place := true
++## The cells the last snapshot passed by under G2.
++var snap_passed := 0
++var _snap_sleep: ChunkSleep = null
++var _snap_world: CellWorld = null
++var _snap_ticks := -1
+ ## The world the field, advection and pooling were built for, told apart by
+ ## identity, not size: a run on another world builds all three again.
+ var _world: CellWorld = null
+@@ -154,6 +172,12 @@
+ 	_refresh_n = 0
+ 	if _refresh_cells.size() < world.cell_count:
+ 		_refresh_cells.resize(world.cell_count)
++	var rule := snap_by_marks and sleep == _snap_sleep and world == _snap_world and sleep.ticks == _snap_ticks + 1
++	_snap_sleep = sleep
++	_snap_world = world
++	_snap_ticks = sleep.ticks
++	snap_passed = 0
++	var woken := sleep.neighbour_woken
+ 	var w := world.width
+ 	for y in range(world.height):
+ 		var row := y * w
+@@ -164,6 +188,12 @@
+ 			if not active and sleep.changed[c] == 0:
+ 				continue
+ 			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
++			if rule and woken[c] == 1 and sleep.changed[c] == 0:
++				snap_passed += x_end - cx * CellWorld.CHUNK
++				for x in range(cx * CellWorld.CHUNK, x_end):
++					_active_cells[_active_n] = row + x
++					_active_n += 1
++				continue
+ 			for x in range(cx * CellWorld.CHUNK, x_end):
+ 				var cell := row + x
+ 				_refresh_cells[_refresh_n] = cell
+@@ -241,6 +271,9 @@
+ 		if kc != GasField.KIND_PILE:
+ 			continue
+ 		var x := cell % w
++		if links_in_place:
++			_list_pile_links(sleep, cell, x, w, n_cells)
++			continue
+ 		if x + 1 < w:
+ 			link_calls += 1
+ 			_list_link(sleep, cell, cell + 1, kc, true)
+@@ -260,6 +293,62 @@
+ 			field.touch(src)
+ 			field.touch(dst)
+ 	field.refresh_touched(world, props)
++
++
++func _list_pile_links(sleep: ChunkSleep, c: int, x: int, w: int, n_cells: int) -> void:
++	## _list_link of a pile cell c toward each in-bounds neighbour, right,
++	## down, left, up, its statements in one function (spike 3, L1).
++	var kind := field.kind
++	var perm_a := field.perm
++	var qty := field.quantity
++	var cap := field.capacity
++	var active := sleep.active
++	var cxs := sleep.chunks_x
++	var p_c := qty[c] * FixedMath.FRAC_ONE / cap[c]
++	var perm_c := perm_a[c]
++	var c_c := cap[c]
++	for side in range(4):
++		var n := -1
++		var forward := side < 2
++		if side == 0:
++			if x + 1 >= w:
++				continue
++			n = c + 1
++		elif side == 1:
++			if c + w >= n_cells:
++				continue
++			n = c + w
++		elif side == 2:
++			if x <= 0:
++				continue
++			n = c - 1
++		else:
++			if c < w:
++				continue
++			n = c - w
++		link_calls += 1
++		# Spike 3 (a real build marks it In place): GasPass._list_link
++		var kn := kind[n]
++		if kn != GasField.KIND_FREE and kn != GasField.KIND_PILE:
++			continue
++		# Spike 3 (a real build marks it In place): ChunkSleep.is_active
++		if not (kn == GasField.KIND_FREE or forward or active[((n / w) / CellWorld.CHUNK) * cxs + (n % w) / CellWorld.CHUNK] != 1):
++			continue
++		var perm_pair := mini(perm_c, perm_a[n])
++		if perm_pair <= 0:
++			continue
++		# Spike 3 (a real build marks it In place): GasField.pressure
++		var p_n := qty[n] * FixedMath.FRAC_ONE / cap[n]
++		var h := c if p_c >= p_n else n
++		var l := n if p_c >= p_n else c
++		var dp := p_c - p_n if p_c >= p_n else p_n - p_c
++		if dp < GasField.PRESSURE_EPS_Q:
++			continue
++		var c_n := cap[n]
++		var q_eq := dp * (c_c * c_n / (c_c + c_n)) / FixedMath.FRAC_ONE
++		var q := ((perm_pair >> PORE_SHIFT) * q_eq) >> FixedMath.FRAC_SHIFT
++		if q > 0:
++			_push(h, l, -1, q)
+ 
+ 
+ func _list_link(sleep: ChunkSleep, c: int, n: int, kc: int, forward: bool) -> void:

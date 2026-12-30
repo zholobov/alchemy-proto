@@ -1,0 +1,49 @@
+extends RefCounted
+## Spike 3 (scratch): the count instruments' shared helpers.
+
+const SLOTS := CellWorld.SLOTS
+const MS := LiquidConstants.MERGE_SLOTS
+
+static var cnt := {}
+
+
+static func add(key: String, v: int = 1) -> void:
+	cnt[key] = int(cnt.get(key, 0)) + v
+
+
+static func sig(w: CellWorld, cell: int) -> int:
+	## The cell's own words as a number: count, mask, wall, energy, and each
+	## slot's substance, amount, owner and solvent (every slot, used or not).
+	var h := FixedMath.fnv1a64(FixedMath.FNV_OFFSET, w.count[cell])
+	h = FixedMath.fnv1a64(h, w.mask[cell])
+	h = FixedMath.fnv1a64(h, w.wall_substance[cell])
+	h = FixedMath.fnv1a64(h, w.energy[cell])
+	var base := cell * SLOTS
+	for s in range(SLOTS):
+		h = FixedMath.fnv1a64(h, w.substance[base + s])
+		h = FixedMath.fnv1a64(h, w.amount[base + s])
+		h = FixedMath.fnv1a64(h, w.owner[base + s])
+		h = FixedMath.fnv1a64(h, w.solvent[base + s])
+	return h
+
+
+static func sigs(w: CellWorld) -> PackedInt64Array:
+	var a := PackedInt64Array()
+	a.resize(w.cell_count)
+	for c in range(w.cell_count):
+		a[c] = sig(w, c)
+	return a
+
+
+static func rb_same(a: BridgeReadback, b: BridgeReadback, cell: int) -> bool:
+	if a == null or b == null:
+		return false
+	for k in range(cell * MS, (cell + 1) * MS):
+		if (a.slot_substance[k] != b.slot_substance[k] or a.slot_kind[k] != b.slot_kind[k] or a.slot_count[k] != b.slot_count[k]
+				or a.slot_amount[k] != b.slot_amount[k] or a.slot_energy[k] != b.slot_energy[k]
+				or a.slot_solute_a[k] != b.slot_solute_a[k] or a.slot_solute_amt_a[k] != b.slot_solute_amt_a[k]
+				or a.slot_solute_b[k] != b.slot_solute_b[k] or a.slot_solute_amt_b[k] != b.slot_solute_amt_b[k]):
+			return false
+	return true
+
+

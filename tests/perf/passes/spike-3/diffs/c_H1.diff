@@ -1,0 +1,69 @@
+diff -ru start/src/cells/heat_pass.gd c_H1/src/cells/heat_pass.gd
+--- start/src/cells/heat_pass.gd	2026-12-30 12:47:53
++++ c_H1/src/cells/heat_pass.gd	2026-12-30 13:53:32
+@@ -40,6 +40,15 @@
+ ## writers' marks and the props columns the pass reads) and the remedy for
+ ## code that breaks either lean, ChunkSleep.mark_all().
+ var by_marks := true
++## Spike 3, candidate H1: a pair's clamp is tested before its conductivities
++## are formed; a pair whose clamp times its temperature difference floors to
++## 0 moves nothing whatever its rate (q = (min(rate, clamp) * dt) >> 22 and
++## 0 <= min(rate, clamp) <= clamp), so it is passed by before the
++## conductivity walk. The count conductivities_formed keeps its figure: a
++## pair passed by still counts each of its cells once a cycle
++## (_count_stamp), as the walk before counted it when it formed. false forms
++## them first, as before.
++var clamp_first := true
+ ## The chunks the last run's conduction visited, summed over its cycles
+ ## (design E3).
+ var visited_chunks := 0
+@@ -73,6 +82,7 @@
+ var _delta := PackedInt64Array()
+ var _stamp := PackedInt64Array()
+ var _cond_stamp := PackedInt64Array()
++var _count_stamp := PackedInt64Array()
+ ## A cell's pairs as the walk lists them, at most four: _pa[i] and _pb[i].
+ var _pa := PackedInt32Array([0, 0, 0, 0])
+ var _pb := PackedInt32Array([0, 0, 0, 0])
+@@ -130,6 +140,8 @@
+ 		_stamp.fill(0)
+ 		_cond_stamp.resize(cell_count)
+ 		_cond_stamp.fill(0)
++		_count_stamp.resize(cell_count)
++		_count_stamp.fill(0)
+ 		_touched.resize(cell_count)
+ 		_substep_id = 0
+ 	if _next_active.size() != chunk_count:
+@@ -255,6 +267,8 @@
+ 	var sid := _substep_id
+ 	var stamp := _stamp
+ 	var cstamp := _cond_stamp
++	var nstamp := _count_stamp
++	var by_clamp := clamp_first
+ 	var cap_a := _cap
+ 	var en_a := _energy
+ 	var temp_a := _temp
+@@ -359,12 +373,22 @@
+ 					swap = cap_h
+ 					cap_h = cap_c
+ 					cap_c = swap
++				if by_clamp:
++					if nstamp[h] != sid:
++						nstamp[h] = sid
++						conductivities_formed += 1
++					if nstamp[c] != sid:
++						nstamp[c] = sid
++						conductivities_formed += 1
++					if ((cap_h * cap_c / (4 * (cap_h + cap_c))) * (t_h - t_c)) >> 22 == 0:
++						continue
+ 				for side in range(2):
+ 					var at := h if side == 0 else c
+ 					if cstamp[at] == sid:
+ 						continue
+ 					cstamp[at] = sid
+-					conductivities_formed += 1
++					if not by_clamp:
++						conductivities_formed += 1
+ 					# In place: CellWorld.conductivity_of
+ 					var k := 0
+ 					if w_mask[at] == CellWorld.MASK_WALL:

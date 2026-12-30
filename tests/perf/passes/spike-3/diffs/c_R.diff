@@ -1,0 +1,127 @@
+diff -ru start/src/cells/chunk_sleep.gd c_R/src/cells/chunk_sleep.gd
+--- start/src/cells/chunk_sleep.gd	2026-12-30 12:47:53
++++ c_R/src/cells/chunk_sleep.gd	2026-12-30 13:25:30
+@@ -58,6 +58,10 @@
+ ## correction of 2026-12-28; ruling PS-R16). Not state: nothing hashes or
+ ## saves it.
+ var heat_ticks := 0
++## Spike 3, candidate S1: begin_tick with no chunk marked fills `active` and
++## `neighbour_woken` with 0 (what its walk gives when no flag is 1). false
++## walks, as before.
++var quiet_fill := true
+ 
+ ## World width in cells, for chunk_of.
+ var _width: int
+@@ -107,6 +111,11 @@
+ 	## Computes active from changed, and neighbour_woken with it (1 where
+ 	## the chunk comes out active and its own changed flag was 0), then
+ 	## clears changed and counts the tick.
++	if quiet_fill and not changed.has(1):
++		active.fill(0)
++		neighbour_woken.fill(0)
++		ticks += 1
++		return
+ 	for c in range(chunk_count):
+ 		var cx := c % chunks_x
+ 		var cy := c / chunks_x
+diff -ru start/src/cells/heat_pass.gd c_R/src/cells/heat_pass.gd
+--- start/src/cells/heat_pass.gd	2026-12-30 12:47:53
++++ c_R/src/cells/heat_pass.gd	2026-12-30 13:53:32
+@@ -40,6 +40,26 @@
+ ## writers' marks and the props columns the pass reads) and the remedy for
+ ## code that breaks either lean, ChunkSleep.mark_all().
+ var by_marks := true
++## Spike 3, candidate H1: a pair's clamp is tested before its conductivities
++## are formed; a pair whose clamp times its temperature difference floors to
++## 0 moves nothing whatever its rate (q = (min(rate, clamp) * dt) >> 22 and
++## 0 <= min(rate, clamp) <= clamp), so it is passed by before the
++## conductivity walk. The count conductivities_formed keeps its figure: a
++## pair passed by still counts each of its cells once a cycle
++## (_count_stamp), as the walk before counted it when it formed. false forms
++## them first, as before.
++var clamp_first := false
++## Spike 3, candidate H2: the relaxation passes by a boundary cell whose
++## chunk is neither active nor marked this tick, when this pass relaxed the
++## same list on the same world and sleeper one begin_tick ago: no write
++## reached the cell since that relaxation (every write marks; that
++## relaxation's own write would have marked it too), so it would write
++## nothing again. false relaxes every listed cell, as before.
++var relax_by_marks := true
++var _relax_world: CellWorld = null
++var _relax_sleep: ChunkSleep = null
++var _relax_tick := -1
++var _relax_list := PackedInt32Array()
+ ## The chunks the last run's conduction visited, summed over its cycles
+ ## (design E3).
+ var visited_chunks := 0
+@@ -73,6 +93,7 @@
+ var _delta := PackedInt64Array()
+ var _stamp := PackedInt64Array()
+ var _cond_stamp := PackedInt64Array()
++var _count_stamp := PackedInt64Array()
+ ## A cell's pairs as the walk lists them, at most four: _pa[i] and _pb[i].
+ var _pa := PackedInt32Array([0, 0, 0, 0])
+ var _pb := PackedInt32Array([0, 0, 0, 0])
+@@ -130,6 +151,8 @@
+ 		_stamp.fill(0)
+ 		_cond_stamp.resize(cell_count)
+ 		_cond_stamp.fill(0)
++		_count_stamp.resize(cell_count)
++		_count_stamp.fill(0)
+ 		_touched.resize(cell_count)
+ 		_substep_id = 0
+ 	if _next_active.size() != chunk_count:
+@@ -255,6 +278,8 @@
+ 	var sid := _substep_id
+ 	var stamp := _stamp
+ 	var cstamp := _cond_stamp
++	var nstamp := _count_stamp
++	var by_clamp := clamp_first
+ 	var cap_a := _cap
+ 	var en_a := _energy
+ 	var temp_a := _temp
+@@ -359,12 +384,22 @@
+ 					swap = cap_h
+ 					cap_h = cap_c
+ 					cap_c = swap
++				if by_clamp:
++					if nstamp[h] != sid:
++						nstamp[h] = sid
++						conductivities_formed += 1
++					if nstamp[c] != sid:
++						nstamp[c] = sid
++						conductivities_formed += 1
++					if ((cap_h * cap_c / (4 * (cap_h + cap_c))) * (t_h - t_c)) >> 22 == 0:
++						continue
+ 				for side in range(2):
+ 					var at := h if side == 0 else c
+ 					if cstamp[at] == sid:
+ 						continue
+ 					cstamp[at] = sid
+-					conductivities_formed += 1
++					if not by_clamp:
++						conductivities_formed += 1
+ 					# In place: CellWorld.conductivity_of
+ 					var k := 0
+ 					if w_mask[at] == CellWorld.MASK_WALL:
+@@ -433,7 +468,20 @@
+ 	## boundary_energy_out; otherwise d = (target - energy) / BOUNDARY_DIVISOR
+ 	## arrives as boundary_energy_in. Runs over the whole list every tick
+ 	## whatever the chunk flags; a changed cell is marked.
++	var quiet := (relax_by_marks and _relax_world == world and _relax_sleep == sleep and _relax_tick == sleep.ticks - 1
++		and _relax_list == boundary_cells)
++	_relax_world = world
++	_relax_sleep = sleep
++	_relax_tick = sleep.ticks
++	if _relax_list != boundary_cells:
++		_relax_list = boundary_cells.duplicate()
++	var active := sleep.active
++	var changed := sleep.changed
+ 	for cell in boundary_cells:
++		if quiet:
++			var ch := sleep.chunk_of(cell)
++			if active[ch] == 0 and changed[ch] == 0:
++				continue
+ 		var cap := world.thermal_mass(cell, props)
+ 		if cap == 0:
+ 			continue

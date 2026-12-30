@@ -1,0 +1,135 @@
+diff -ru start/src/cells/powder_pass.gd c_P6/src/cells/powder_pass.gd
+--- start/src/cells/powder_pass.gd	2026-12-30 12:47:53
++++ c_P6/src/cells/powder_pass.gd	2026-12-30 13:06:29
+@@ -72,6 +72,17 @@
+ ## passes it by in the settling (_holds). false walks every active chunk,
+ ## as before the rule.
+ var pass_by_empty := true
++## Spike 3, candidate P8: a run with no active chunk returns at its head
++## (behind its counters' reset and with the requests' sort it always ends
++## with): every walk of the pass reads `active` and passes an inactive chunk
++## by. false walks as before.
++var head_return := false
++## Spike 3, candidate P6: the fall's and the roll's speed factor in one walk
++## of the target's slots (_speed_walk: CellWorld's body_coverage,
++## carrier_amount, liquid_density, room, room_taking_density and
++## _lightest_powder_slot's test written into one loop). false calls
++## _speed_factor, as before.
++var speed_walk := true
+ ## The chunks the rest rule walked over the last run's FALL_SUBSTEPS
+ ## substeps (with pass_by_empty false, FALL_SUBSTEPS times the active
+ ## chunks); set to 0 at the head of every run.
+@@ -128,6 +139,9 @@
+ 	fall_walks = 0
+ 	roll_walks = 0
+ 	settle_walks = 0
++	if head_return and not sleep.active.has(1):
++		world.sort_spawn_requests()
++		return
+ 	_size_scratch(world.cell_count)
+ 	_moved.fill(0)
+ 	for k in range(FALL_SUBSTEPS):
+@@ -214,6 +228,10 @@
+ 	var own_a := world.owner
+ 	var solv_a := world.solvent
+ 	var amt_a := world.amount
++	var sub_a := world.substance
++	var dens := props.density_q
++	var phase := props.phase
++	var walk := speed_walk
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+ 		var c := cy * chunks_x + cx
+ 		if active[c] == 0 or holds[c] == 0:
+@@ -232,7 +250,11 @@
+ 				# In place: CellWorld.is_powder
+ 				if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
+ 					continue
+-				var f := _speed_factor(world, props, cell, s, below)
++				var f := 0
++				if walk:
++					f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], below)
++				else:
++					f = _speed_factor(world, props, cell, s, below)
+ 				if f > 0:
+ 					_advance(world, props, sleep, cell, s, below, f)
+ 					if amt_a[i] == 0:
+@@ -279,6 +301,10 @@
+ 	var own_a := world.owner
+ 	var solv_a := world.solvent
+ 	var amt_a := world.amount
++	var sub_a := world.substance
++	var dens := props.density_q
++	var phase := props.phase
++	var walk := speed_walk
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+ 		var chunk_row := cy * chunks_x
+ 		var left_awake := active[chunk_row + left_cx] == 1 and holds[chunk_row + left_cx] == 1
+@@ -309,10 +335,17 @@
+ 					if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
+ 						continue
+ 					var dst := below
+-					var f := _speed_factor(world, props, cell, s, below)
++					var f := 0
++					if walk:
++						f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], below)
++					else:
++						f = _speed_factor(world, props, cell, s, below)
+ 					if f == 0:
+ 						dst = target
+-						f = _speed_factor(world, props, cell, s, target)
++						if walk:
++							f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], target)
++						else:
++							f = _speed_factor(world, props, cell, s, target)
+ 					if f > 0:
+ 						_advance(world, props, sleep, cell, s, dst, f)
+ 						if amt_a[i] == 0:
+@@ -399,6 +432,48 @@
+ 	if d >= rho or _lightest_powder_slot(world, props, dst, rho) < 0:
+ 		return 0
+ 	return clampi(FixedMath.mul_div(rho - d, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
++
++
++static func _speed_walk(count_a: PackedInt32Array, mask_a: PackedInt32Array, own_a: PackedInt32Array,
++		solv_a: PackedInt32Array, amt_a: PackedInt64Array, sub_a: PackedInt32Array, dens: PackedInt64Array,
++		phase: PackedInt32Array, sub: int, dst: int) -> int:
++	## _speed_factor of a powder portion of substance sub toward dst, its
++	## calls' statements in one walk of dst's slots (spike 3, P6).
++	if dst < 0 or mask_a[dst] == CellWorld.MASK_WALL:
++		return 0
++	var rho := dens[sub]
++	var body := 0
++	var carrier := 0
++	var carrier_mass := 0
++	var taken := 0
++	var taking_mass := 0
++	var lighter := false
++	var base := dst * CellWorld.SLOTS
++	for t in range(count_a[dst]):
++		var j := base + t
++		var o := own_a[j]
++		var a := amt_a[j]
++		var u := sub_a[j]
++		if o >= CellWorld.OWNER_BODY_BASE:
++			body += a
++		if solv_a[j] != -1:
++			continue
++		if o == CellWorld.OWNER_GAS:
++			continue
++		taken += a
++		taking_mass += (a * dens[u]) >> FixedMath.FRAC_SHIFT
++		if o == CellWorld.OWNER_LIQUID and phase[u] == SubstanceDef.Phase.LIQUID:
++			carrier += a
++			carrier_mass += a * dens[u]
++		elif o == CellWorld.OWNER_POWDER and a > 0 and dens[u] < rho:
++			lighter = true
++	if body >= BODY_SOLID_Q:
++		return 0
++	if (carrier >= CellWorld.LIQ_MIN_Q and rho > carrier_mass / carrier) or FixedMath.FRAC_ONE - taken > 0:
++		return FixedMath.FRAC_ONE
++	if taking_mass >= rho or not lighter:
++		return 0
++	return clampi(FixedMath.mul_div(rho - taking_mass, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
+ 
+ 
+ func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int,

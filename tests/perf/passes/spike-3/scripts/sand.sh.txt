@@ -1,0 +1,10 @@
+#!/bin/bash
+# Spike 3: one run of the sand block probe copy in a tree, one Godot process,
+# with a time limit. Usage: sand.sh <tree> <tag> <mode> [extra args...]
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3
+T=$1; TAG=$2; MODE=$3; shift 3
+cd "$S/$T" || exit 1
+L="$S/logs/sand-$TAG.log"
+{ date '+%H:%M:%S'; uptime; timeout 1500 godot --path . --headless --script "$S/scripts/sand_block_probe.gd" -- --mode=$MODE --rows=12 --ticks=3000 "$@" < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$L" 2>&1
+echo "$TAG: $(grep -c 'SCRIPT ERROR' "$L") script errors; $(grep '^status' "$L")"
+grep -h "SUMMARY\|POWDER\|DISPLACE\|^end:" "$L"

@@ -1,0 +1,25 @@
+# Spike 3: the sand block's powder and whole tick on three trees, from the
+# SUMMARY lines of logs/sand-three-r<round>-<tree>-<mode>.log.
+import glob, re, statistics, sys
+S = '/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/logs/'
+pat = sys.argv[1] if len(sys.argv) > 1 else 'three'
+rows = {}
+for f in sorted(glob.glob(S + 'sand-%s-r*-*.log' % pat)):
+    m = re.search(r'-r(\d)-([a-z0-9]+)-([a-z]+)\.log$', f)
+    if not m:
+        continue
+    r, tree, mode = m.groups()
+    txt = open(f).read()
+    load = re.findall(r'load averages: ([\d.]+)', txt)
+    st = re.findall(r'^status (\d+)', txt, re.M)
+    for ph, body in re.findall(r'^SUMMARY (\w+) \(us, mean over \d+ ticks\): (.*)$', txt, re.M):
+        vals = dict((k, float(v)) for k, v in re.findall(r'(\w+) ([\d.]+);', body))
+        n = re.search(r'SUMMARY %s \(us, mean over (\d+) ticks' % ph, txt).group(1)
+        rows.setdefault((tree, mode, ph), []).append((r, vals.get('tick'), vals.get('powder'), n, load[0] if load else '?', st))
+for k in sorted(rows):
+    v = rows[k]
+    ticks = [x[1] for x in v]
+    pw = [x[2] for x in v]
+    print('%-6s %-6s %-6s rounds %d n=%s tick %s med %.0f | powder %s med %.0f | loads %s status %s' % (
+        k[0], k[1], k[2], len(v), v[0][3], [round(t) for t in ticks], statistics.median(ticks),
+        [round(p) for p in pw], statistics.median(pw), [x[4] for x in v], [x[5] for x in v]))

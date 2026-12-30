@@ -1,0 +1,8 @@
+#!/bin/bash
+# Spike 3: the equality checks in turn: the start tree (no unit suite), each
+# candidate's tree, then the combined tree (work).
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3
+for t in start c_G2 c_L1 c_A3 c_H1 c_P6 c_P8 work; do
+  if [ $t = start ]; then "$S/scripts/check.sh" $t nounit; else "$S/scripts/check.sh" $t; fi
+done
+echo "queue1 done $(date '+%H:%M:%S')"

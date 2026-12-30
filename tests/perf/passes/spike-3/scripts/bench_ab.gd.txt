@@ -1,0 +1,236 @@
+extends SceneTree
+## Spike 3 bench (scratch, outside the tree): two ticks of one scene, A with
+## the named candidates' switches off (the merged statements) and B with them
+## on, run in turn in one process (the order swapped every tick), so that the
+## machine's load falls on both alike; the two worlds' state hashes compared
+## after every tick. Prints each part's mean and median for A and B.
+## Args: --scene=moving|layered_moving|rest|layered|empty|stroke|pour
+##       --on=G2,H1,P6,P8,A3  --warm=N --ticks=N  --timed (the parts' passes)
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const ONE := FixedMath.FRAC_ONE
+
+var _strokes: Array[PackedInt32Array] = []
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return
+	var scene := "moving"
+	var on := PackedStringArray()
+	var base := PackedStringArray()
+	var warm := 20
+	var ticks := 100
+	var timed := OS.get_cmdline_user_args().has("--timed")
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--scene="):
+			scene = arg.substr(8)
+		elif arg.begins_with("--on="):
+			on = arg.substr(5).split(",")
+		elif arg.begins_with("--base="):
+			base = arg.substr(7).split(",")
+		elif arg.begins_with("--warm="):
+			warm = int(arg.substr(7))
+		elif arg.begins_with("--ticks="):
+			ticks = int(arg.substr(8))
+	var ta := _make(scene)
+	var tb := _make(scene)
+	if timed:
+		for t: CellTick in [ta, tb]:
+			t.heat = TimedHeatPass.new()
+			t.powder = TimedPowderPass.new()
+			t.gas = TimedGasPass.new()
+			if OS.get_cmdline_user_args().has("--links"):
+				t.gas = load("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/links_gas.gd").new()
+	var spans := [{}, {}]
+	var equal := 0
+	var first_unequal := -1
+	for n in range(warm + ticks):
+		var order := [0, 1] if n % 2 == 0 else [1, 0]
+		for side: int in order:
+			var t: CellTick = ta if side == 0 else tb
+			if side == 1:
+				_switch(t, on, true)
+			else:
+				_switch(t, base, not base.is_empty())
+			_paint(t, n)
+			var began := Time.get_ticks_usec()
+			t.run_tick()
+			var took := Time.get_ticks_usec() - began
+			if n >= warm:
+				var sp: Dictionary = spans[side]
+				_note(sp, "tick", took)
+				for key: String in t.timings_us:
+					_note(sp, key, int(t.timings_us[key]))
+				var br := t.bridge as TimedLiquidBridge
+				if br != null:
+					var got := br.take()
+					if got["bridge_build"].size() > 0:
+						_note(sp, "build", got["bridge_build"][-1])
+						_note(sp, "apply", got["apply"][-1])
+				if timed:
+					for pass_obj: Object in [t.heat, t.powder, t.gas]:
+						var taken: Dictionary = pass_obj.call("take")
+						for key: String in taken:
+							var arr: PackedInt64Array = taken[key]
+							if arr.size() > 0:
+								_note(sp, key, arr[-1])
+				for pr: Array in [[t.gas, "link_calls"], [t.gas, "diffusion_calls"], [t.gas, "same_sole_pairs"],
+						[t.heat, "conductivities_formed"], [t.powder, "walked_chunks"], [t.powder, "fall_walks"]]:
+					var got_v: Variant = (pr[0] as Object).get(pr[1])
+					if got_v != null:
+						_note(sp, "n_" + str(pr[1]), int(got_v))
+				var passed: Variant = t.gas.get("snap_passed")
+				if passed != null:
+					_note(sp, "snap_passed", int(passed))
+			elif timed:
+				for pass_obj: Object in [t.heat, t.powder, t.gas]:
+					pass_obj.call("take")
+				var br2 := t.bridge as TimedLiquidBridge
+				if br2 != null:
+					br2.take()
+			elif t.bridge is TimedLiquidBridge:
+				(t.bridge as TimedLiquidBridge).take()
+		if ta.world.state_hash() == tb.world.state_hash():
+			equal += 1
+		elif first_unequal < 0:
+			first_unequal = n
+	print("=== spike 3 bench A/B: %s, A with %s on, B with %s on, %d ticks kept after %d (load %s)%s ===" % [scene, ",".join(base) if not base.is_empty() else "none", ",".join(on), ticks, warm,
+		ProbeLines.load_average(), ", the passes timed by their parts" if timed else ""])
+	print("  state hashes equal after %d of %d ticks (first unequal %d); last %d and %d" % [equal, warm + ticks, first_unequal,
+		ta.world.state_hash(), tb.world.state_hash()])
+	var keys: Array = (spans[0] as Dictionary).keys()
+	keys.sort()
+	for key: String in keys:
+		var a: PackedInt64Array = spans[0][key]
+		var b: PackedInt64Array = spans[1].get(key, PackedInt64Array())
+		print("  %-14s A mean %9.1f med %8d | B mean %9.1f med %8d | B-A mean %9.1f (%5.1f%%)" % [key, _mean(a), _med(a), _mean(b), _med(b),
+			_mean(b) - _mean(a), 100.0 * (_mean(b) - _mean(a)) / maxf(1.0, _mean(a))])
+	print("=== done (load %s) ===" % ProbeLines.load_average())
+	quit(0)
+
+
+func _switch(t: CellTick, on: PackedStringArray, value: bool) -> void:
+	t.gas.set("snap_by_marks", value and on.has("G2"))
+	t.gas.set("links_in_place", value and on.has("L1"))
+	if t.gas.advection != null:
+		t.gas.advection.set("rise_in_place", value and on.has("A3"))
+		t.gas.advection.set("rise_cached", value and on.has("A3b"))
+	t.heat.set("clamp_first", value and on.has("H1"))
+	t.heat.set("relax_by_marks", value and on.has("H2"))
+	t.sleep.set("quiet_fill", value and on.has("S1"))
+	t.powder.set("speed_walk", value and on.has("P6"))
+	t.powder.set("head_return", value and on.has("P8"))
+	t.powder.set("skip_unheld", value and on.has("P9"))
+	t.bridge.set("pass_by_same", value and on.has("B1"))
+
+
+static func _note(sp: Dictionary, key: String, v: int) -> void:
+	if not sp.has(key):
+		sp[key] = PackedInt64Array()
+	var arr: PackedInt64Array = sp[key]
+	arr.append(v)
+	sp[key] = arr
+
+
+static func _mean(a: PackedInt64Array) -> float:
+	if a.is_empty():
+		return 0.0
+	var s := 0
+	for v in a:
+		s += v
+	return float(s) / float(a.size())
+
+
+static func _med(a: PackedInt64Array) -> int:
+	if a.is_empty():
+		return 0
+	var b := a.duplicate()
+	b.sort()
+	return b[b.size() / 2]
+
+
+func _make(scene: String) -> CellTick:
+	match scene:
+		"stroke", "pour":
+			return _sand(scene)
+	var t := LaidPools.new_tick()
+	var stub := t.solver as StubLiquidSolver
+	match scene:
+		"rest":
+			stub.laid = [LaidPools.resting(t, false)]
+		"layered":
+			stub.laid = [LaidPools.resting(t, true)]
+		"moving", "layered_moving":
+			var laid := LaidPools.moving(t, scene == "layered_moving")
+			stub.laid = [laid["first"], laid["second"]]
+		"empty":
+			stub.laid = [LaidPools.blank(t)]
+	return t
+
+
+func _paint(t: CellTick, n: int) -> void:
+	if n >= _strokes.size() or t.solver != null:
+		return
+	var events: Array = []
+	for cell in _strokes[n]:
+		events.append({"tick": t.tick_index, "type": "paint", "cell": cell,
+			"substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+	t.apply_inputs(events)
+
+
+func _sand(mode: String) -> CellTick:
+	## The sand block probe's `stroke` and `pour` scenes (12 rows), as its
+	## _build lays them.
+	var w := CellWorld.new(96, 72)
+	var p: CellProps = H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	var rows := 12
+	var cells := PackedInt32Array()
+	for y in range(w.height - rows, w.height):
+		for x in range(w.width):
+			var cell := w.idx(x, y)
+			if w.mask[cell] == CellWorld.MASK_WALL or w.count[cell] == 0:
+				continue
+			cells.append(cell)
+	var t := CellTick.new(w, p, v)
+	var strokes: Array[PackedInt32Array] = []
+	if mode == "stroke":
+		var inside := {}
+		for cell in cells:
+			inside[cell] = true
+		var centres: Array[Vector2i] = []
+		var y := w.height - 2
+		while y >= w.height - rows:
+			for x in range(1, w.width, 3):
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if w.in_bounds(x + dx, y + dy) and inside.has(w.idx(x + dx, y + dy)):
+							if centres.is_empty() or centres[-1] != Vector2i(x, y):
+								centres.append(Vector2i(x, y))
+			y -= 3
+		var k := 0
+		while k < centres.size():
+			var one := PackedInt32Array()
+			for j in range(2):
+				if k + j >= centres.size():
+					break
+				var cv: Vector2i = centres[k + j]
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if w.in_bounds(cv.x + dx, cv.y + dy) and inside.has(w.idx(cv.x + dx, cv.y + dy)):
+							one.append(w.idx(cv.x + dx, cv.y + dy))
+			strokes.append(one)
+			k += 2
+	else:
+		for n in range(80):
+			var one := PackedInt32Array()
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					one.append(w.idx(48 + dx, 30 + dy))
+			strokes.append(one)
+	_strokes = strokes
+	return t

@@ -1,0 +1,54 @@
+#!/bin/bash
+# Spike 3, after the checks: (1) two parts timed alone; (2) the paint's
+# displacement against its reference; (3) the sand block's stroke and pour on
+# three trees (base 40d9f59, round 2's start 4b7826c, the merged start), in
+# turn, three rounds; (4) whole-tick rounds, start and combined in turn, three
+# rounds each: the bridge probe's moving scenes, the idle probe, the stroke.
+# One Godot process at a time, each with a time limit; uptime beside each.
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3
+"$S/scripts/check.sh" c_H1
+"$S/scripts/bench.sh" work H1b-moving-timed --scene=moving --on=H1 --timed > /dev/null
+"$S/scripts/bench.sh" c_A3b A3b-moving-timed --scene=moving --base=A3 --on=A3,A3b --timed > /dev/null
+"$S/scripts/bench.sh" c_A3b A3b-stroke-timed --scene=stroke --base=A3 --on=A3,A3b --warm=0 --ticks=400 --timed > /dev/null
+"$S/scripts/bench.sh" c_A3b A3b-layered-timed --scene=layered_moving --base=A3 --on=A3,A3b --timed > /dev/null
+"$S/scripts/bench.sh" work H2-rest --scene=rest --on=H2 > /dev/null
+"$S/scripts/bench.sh" work S1-rest --scene=rest --on=S1 > /dev/null
+"$S/scripts/bench.sh" work rest3-rest --scene=rest --on=P8,H2,S1 > /dev/null
+"$S/scripts/bench.sh" work H2S1-moving --scene=moving --on=H2,S1 > /dev/null
+"$S/scripts/bench.sh" work H2S1-stroke --scene=stroke --on=H2,S1 --warm=0 --ticks=400 > /dev/null
+for a in "" --layered; do
+  ( cd "$S/start" && { date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script "$S/scripts/count_moving.gd" -- --ticks=99 $a < /dev/null; echo "status $?"; uptime; } > "$S/logs/count2-moving$a.log" 2>&1 )
+done
+"$S/scripts/ab_combined.sh" > "$S/logs/ab-combined2.log" 2>&1
+"$S/scripts/bench.sh" work P9-moving --scene=moving --on=P9 > /dev/null
+"$S/scripts/bench.sh" work P8-rest --scene=rest --on=P8 > /dev/null
+"$S/scripts/bench.sh" work L1-moving-timed --scene=moving --on=L1 --timed > /dev/null
+"$S/scripts/bench.sh" work G2-stroke-timed --scene=stroke --on=G2 --warm=0 --ticks=400 --timed > /dev/null
+"$S/scripts/bench.sh" work A3-stroke-timed --scene=stroke --on=A3 --warm=0 --ticks=400 --timed > /dev/null
+"$S/scripts/bench.sh" work H1-stroke-timed --scene=stroke --on=H1 --warm=0 --ticks=400 --timed > /dev/null
+"$S/scripts/bench.sh" start counts-moving-timed --scene=moving --timed --links > /dev/null
+for t in start work; do
+  for a in "" --layered; do
+    L="$S/logs/parts-$t${a}.log"
+    ( cd "$S/$t" && { date '+%H:%M:%S'; uptime; timeout 600 godot --path . --headless --script "$S/scripts/bench_parts.gd" -- $a < /dev/null; echo "status $?"; uptime; } > "$L" 2>&1 )
+  done
+done
+"$S/scripts/sand.sh" start displace stroke --displace > /dev/null
+for r in 1 2 3; do
+  for t in t40d t4b7 start; do
+    "$S/scripts/sand.sh" $t three-r$r-$t-stroke stroke > /dev/null
+    "$S/scripts/sand.sh" $t three-r$r-$t-pour pour > /dev/null
+  done
+done
+for r in 1 2 3; do
+  for t in start work; do
+    cd "$S/$t" || exit 1
+    { date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --only=rest,moving,layered_moving < /dev/null; echo "status $?"; uptime; } > "$S/logs/time-r$r-$t-bridge.log" 2>&1
+    { date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/idle_probe.gd < /dev/null; echo "status $?"; uptime; } > "$S/logs/time-r$r-$t-idle.log" 2>&1
+    "$S/scripts/sand.sh" $t time-r$r-$t-stroke stroke > /dev/null
+  done
+done
+"$S/scripts/check.sh" c_R
+"$S/scripts/check.sh" c_P9
+"$S/scripts/check.sh" c_A3b
+echo "queue2 done $(date '+%H:%M:%S')"

@@ -1,0 +1,10 @@
+#!/bin/bash
+# Imports the base tree and round 2's start tree, one Godot process at a time,
+# each with a time limit. Usage: import_trees.sh <tree> ...
+S=/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3
+for t in "$@"; do
+  cd "$S/$t" || exit 1
+  L="$S/logs/import-$t.log"
+  { date '+%H:%M:%S'; uptime; timeout 1800 godot --headless --import --path . < /dev/null; echo "import status $?"; date '+%H:%M:%S'; uptime; } > "$L" 2>&1
+  echo "imported $t: $(tail -3 "$L" | head -1)"
+done

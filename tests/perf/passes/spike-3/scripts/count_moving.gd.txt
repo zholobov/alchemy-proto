@@ -1,0 +1,384 @@
+extends SceneTree
+## Spike 3 count (scratch, outside the tree; not a timing run). On the bridge
+## probe's `moving` scene (or --layered for `layered_moving`): 20 ticks of
+## warm-up, then --ticks=N ticks with counting copies of the bridge, the gas
+## pass (snapshot, bodies, advection's rise) and the heat pass's walk. The
+## counting copies run the passes' own statements (super, or a copy of the
+## walk with counters), so the scene's state hash must come out as the
+## probe's; it is printed at the end.
+
+const SLOTS := CellWorld.SLOTS
+const MS := LiquidConstants.MERGE_SLOTS
+
+const U := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/count_util.gd")
+
+
+class CountBridge extends TimedLiquidBridge:
+	const U := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/count_util.gd")
+	var prev_rb: BridgeReadback = null
+	var prev_after := PackedInt64Array()
+	var counting := false
+
+	func _init(p_world: CellWorld, p_props: CellProps) -> void:
+		super(p_world, p_props)
+
+	func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
+		var before := PackedInt64Array()
+		var listed := PackedInt32Array()
+		if counting:
+			before = U.sigs(world)
+			var prev_liquid := _liquid_cells.duplicate()
+			var mark := PackedInt32Array()
+			mark.resize(world.cell_count)
+			for c in prev_liquid:
+				mark[c] = 1
+			for c in range(world.cell_count):
+				if readback.slot_substance[c * MS] != 0:
+					mark[c] = 1
+			for c in range(world.cell_count):
+				if mark[c] == 1:
+					listed.append(c)
+		super(sleep, messages)
+		var after: PackedInt64Array = U.sigs(world)
+		if counting and prev_after.size() == world.cell_count:
+			U.add("bridge_builds")
+			U.add("bridge_listed", listed.size())
+			U.add("bridge_alone", entered_alone)
+			U.add("bridge_open", entered_open)
+			U.add("bridge_dropped_in_place", dropped_in_place)
+			var same_rb := 0
+			var same_world := 0
+			var both := 0
+			var out_same := 0
+			for c in listed:
+				var r: bool = U.rb_same(readback, prev_rb, c)
+				var w := before[c] == prev_after[c]
+				if r:
+					same_rb += 1
+				if w:
+					same_world += 1
+				if r and w:
+					both += 1
+				if after[c] == prev_after[c]:
+					out_same += 1
+			U.add("bridge_cells_readback_same", same_rb)
+			U.add("bridge_cells_world_same_since_last_build", same_world)
+			U.add("bridge_cells_both_same", both)
+			U.add("bridge_cells_output_same_as_last_build", out_same)
+			var outside := 0
+			for c in range(world.cell_count):
+				if after[c] != before[c]:
+					outside += 1
+			U.add("bridge_cells_written_by_build", outside)
+		prev_after = after
+		prev_rb = readback
+
+
+class CountAdvection extends GasAdvection:
+	const U := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/count_util.gd")
+	var counting := false
+
+	func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, x: int) -> void:
+		if not counting:
+			super(world, props, field, sleep, x)
+			return
+		var cx := x / CellWorld.CHUNK
+		for cy in range(sleep.chunks_y):
+			var chunk := cy * sleep.chunks_x + cx
+			if sleep.active[chunk] != 1 and sleep.changed[chunk] != 1:
+				continue
+			var seg := cy * world.width + x
+			if pass_by_dead and _seg_listed[seg] == 1 and _seg_live[seg] == 0:
+				passed_segments += 1
+				U.add("rise_segments_passed")
+				continue
+			U.add("rise_segments_walked")
+			_seg_live[seg] = 0
+			var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+			for y in range(cy * CellWorld.CHUNK, y1):
+				var cell := y * world.width + x
+				U.add("rise_cells_walked")
+				var k := field.kind[cell]
+				if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
+					continue
+				U.add("rise_origins_tested")
+				var u := cell - world.width if y > 0 else -1
+				var s := _feeding_slot(world, props, field, cell, u)
+				if s < 0:
+					if world.rise_carry[cell] != 0 or world.rise_carry_sub[cell] != -1:
+						world.rise_carry[cell] = 0
+						world.rise_carry_sub[cell] = -1
+						sleep.mark_cell(cell)
+					continue
+				U.add("rise_feeding")
+				_live(world, cell)
+				var f := _lift(props, field, cell, world.substance[cell * CellWorld.SLOTS + s], u)
+				var carry := world.rise_carry[cell] + ((f * FixedMath.POS_ONE) >> FixedMath.FRAC_SHIFT)
+				if carry >= FixedMath.POS_ONE:
+					U.add("rise_exchange_attempts")
+				_advance(world, props, field, sleep, cell, s, u, f)
+
+
+class CountPooling extends GasPooling:
+	const U := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/count_util.gd")
+	var counting := false
+
+	func _classify_and_collect(field: GasField, start: int, stop: int, p: int) -> bool:
+		var triggered := super(field, start, stop, p)
+		if counting:
+			U.add("pool_bodies_classified")
+			U.add("pool_cells_classified", stop - start)
+			if triggered:
+				U.add("pool_bodies_triggered")
+				U.add("pool_cells_of_triggered_bodies", stop - start)
+				U.add("pool_surplus_cells", _surplus_n)
+				U.add("pool_deficit_cells", _deficit_n)
+		return triggered
+
+
+class CountGas extends GasPass:
+	const U := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/count_util.gd")
+	var counting := false
+	var prev_body_of := PackedInt32Array()
+	var prev_body_cells := PackedInt32Array()
+	var prev_body_count := -1
+	var end_sigs := PackedInt64Array()
+	var pre_sigs := PackedInt64Array()
+
+	func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+		if world != _world:
+			super(world, props, sky_cells, sleep)
+			advection = CountAdvection.new()
+			pooling = CountPooling.new()
+			end_sigs = U.sigs(world)
+			return
+		(advection as CountAdvection).counting = counting
+		(pooling as CountPooling).counting = counting
+		super(world, props, sky_cells, sleep)
+		if counting:
+			end_sigs = U.sigs(world)
+			U.add("gas_link_calls", link_calls)
+			U.add("gas_diffusion_calls", diffusion_calls)
+			U.add("gas_same_sole_pairs", same_sole_pairs)
+			U.add("gas_active_cells", _active_n)
+			var touched_pool := 0
+			for c in range(world.cell_count):
+				if end_sigs[c] != pre_sigs[c]:
+					touched_pool += 1
+			U.add("gas_cells_written_by_the_gas_pass", touched_pool)
+
+	func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+		if not counting:
+			super(world, props, sleep)
+			return
+		pre_sigs = U.sigs(world)
+		field.begin_tick()
+		_active_n = 0
+		_refresh_n = 0
+		var w := world.width
+		var cls := PackedInt32Array()
+		for y in range(world.height):
+			var row := y * w
+			var chunk_row := (y / CellWorld.CHUNK) * sleep.chunks_x
+			for cx in range(sleep.chunks_x):
+				var c := chunk_row + cx
+				var active := sleep.active[c] == 1
+				if not active and sleep.changed[c] == 0:
+					continue
+				var cl := 0
+				if sleep.changed[c] == 1:
+					cl = 1
+				elif sleep.neighbour_woken[c] == 1:
+					cl = 2
+				var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
+				for x in range(cx * CellWorld.CHUNK, x_end):
+					var cell := row + x
+					_refresh_cells[_refresh_n] = cell
+					cls.append(cl)
+					_refresh_n += 1
+					if active:
+						_active_cells[_active_n] = cell
+						_active_n += 1
+		var f := field
+		var k0 := f.kind.duplicate()
+		var t0 := f.tau.duplicate()
+		var c0 := f.capacity.duplicate()
+		var q0 := f.quantity.duplicate()
+		var d0 := f.density.duplicate()
+		var p0 := f.perm.duplicate()
+		var s0 := f.sole.duplicate()
+		f.refresh_list(world, props, _refresh_cells, _refresh_n)
+		U.add("snap_ticks")
+		U.add("snap_refreshed", _refresh_n)
+		var now: PackedInt64Array = U.sigs(world)
+		for i in range(_refresh_n):
+			var cell := _refresh_cells[i]
+			var cl: int = cls[i]
+			U.add("snap_refreshed_class%d" % cl)
+			var any := false
+			if f.kind[cell] != k0[cell]:
+				U.add("snap_kind_changed")
+				any = true
+			if f.tau[cell] != t0[cell]:
+				U.add("snap_tau_changed")
+				any = true
+			if f.capacity[cell] != c0[cell]:
+				any = true
+			if f.quantity[cell] != q0[cell]:
+				U.add("snap_quantity_changed")
+				any = true
+			if f.density[cell] != d0[cell]:
+				any = true
+			if f.perm[cell] != p0[cell]:
+				any = true
+			if f.sole[cell] != s0[cell]:
+				any = true
+			if any:
+				U.add("snap_any_word_changed")
+				U.add("snap_any_word_changed_class%d" % cl)
+			if end_sigs.size() == now.size() and now[cell] != end_sigs[cell]:
+				U.add("snap_world_written_since_last_gas_end")
+				U.add("snap_world_written_class%d" % cl)
+		if f.kinds_changed:
+			f.rebuild_bodies(world)
+			U.add("bodies_rebuilt")
+		if prev_body_count >= 0:
+			if f.body_count != prev_body_count or f.body_of != prev_body_of:
+				U.add("bodies_numbering_differs_ticks")
+				var moved := 0
+				for cell in range(f.cell_count):
+					if f.body_of[cell] != prev_body_of[cell]:
+						moved += 1
+				U.add("bodies_cells_whose_body_of_differs", moved)
+			if f.body_cells != prev_body_cells:
+				U.add("bodies_cells_list_differs_ticks")
+		prev_body_of = f.body_of.duplicate()
+		prev_body_cells = f.body_cells.duplicate()
+		prev_body_count = f.body_count
+		U.add("bodies_count", f.body_count)
+
+
+class CountHeat extends HeatPass:
+	const U := preload("/private/tmp/claude-501/s/920716249564/scratchpad/pass-spike-3/scripts/count_util.gd")
+	var counting := false
+
+	func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+			boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+		super(world, props, burner_cells, boundary_cells, sleep)
+		if counting:
+			U.add("heat_ticks")
+			U.add("heat_visited_chunks", visited_chunks)
+			U.add("heat_cells_prepared", _touched_n)
+			U.add("heat_conductivities_formed", conductivities_formed)
+			var moved := 0
+			for i in range(_touched_n):
+				if _delta[_touched[i]] != 0:
+					moved += 1
+			U.add("heat_cells_changed", moved)
+
+	func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk: int) -> void:
+		super(world, props, sleep, chunk)
+		if not counting:
+			return
+		# The pairs of the chunk recounted from the scratch the walk left:
+		# _cap and _temp of every cell it prepared this substep.
+		var cx0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
+		var cy0 := (chunk / sleep.chunks_x) * CellWorld.CHUNK
+		var x1 := mini(cx0 + CellWorld.CHUNK, world.width)
+		var y1 := mini(cy0 + CellWorld.CHUNK, world.height)
+		var left_sleeps := cx0 > 0 and not _visits(sleep, chunk - 1)
+		var up_sleeps := cy0 > 0 and not _visits(sleep, chunk - sleep.chunks_x)
+		var div := FixedMath.TICK_HZ * substeps
+		var chunk_moves := false
+		var row_quiet := 0
+		for y in range(cy0, y1):
+			var row_moves := false
+			for x in range(cx0, x1):
+				var cell := y * world.width + x
+				var pairs: Array[Vector2i] = []
+				if x + 1 < world.width:
+					pairs.append(Vector2i(cell, cell + 1))
+				if y + 1 < world.height:
+					pairs.append(Vector2i(cell, cell + world.width))
+				if x == cx0 and left_sleeps:
+					pairs.append(Vector2i(cell - 1, cell))
+				if y == cy0 and up_sleeps:
+					pairs.append(Vector2i(cell - world.width, cell))
+				for pr in pairs:
+					U.add("heat_pairs")
+					var a := pr.x
+					var b := pr.y
+					if _cap[a] == 0 or _cap[b] == 0:
+						U.add("heat_pairs_no_mass")
+						continue
+					var ta := _temp[a]
+					var tb := _temp[b]
+					if ta == tb:
+						U.add("heat_pairs_equal_temp")
+						continue
+					var h := a if ta > tb else b
+					var c := b if ta > tb else a
+					var cap_h := _cap[h]
+					var cap_c := _cap[c]
+					var dt := absi(ta - tb)
+					var clamp_q := cap_h * cap_c / (4 * (cap_h + cap_c))
+					if (clamp_q * dt) >> 22 == 0:
+						U.add("heat_pairs_zero_by_clamp_alone")
+					var rate := mini(world.conductivity_of(h, props), world.conductivity_of(c, props)) / div
+					var q := (mini(rate, clamp_q) * dt) >> 22
+					if q == 0:
+						U.add("heat_pairs_differ_floor_zero")
+					else:
+						U.add("heat_pairs_move")
+						if q == 1:
+							U.add("heat_pairs_move_one_quantum")
+						if q <= 16:
+							U.add("heat_pairs_move_16_or_fewer")
+						row_moves = true
+						chunk_moves = true
+			if not row_moves:
+				row_quiet += 1
+		U.add("heat_rows_walked", y1 - cy0)
+		U.add("heat_rows_no_move", row_quiet)
+		if not chunk_moves:
+			U.add("heat_chunks_no_move")
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var ticks := 30
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--ticks="):
+			ticks = int(arg.substr(8))
+	var t := LaidPools.new_tick()
+	var bridge := CountBridge.new(t.world, t.props)
+	t.bridge = bridge
+	var gas := CountGas.new()
+	t.gas = gas
+	var heat := CountHeat.new()
+	t.heat = heat
+	var laid := LaidPools.moving(t, layered)
+	(t.solver as StubLiquidSolver).laid = [laid["first"], laid["second"]]
+	for _n in range(20):
+		t.run_tick()
+	# A tick more with the counters on but not kept: the bridge's and the
+	# bodies' "before" figures are laid by it.
+	bridge.counting = true
+	gas.counting = true
+	heat.counting = true
+	t.run_tick()
+	U.cnt.clear()
+	for _n in range(ticks):
+		t.run_tick()
+	print("=== spike 3 count: %s, %d ticks after 21 (load %s) ===" % ["layered_moving" if layered else "moving", ticks, ProbeLines.load_average()])
+	var keys := U.cnt.keys()
+	keys.sort()
+	for k: String in keys:
+		print("  %s: %.1f a tick (%d in all)" % [k, float(U.cnt[k]) / float(ticks), int(U.cnt[k])])
+	print("  the world's state hash after the last tick %d (the probe's after 120 ticks is another tick count; compare runs of the same count)" % t.world.state_hash())
+	print("=== done ===")
+	quit(0)

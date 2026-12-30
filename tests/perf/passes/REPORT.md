@@ -343,6 +343,8 @@ The largest single parts are the bridge's build (8.248, 24.6 percent of the tick
 
 This record therefore does not say that the rounds end. Whether a further round is made, and with which spike, is the controller's and the owner's to decide under section 9; this record decides no further work.
 
+**Added 2026-12-30: spike 3 ran on the merged code** (`spike-3/README.md`, the owner's word of that day). Nine result-identical candidates together took the `moving` tick from 25.855 to 22.918 ms (11.4 percent), the resting tick from 0.586 to 0.092 ms and the awake tick of a painted sand block from 14.836 to 10.763 ms, headless at load 1.6 to 2.5, with the sixteen hashes equal and the unit suite at 1150 of 1150. By its reading neither end condition holds before such a round, and after it the first holds at its edge. Nothing of it is built; whether a third round is made is the owner's to say after the playtest of 2027-01-03.
+
 ### (7.7) The unit suite's times (not gates)
 
 Owed since the round's Task 1, whose soak grew a third tick in every scene. Each take ran through the wrapper of the tree it ran in, one at a time, in this order. The figures are copied into `round-2/logs/unit-suite-times.txt`; the logs are in the plan's working folder, archived under `docs/superpowers/sdd-records/2026-12-28-pass-speed-round-2/` (`logs/task-10/`). Measured.
