@@ -48,9 +48,17 @@ static func set_references(t: CellTick) -> void:
 	## by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
 	## ReferenceGasField, a ReferenceGasAdvection and a ReferenceGasPooling,
 	## and the gas pass writes its advection's pass_by_dead before every
-	## advection run; its links and diffusion are the round's-start walks).
-	## Called before the tick's first run_tick, and again on a loaded tick,
-	## whose passes are new.
+	## advection run; its links and diffusion are the round's-start walks)
+	## and, when the tick has a solver, the bridge by ReferenceBridgeWalks
+	## made on the tick's world and props. The bridge has no public setting
+	## to carry: its public members are state (the ledger, the readback,
+	## the edits, the obstacle mask, the rows that wait or are carried), so
+	## the replacement is sound only on a tick that has not run, where every
+	## caller stands. Called before the tick's first run_tick, and again on a
+	## loaded tick, whose passes are new; a loaded tick with a solver takes
+	## the save of the bridge of the tick that was saved behind the call
+	## (LiquidTestHelpers.loaded(t, "bridge"), set_references, then
+	## loaded.bridge.load(t.bridge.save(), loaded.solver)).
 	var heat := ReferenceHeatPass.new()
 	heat.burner_on = t.heat.burner_on
 	heat.burner_temperature_q = t.heat.burner_temperature_q
@@ -65,6 +73,8 @@ static func set_references(t: CellTick) -> void:
 	gas.sole_first = t.gas.sole_first
 	gas.pass_by_dead = t.gas.pass_by_dead
 	t.gas = gas
+	if t.solver != null:
+		t.bridge = ReferenceBridgeWalks.new(t.world, t.props)
 
 
 static func fast_counts(t: CellTick) -> Dictionary[String, int]:
@@ -85,7 +95,11 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## "list_refreshed", GasField.flood_cells and list_refreshed (forms F6
 	## and F7), read as 0 while the gas pass has made no field, which the
 	## field's last rebuild_bodies and refresh_touched set and a
-	## ReferenceGasField never writes.
+	## ReferenceGasField never writes; "shares_in_place",
+	## LiquidBridge.shares_in_place (form F5), which the bridge's
+	## _form_set_energy sets to 0 at its head and a ReferenceBridgeWalks
+	## never writes (0 on a tick without a solver, whose bridge makes no
+	## apply).
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
 	counts["fall_walks"] = t.powder.fall_walks
@@ -96,6 +110,7 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	counts["fast_deliveries"] = 0 if t.gas.pooling == null else t.gas.pooling.fast_deliveries
 	counts["flood_cells"] = 0 if t.gas.field == null else t.gas.field.flood_cells
 	counts["list_refreshed"] = 0 if t.gas.field == null else t.gas.field.list_refreshed
+	counts["shares_in_place"] = t.bridge.shares_in_place
 	return counts
 
 
@@ -198,7 +213,8 @@ static func ticks_differ(a: CellTick, b: CellTick) -> String:
 	return sleepers_differ(a.sleep, b.sleep)
 
 
-static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool, was: CellTick = null) -> Dictionary:
+static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool, was: CellTick = null,
+		substeps: bool = false) -> Dictionary:
 	## Runs `on` and `off` in step, tick for tick, up to `ticks` ticks (with
 	## until_asleep, also stopping behind the first tick whose passes ran
 	## over no active chunk: on.sleep.active_count() 0 after run_tick, the
@@ -232,7 +248,11 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## asleep_tick (-1 when it never slept), passed {w1, w2, w3, w4},
 	## was_diff_tick (the same for `was`, -1 when none or no `was`),
 	## was_what, fast, was_fast (each by the names of fast_counts, 0 when
-	## no tick added to it)}.
+	## no tick added to it)}. With `substeps` each tick it steps (on, off
+	## and `was`) runs its solver's substeps (CellTick.run_substeps) before
+	## every run_tick but its first (tick_index above 0), as a loop runs a
+	## tick's substeps behind its hash point and before the next boundary;
+	## without it no substep runs (a stub's substeps change nothing).
 	var passed := {"w1": 0, "w2": 0, "w3": 0, "w4": 0}
 	var fast: Dictionary[String, int] = {}
 	var was_fast: Dictionary[String, int] = {}
@@ -244,6 +264,10 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	var before := on.world.state_hash()
 	for n in range(ticks):
 		var tick := on.tick_index
+		if substeps:
+			for stepped: CellTick in [on, off, was]:
+				if stepped != null and stepped.tick_index > 0:
+					stepped.run_substeps()
 		on.run_tick()
 		off.run_tick()
 		if was != null:

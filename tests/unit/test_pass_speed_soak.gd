@@ -32,7 +32,11 @@ extends RefCounted
 ## above 0) and that its field's refresh_touched handed cells to
 ## refresh_list in it (fast["list_refreshed"] above 0), and every scene
 ## that the gas field's rebuild took cells from its stack in the on run
-## (fast["flood_cells"] above 0, _flooded).
+## (fast["flood_cells"] above 0, _flooded), and the two moving pools and
+## the twin pour that the bridge's apply formed shares in its loop in the
+## on run (fast["shares_in_place"] above 0). The twin pour is the one scene
+## under a real solver (LiquidTwinSolver): the solver answers the apply,
+## and the next readback is what it made of the edits and the mask.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -59,6 +63,7 @@ static func run_tests() -> Array:
 		_test_soak_burner_under_moving_pool(),
 		_test_soak_sleeps_and_wakes(),
 		_test_soak_loaded_mid_run(),
+		_test_soak_twin_pour(),
 		_test_soak_timed_doubles_in_step(),
 		_test_soak_reference_tick_is_the_references(),
 	]
@@ -236,22 +241,29 @@ static func _test_soak_pool_moving() -> Dictionary:
 	## (fast["fast_deliveries"] above 0): the assertion holds that some
 	## tick's pooling met a body out of band and reached its distribution
 	## with an eligible deficit cell. fast["flood_cells"] above 0
-	## (_flooded).
+	## (_flooded). The bridge's apply forms shares in its loop in the on run
+	## (fast["shares_in_place"] above 0): the readbacks lay the pool's water
+	## in the open cells of rows 38 to 70, which the vessel fills with air,
+	## and a cell that keeps a portion of another owner beside its water, is
+	## no wall and holds no dissolved portion has its share formed in the
+	## loop; the assertion holds that the builds leave such cells.
 	## Break: set_rules not writing gas.pass_by_dead: the pair stops at tick
 	## 14, the off run's gas.advection.passed_segments 80, not 0; or
 	## GasPooling._remove_surplus forming a share's fine thermal mass
 	## without its low term: the third tick parts from the on run at tick 0
 	## by state_hash; or GasPooling._deliver_fast not counting: fast's
-	## fast_deliveries reads 0.
+	## fast_deliveries reads 0; or LiquidBridge._form_set_energy not counting
+	## shares_in_place: fast's shares_in_place reads 0.
 	var on := _moving_pool(false)
 	var off := _off(_moving_pool(false))
 	var was := _was(_moving_pool(false))
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var unwalked: int = r["fast"]["unwalked_origins"]
 	var deliveries: int = r["fast"]["fast_deliveries"]
+	var shares: int = r["fast"]["shares_in_place"]
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4"])) and _was_clean(r)
-		and unwalked > 0 and deliveries > 0 and _flooded(r))
-	return H.result("soak_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"] and fast[\"flood_cells\"] above 0; got %s" % P.said(r))
+		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0)
+	return H.result("soak_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"] and fast[\"shares_in_place\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_layered_pool_moving() -> Dictionary:
@@ -260,19 +272,22 @@ static func _test_soak_layered_pool_moving() -> Dictionary:
 	## and why each rule passes work by: as there, the layered pool adding
 	## two merge slots a cell in its row 54 and a second liquid under the
 	## same air; fast["unwalked_origins"] above 0 as there, the pattern of
-	## the pairs being the same, and fast["fast_deliveries"] and
-	## fast["flood_cells"] above 0 as there.
+	## the pairs being the same, and fast["fast_deliveries"],
+	## fast["flood_cells"] and fast["shares_in_place"] above 0 as there.
 	## Break: set_rules not writing gas.pass_by_dead: the pair stops at tick
-	## 14, the off run's gas.advection.passed_segments 80, not 0.
+	## 14, the off run's gas.advection.passed_segments 80, not 0; or
+	## LiquidBridge._form_set_energy not counting shares_in_place: fast's
+	## shares_in_place reads 0.
 	var on := _moving_pool(true)
 	var off := _off(_moving_pool(true))
 	var was := _was(_moving_pool(true))
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var unwalked: int = r["fast"]["unwalked_origins"]
 	var deliveries: int = r["fast"]["fast_deliveries"]
+	var shares: int = r["fast"]["shares_in_place"]
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4"])) and _was_clean(r)
-		and unwalked > 0 and deliveries > 0 and _flooded(r))
-	return H.result("soak_layered_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"] and fast[\"flood_cells\"] above 0; got %s" % P.said(r))
+		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0)
+	return H.result("soak_layered_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"] and fast[\"shares_in_place\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_powder_into_pool() -> Dictionary:
@@ -549,6 +564,59 @@ static func _test_soak_loaded_mid_run() -> Dictionary:
 	return H.result("soak_loaded_mid_run", ok, msg)
 
 
+static func _twin_pour() -> CellTick:
+	## The scene of the controller's probe of round 1's records
+	## (twin_pair_probe.gd, its _build with burner): L.cauldron(32, 24) under
+	## the twin solver (LiquidTwinSolver), the pour (L.pour) at x 16 on at
+	## tick 0 and off at tick 14, the burner on at tick 0, and sand ONE as
+	## powder painted into x 6 to 9 of row 4 at ticks 4 and 20.
+	var t: CellTick = L.cauldron(32, 24)
+	var events: Array = [L.pour(0, 16, true), L.pour(14, 16, false), {"tick": 0, "type": "burner", "on": true}]
+	for tick in [4, 20]:
+		for x in range(6, 10):
+			events.append(_paint(tick, t.world.idx(x, 4), H.SAND, CellWorld.OWNER_POWDER))
+	t.apply_inputs(events)
+	return t
+
+
+static func _test_soak_twin_pour() -> Dictionary:
+	## Scene (R2-L12; round 1's final review, its second recommended check):
+	## the controller's probe's scene under the twin solver (_twin_pour), on,
+	## off and the third tick, 16 ticks, the solver's substeps run between
+	## ticks (run_pair's `substeps`: each tick runs the substeps the tick
+	## before owes, before every run_tick but its first). What the 16 ticks
+	## hold, from the script: a spigot event is a level, so the applies of
+	## ticks 0 to 13 hand the solver the pour on and those of ticks 14 and
+	## 15 the pour off; the burner is on from tick 0; the sand painted at
+	## tick 4 enters the world in tick 4's inputs, and the sand queued for
+	## tick 20 never does (the scene stops behind tick 15, and the events
+	## not yet due stay queued). Here the solver answers each apply: the
+	## SET_ENERGY edits, the spawns and the obstacle mask the bridge hands it
+	## change the particles, the next readback is what the substeps made of
+	## them, and the state hash folds the twin's own. Asserts: no
+	## difference, none in the third tick and every form's count 0 there,
+	## the bridge's apply forming shares in its loop in the on run
+	## (fast["shares_in_place"] above 0: the pour's water beside the
+	## cauldron's air), and at the end liquid-owned and powder-owned
+	## portions in the on run's world (the pour's water and the sand of
+	## tick 4).
+	## Break: LiquidBridge._form_set_energy forming a portion's fine thermal
+	## mass without its low term: the third tick parts from the on run at
+	## tick 1 by state_hash; or run_pair running no substeps: liquid-owned
+	## slots 0 at the end.
+	var on := _twin_pour()
+	var off := _off(_twin_pour())
+	var was := _was(_twin_pour())
+	var r := P.run_pair(on, off, 16, false, was, true)
+	var shares: int = r["fast"]["shares_in_place"]
+	var liquid := on.world.owner.count(CellWorld.OWNER_LIQUID)
+	var powder := on.world.owner.count(CellWorld.OWNER_POWDER)
+	var ok: bool = (r["diff_tick"] == -1 and r["ticks"] == 16 and _was_clean(r) and shares > 0 and liquid > 0
+		and powder > 0)
+	return H.result("soak_twin_pour", ok, "expected 16 ticks with no difference, none in the third tick, every form's count 0 there, fast[\"shares_in_place\"] above 0, and liquid-owned and powder-owned slots at the end above 0; got %s; liquid-owned slots %d, powder-owned %d" % [
+		P.said(r), liquid, powder])
+
+
 static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## Scene (risk 7; L7): the moving pool, rules on, 10 ticks, beside a
 	## second moving pool whose heat, powder and gas passes are the probes'
@@ -603,8 +671,19 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## making a ReferenceGasField (the first part parts at tick 0 by
 	## gas.field.flood_cells, 4855 against 0); or GasField.refresh_touched
 	## not setting list_refreshed (list_refreshed 0 behind tick 0 of the
-	## plain run).
+	## plain run); or TimedLiquidBridge extending ReferenceBridgeWalks (the
+	## first part parts at tick 0 by bridge.shares_in_place, 1424 against
+	## 0).
+	## The bridge: LaidPools.new_tick gives both runs the probes' timed
+	## bridge (TimedLiquidBridge, which extends LiquidBridge and wraps its
+	## take_readback, build and apply by super); the plain run's is replaced
+	## by the product's LiquidBridge before its first tick, so that the
+	## first part asserts after every tick equal bridge.shares_in_place
+	## (form F5's count, which the timed bridge carries through the apply
+	## it wraps), and shares_in_place above 0 behind every tick of the plain
+	## run (shares_zero_tick -1), as the assertion holds it.
 	var plain := _moving_pool(false)
+	plain.bridge = LiquidBridge.new(plain.world, plain.props)
 	var timed := _moving_pool(false)
 	timed.heat = TimedHeatPass.new()
 	timed.powder = TimedPowderPass.new()
@@ -616,6 +695,7 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	var deliveries_zero_tick := -1
 	var flood_zero_tick := -1
 	var listed_zero_tick := -1
+	var shares_zero_tick := -1
 	while diff == "" and tick < 10:
 		plain.run_tick()
 		timed.run_tick()
@@ -639,6 +719,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 			flood_zero_tick = tick
 		if listed_zero_tick == -1 and listed_plain <= 0:
 			listed_zero_tick = tick
+		if shares_zero_tick == -1 and plain.bridge.shares_in_place <= 0:
+			shares_zero_tick = tick
 		if plain.state_hash() != timed.state_hash():
 			diff = "state_hash %d against %d" % [plain.state_hash(), timed.state_hash()]
 		elif plain.heat.visited_chunks != timed.heat.visited_chunks:
@@ -674,6 +756,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 			diff = "gas.field.flood_cells %d against %d" % [flood_plain, flood_timed]
 		elif listed_plain != listed_timed:
 			diff = "gas.field.list_refreshed %d against %d" % [listed_plain, listed_timed]
+		elif plain.bridge.shares_in_place != timed.bridge.shares_in_place:
+			diff = "bridge.shares_in_place %d against %d" % [plain.bridge.shares_in_place, timed.bridge.shares_in_place]
 		if diff != "":
 			diff = "tick %d: %s" % [tick, diff]
 		tick += 1
@@ -708,7 +792,7 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 				pour_tick, str(ca), str(cb)]
 		pour_tick += 1
 	var ok: bool = (diff == "" and tick == 10 and unwalked_zero_tick == -1 and diffusion_zero_tick == -1
-		and deliveries_zero_tick == -1 and flood_zero_tick == -1 and listed_zero_tick == -1
+		and deliveries_zero_tick == -1 and flood_zero_tick == -1 and listed_zero_tick == -1 and shares_zero_tick == -1
 		and pour_diff == "" and pour_tick == 10 and walks[0] > 0 and walks[1] > 0 and walks[2] > 0 and walks[3] > 0
 		and zero_tick == -1)
 	var msg := "expected the timed doubles in step with the passes over 10 ticks, unwalked_origins and diffusion_calls above 0 behind every tick of the plain run (the first tick with each 0: -1), and the powder and gas doubles over the pour's 10 ticks with fall_walks, roll_walks, settle_walks and link_calls above 0 behind every tick (the first tick with one of them 0: -1) and summed above 0; got %s after %d ticks (last counts: visited %d, walked %d, same-sole pairs %d, heat cycles %d); the pour: %s after %d ticks, the first tick with one of them 0: %d, sums %s" % [
@@ -716,8 +800,9 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		plain.sleep.heat_cycles, "no difference" if pour_diff == "" else pour_diff, pour_tick, zero_tick, str(walks)]
 	msg += ("; unwalked_origins first 0 behind tick %d, diffusion_calls behind tick %d, fast_deliveries (expected "
 		+ "above 0 behind every tick as well) behind tick %d, flood_cells behind tick %d, list_refreshed behind tick "
-		+ "%d (both expected above 0 behind every tick as well)") % [unwalked_zero_tick, diffusion_zero_tick,
-			deliveries_zero_tick, flood_zero_tick, listed_zero_tick]
+		+ "%d (both expected above 0 behind every tick as well), bridge.shares_in_place behind tick %d (expected above 0 "
+		+ "behind every tick as well)") % [unwalked_zero_tick, diffusion_zero_tick,
+			deliveries_zero_tick, flood_zero_tick, listed_zero_tick, shares_zero_tick]
 	return H.result("soak_timed_doubles_in_step", ok, msg)
 
 
@@ -759,8 +844,13 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 	## rule on) as `was`, beside the scene's pair on and off: the pair never
 	## differs and the run stops behind its first tick, the tick of index 0
 	## (ticks 1), with was_what "the reference tick's count
-	## conductivities_formed is not 0", by the same walk.
-	## Break: set_references not replacing t.heat (the tick's heat pass is
+	## conductivities_formed is not 0", by the same walk. And a tick with a
+	## solver (L.cauldron(16, 12), its twin attached) behind set_references:
+	## its bridge a ReferenceBridgeWalks; the vessel tick above, which has
+	## no solver, keeps the bridge it was made with (a LiquidBridge that is
+	## no ReferenceBridgeWalks).
+	## Break: set_references not replacing t.bridge (bridges false: the
+	## solver tick's bridge is a LiquidBridge); or not replacing t.heat (the tick's heat pass is
 	## a HeatPass and its conductivities_formed above 0 behind the tick); or
 	## not replacing t.powder (the tick's powder pass is a PowderPass); or
 	## not replacing t.gas (the tick's gas pass is a GasPass, its
@@ -778,6 +868,9 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 	ref.gas.pass_by_dead = false
 	P.set_references(ref)
 	var is_ref := ref.heat is ReferenceHeatPass and ref.powder is ReferencePowderPass and ref.gas is ReferenceGasPass
+	var solved: CellTick = L.cauldron(16, 12)
+	P.set_references(solved)
+	var bridges := solved.bridge is ReferenceBridgeWalks and not (ref.bridge is ReferenceBridgeWalks)
 	var carried := (ref.heat.burner_on and ref.heat.substeps == 2 and ref.powder.reverse_units
 		and not ref.powder.pass_by_empty and not ref.gas.sole_first and not ref.gas.pass_by_dead)
 	var product := _reference_scene()
@@ -799,16 +892,17 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 	P.set_rules(bad, true)
 	var r := P.run_pair(on, off, 4, false, bad)
 	var stop := "the reference tick's count conductivities_formed is not 0"
-	var ok: bool = (is_ref and carried and adv_ref and pooling_ref and field_ref and same and ref_zero and formed > 0
+	var ok: bool = (is_ref and bridges and carried and adv_ref and pooling_ref and field_ref and same and ref_zero and formed > 0
 		and r["diff_tick"] == -1
 		and r["was_diff_tick"] == 0 and r["ticks"] == 1 and r["was_what"] == stop)
 	var msg := ("expected a ReferenceHeatPass with burner_on true and substeps 2, a ReferencePowderPass with "
 		+ "reverse_units true and pass_by_empty false and a ReferenceGasPass with sole_first and pass_by_dead "
 		+ "false, behind one tick a ReferenceGasAdvection, a ReferenceGasPooling and a ReferenceGasField, equal hashes, the "
 		+ "reference's counts 0 and the product's conductivities_formed above 0, and run_pair with a product tick as "
-		+ "was stopped behind tick 0 (1 tick) by \"%s\"; got reference %s, carried %s, its advection the "
+		+ "was stopped behind tick 0 (1 tick) by \"%s\", and the solver tick's bridge a ReferenceBridgeWalks, the vessel "
+		+ "tick's not; got reference %s, bridges %s, carried %s, its advection the "
 		+ "reference's %s, its pooling the reference's %s, its field the reference's %s, hashes equal %s, the "
 		+ "reference's counts %s, the product's conductivities_formed %d, run_pair %s") % [stop, str(is_ref),
-			str(carried), str(adv_ref), str(pooling_ref), str(field_ref), str(same), str(ref_counts), formed,
+			str(bridges), str(carried), str(adv_ref), str(pooling_ref), str(field_ref), str(same), str(ref_counts), formed,
 			P.said(r)]
 	return H.result("soak_reference_tick_is_the_references", ok, msg)

@@ -267,7 +267,15 @@ extends RefCounted
 ## which are written in an active chunk or with a mark), and over every
 ## cell on the first apply, behind a load and for a caller that hands
 ## no sleeper; the mask is one array, written in place where an entry
-## changed, where two were swapped until the task.
+## changed, where two were swapped until the task. Both walks write the
+## law functions they repeat in their loops, the arrays read through
+## locals taken once: the SET_ENERGY walk forms each portion's fine
+## thermal mass from two tables of the props' density-capacity products
+## (_fine_hi and _fine_lo, formed at the walk's head by _fine_tables) and
+## the share of a cell that holds a portion of another owner, no wall
+## and no dissolved portion from its two sums (liquid_energy_share),
+## counting such cells (shares_in_place); the walk of the mask over the
+## chunks writes is_obstacle.
 ##
 ## The pool's bound (ruling R108 of 2026-11-11, plan Task 21a). The
 ## solver's particle pool holds LiquidState.capacity_of slots and nothing
@@ -472,6 +480,13 @@ var denied := 0
 ## bridge was made: counts for the tests, the probes and the inspector.
 var builds_run := 0
 var builds_skipped := 0
+## The cells of the last SET_ENERGY walk (_form_set_energy) whose share was
+## formed in its loop: each cell that holds a liquid-owned portion and a
+## portion of another owner, is no wall and holds no portion with a
+## solvent word. Set to 0 at the walk's head; an apply that makes no walk
+## (the liquid rests) leaves the last walk's figure. A count for the
+## tests, not state: no hash and no save holds it.
+var shares_in_place := 0
 ## The cells the last build that ran left a liquid-owned portion in,
 ## ascending (plan Task 22b): the cells step 1 of the next build drops,
 ## the cells the apply forms its SET_ENERGY figures for and the cells
@@ -579,6 +594,14 @@ var _taken := false
 ## The solver's particle pool (LiquidState.capacity_of over the world's
 ## grid; ruling R108).
 var _capacity := 0
+## The fine thermal mass's density-capacity product of every substance of
+## the props (CellWorld.thermal_mass_fine_of's density_q * heat_capacity_q)
+## split at FINE_SHIFT: _fine_hi its high part (product >> FINE_SHIFT),
+## _fine_lo its low part (product & FINE_MASK), by substance id. Formed by
+## _fine_tables at the head of every _form_set_energy, which alone reads
+## them, and kept by no other call.
+var _fine_hi := PackedInt64Array()
+var _fine_lo := PackedInt64Array()
 
 
 func _init(p_world: CellWorld, p_props: CellProps) -> void:
@@ -945,41 +968,93 @@ func _form_set_energy() -> void:
 	## cell this tick. The cells are _liquid_cells', those the tick's
 	## build left liquid in: no other cell holds such a portion, and one
 	## of them that lost its liquid since (sediment at rest) forms none.
-	## A cell that holds nothing but undissolved liquid and is no wall
-	## gives all of its energy as its share, or none when its portions
-	## have no fine thermal mass (CellWorld.energy_share: the mass moved
-	## is the cell's whole mass), which is read here without the walk of
-	## the cell's portions that liquid_energy_share makes twice.
+	## One loop over a cell's slots forms each portion's fine thermal mass
+	## (CellWorld.thermal_mass_fine_of, from the tables _fine_tables forms
+	## at the walk's head) and sums them twice, over every portion
+	## (CellWorld.thermal_mass_fine without a wall's term) and over the
+	## liquid-owned ones (CellWorld.liquid_fine_mass), and notes whether the
+	## cell is a wall, holds a portion of another owner and holds a portion
+	## with a solvent word. A cell that holds nothing but undissolved
+	## liquid and is no wall gives all of its energy as its share, or none
+	## when its portions have no fine thermal mass (CellWorld.energy_share:
+	## the mass moved is the cell's whole mass). A cell that also holds a
+	## portion of another owner, is no wall and holds no portion with a
+	## solvent word has its share formed from the two sums
+	## (CellWorld.liquid_energy_share's energy_share: 0 when the cell's
+	## fine thermal mass is 0, all of the energy when the liquid's is the
+	## cell's, else FixedMath.mul_div_wide of the energy, the liquid's and
+	## the cell's), and is counted (shares_in_place). A wall, whose own
+	## fine thermal mass thermal_mass_fine adds, and a cell with a solvent
+	## word take liquid_energy_share itself. The arrays are read through
+	## locals taken once; the walk writes no array of the world.
 	assert(readback.slot_energy.size() == world.cell_count * 4, "LiquidBridge.apply: the merge's energy of a cell is summed over four slots below, and the readback holds another count a cell (MERGE_SLOTS)")
+	shares_in_place = 0
+	_fine_tables()
 	_amount_edited.fill(0)
 	for i in range(edits.size()):
 		if edits.kind[i] != LiquidEdits.SET_ENERGY:
 			_amount_edited[edits.cell[i]] = 1
+	var fine_hi := _fine_hi
+	var fine_lo := _fine_lo
+	var count_a := world.count
+	var mask_a := world.mask
+	var energy_a := world.energy
+	var sub_a := world.substance
+	var amt_a := world.amount
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var r_e := readback.slot_energy
 	for cell in _liquid_cells:
 		var base := cell * CellWorld.SLOTS
 		var holds := false
-		var alone := world.mask[cell] != CellWorld.MASK_WALL
+		# A wall takes liquid_energy_share itself: thermal_mass_fine adds
+		# the wall's own fine thermal mass, which the two sums leave out.
+		var wall := mask_a[cell] == CellWorld.MASK_WALL
+		var alone := not wall
+		var plain := not wall
 		var massive := false
-		for s in range(world.count[cell]):
+		var liquid_fine := 0
+		var whole_fine := 0
+		for s in range(count_a[cell]):
 			var i := base + s
-			if world.owner[i] != CellWorld.OWNER_LIQUID:
+			var a := amt_a[i]
+			var sub := sub_a[i]
+			# In place: CellWorld.thermal_mass_fine_of
+			var fine := a * fine_hi[sub] + ((a * fine_lo[sub]) >> CellWorld.FINE_SHIFT)
+			# In place: CellWorld.thermal_mass_fine
+			whole_fine += fine
+			if own_a[i] != CellWorld.OWNER_LIQUID:
 				alone = false
+				if solv_a[i] != -1:
+					plain = false
 				continue
 			holds = true
-			if world.solvent[i] != -1:
+			# In place: CellWorld.liquid_fine_mass
+			liquid_fine += fine
+			if solv_a[i] != -1:
 				alone = false
-			elif alone and not massive and world.thermal_mass_fine_of(world.amount[i], world.substance[i], props) > 0:
+				plain = false
+			elif alone and not massive and fine > 0:
 				massive = true
 		if not holds:
 			continue
 		var figure := _refused_energy[cell]
 		if not alone:
-			figure += world.liquid_energy_share(cell, props)
+			if plain:
+				shares_in_place += 1
+				# In place: CellWorld.liquid_energy_share
+				# In place: CellWorld.energy_share
+				if whole_fine != 0:
+					var e := energy_a[cell]
+					figure += e if liquid_fine >= whole_fine else FixedMath.mul_div_wide(e, liquid_fine, whole_fine)
+			else:
+				figure += world.liquid_energy_share(cell, props)
 		elif massive:
-			figure += world.energy[cell]
+			# In place: CellWorld.liquid_energy_share
+			# In place: CellWorld.energy_share
+			figure += energy_a[cell]
 		var at := cell * LiquidConstants.MERGE_SLOTS
-		if _amount_edited[cell] == 1 or figure != (readback.slot_energy[at] + readback.slot_energy[at + 1] + readback.slot_energy[at + 2]
-				+ readback.slot_energy[at + 3]):
+		if _amount_edited[cell] == 1 or figure != (r_e[at] + r_e[at + 1] + r_e[at + 2] + r_e[at + 3]):
 			edits.add_set_energy(cell, figure)
 
 
@@ -1234,7 +1309,13 @@ func _form_mask(sleep: ChunkSleep) -> bool:
 	## apply: the tick's build found the sleeper another or not one tick
 	## on (_gapped: ticks were run with no solver attached, and a grain
 	## may have settled in them), or the sleeper handed here is not that
-	## build's in its tick (_flags_cover).
+	## build's in its tick (_flags_cover). The walk over every cell calls
+	## is_obstacle; the walk over the chunks writes is_obstacle's
+	## statements in its loop (the wall test, then for a settled cell the
+	## sum of its undissolved powder-owned amounts, powder_amount's
+	## owner_amount, against PowderPass.POWDER_SOLID_Q), the arrays read
+	## through locals taken once and the entries written through a local
+	## that is obstacle_mask itself.
 	var differs := false
 	if sleep == null or not _mask_uploaded or _gapped or not _flags_cover(sleep):
 		for cell in range(world.cell_count):
@@ -1243,17 +1324,39 @@ func _form_mask(sleep: ChunkSleep) -> bool:
 				obstacle_mask[cell] = entry
 				differs = true
 		return differs
+	var mask_a := world.mask
+	var settled_a := world.settled
+	var count_a := world.count
+	var own_a := world.owner
+	var solv_a := world.solvent
+	var amt_a := world.amount
+	var om := obstacle_mask
+	var width := world.width
+	var height := world.height
 	for chunk in range(sleep.chunk_count):
 		if sleep.active[chunk] == 0 and sleep.changed[chunk] == 0:
 			continue
 		var x0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
 		var y0 := (chunk / sleep.chunks_x) * CellWorld.CHUNK
-		for y in range(y0, mini(y0 + CellWorld.CHUNK, world.height)):
-			for x in range(x0, mini(x0 + CellWorld.CHUNK, world.width)):
-				var cell := y * world.width + x
-				var entry := 1 if is_obstacle(cell) else 0
-				if obstacle_mask[cell] != entry:
-					obstacle_mask[cell] = entry
+		for y in range(y0, mini(y0 + CellWorld.CHUNK, height)):
+			for x in range(x0, mini(x0 + CellWorld.CHUNK, width)):
+				var cell := y * width + x
+				# In place: LiquidBridge.is_obstacle
+				var entry := 0
+				if mask_a[cell] == CellWorld.MASK_WALL:
+					entry = 1
+				elif settled_a[cell] == 1:
+					# In place: CellWorld.powder_amount
+					# In place: CellWorld.owner_amount
+					var powder := 0
+					var base := cell * CellWorld.SLOTS
+					for s in range(count_a[cell]):
+						if own_a[base + s] == CellWorld.OWNER_POWDER and solv_a[base + s] == -1:
+							powder += amt_a[base + s]
+					if powder >= PowderPass.POWDER_SOLID_Q:
+						entry = 1
+				if om[cell] != entry:
+					om[cell] = entry
 					differs = true
 	return differs
 
@@ -1390,6 +1493,25 @@ func _displace(sleep: ChunkSleep, cells: PackedInt32Array) -> void:
 	if blob.is_empty():
 		return
 	GasDisplacement.run(world, props, sleep, blob, false, func(c: int) -> bool: return not _closes(c))
+
+
+func _fine_tables() -> void:
+	## _fine_hi and _fine_lo sized to the props' substances and formed for
+	## every one: the density-capacity product of CellWorld.thermal_mass_fine_of
+	## split at FINE_SHIFT, its high part (product >> FINE_SHIFT) in
+	## _fine_hi and its low part (product & FINE_MASK) in _fine_lo, so that
+	## a portion's fine thermal mass is amt * _fine_hi[sub] + ((amt *
+	## _fine_lo[sub]) >> FINE_SHIFT), the law's figure. Called at the head
+	## of every _form_set_energy, so the walk reads the props' columns as
+	## they stand at that apply.
+	var n := props.density_q.size()
+	_fine_hi.resize(n)
+	_fine_lo.resize(n)
+	# In place: CellWorld.thermal_mass_fine_of
+	for sub in range(n):
+		var product := props.density_q[sub] * props.heat_capacity_q[sub]
+		_fine_hi[sub] = product >> CellWorld.FINE_SHIFT
+		_fine_lo[sub] = product & CellWorld.FINE_MASK
 
 
 func _closes(cell: int) -> bool:
