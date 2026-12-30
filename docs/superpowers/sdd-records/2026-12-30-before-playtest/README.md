@@ -1,0 +1,50 @@
+# The work before the playtest of 2027-01-03: the owner's word and what came of it
+
+Asked by the owner on 2026-12-30 between 12:13 and 12:22 (the clock was not
+read at the moment), after round 2 of the pass-speed
+work was merged into `experiment/blocky-grid` (`03aade7`): "what can we do
+before jan 3". The controller offered six things and recommended the first two.
+The owner's answer, word for word:
+
+> do all 6
+
+## The six things, as offered
+
+1. **Update the playtest checklist.** It was last changed before both speed
+   rounds and still says a tick takes about 107 ms while liquid moves, "in slow
+   motion"; the probe now reads about 31 ms. I would measure the merged build,
+   correct the expected numbers, and add a line for the painted sand block so
+   you can judge it by eye. About an hour.
+2. **Push.** The 434 commits on `experiment/blocky-grid` exist only on this Mac.
+3. **A third speed spike in scratch.** Throwaway speed-ups on gas (17.6 ms) and
+   the bridge's build (8.2 ms), plus a powder scene figure, so the third-round
+   question comes with measured numbers. It changes nothing you playtest.
+4. **A sand block remedy on paper.** A design draft only, nothing built.
+5. **The four small candidates.** No result changes; about half a day of agent
+   work.
+6. **A smoke run by you.** Five minutes on the merged build.
+
+Closed by: "Do you want me to update the checklist and fast-forward your
+worktree `gd-alchemy-proto-manual` to include it, and should I push
+`experiment/blocky-grid` to the remote?"
+
+## How the controller read the answer
+
+- Items 1 to 5 are the controller's to do, in that order where one waits on
+  another, one agent at a time and one Godot run at a time.
+- The fast-forward of the owner's worktree to the commit that holds the updated
+  checklist, and one push of `experiment/blocky-grid` to `origin`, are covered
+  by the answer (the closing question named both). Nothing else is merged into
+  `experiment/blocky-grid` or pushed on this word: what items 3 to 5 produce
+  stands on its own branch until the owner says where it goes.
+- Item 6 as written is the owner's own five minutes at the sandbox, and stays
+  the owner's. What a machine can do of it the controller does: the probes of
+  record and the integration runner on the merged code, on both drivers.
+- Nothing that changes a result is built before the playtest. Item 3 is
+  throwaway code in a scratch folder; item 4 is a document.
+
+## What came of each
+
+(Filled in as each lands; each entry names its commit and its record.)
+
+**Item 1, the checklist, and the machine's half of item 6 (2026-12-30, 12:22 to 12:46).** The merged code was measured on a scratch copy: the gas, bridge and idle probes and the sand block probe headless; the device probe and the integration runner windowed on Metal and on Vulkan. `checklist-measurements.md` has every figure and its log; `checklist-measurements-logs.tar.xz` holds the logs. In short: the tick with a pool moving reads 30 ms headless and 13 to 31 ms on the device by phase (25 with the spigot on), where the checklist said about 107 ms and slow motion; the integration runner passed 12 of 12 on both drivers; all sixteen state hashes equal the base's. `doc/notes/2026-11-02-manual-checklist-integer-build.md` gained a note at its head for the playtest, new figures in item 15 and in the last line of "Known and not yet mended", a pointer in item 14, and two items: 33 (the painted sand block that stays awake, for the owner to judge by eye) and 34 (speed while liquid moves). The owner's own five minutes at the sandbox remain the owner's.
