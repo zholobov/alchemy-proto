@@ -194,7 +194,7 @@ What may be done about any of these is governed by the design's section 9, the r
 
 ## (7) Round 2: the forms F1 to F9
 
-The record of round 2's plan (`docs/superpowers/plans/2026-12-28-pass-speed-round-2.md`, Task 10), under the design's section 15. Its gates (design section 15, "The gates"): E4 and E5 again; M1, the moving tick at most 0.60 of the round's start and at most 0.35 of the base; M2, the resting and gas ticks at most 1.10 of the round's start. **Every gate passed on the one run made.** The logs, the scripts as run and their summaries are under `tests/perf/passes/gates/round-2/` (`logs/`, `summary.md`); no file of round 1 under `gates/` was edited. Every figure below is copied from a summary the scripts printed from the logs (`round-2/logs/summary-*.txt`), and each statement is marked as measured (its log named), read off the code, or not measured.
+The record of round 2's plan (`docs/superpowers/plans/2026-12-28-pass-speed-round-2.md`, Task 10), under the design's section 15. Its gates (design section 15, "The gates"): E4 and E5 again; M1, the moving tick at most 0.60 of the round's start and at most 0.35 of the base; M2, the resting and gas ticks at most 1.10 of the round's start. **Every gate passed on the one run made.** The logs, the scripts as run and their summaries are under `tests/perf/passes/gates/round-2/` (`logs/`, `summary.md`); no file of round 1 under `gates/` was edited. Every figure below is copied from a summary the scripts printed from the logs (`round-2/logs/summary-*.txt`), except a few computed by hand from those summaries, each said so where it stands: the shares of (7.6) (its table's share column and the percentages of the sentence below the table), the 3.6 percent of (7.5)'s diffusion line, the sum of (7.5)'s "The nine lines together", the 13.4 percent of (7.6)'s "Whether the rounds end", the single rounds' ratios of (7.4)'s "The spread" and the differences of seconds in (7.7) (the figures of the controller's run in (7.4) are copied from its own summary). Each statement is marked as measured (its log named), read off the code, or not measured.
 
 ### (7.1) What was measured, where, how and when
 
@@ -273,6 +273,8 @@ Figures in ms, the rows as in section (4): the bridge probe's `rest` scene, the 
 
 - **By the probes' parts** (`round-2/logs/summary-m2-parts.txt`, medians of the same takes; measured): in `rest` the powder pass reads 0.696 on `start` and 0.663 on `head`, every other part within 0.006 ms; in idle the powder pass reads 0.696 and 0.601, heat 0.263 and 0.251, every other part within 0.006 ms. The gas probe's idle scene (not an M2 row) reads 1.093 and 1.073.
 - **The spread.** At M2's loads (12.59 to 14.32) the resting takes spread from 0.79 to 1.41 ms over the two rows and the two trees, and the twelve takes of a tree overlap the other tree's. Round 1's M2 read 0.750 and 0.791 ms in `rest` at loads of 12.60 to 13.84 (section (4)); the two runs were on other days and their milliseconds are not compared here, only the ratios within each run.
+- **How firm the resting rows are.** Taken round by round (each round's head take over its start take, computed by hand from `round-2/logs/summary-m2-table.md`), 3 of the 12 rounds of `rest` read above 1.10 on their own (round 1 1.112, round 5 1.135, round 7 1.138), and 1 of the 12 of idle (round 7 1.143). The gate is on the medians, and its result stands as above.
+- **The controller's run of the resting scene on a quiet machine** (`tests/perf/passes/gates/round-2/controller-rest-trio/summary.txt`; the controller's evidence run, beside gate M2 and not a gate's run). The bridge probe's `rest` scene (`-- --only=rest`, no `-d`) on three trees in turn, `4cfd9c9` (the head of round 1's gates), `4b7826c` (this round's start) and `662d407` (this round's head), twelve rounds with the trees' order rotated every round, on 2026-12-30 from 08:58 to 09:01, at loads of 4.07 to 4.71 (72 readings). The medians of the twelve rounds: 0.6570 ms on `4cfd9c9`, 0.6555 on the start and 0.6325 on the head; the ratio of the medians head/start 0.9649 (start/`4cfd9c9` 0.9977); the single rounds' head/start from 0.9316 to 1.0265, none above 1.10; every take's state hash behind its last tick the same.
 
 ### (7.5) Each form's own part, before and after
 
@@ -294,9 +296,9 @@ Figures in ms, the rows as in section (4): the bridge probe's `rest` scene, the 
 | F9 | "powder" (the plain pass) | 0.516 (0.9 %) | 0.518 (1.7 %) | +0.002 | |
 
 - **Lines a form shares with work it did not change** (read off the code and the probe's line names). F2's line is the whole of advection, its ten substeps over the live segments included, which no form changed. F6's line is the whole snapshot: the refresh of the written cells by `refresh_list` and the bodies' rebuild, of which F6 changed the flood fill alone. F1's line is the whole build, the bridge's displacement in it (`LiquidBridge.build` calls `_displace`, which calls `GasDisplacement.run`). F5's line is the whole apply. F9's lines are the powder pass's two phases. No probe prints a form's own statements apart from the rest of its line, so the differences above are the line's, not the form's alone; no split of a line was estimated.
-- **Diffusion (F8) on the head** (D1 asked for this sentence on its own): diffusion's line went from 3.417 ms on `start` to 1.266 ms on `head` in `moving`, 2.150 ms less, 3.6 percent of the start's timed tick (59.110 ms); in `layered_moving` from 3.546 to 1.276 ms, 2.271 ms less (`round-2/logs/summary-parts-layered_moving.txt`). Measured.
+- **Diffusion (F8) on the head** (D1 asked for this sentence on its own): diffusion's line went from 3.417 ms on `start` to 1.266 ms on `head` in `moving`, 2.150 ms less, 3.6 percent of the start's timed tick (59.110 ms; the percentage computed by hand); in `layered_moving` from 3.546 to 1.276 ms, 2.271 ms less (`round-2/logs/summary-parts-layered_moving.txt`). Measured.
 - **The powder pass (F9).** The moving scenes hold no powder (the timed pass reads "mean 0.0, max 0 cells of them hold powder"). In `moving` its lines move by 0.03 ms or less either way (the table above). In `layered_moving` the vertical phase reads 0.286 on `start` and 0.270 on `head`, the diagonal phase 0.236 and 0.185, and the plain pass's powder line 0.528 and 0.499 (`round-2/logs/summary-parts-layered_moving.txt`); the lines do not say why the diagonal phase reads 0.05 ms less there. Where powder moves, in the gas probe's pour (`round-2/logs/summary-parts-pour.txt`, by `round-2/parts.py.txt pour` from M2's twelve gas takes on each tree; measured): the first tick's total 34.377 ms on `start` and 24.024 on `head`; its gas line 16.510 and 10.338; the tick less its gas line 17.867 and 13.783, 4.083 ms less. That remainder holds the powder pass with heat (F3 changed heat's walk), the handoffs and the sleep flags: the gas probe prints no line of the powder pass alone, so the powder pass's own part in the pour was not measured.
-- **The nine lines together.** The differences of the nine forms' lines in the table (F9 by its plain line) add to -28.23 ms; the whole tick's difference is -28.194 ms in the plain pass and -28.286 ms in the timed pass. This is arithmetic on the medians above, not a run of its own.
+- **The nine lines together.** The differences of the nine forms' lines in the table (F9 by its plain line) add to -28.23 ms (the sum computed by hand); the whole tick's difference is -28.194 ms in the plain pass and -28.286 ms in the timed pass. This is arithmetic on the medians above, not a run of its own. Medians do not add: a sum of differences of medians is not the difference of the medians of a sum, and the nine lines mix the plain pass's (the build, the apply, powder) with the timed pass's, so the nearness of -28.23 to the whole tick's difference is not a measurement that the nine forms are the whole saving. What was measured is the whole tick and each line on its own.
 - **`layered_moving`** gives the same picture (`round-2/logs/summary-parts-layered_moving.txt`): the build 16.143 to 7.534, advection 9.438 to 5.162, the pairs' walk 8.689 to 3.781, links 3.556 to 0.603, pooling 4.090 to 2.579, the apply 4.349 to 1.597, the snapshot 6.456 to 5.007, the touched cells' refresh 2.827 to 0.746, diffusion 3.546 to 1.276 ms.
 
 **F1, the build and the displacement: what the lines show net, and what they do not.**
@@ -312,7 +314,7 @@ Figures in ms, the rows as in section (4): the bridge probe's `rest` scene, the 
 
 ### (7.6) What is left and what it is made of
 
-The head's `moving` tick, the means of M1's six head takes (round 1's `gates/left.py.txt` as it stands, `round-2/logs/summary-left-moving.txt`; measured), in ms; the table's totals are the plain pass's lines and its parts ("of it") the timed pass's, as the script's docstring says. The means hold round 6's take at load 13 (47.277 ms), so the whole tick's mean, 33.540, is above its median, 31.188. The share is of the mean tick.
+The head's `moving` tick, the means of M1's six head takes (round 1's `gates/left.py.txt` as it stands, `round-2/logs/summary-left-moving.txt`; measured), in ms; the table's totals are the plain pass's lines and its parts ("of it") the timed pass's, as the script's docstring says. The means hold round 6's take at load 13 (47.277 ms), so the whole tick's mean, 33.540, is above its median, 31.188. The shares are computed by hand: each divides a line's mean by the plain pass's mean whole tick, 33.540 ms, for the totals (the plain pass's lines) and for the parts alike (the timed pass's lines, whose own whole tick's mean is 33.144 ms over the same six takes, `round-2/logs/m1-r<round>-head.log`); the base is the plain tick's mean.
 
 | part | mean | share | of it |
 |---|---|---|---|
@@ -325,7 +327,7 @@ The head's `moving` tick, the means of M1's six head takes (round 1's `gates/lef
 | powder | 0.550 | 1.6 % | |
 | the sleep flags | 0.102 | 0.3 % | |
 
-The largest single parts are the bridge's build (8.248, 24.6 percent of the tick), advection (5.587, 16.7 percent), the snapshot (5.483, 16.3 percent), heat's pairs' walk (4.043, 12.1 percent) and pooling (2.845, 8.5 percent).
+The largest single parts are the bridge's build (8.248, 24.6 percent of the tick), advection (5.587, 16.7 percent), the snapshot (5.483, 16.3 percent), heat's pairs' walk (4.043, 12.1 percent) and pooling (2.845, 8.5 percent), each percentage computed by hand on the plain tick's mean, 33.540 ms.
 
 **Named and left, each measured by no spike** (design section 15, "What is not admitted"):
 
@@ -336,7 +338,7 @@ The largest single parts are the bridge's build (8.248, 24.6 percent of the tick
 
 **Whether the rounds end** (design section 9: "The rounds end when a round's best candidate saves under 2 percent of the tick, or when the spike shows that what is left is work the laws ask for"). **Neither condition holds.**
 
-- The first: this round's best form, F1, saved 7.970 ms of the start's 59.383 ms tick, 13.4 percent (measured, section (7.5)). No candidate for a further round has been measured on the head, and the largest part left, the bridge's build, is 24.6 percent of the head's tick (section (7.6)).
+- The first: this round's best form, F1, saved 7.970 ms of the start's 59.383 ms tick, 13.4 percent (the two figures measured, section (7.5); the percentage computed by hand). No candidate for a further round has been measured on the head, and the largest part left, the bridge's build, is 24.6 percent of the head's tick (section (7.6)).
 - The second: no spike has run on the head. Spike 2, on its own combined tree, read what it left as "mostly the cost of GDScript walking the cells the rules ask it to walk" (its section 5). But its section 4 names result-identical items it did not measure, so it did not show that what is left is work the laws ask for.
 
 This record therefore does not say that the rounds end. Whether a further round is made, and with which spike, is the controller's and the owner's to decide under section 9; this record decides no further work.
@@ -359,10 +361,10 @@ Owed since the round's Task 1, whose soak grew a third tick in every scene. Each
 
 **What the takes show.**
 
-- At those loads the head's whole suite took 387 and 410 s, before and behind the start's 314 s: 73 and 96 s more.
+- At those loads the head's whole suite took 387 and 410 s, before and behind the start's 314 s: 73 and 96 s more (the differences computed by hand).
 - Both head takes are under the plan's mark of 8 min 30 s (510 s).
 - The soak alone took 87 and 116 s on the start against 186 and 141 s on the head. The head's soak has two scenes more (12 tests against 10, `soak_twin_pour` among them) and a third tick in every scene.
-- The round's Task 9 read 791 s for its run of record at loads of 20 to 25. These takes, at loads of 8 to 9, read about half of that, which agrees with the controller's ruling that the 791 s was the machine's.
+- The round's Task 9 read 791 s for its run of record at loads of 20 to 25. These takes, at loads of 7.57 to 9.17, read about half of that. That the 791 s was the machine's, as the controller ruled, is inferred from this and not measured: the inference rests on three takes at these loads, and no take was made at loads of 20 to 25 (below).
 
 **What they do not show.**
 

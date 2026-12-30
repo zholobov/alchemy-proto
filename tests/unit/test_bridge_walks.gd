@@ -374,11 +374,19 @@ static func _test_bridge_blob_is_the_reference_blob() -> Dictionary:
 	## cells holding two gases beside one exit that holds neither
 	## (C_GIVE_AIR, C_GIVE_STEAM, C_TAKER: the order of the blob's cells
 	## within a distance shows in the order of the exit's slots).
-	## Laid by hand and not claimed reachable (BridgeBlobWalks' header):
-	## C_DISSOLVED's dissolved sand (no writer under src dissolves a
-	## portion), the gas slots of no amount of C_ZERO and C_LAST_ZERO (a
-	## build's step 1 compacts them away from the second build on) and
-	## C_WALL's air (a wall holding a portion).
+	## States outside the design, laid by hand (BridgeBlobWalks' header
+	## says why no tick reaches each, where it lays it): C_DISSOLVED's
+	## dissolved sand (no writer under src dissolves a portion), which
+	## holds rows 8-858, 8-859 and 8-869 (the solvent test read at k, at
+	## base, always true); C_ZERO's gas slot of no amount (every writer
+	## that empties a portion compacts its cell), which holds rows 8-857
+	## (the gas sum read at the cell's first slot) and 8-867 (a slot of
+	## amount 0 counted as 1); C_LAST_ZERO's (the same), which holds no row
+	## by itself; and C_WALL's air and the merge's water in it (no writer
+	## puts a portion in a wall), which holds row 8-824 (the wall test
+	## always false). On a tick's states each of those rows is the text's
+	## result, so a later change that keeps every reachable result and
+	## fails here fails on one of these states: the header says which.
 	## Asserts: no difference behind any step, the counts as above, and
 	## BLOB_WITNESSES seen, each once at the least, as an exact list.
 	## Break: LiquidBridge._displace's room leaving out a body's coverage:
@@ -468,7 +476,12 @@ static func _test_bridge_blob_tested_count() -> Dictionary:
 	## _displace the round's-start text, which writes no count) reads 0
 	## behind each.
 	## Break: blob_tested counted before the cell's first test (a wall and a
-	## cell with no portion counted as well): 8 then 8 against 6 then 0.
+	## cell with no portion counted as well; row 8-936 of Task 8's
+	## accounting): 8 then 8 against 6 then 0. And the brief's break, the
+	## wall test always false (row 8-824): COUNT_WALL is tested as an open
+	## cell, 7 then 0 against 6 then 0 (COUNT_WALL, a wall holding a
+	## portion, is a state outside the design: BridgeBlobWalks' count
+	## scene).
 	var t := B.count_scene(false)
 	var ref := B.count_scene(true)
 	var w := t.world
@@ -773,6 +786,22 @@ static func _test_bridge_build_paths_count() -> Dictionary:
 	## 2, 11, 0, 0, 0, 0], [9, 2, 11]]); or either assert of a merge
 	## slot's kind taken out of LiquidBridge.build: asserts [1, 6]; or
 	## another assert of build's body taken out: asserts [2, 6].
+	## What the reading of build's text costs a later writer: `asserted`
+	## reads the code of build's body (LiquidTestHelpers.body_of, from the
+	## line that begins `func build(` to the next line that begins a
+	## function; TestStaticGuards.findings reads no comment and no string
+	## literal) by two patterns, a line whose code begins with an assert's
+	## call, and a line that holds the call of the kind assert with
+	## kind_agrees on props, sub and r_kind at at + k as the paths write it.
+	## So it fails for a reason other than its rule when an assert is added
+	## to build's body or taken out of it (or moved into a helper), when an
+	## assert's call stands behind other code on its line, when either
+	## kind assert is written otherwise (one of the names props, sub,
+	## r_kind, at or k renamed, or other spacing inside the call), or when
+	## build itself is renamed (the body read is then empty: [0, 0]). Then
+	## count the asserts of build's body and its kind asserts again by
+	## reading the text, and change [2, 7] and the list of the asserts
+	## above with the edit, when the edit means them.
 	var scene := TestLiquidBridgeRest._direct_scene()
 	var p: CellProps = scene["p"]
 	var a: CellWorld = scene["a"]

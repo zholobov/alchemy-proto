@@ -2404,9 +2404,11 @@ static func _test_diffusion_one_way_pair() -> Dictionary:
 	## diffusion. Asserts: the list; the amounts of (7, 0) and (8, 0); the
 	## sleeper's changed flags [1, 1, 0], each read on its own; the field's
 	## quantity of the two cells (a cell the apply does not touch keeps its
-	## cached quantity of the snapshot, ONE and ONE + 1); the two runs alike
-	## (GasPassWalks.runs_differ: the worlds and sleepers, the fields, the
-	## ledgers, same_sole_pairs, the spawn requests and the flux arrays).
+	## cached quantity of the snapshot, ONE and ONE + 1); the run's one call
+	## of the diffusion law (gp.diffusion_calls 1, derived above); the two
+	## runs alike (GasPassWalks.runs_differ: the worlds and sleepers, the
+	## fields, the ledgers, same_sole_pairs, the spawn requests and the flux
+	## arrays).
 	## Break: the apply's sleep.mark_cell(src) dropped (changed [0, 1, 0]);
 	## sleep.mark_cell(dst) dropped ([1, 0, 0]); field.touch(src) dropped
 	## (quantity ONE at (7, 0)); field.touch(dst) dropped (ONE + 1 at (8,
@@ -2437,10 +2439,12 @@ static func _test_diffusion_one_way_pair() -> Dictionary:
 	var cached := [gp.field.quantity[7], gp.field.quantity[8]]
 	var what := GasPassWalks.runs_differ(gp, rp, w, copy, s, s_copy)
 	var ok := (list == [[7, 8, H.AIR, 1]] and amounts == [ONE - 1, 0, ONE - 49, 51] and s.changed[0] == 1
-		and s.changed[1] == 1 and s.changed[2] == 0 and cached == [ONE - 1, ONE + 2] and what == "")
+		and s.changed[1] == 1 and s.changed[2] == 0 and cached == [ONE - 1, ONE + 2] and gp.diffusion_calls == 1
+		and what == "")
 	var msg := ("expected the list [[7, 8, %d, 1]], the amounts [%d, 0, %d, 51], changed [1, 1, 0], the quantities "
-		+ "[%d, %d] and the two runs alike; got %s, %s, %s, %s, %s") % [H.AIR, ONE - 1, ONE - 49, ONE - 1, ONE + 2,
-			str(list), str(amounts), str(flags), str(cached), what]
+		+ "[%d, %d], diffusion_calls 1 and the two runs alike; got %s, %s, %s, %s, diffusion_calls %d, %s") % [H.AIR,
+			ONE - 1, ONE - 49, ONE - 1, ONE + 2, str(list), str(amounts), str(flags), str(cached), gp.diffusion_calls,
+			what]
 	return H.result("gas_diffusion_one_way_pair", ok, msg)
 
 

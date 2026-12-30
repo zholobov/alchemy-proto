@@ -993,8 +993,13 @@ static func bridges_differ(a: LiquidBridge, b: LiquidBridge) -> PackedStringArra
 	## builds and the words the build's head writes for the apply and for
 	## the next build (_taken, _built, _gapped, _built_ticks,
 	## _chunks_known). Not the fill's running sum and its cell (_fill,
-	## _fill_cell): the first path writes neither and the round's-start
-	## _enter_alone wrote neither. The two objects the head keeps
+	## _fill_cell): they carry nothing from one build to the next, so what
+	## they hold behind a build is no part of the bridge's state. The head
+	## of every build made sets _fill_cell to -1 (LiquidBridge.build, and
+	## ReferenceBridgeWalks' build alike), so the first cell that build
+	## sums (in _note_fill, or in the second path's copy of it) sets _fill
+	## to 0 before adding to it; nothing else reads either, and a build not
+	## made (rested) sums nothing. The two objects the head keeps
 	## (_built_sleep, _built_on) are compared by pair_differs, each with
 	## its own tick's.
 	var names := PackedStringArray()

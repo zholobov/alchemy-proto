@@ -486,9 +486,11 @@ static func _test_soak_burner_under_liquid() -> Dictionary:
 	## reads each of the three counts under its own name: in no other
 	## scene do the three part so. fast["blob_tested"] reads 0 here (the
 	## sum over the 60 ticks the test prints) and no assertion stands on
-	## it: LiquidBridge._displace counts a cell of the build's list that
-	## holds a portion and is no wall as its walk reaches it, and no cell of
-	## the list holds one there. LaidPools.resting takes the air out of
+	## it: LiquidBridge._displace counts a cell of the build's list as its
+	## walk reaches it when the cell holds a portion, is no wall, and the
+	## build's readback has no overflow entry (with one, each such cell is
+	## tested by gas_quantity and _closes, uncounted), and no cell of the
+	## list holds a portion there. LaidPools.resting takes the air out of
 	## every cell its readback names, so before the first build those cells
 	## hold nothing; each later build's step 1 drops in the walk of its list
 	## the liquid the build before it entered (dropped_in_place above), and
@@ -681,8 +683,11 @@ static func _test_soak_loaded_mid_run() -> Dictionary:
 
 
 static func _twin_pour() -> CellTick:
-	## The scene of the controller's probe of round 1's records
-	## (twin_pair_probe.gd, its _build with burner): L.cauldron(32, 24) under
+	## The scene of the controller's probe of round 1's records (its _build
+	## with burner; the probe's text is controller-checks/twin_pair_probe.gd.txt
+	## inside round 1's archive,
+	## docs/superpowers/sdd-records/2026-12-28-pass-speed/2026-12-28-pass-speed.tar.xz,
+	## read as that folder's README.md says): L.cauldron(32, 24) under
 	## the twin solver (LiquidTwinSolver), the pour (L.pour) at x 16 on at
 	## tick 0 and off at tick 14, the burner on at tick 0, and sand ONE as
 	## powder painted into x 6 to 9 of row 4 at ticks 4 and 20.

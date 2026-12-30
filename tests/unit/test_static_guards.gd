@@ -1993,9 +1993,14 @@ static func in_place_lines(text: String, label: String) -> PackedStringArray:
 	## IN_PLACE_PREFIX, its text taken from there on. A comment that names
 	## the words "In place" inside a sentence, a doc comment, a comment
 	## behind code and a comment "# In place of ..." are not marker lines.
+	## A line's end is stripped as its head is (strip_edges on both sides):
+	## the text is split at "\n" alone, so on a checkout whose lines end in
+	## a carriage return every marker line would end in "\r", and a marker
+	## with spaces behind it would keep them; either would differ from its
+	## pinned entry though the marker is the same.
 	var lines := PackedStringArray()
 	for line in text.split("\n"):
-		var marker := line.strip_edges(true, false)
+		var marker := line.strip_edges(true, true)
 		if marker.begins_with(IN_PLACE_PREFIX):
 			lines.append(label + ": " + marker)
 	return lines
@@ -2038,13 +2043,41 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## a law function in its loop, a line `# In place: ...` stands above the
 	## copy: a change to such a law function is made in the function and in
 	## each copy (the form's differential test fails until both are changed),
-	## and the list below is where the copies are found. A marker has one of
+	## and the list below is where the copies of the forms F1 to F9 are
+	## found. It is not every copy of law text in src/cells: three places
+	## repeat a law function's text with no marker and are not in it (no
+	## marker is added to them here; whether they get one is the owner's
+	## call). GasField.refresh_list (round 1's rule W5) writes the chains of
+	## refresh_cell's functions in place, its doc comment naming them; its
+	## holder is gas_field_refresh_list_is_refresh_cell (test_gas_field.gd),
+	## which compares refresh_list with refresh_cell cell for cell.
+	## LiquidBridge._drop_liquid drops a cell of liquid alone in the world's
+	## own words (liquid_energy_share and compact, its doc comment says);
+	## its holder is rest_direct_paths_write_the_worlds_own_words
+	## (test_liquid_bridge_rest.gd), which drops seven cells by
+	## _drop_liquid and by CellWorld's own functions on a second world and
+	## compares every word. And the condition at the head of the two direct
+	## entries in LiquidBridge.build (an open cell, the escaped cursor's
+	## entry not this cell's, no overflow entry for the cell) repeats the
+	## tests by which _enter_escaped and _enter_overflow find nothing for
+	## the cell (and, in its first term, _take's test of a sky cell); it
+	## has no holder named: ReferenceBridgeWalks makes the same tests in
+	## its _enter_alone and calls the product's _enter_escaped and
+	## _enter_overflow, so a change of those functions that the condition
+	## does not follow moves both builds alike, and whether a scene of the
+	## rest suite's differentials against ReferenceLiquidBridge (whose own
+	## copies of the general functions a law change would change too)
+	## meets a cell such a change decides depends on the change. A marker
+	## has one of
 	## two forms (the round's rulings PS2-R6 and PS2-R19): `# In place:
 	## <Class>.<function>` for a function that is in src (one line for each
 	## function written in at that place, a nested one included, the calling
 	## function's line above the nested one's), and words for a helper that
-	## left src (`# In place: the exit's test`), the same words at each place
-	## its statements stand. The guard reads every .gd file of src/cells and
+	## left src and now stand in more than one place, the same words at each
+	## of them (`# In place: the exit's test`), or the words the plan gave
+	## (`# In place: the neighbour's scan (right)` and its siblings (down),
+	## (left) and (up), each at its own place, and `# In place: the entry
+	## into an empty cell`, which stands once). The guard reads every .gd file of src/cells and
 	## of every directory under it (in_place_texts) and asserts that its
 	## marker lines (in_place_copies: `file: text`, the file's path under
 	## src/cells, the line from `# In place:` on with its indentation taken
@@ -2055,8 +2088,10 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## differential is its holder); a marker added, removed or reworded, or
 	## two exchanged, is, and the list changes with it in the same commit.
 	## The scanner proves itself on a fixture of its own: two marker lines in
-	## a file of src/cells, one indented and one at the line's head, and an
-	## indented one in a file of a directory under it are found; a doc
+	## a file of src/cells, one indented and one at the line's head, two more
+	## there whose ends are a carriage return and three spaces, each found as
+	## its text without them, and an indented one in a file of a directory
+	## under it are found; a doc
 	## comment that names the words "In place" in a sentence, a comment "# In
 	## place of ...", a marker behind code and a `## In place:` doc line are
 	## not; and a marker in a file outside src/cells (under tests/unit,
@@ -2069,7 +2104,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## place: the entry into an empty cell"); or a marker added (104 against
 	## 103), one reworded or two exchanged (103 lines, the first difference
 	## at the place); or the scanner's file loop one short (24 of the 25
-	## scripts read scanned, the lines alike).
+	## scripts read scanned, the lines alike); or the scanner stripping a
+	## line's head alone (strip_edges(true, false)): the fixture's two lines
+	## found as "fixture_a.gd: # In place: CellWorld.thermal_mass\r" and
+	## "fixture_a.gd: # In place: GasPass._list_link   ", the tree's lines
+	## alike (the round 2 final fix wave's failing-first run).
 	var texts := in_place_texts(IN_PLACE_DIR)
 	var scan := in_place_copies(texts)
 	var found: PackedStringArray = scan["found"]
@@ -2077,7 +2116,8 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	var fixture := {
 		"res://src/cells/fixture_a.gd": ("func f() -> void:\n\t\t# In place: CellWorld.mass_of\n\tvar m := 0\n"
 			+ "## taken once, each place marked \"In place\": the surplus removal\n\t# In place of the call, the loop\n"
-			+ "\tvar k := 1  # In place: CellWorld.idx\n## In place: the doc line\n# In place: the exit's test\n"),
+			+ "\tvar k := 1  # In place: CellWorld.idx\n## In place: the doc line\n# In place: the exit's test\n"
+			+ "\t# In place: CellWorld.thermal_mass\r\n\t\t# In place: GasPass._list_link   \n"),
 		"res://src/cells/sub/fixture_b.gd": "\t\t\t# In place: GasPass._diffuses\n",
 		"res://tests/unit/fixture_c.gd": "\t# In place: CellWorld.room\n",
 		"res://src/liquids/fixture_d.gd": "\t# In place: CellWorld.room\n",
@@ -2087,7 +2127,8 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	var fixture_found: PackedStringArray = fixture_scan["found"]
 	var fixture_scanned: PackedStringArray = fixture_scan["scanned"]
 	var fixture_want := PackedStringArray(["fixture_a.gd: # In place: CellWorld.mass_of",
-		"fixture_a.gd: # In place: the exit's test", "sub/fixture_b.gd: # In place: GasPass._diffuses"])
+		"fixture_a.gd: # In place: the exit's test", "fixture_a.gd: # In place: CellWorld.thermal_mass",
+		"fixture_a.gd: # In place: GasPass._list_link", "sub/fixture_b.gd: # In place: GasPass._diffuses"])
 	var fixture_files := PackedStringArray(["fixture_a.gd", "sub/fixture_b.gd"])
 	var difference := first_difference(IN_PLACE_COPIES, found)
 	var ok := (fixture_found == fixture_want and fixture_scanned == fixture_files and scanned.size() == texts.size()

@@ -3059,7 +3059,10 @@ static func _test_direct_paths_write_the_worlds_own_words() -> Dictionary:
 	## the six holds on the first world the words that build leaves on the
 	## copy, the two builds say the same messages, and entered_open is 2:
 	## the cell that kept its air (one portion and one slot in use, every
-	## amount above 0) and the cell above the bound (no portion, two slots
+	## amount above 0: its air ONE stays through step 2, since the merge
+	## does not close the cell, its room ONE, of which the air takes none,
+	## less the merge's ONE / 2 being above 0, so the displacement moves
+	## none of it) and the cell above the bound (no portion, two slots
 	## in use) each have a slot for every merge slot and no escaped or
 	## overflow entry, so the second path takes them; the sky cell, the
 	## cells with an escaped and with an overflow entry and the cell with

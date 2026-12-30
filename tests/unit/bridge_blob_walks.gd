@@ -33,7 +33,27 @@ extends RefCounted
 ## C_OPEN (6, 3) air ONE, water ONE / 2: room ONE / 2 above 0: not closed.
 ## C_WALL (8, 3) a wall holding air ONE / 4, water ONE: no blob cell (a
 ##   wall); its slots' room-taking sum is 0, so a test that took it for an
-##   open cell would find ONE less ONE, 0, and close it.
+##   open cell would find ONE less ONE, 0, and close it. A state outside
+##   the design, the wall's air and the merge's water in it alike: the
+##   walls are laid once (Vessel.build, the one writer of MASK_WALL under
+##   src) and the setup fills the open cells alone (cells_sandbox), and no
+##   writer of a tick puts a portion in a wall. The paint and the spigot
+##   refuse a wall cell (CellTick); gas takes no way into a wall (GasField
+##   gives KIND_WALL a perm of 0, the advection and the pooling test the
+##   wall, GasDisplacement._neighbours_into leaves it out); the powder
+##   pass gives a wall destination a speed of 0 (_speed_factor); and the
+##   solver holds no particle in a wall: every wall is an obstacle
+##   (LiquidBridge.is_obstacle), LiqAdvect's wall test keeps a particle
+##   out of one, and a spawn sits inside its request's cell (LiqSpawn),
+##   which is never a wall: the paint and the spigot refuse one, the gas
+##   pass traps in a closed cell, and the powder pass's hand-off and the
+##   erosion's taker are cells that hold liquid, which no wall does by the
+##   same account; so no merge slot or escaped entry names one. On a tick's
+##   states a wall of the list holds no portion and the walk's first term
+##   (held == 0) leaves it out by itself. Laid for the walk's wall test: it
+##   holds row 8-824 (the wall test always false), which tests C_WALL as
+##   an open cell (blob_tested 24 against 23 behind step 0: C_WALL is the
+##   one wall NAMED) and closes it.
 ## C_EMPTY (10, 3) nothing, water ONE / 2: no portion.
 ## C_SKY (12, 3) a sky cell, air ONE, water ONE: the merge would fill it,
 ##   but a sky cell is never closed.
@@ -44,7 +64,12 @@ extends RefCounted
 ##   3 * ONE / 4: room ONE (a dissolved portion takes none) less 3 * ONE /
 ##   4: not closed; counted, the dissolved sand would close it. No source
 ##   dissolves a portion (no writer under src gives a solvent word but -1):
-##   a state outside the design, laid for the room's solvent test.
+##   a state outside the design, laid for the room's solvent test. It
+##   holds rows 8-858, 8-859 and 8-869 (the solvent test read at k, read
+##   at base, always true): each counts the dissolved sand as taking room,
+##   so C_DISSOLVED closes and joins the blob (their logs name the solvent
+##   words among the differences; no other cell of the list holds a word
+##   other than -1).
 ## C_SIX (7, 5) six portions: sand, air, ash, steam, gravel, each ONE / 8,
 ##   and iron ONE / 8 as a body's coverage (its last slot), water ONE / 2:
 ##   room ONE less four eighths is ONE / 2, less ONE / 2: closed, gas ONE
@@ -62,10 +87,21 @@ extends RefCounted
 ##   no exit, so C_ROUTED has no way out and keeps its
 ##   air; C_ZERO's neighbours are walls ((11, 6), (11, 8)) but C_ROUTED and
 ##   (12, 7), open. Step 1 of a build compacts a cell of the last build's
-##   list, so the slot of no amount stands at the first build alone.
+##   list, so the slot of no amount stands at the first build alone. A
+##   state outside the design: every statement under src/cells that lowers
+##   a portion's amount compacts the cell before its pass returns where the
+##   amount reached 0, and none adds an amount of 0 that stays
+##   (BridgeBuildWalks' header, [zero]), so no build meets a slot of no
+##   amount. Laid for the gas sum's test: it holds rows 8-857 (the gas sum
+##   read at the cell's first slot) and 8-867 (a slot of amount 0 counted
+##   as 1), each of which finds C_ZERO's gas above 0, so C_ZERO joins the
+##   blob and C_ROUTED gains a way out by it.
 ## C_LAST_ZERO (3, 9) air ONE / 2, sand ONE / 2, steam of amount 0 (its
 ##   last slot, at the first build alone), water ONE / 2: closed, gas ONE /
-##   2, in the blob.
+##   2, in the blob. Its slot of no amount is a state outside the design, as
+##   C_ZERO's is. No row is named for it: its gas is above 0 by its air
+##   whatever the walk makes of the steam, so 8-857 and 8-867 leave it in
+##   the blob as the text does.
 ## C_BUBBLE (5, 9) air ONE, water ONE / 16 and a bubble of steam (KIND_GAS)
 ##   15 * ONE / 16: room ONE less ONE is 0, its liquid ONE / 16 under
 ##   LIQ_MIN_Q: not closed.
@@ -404,7 +440,9 @@ static func note(t: CellTick, n: int, seen: Dictionary) -> void:
 ## count scene's five and three of its own): water ONE / 2 over air ONE
 ## in (2, 2), (5, 3) and (3, 5); water ONE over air ONE in (5, 5); water ONE
 ## / 2 in (2, 4), which holds sand dissolved in its air; water ONE / 2 in
-## the ring's wall (0, 3), which holds air ONE / 4 laid by hand; water ONE
+## the ring's wall (0, 3), which holds air ONE / 4 laid by hand (a wall
+## holding a portion, a state outside the design as C_WALL is, the header;
+## it holds row 8-824 in bridge_blob_tested_count); water ONE
 ## / 2 in (4, 2), emptied of its air; water ONE / 4 in (3, 3), whose air is
 ## replaced by sand ONE / 2.
 const COUNT_WALL := 3 * 8 + 0

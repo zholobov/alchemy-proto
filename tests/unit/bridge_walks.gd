@@ -48,8 +48,11 @@ extends RefCounted
 ## walk that takes more cells writes nothing new there. The comparison on
 ## those states is of results, so it holds the walks to the reference's on
 ## them as well. The chunk origins' factor CHUNK - 1 for x0 and for y0
-## (rows 7-239 and 7-242) is no such form: it walks a chunk's first column
-## (row) less its last ones, which only a flagged neighbour's walk then
+## (rows 7-239 and 7-242, `x0 := (chunk % sleep.chunks_x) * (CellWorld.CHUNK
+## - 1)` and the same of y0) is no such form: it is no superset of the
+## text's walk but moves it, chunk column (row) k's walk starting k
+## columns (rows) before the chunk's first and so leaving out the chunk's
+## own last k columns (rows), which only a flagged neighbour's walk then
 ## takes; on the bench every chunk so left has one (chunks 2 and 3 are
 ## flagged at every apply, and the bench is two chunk rows high), so the
 ## corner scene (below) holds them on a state a tick reaches.
@@ -106,10 +109,22 @@ const BENCH_WATER: Array[int] = [C_OTHER_DISSOLVED, C_LIQUID_DISSOLVED, C_IN_BUB
 ## dissolved), so that the build enters the water into the sixth slot and
 ## refuses the mercury (CellWorld.add_with_energy finds no slot), whose
 ## energy, above 0, stands in the bridge's refused energy of the cell.
+## The merge closes none of the three, so its gas stays for step 3: each
+## holds gas (the air and the steam) and its room is ONE less the 3000 of
+## its powder (gas takes none), while the merge's room-taking sum is ONE /
+## 8 + ONE / 16 = 3 * ONE / 16, far under it; the build's step 2 then
+## moves none of its gas, and its five portions stand when step 3 enters
+## the merge (were it closed, the displacement could move its gas out and
+## free a slot for the mercury).
 ## Behind the begin_tick the hand lays each as its way wants (lay_cells):
 ## R_PLAIN water ONE / 8 and air ONE / 4 (the loop's share), R_GENERAL the
 ## same with sand 1000 dissolved in the air (a solvent word: the general
 ## function), R_ALONE water ONE / 8 alone (the energy); each at 40_000.
+## R_GENERAL's dissolved sand is a state outside the design, as the
+## header's dissolved portion is: no writer under src gives a solvent word
+## but -1 (BridgeBuildWalks' header, a solvent word other than -1), so no
+## tick brings the apply a cell with one; it is laid so that the apply's
+## walk takes its general function for a cell of the list.
 const R_PLAIN := 5 * BENCH_W + 24
 const R_GENERAL := 5 * BENCH_W + 25
 const R_ALONE := 5 * BENCH_W + 26
@@ -216,6 +231,10 @@ static func refuse_ready(t: CellTick) -> void:
 	## Each cell of REFUSED replaced by five portions of other owners (air
 	## ONE / 4 and steam 2 as gas; sand, ash and gravel 1000 each as powder;
 	## none dissolved), its energy kept: one slot is left for the build.
+	## The merge does not close the cell (room ONE - 3000 against the
+	## merge's 3 * ONE / 16: the constants' comment), so the build's step 2
+	## leaves the five portions in place for step 3, which refuses the
+	## mercury.
 	for cell in REFUSED:
 		put(t, cell, [[H.AIR, ONE / 4, GAS, -1], [H.STEAM, 2, GAS, -1], [H.SAND, 1000, POWDER, -1], [H.ASH, 1000, POWDER, -1],
 			[H.GRAVEL, 1000, POWDER, -1]], t.world.energy[cell])
@@ -261,7 +280,9 @@ static func lay_cells(t: CellTick) -> void:
 	## cells of BENCH_WATER laid as the header says (energies: 40_000 for a
 	## cell of water, 5_000 for the bubble's cells, the merge's for the four
 	## liquid-owned alone), the cells of REFUSED as the constants' comment
-	## says, and the edits queued by hand: at the first
+	## says (R_GENERAL's dissolved sand a state outside the design, laid for
+	## the general function: the constants' comment), and the edits queued
+	## by hand: at the first
 	## boundary (tick_index 0) the amount edit of C_MARKED, the SET_ENERGY
 	## of C_QUEUED (1234) and the amount edit of C_ONCE, so that the first
 	## edit and the last are amount edits; at every later boundary the
