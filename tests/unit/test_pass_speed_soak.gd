@@ -850,8 +850,9 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 	## no solver, keeps the bridge it was made with (a LiquidBridge that is
 	## no ReferenceBridgeWalks).
 	## Break: set_references not replacing t.bridge (bridges false: the
-	## solver tick's bridge is a LiquidBridge); or not replacing t.heat (the tick's heat pass is
-	## a HeatPass and its conductivities_formed above 0 behind the tick); or
+	## solver tick's bridge is a LiquidBridge); or not replacing t.heat
+	## (the tick's heat pass is a HeatPass and its conductivities_formed
+	## above 0 behind the tick); or
 	## not replacing t.powder (the tick's powder pass is a PowderPass); or
 	## not replacing t.gas (the tick's gas pass is a GasPass, its
 	## advection a GasAdvection, its pooling a GasPooling and its field a

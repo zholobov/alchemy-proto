@@ -31,6 +31,28 @@ extends RefCounted
 ## the second on chunks 2, 3, 6 and 7 are active and chunks 0, 1, 4 and 5
 ## are asleep unless a step writes in or beside them. Every cell the bench
 ## lays is away from cell 0, row 0 and column 0.
+##
+## Two of the bench's states are outside the design, laid for forms of the
+## walks that no state a tick reaches can tell from the text. The cells
+## written with no mark (U_BELOW, U_LEFT, U_ABOVE, U_RIGHT: a write
+## against the project's marking rule) hold the chunk walk's chunk test
+## never true (every chunk walked), its rows from y0 - 1 and to y0 + CHUNK
+## + 1 and its columns from x0 - 1 and to x0 + CHUNK + 1 (rows 7-234,
+## 7-245, 7-247, 7-253 and 7-255 of the task's accounting). C_STRAY (liquid
+## outside the build's list, which no writer makes between a build and its
+## apply) holds the SET_ENERGY walk over every cell of the world in place
+## of the list (row 7-39). Each of those forms is equivalent to the text on
+## every state a tick can reach: an entry in a chunk with no flag already
+## holds is_obstacle's figure (every write marks its chunk), and a cell
+## off the build's list holds no liquid (only a build enters liquid), so a
+## walk that takes more cells writes nothing new there. The comparison on
+## those states is of results, so it holds the walks to the reference's on
+## them as well. The chunk origins' factor CHUNK - 1 for x0 and for y0
+## (rows 7-239 and 7-242) is no such form: it walks a chunk's first column
+## (row) less its last ones, which only a flagged neighbour's walk then
+## takes; on the bench every chunk so left has one (chunks 2 and 3 are
+## flagged at every apply, and the bench is two chunk rows high), so the
+## corner scene (below) holds them on a state a tick reaches.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -75,6 +97,23 @@ const C_STILL := 4 * BENCH_W + 26
 const C_ONCE := 4 * BENCH_W + 27
 const BENCH_WATER: Array[int] = [C_OTHER_DISSOLVED, C_LIQUID_DISSOLVED, C_IN_BUBBLE, C_LIGHT, C_EQUAL, C_ZERO, C_TWO,
 	C_DRY, C_MARKED, C_QUEUED, C_STILL, C_ONCE]
+## The cells of a refused energy, (24, 5), (25, 5) and (26, 5) in chunk 3,
+## one for each of the three ways the walk adds to the refused energy:
+## each readback lays water ONE / 8 and then mercury ONE / 16 in each (two
+## merge slots at their ambient energy), and before every build the hand
+## fills each with five portions of other owners (refuse_ready: air ONE / 4
+## and steam 2 as gas, sand, ash and gravel 1000 each as powder, none
+## dissolved), so that the build enters the water into the sixth slot and
+## refuses the mercury (CellWorld.add_with_energy finds no slot), whose
+## energy, above 0, stands in the bridge's refused energy of the cell.
+## Behind the begin_tick the hand lays each as its way wants (lay_cells):
+## R_PLAIN water ONE / 8 and air ONE / 4 (the loop's share), R_GENERAL the
+## same with sand 1000 dissolved in the air (a solvent word: the general
+## function), R_ALONE water ONE / 8 alone (the energy); each at 40_000.
+const R_PLAIN := 5 * BENCH_W + 24
+const R_GENERAL := 5 * BENCH_W + 25
+const R_ALONE := 5 * BENCH_W + 26
+const REFUSED: Array[int] = [R_PLAIN, R_GENERAL, R_ALONE]
 ## C_STILL's four merge slots: substance, kind.
 const STILL_SLOTS: Array = [[H.SAND, LiquidConstants.KIND_SEDIMENT], [H.ASH, LiquidConstants.KIND_SEDIMENT],
 	[H.WATER, LiquidConstants.KIND_LIQUID], [H.GRAVEL, LiquidConstants.KIND_SEDIMENT]]
@@ -143,7 +182,8 @@ static func bench(ref: bool) -> CellTick:
 	## stub that hands two readbacks in turn, each laying water ONE / 2 in
 	## each cell of BENCH_WATER but C_STILL and C_STILL's four slots
 	## (STILL_SLOTS, ONE / 16 each, k sixteenths above ambient in slot k),
-	## and the sleeper begun twice (every chunk then neither active nor
+	## and water ONE / 8 and mercury ONE / 16 in each cell of REFUSED, and
+	## the sleeper begun twice (every chunk then neither active nor
 	## marked, as behind ticks in which nothing moved); with set_references
 	## when `ref`.
 	var p := L.props()
@@ -160,6 +200,9 @@ static func bench(ref: bool) -> CellTick:
 				TestLiquidBridgeRest._lay(w, p, r, cell, H.WATER, LiquidConstants.KIND_LIQUID, ONE / 2)
 		for k in range(STILL_SLOTS.size()):
 			TestLiquidBridgeRest._lay(w, p, r, C_STILL, int(STILL_SLOTS[k][0]), int(STILL_SLOTS[k][1]), ONE / 16, k)
+		for cell in REFUSED:
+			TestLiquidBridgeRest._lay(w, p, r, cell, H.WATER, LiquidConstants.KIND_LIQUID, ONE / 8)
+			TestLiquidBridgeRest._lay(w, p, r, cell, H.MERCURY, LiquidConstants.KIND_LIQUID, ONE / 16)
 		stub.laid.append(r)
 	t.solver = stub
 	t.sleep.begin_tick()
@@ -167,6 +210,15 @@ static func bench(ref: bool) -> CellTick:
 	if ref:
 		P.set_references(t)
 	return t
+
+
+static func refuse_ready(t: CellTick) -> void:
+	## Each cell of REFUSED replaced by five portions of other owners (air
+	## ONE / 4 and steam 2 as gas; sand, ash and gravel 1000 each as powder;
+	## none dissolved), its energy kept: one slot is left for the build.
+	for cell in REFUSED:
+		put(t, cell, [[H.AIR, ONE / 4, GAS, -1], [H.STEAM, 2, GAS, -1], [H.SAND, 1000, POWDER, -1], [H.ASH, 1000, POWDER, -1],
+			[H.GRAVEL, 1000, POWDER, -1]], t.world.energy[cell])
 
 
 static func boundary(t: CellTick, before: Callable, after: Callable, other: ChunkSleep = null) -> void:
@@ -208,7 +260,8 @@ static func lay_cells(t: CellTick) -> void:
 	## The hand of every bench boundary behind the sleeper's begin_tick: the
 	## cells of BENCH_WATER laid as the header says (energies: 40_000 for a
 	## cell of water, 5_000 for the bubble's cells, the merge's for the four
-	## liquid-owned alone), and the edits queued by hand: at the first
+	## liquid-owned alone), the cells of REFUSED as the constants' comment
+	## says, and the edits queued by hand: at the first
 	## boundary (tick_index 0) the amount edit of C_MARKED, the SET_ENERGY
 	## of C_QUEUED (1234) and the amount edit of C_ONCE, so that the first
 	## edit and the last are amount edits; at every later boundary the
@@ -229,6 +282,9 @@ static func lay_cells(t: CellTick) -> void:
 		still.append([slot[0], ONE / 16, LIQUID, -1])
 	put(t, C_STILL, still, merge_energy(t, C_STILL))
 	put(t, C_ONCE, [[H.WATER, ONE / 2, LIQUID, -1]], merge_energy(t, C_ONCE))
+	put(t, R_PLAIN, [[H.WATER, ONE / 8, LIQUID, -1], [H.AIR, ONE / 4, GAS, -1]], 40_000)
+	put(t, R_GENERAL, [[H.WATER, ONE / 8, LIQUID, -1], [H.AIR, ONE / 4, GAS, -1], [H.SAND, 1000, POWDER, 1]], 40_000)
+	put(t, R_ALONE, [[H.WATER, ONE / 8, LIQUID, -1]], 40_000)
 	if t.tick_index == 0:
 		t.bridge.edits.add_remove(C_MARKED, H.WATER, LiquidConstants.KIND_LIQUID, 0, ONE / 2)
 		t.bridge.edits.add_set_energy(C_QUEUED, 1234)
@@ -284,7 +340,8 @@ const BENCH_STEPS := 10
 
 
 static func bench_step(t: CellTick, n: int) -> void:
-	## Step n of the bench's script; every boundary lays the cells
+	## Step n of the bench's script; at its head the cells of REFUSED made
+	## ready to refuse (refuse_ready), and every boundary lays the cells
 	## (lay_cells) behind its begin_tick. 0: boundary 0, the first apply. 1:
 	## a boundary with the powder laid before its begin_tick (lay_powder). 2:
 	## a boundary with B_CORNER, B_LATE and B_LOW laid behind its begin_tick
@@ -320,6 +377,7 @@ static func bench_step(t: CellTick, n: int) -> void:
 	var stray := func(tick: CellTick) -> void:
 		lay_cells(tick)
 		put(tick, C_STRAY, [[H.WATER, ONE / 2, LIQUID, -1], [H.AIR, ONE / 2, GAS, -1]], 40_000)
+	refuse_ready(t)
 	match n:
 		0, 3:
 			boundary(t, Callable(), cells)
@@ -347,11 +405,62 @@ static func bench_step(t: CellTick, n: int) -> void:
 			boundary(t, Callable(), cells)
 
 
+## The corner scene: CellWorld 24 by 24 (three chunks by three) full of
+## air at ambient and no liquid, a stub that hands a blank readback. Its
+## one cell CORNER, (15, 15), is the last column and the last row of
+## chunk 4, the middle chunk, whose neighbours chunk 5 (to its right) and
+## chunk 7 (below it) hold nothing that moves; on the bench (four chunks
+## by two, chunks 2, 3, 6 and 7 flagged at every apply) no chunk has a
+## flagged chunk to its left with no flag of its own, nor a chunk row
+## below the second.
+const CORNER_W := 24
+const CORNER := 15 * CORNER_W + 15
+
+
+static func corner(ref: bool) -> CellTick:
+	## The corner scene (above), the sleeper begun twice (no chunk active or
+	## marked); with set_references when `ref`.
+	var p := L.props()
+	var w := CellWorld.new(CORNER_W, CORNER_W)
+	H.fill_air(w, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	var stub := StubLiquidSolver.new()
+	stub.laid.append(TestLiquidBridgeRest._blank(w))
+	t.solver = stub
+	t.sleep.begin_tick()
+	t.sleep.begin_tick()
+	if ref:
+		P.set_references(t)
+	return t
+
+
+static func corner_step(t: CellTick, n: int) -> void:
+	## Step n of the corner scene. 0: a boundary with nothing laid, the
+	## first apply (every cell walked). 1: a boundary with settled sand
+	## SOLID laid in CORNER behind its begin_tick (settle, its chunk 4
+	## marked), so that at the apply chunk 4 alone is flagged (changed, no
+	## chunk active): a write as a pass makes it, the chunk walk's to find.
+	var sand := func(tick: CellTick) -> void: settle(tick, CORNER, [[H.SAND, SOLID, POWDER, -1]])
+	boundary(t, Callable(), sand if n == 1 else Callable())
+
+
+static func corner_seen(t: CellTick) -> bool:
+	## The corner scene's witness behind its step 1: CORNER's entry 1, its
+	## chunk 4 changed and not active, chunks 5 and 7 neither.
+	var s := t.sleep
+	return (t.bridge.obstacle_mask[CORNER] == 1 and s.changed[4] == 1 and s.active[4] == 0 and s.active[5] == 0
+		and s.changed[5] == 0 and s.active[7] == 0 and s.changed[7] == 0)
+
+
 static func raise_heat_capacity(t: CellTick) -> void:
 	## The hand behind the bench's step 7: the tick's own props' heat
 	## capacity of water doubled (2^20 to 2^21; water's density-capacity
 	## product 2^41, under the bound of 2^42), a column of the props written
-	## between two applies.
+	## between two applies. The write is outside the project's rule for the
+	## columns of CellProps (a row in use changed while a sleeper is live,
+	## with no ChunkSleep.mark_all()): it is laid to hold the tables being
+	## formed at every apply (_fine_tables, R2-L9), and it is harmless here,
+	## since no pass runs in the bench and both ticks of the pair take it.
 	t.props.heat_capacity_q[H.WATER] *= 2
 
 
@@ -469,8 +578,6 @@ static func entry_seen(t: CellTick, cell: int, entry: int, settled: int, powder:
 		and t.sleep.active[chunk] == active and t.sleep.changed[chunk] == changed)
 
 
-
-
 static func uploads(t: CellTick) -> int:
 	## The uploads of the mask the tick's stub has taken (its calls of
 	## set_obstacles).
@@ -485,12 +592,17 @@ const BENCH_KINDS: Array = [[C_OTHER_DISSOLVED, "bench other's portion dissolved
 	[C_ZERO, "bench plain zero", "plain zero"], [C_TWO, "bench plain share", "plain share"], [C_DRY, "bench no liquid", "no liquid"],
 	[C_MARKED, "bench alone marked", "alone"], [C_QUEUED, "bench alone queued", "alone"], [C_STILL, "bench alone still", "alone"],
 	[C_ONCE, "bench alone once", "alone"]]
+## The cells of a refused energy: cell, witness, kind.
+const REFUSED_KINDS: Array = [[R_PLAIN, "bench refused plain", "plain share"], [R_GENERAL, "bench refused general", "dissolved"],
+	[R_ALONE, "bench refused alone", "alone"]]
 
 
 static func note_bench(t: CellTick, n: int, before: int, seen: Dictionary) -> void:
 	## The bench's witnesses behind its step n, read off the state at the
 	## apply (`before`: uploads(t) before the step). Every step: each cell
-	## of BENCH_KINDS in the build's list and of its kind; C_MARKED sent
+	## of BENCH_KINDS in the build's list and of its kind; each cell of
+	## REFUSED_KINDS in the list, of its kind and its refused energy above
+	## 0; C_MARKED sent
 	## its amount edit and then its SET_ENERGY, its figure the merge's;
 	## C_QUEUED sent the SET_ENERGY queued by hand alone; C_STILL sent no
 	## edit, its energy the merge's, its four slot energies each above 0
@@ -519,6 +631,11 @@ static func note_bench(t: CellTick, n: int, before: int, seen: Dictionary) -> vo
 	for row: Array in BENCH_KINDS:
 		var cell: int = row[0]
 		if cells.has(cell) and kind_of(t, cell) == String(row[2]):
+			seen[String(row[1])] = true
+	var refused: PackedInt64Array = t.bridge.get("_refused_energy")
+	for row: Array in REFUSED_KINDS:
+		var cell: int = row[0]
+		if cells.has(cell) and kind_of(t, cell) == String(row[2]) and refused[cell] > 0:
 			seen[String(row[1])] = true
 	if t.world.energy[C_MARKED] == merge_energy(t, C_MARKED) and sent_kinds(t, C_MARKED) == [LiquidEdits.REMOVE, LiquidEdits.SET_ENERGY]:
 		seen["bench marked"] = true

@@ -597,9 +597,10 @@ var _capacity := 0
 ## The fine thermal mass's density-capacity product of every substance of
 ## the props (CellWorld.thermal_mass_fine_of's density_q * heat_capacity_q)
 ## split at FINE_SHIFT: _fine_hi its high part (product >> FINE_SHIFT),
-## _fine_lo its low part (product & FINE_MASK), by substance id. Formed by
-## _fine_tables at the head of every _form_set_energy, which alone reads
-## them, and kept by no other call.
+## _fine_lo its low part (product & FINE_MASK), by substance id. They are
+## members of the bridge, sized and formed again by _fine_tables at the
+## head of every _form_set_energy, their one reader; between two walks
+## nothing reads or writes them.
 var _fine_hi := PackedInt64Array()
 var _fine_lo := PackedInt64Array()
 

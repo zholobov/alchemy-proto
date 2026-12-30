@@ -26,7 +26,7 @@ const WITNESSES: PackedStringArray = ["crowd wall", "crowd alone", "crowd plain 
 	"bench once after", "bench wall asleep", "bench bound", "bench under", "bench unsettled", "bench dissolved powder",
 	"bench two powders", "bench first chunk", "bench slots full", "bench after full", "bench corner", "bench late", "bench low",
 	"bench unmarked", "bench active", "bench zero chunk", "bench unmarked right", "bench gap", "bench other sleeper",
-	"bench stray", "bench gap still"]
+	"bench stray", "bench gap still", "bench refused plain", "bench refused general", "bench refused alone", "corner sand"]
 
 
 static func run_tests() -> Array:
@@ -74,9 +74,17 @@ static func _test_bridge_apply_walks_are_the_reference_walks() -> Dictionary:
 	## later step (C_QUEUED's sent once: the walk adds none beside it);
 	## C_ONCE's amount edit at step 0 alone, last in the queue (its
 	## SET_ENERGY then, none at the steps behind it: the marks are cleared
-	## at each walk);
-	## C_STILL's four slot energies, each above 0 and no two alike, summed
-	## to its figure, so that no edit is sent; and the mask's walks: step 0,
+	## at each walk); C_STILL's four slot energies, each above 0 and no two
+	## alike, summed to its figure, so that no edit is sent; a refused
+	## energy above 0 on each of the three ways the walk adds to it
+	## (BridgeWalks.REFUSED: each cell is filled before the build with five
+	## portions of other owners, so that the build enters the readback's
+	## water into the sixth slot and refuses its mercury; behind the
+	## begin_tick R_PLAIN holds water and air, no wall and no solvent word,
+	## and takes the loop's share; R_GENERAL holds sand dissolved in its
+	## air, a solvent word, and takes the general function; R_ALONE holds
+	## water alone, of fine mass above 0, and takes the energy); and the
+	## mask's walks: step 0,
 	## the first apply, every cell walked, the wall B_WALL in chunk 4,
 	## asleep; step 1, powder laid before the begin_tick in chunks 0, 1 and 2
 	## (every chunk active), at the bound POWDER_SOLID_Q and one under it,
@@ -94,10 +102,26 @@ static func _test_bridge_apply_walks_are_the_reference_walks() -> Dictionary:
 	## 7, sand marked and the apply handed another sleeper (every cell
 	## walked); step 8, liquid laid by hand in a cell outside the build's
 	## list (C_STRAY, which the walk does not take); step 9, a gap with
-	## nothing laid (every cell walked, no entry changed, no upload). Water's heat capacity is doubled in both ticks'
-	## props behind step 7 (BridgeWalks.raise_heat_capacity), so the walk of
-	## step 8 reads the column as it stands at that apply (_fine_tables at
-	## the head of every walk, R2-L9).
+	## nothing laid (every cell walked, no entry changed, no upload).
+	## Water's heat capacity is doubled in both ticks' props behind step 7
+	## (BridgeWalks.raise_heat_capacity), so the walk of step 8 reads the
+	## column as it stands at that apply (_fine_tables at the head of every
+	## walk, R2-L9).
+	## Then the corner scene (BridgeWalks.corner, 24 by 24), two steps: the
+	## first apply, then settled sand laid in CORNER, the last column and
+	## last row of the middle chunk, its chunk alone flagged, so that a
+	## chunk walk that leaves out a chunk's last column or last row misses
+	## it.
+	## Two of the bench's states are outside the design (BridgeWalks'
+	## header): the cells written with no mark (step 2 and step 5), which
+	## hold the chunk walk's chunk test never true and its four bounds
+	## loosened by a row or a column (rows 7-234, 7-245, 7-247, 7-253 and
+	## 7-255 of the task's accounting), and C_STRAY (step 8), which holds
+	## the SET_ENERGY walk over every cell in place of the build's list (row
+	## 7-39). Each of those forms is equivalent to the text on every state a
+	## tick can reach: an entry in a chunk with no flag already holds
+	## is_obstacle's figure (every write marks its chunk), and a cell off
+	## the build's list holds no liquid (only a build enters liquid).
 	## Asserts: no difference behind any step, and WITNESSES seen, each
 	## once at the least, as an exact list.
 	## Break: LiquidBridge._form_set_energy forming a portion's fine
@@ -136,6 +160,14 @@ static func _test_bridge_apply_walks_are_the_reference_walks() -> Dictionary:
 			W.raise_heat_capacity(pb)
 		W.note_bench(pa, n, before, seen)
 		differ.append_array(W.pair_differs(pa, pb, "bench step %d" % n))
+	var ka := W.corner(false)
+	var kb := W.corner(true)
+	for n in range(2):
+		W.corner_step(ka, n)
+		W.corner_step(kb, n)
+		if n == 1 and W.corner_seen(ka):
+			seen["corner sand"] = true
+		differ.append_array(W.pair_differs(ka, kb, "corner step %d" % n))
 	var got: Array[int] = []
 	var missing := PackedStringArray()
 	for name in WITNESSES:
