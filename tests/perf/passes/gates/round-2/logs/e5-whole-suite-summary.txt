@@ -1,5 +1,5 @@
 Round 2, Task 10, Step 4 (E5): the whole unit suite in the checkout, through tests/godot_safe.sh.
-The full log is in the plan's working folder: .superpowers/sdd/2026-12-28-pass-speed-round-2/logs/task-10/e5-whole-suite-head-1.log (738148 bytes), to be archived with the round's records under docs/superpowers/sdd-records/2026-12-28-pass-speed-round-2/.
+The full log (738148 bytes) is in the plan's working folder, archived under docs/superpowers/sdd-records/2026-12-28-pass-speed-round-2/: logs/task-10/e5-whole-suite-head-1.log. When this summary was written the folder stood at .superpowers/sdd/2026-12-28-pass-speed-round-2/.
 Command: GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null
 Commit: checkout 662d407, plus the owner's uncommitted line in project.godot
 Start: Wed Dec 30 08:02:43 PST 2026

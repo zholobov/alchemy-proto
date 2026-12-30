@@ -64,3 +64,30 @@ Three slips stand in the archived files as they were written; each is corrected 
 - The controller's dispatch of Task 8 named "the soak's scenes that the W4 mutation fails" as what holds the writers' marks. That mutation takes out no mark. `tests/COVERAGE.md` row 5.4 was corrected in `108ceb7`, and what holds the marks is shown by the controller's check (`controller-checks/final-marks-check-summary.txt`: with a writer's marks made no-ops, tests fail for each of the eight writers).
 - The ledger's entry of 16:18 and the first form of the record gave rule W1's search at rest as the cost of gate M2's first miss. The parts place the difference in the powder pass; that the search was the cost was read off the code, not timed. The record was corrected in `6d6a0d7`.
 - `final-fix-brief.md` places the record's sentence on the order of the parts at `REPORT.md:185`; it stood at line 188.
+
+## Round 2 of the pass-speed plan: its working folder (added 2026-12-30)
+
+`.superpowers/sdd/2026-12-28-pass-speed-round-2/` was the git-ignored working folder of the plan `docs/superpowers/plans/2026-12-28-pass-speed-round-2.md` (design `docs/superpowers/specs/2026-12-28-pass-speed-design.md`, sections 9 and 15; branch `feature/pass-speed`, the commits from `4b7826c` to the one that added this section). It is archived by the owner's standing rule that a plan's records are moved into the repository before its working folder is deleted. All of it is inside the folder `2026-12-28-pass-speed-round-2/`:
+
+| File | What it is |
+|---|---|
+| `progress.md` | the plan's ledger, as a plain file: every dispatch, hand-back, gate, check and ruling (PS2-R1 to PS2-R25 and the lines that begin `Ruling:`); its last entry says what followed it |
+| `rulings-for-the-owner.md` | the rulings the controller made on the owner's behalf, in the ledger's order, each with what it costs if wrong, and the slips of process |
+| `final-review.md` | the final whole-branch review of `4b7826c..43da042`, as the reviewer wrote it (its fix wave's brief, report and re-review are in the archive: `final-fix-brief.md`, `final-fix-report.md`, `final-rereview.md`) |
+| `claude-md-item-differences.md` | the `CLAUDE.md` item on the forms F1 to F9 as the owner confirmed it, the seven places where it differs from the tree, and a wording that is exact (a proposal; not applied) |
+| `2026-12-28-pass-speed-round-2.tar.xz` | every file of the folder whose bytes were not already in the tree (13,234 files, 319.3 MB unpacked: the briefs, dispatches, reports and reviews of every task, the final review, the fix wave's brief, report and re-review, the review packages, the controller's notes and checks, and the logs, the mutation logs of every form among them), with `_MANIFEST.tsv` |
+| `pack-report.txt` | the archive's size, SHA-256 and counts, as the packing printed them |
+| `pack_pass_speed_round_2.py.txt` | the packing script (round 1's, the folder's name changed; read-only on the folder; it proves the archive by unpacking it) |
+| `README.md` | two paragraphs that point here |
+| `owner-answers-2026-12-28.md` | the owner's four answers that started the round (added when they were given) |
+| `sand-block/` | the examination of the painted sand block that does not come to rest (the owner's answer 4; added when it was made) |
+
+A path `.superpowers/sdd/2026-12-28-pass-speed-round-2/X`, and a path the tree's documents, tests' comments and coverage rows give as of "the plan's working folder", "the round's ledger" or "the round's records" (`logs/task-<n>/...`, `logs/task-<n>/mutation-<n>-<row>.log`, `task-<n>-report.md`), reads: `2026-12-28-pass-speed-round-2/progress.md` when X is `progress.md`; else the file X inside the archive; else the tree itself, by the fourth column of `_MANIFEST.tsv`, as above. To unpack: `mkdir -p /tmp/sdd && tar -xJf docs/superpowers/sdd-records/2026-12-28-pass-speed-round-2/2026-12-28-pass-speed-round-2.tar.xz -C /tmp/sdd` (about 319.3 MB).
+
+Proven as the others were: the script unpacked the archive into a scratch directory and compared the git blob hash of each of the 13,234 unpacked files with the hash of the file it was packed from (none missing, none unexpected, none differing; `pack-report.txt`), and after the commit the committed archive was compared byte for byte with the proven one before the folder was deleted. Nothing was left out: the folder held no compiled Python. The ledger, the final review and the two notes are in the archive too, with the same bytes as the plain files.
+
+What stands in the archived files as it was written:
+
+- The task reports and their logs are archived as they stand. Where a task review found a report, a proof in a report's table or a log's head inexact, the ledger says so in a line marked `minor (deferred)` (lines 111, 218 to 221, 248, 251, 266, 267, 269, 274, 303 to 305, 311 and 352); the final review left those as they are, and the tree's documents and comments were corrected instead. The row line 221 asks for was run by the controller during the final review and is seen (`logs/final-review/controller-row-221.log`).
+- The controller's dispatch of Task 3 asked for markers that named a class under `tests/`, against its own ruling PS2-R6; ruling PS2-R19 set it right and the task's fix round changed the markers (`rulings-for-the-owner.md`, ruling 21).
+- The plan's totals from Task 4 on are one less than what was built (ruling PS2-R20: `gas_diffusion_one_way_pair` is a test of its own): the suite stood at 1150 at the round's end where the plan says 1149.

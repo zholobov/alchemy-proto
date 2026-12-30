@@ -1,7 +1,7 @@
 Round 2, Task 10: the unit suite's timing takes (not gates), copied from the
-takes' logs in the plan's working folder
-(.superpowers/sdd/2026-12-28-pass-speed-round-2/logs/task-10/, archived with
-the round's records). Every take through the wrapper of the tree it ran in:
+takes' logs in the plan's working folder (logs/task-10/ of it; the folder is
+archived under docs/superpowers/sdd-records/2026-12-28-pass-speed-round-2/ and
+stood at .superpowers/sdd/2026-12-28-pass-speed-round-2/ when this was written). Every take through the wrapper of the tree it ran in:
 GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd [-- --suite=test_pass_speed_soak] < /dev/null
 "seconds" is date +%s after the wrapper less date +%s before it. Loads are
 uptime's 1-minute figure written before and after each take. One Godot run at
