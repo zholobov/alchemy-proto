@@ -1,0 +1,117 @@
+"""Packs the records of the pass-speed hygiene plan (its working folder) into one archive
+and proves the archive by unpacking it (the method of pack_final.py, for one
+folder; read-only on the folder and on the repository).
+
+Every file of the folder whose bytes are not in the repository's HEAD tree is
+packed, compiled Python left out, with the manifest of the whole folder as
+`_MANIFEST.tsv` (path, size in bytes, git blob hash, and the tree's path where
+a file with the same bytes is). The archive is then unpacked into a scratch
+directory and every unpacked file's git blob hash compared with the
+manifest's.
+
+Usage: python3 -B pack_entry_terms_hygiene.py <repo root> <out dir>
+"""
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import tarfile
+
+REPO = sys.argv[1]
+OUT = sys.argv[2]
+PLAN = "2026-12-31-entry-terms-hygiene"
+SRC = os.path.join(REPO, ".superpowers", "sdd", PLAN)
+
+
+def blob_hash(path):
+    h = hashlib.sha1()
+    h.update(b"blob %d\0" % os.path.getsize(path))
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def tree_blobs():
+    out = subprocess.run(["git", "-C", REPO, "ls-tree", "-r", "HEAD"], check=True, capture_output=True, text=True).stdout
+    blobs = {}
+    for line in out.splitlines():
+        meta, path = line.split("\t", 1)
+        blobs.setdefault(meta.split()[2], path)
+    return blobs
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    head = subprocess.run(["git", "-C", REPO, "rev-parse", "--short", "HEAD"], check=True, capture_output=True, text=True).stdout.strip()
+    blobs = tree_blobs()
+    rows = []
+    for base, dirs, files in os.walk(SRC):
+        dirs.sort()
+        for name in sorted(files):
+            full = os.path.join(base, name)
+            if os.path.islink(full):
+                continue
+            rel = os.path.relpath(full, SRC)
+            h = blob_hash(full)
+            rows.append((rel, os.path.getsize(full), h, blobs.get(h, "")))
+    rows.sort()
+    manifest = os.path.join(OUT, "_MANIFEST.tsv")
+    with open(manifest, "w") as f:
+        for rel, size, h, tree in rows:
+            f.write("%s\t%d\t%s\t%s\n" % (rel, size, h, tree))
+    packed = [r for r in rows if r[3] == "" and not r[0].endswith(".pyc")]
+    left_pyc = [r for r in rows if r[0].endswith(".pyc")]
+    in_tree = [r for r in rows if r[3] != "" and not r[0].endswith(".pyc")]
+    archive = os.path.join(OUT, PLAN + ".tar.xz")
+    with tarfile.open(archive, "w:xz") as tar:
+        tar.add(manifest, arcname="_MANIFEST.tsv")
+        for rel, _size, _h, _tree in packed:
+            tar.add(os.path.join(SRC, rel), arcname=rel)
+    proof = os.path.join(OUT, "proof")
+    shutil.rmtree(proof, ignore_errors=True)
+    os.makedirs(proof)
+    with tarfile.open(archive, "r:xz") as tar:
+        tar.extractall(proof)
+    want = {rel: h for rel, _size, h, _tree in packed}
+    got = {}
+    for base, _dirs, files in os.walk(proof):
+        for name in files:
+            full = os.path.join(base, name)
+            rel = os.path.relpath(full, proof)
+            if rel != "_MANIFEST.tsv":
+                got[rel] = blob_hash(full)
+    missing = sorted(set(want) - set(got))
+    unexpected = sorted(set(got) - set(want))
+    differing = sorted(r for r in want if r in got and want[r] != got[r])
+    manifest_same = blob_hash(os.path.join(proof, "_MANIFEST.tsv")) == blob_hash(manifest)
+    lines = [
+        "pack of .superpowers/sdd/%s at head %s" % (PLAN, head),
+        "files in the folder: %d (%d bytes)" % (len(rows), sum(r[1] for r in rows)),
+        "already in the tree by their bytes, not packed: %d (%d bytes)" % (len(in_tree), sum(r[1] for r in in_tree)),
+        "compiled Python, left out: %d" % len(left_pyc),
+        "packed: %d (%d bytes) and _MANIFEST.tsv" % (len(packed), sum(r[1] for r in packed)),
+        "archive: %s, %d bytes, sha256 %s" % (os.path.basename(archive), os.path.getsize(archive), sha256(archive)),
+        "expected %d, unpacked %d: missing %d, unexpected %d, differing %d; the manifest unpacked equal: %s"
+        % (len(want), len(got), len(missing), len(unexpected), len(differing), manifest_same),
+    ]
+    for name in missing + unexpected + differing:
+        lines.append("  PROBLEM: %s" % name)
+    with open(os.path.join(OUT, "pack-report-%s.txt" % PLAN), "w") as f:
+        f.write("\n".join(lines) + "\n")
+    print("\n".join(lines))
+    shutil.rmtree(proof, ignore_errors=True)
+    ok = not missing and not unexpected and not differing and manifest_same
+    sys.exit(0 if ok else 1)
+
+
+main()

@@ -49,6 +49,8 @@ static func run_tests() -> Array:
 		_test_parity_device_or_skip_result(),
 		_test_integration_runner_counts_skips(),
 		_test_integration_runner_lists_every_test(),
+		_test_integration_runner_checks_what_a_test_returns(),
+		_test_integration_runner_checks_every_return(),
 	]
 
 
@@ -1342,3 +1344,96 @@ static func _test_integration_runner_lists_every_test() -> Dictionary:
 	var msg := "expected the runner's list to be the test_*.gd files under %s, each once, %s and %s among them; got the list %s and the files %s" % [
 		INTEGRATION_DIR, LEGACY_TEST, SMOKE_TEST, str(listed), str(on_disk)]
 	return H.result("integration_runner_lists_every_test", ok, msg)
+
+
+static func _test_integration_runner_checks_what_a_test_returns() -> Dictionary:
+	## The integration runner's result check (the unit runner's checked is
+	## its model): what a test's run_test hands back goes through checked,
+	## which hands back a Dictionary holding name, pass and msg as it is and
+	## turns anything else into a failure named after the test's file, whose
+	## msg begins "run_test() returned", so it never reads as a skip. A
+	## run_test that meets a script error returns an empty Dictionary (the
+	## typed return's default); before the check the print loop met a
+	## script error of its own on it and the run never reached its summary
+	## or its quit. Nine things handed back for
+	## res://tests/integration/t.gd: a pass and the gate's skip, each the
+	## same Dictionary back; null, an empty Dictionary, a Dictionary with no
+	## name, one with no pass, one with no msg, an Array holding the pass
+	## and the String "SKIP: no device", each a failure named after the
+	## path whose msg begins "run_test() returned": the statuses PASS,
+	## SKIP and seven FAIL, the tally [9, 1, 7, 1], the line "Total: 9
+	## Passed: 1  Failed: 7  Skipped: 1" and the exit code 1. The statuses
+	## and the tally are read only when every result holds the three keys,
+	## so a check that lets a malformed result through fails here and meets
+	## no script error. Break: hand back r whenever it is a Dictionary, or
+	## begin the failure's msg with what came back (the String "SKIP: no
+	## device" then counts as a skip).
+	var path := "res://tests/integration/t.gd"
+	var passed := {"name": "a", "pass": true, "msg": "equal"}
+	var gate := {"name": "c", "pass": false, "msg": "SKIP: no local RenderingDevice"}
+	var given: Array = [passed, gate, null, {}, {"pass": true, "msg": "equal"}, {"name": "a", "msg": "equal"},
+		{"name": "a", "pass": true}, [passed], "SKIP: no device"]
+	var back: Array[Dictionary] = []
+	for x: Variant in given:
+		back.append(RUNNER.checked(x, path))
+	var same := [is_same(back[0], passed), is_same(back[1], gate)]
+	var refused := PackedStringArray()
+	for r in back.slice(2):
+		refused.append("%s %s %s" % [str(r.get("name") == path), str(r.get("pass") == false),
+			str(str(r.get("msg")).begins_with("run_test() returned"))])
+	var well_formed := true
+	for r in back:
+		well_formed = well_formed and r.has_all(["name", "pass", "msg"])
+	var statuses := PackedStringArray()
+	var tally: Array[int] = []
+	var line := ""
+	var code := -1
+	if well_formed:
+		for r in back:
+			statuses.append(RUNNER.status_of(r))
+		tally = RUNNER.tally_of(back)
+		line = RUNNER.summary_of(tally)
+		code = RUNNER.exit_code_of(tally)
+	var each_refused := PackedStringArray()
+	for _i in range(7):
+		each_refused.append("true true true")
+	var ok := (same == [true, true] and refused == each_refused and well_formed
+		and statuses == PackedStringArray(["PASS", "SKIP", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL", "FAIL"])
+		and tally == [9, 1, 7, 1] and line == "Total: 9  Passed: 1  Failed: 7  Skipped: 1" and code == 1)
+	var msg := "expected the pass and the skip back as the same Dictionaries, each of the other seven a failure named %s whose msg begins `run_test() returned` ([name, pass false, msg] = true true true), every result holding name, pass and msg, the statuses [PASS, SKIP, FAIL x7], the tally [9, 1, 7, 1], the line `Total: 9  Passed: 1  Failed: 7  Skipped: 1` and the exit code 1; got %s, %s, well formed %s, %s, %s, `%s` and %d (the results %s)" % [
+		path, str(same), str(refused), str(well_formed), str(statuses), str(tally), line, code, str(back)]
+	return H.result("integration_runner_checks_what_a_test_returns", ok, msg)
+
+
+static func _test_integration_runner_checks_every_return() -> Dictionary:
+	## The integration runner uses its check: the one call of a test's
+	## run_test in the runner's text stands inside a call of checked on the
+	## same line, so every result the loop appends has been through it (a
+	## check written and not used holds nothing). The runner's text, with
+	## what stands behind each line's first # taken off (its comments name
+	## run_test too), holds exactly one call `.run_test(`, and the
+	## parenthesis a `checked(` opens before it on its line is still open
+	## where the call begins. Break: let the loop append the raw return
+	## (results.append(await script.run_test(self))).
+	var source: String = (RUNNER as Script).source_code
+	var calls := 0
+	var inside := 0
+	for text in source.split("\n"):
+		var code := text.get_slice("#", 0)
+		var at := code.find(".run_test(")
+		while at != -1:
+			calls += 1
+			var open := code.substr(0, at).rfind("checked(")
+			if open != -1:
+				var depth := 0
+				for c in code.substr(open + "checked".length(), at - open - "checked".length()):
+					if c == "(":
+						depth += 1
+					elif c == ")":
+						depth -= 1
+				if depth > 0:
+					inside += 1
+			at = code.find(".run_test(", at + 1)
+	var ok := calls == 1 and inside == 1
+	var msg := "expected one call `.run_test(` in the integration runner's code (comments taken off), inside a call of `checked(` on its line; got %d call(s), %d of them inside checked" % [calls, inside]
+	return H.result("integration_runner_checks_every_return", ok, msg)

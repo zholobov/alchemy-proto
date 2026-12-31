@@ -11,6 +11,11 @@ extends SceneTree
 ##   static func run_test(tree: SceneTree) -> Dictionary
 ## where the returned Dictionary has keys: name, pass, msg.
 ## Tests may use `await` internally (the runner awaits each one).
+## A test that hands back anything else (a run_test that met a script
+## error returns an empty Dictionary, the typed return's default) is a
+## failure named after its file, and the run goes on to its summary line
+## (checked); tests/godot_safe.sh calls such a run invalid, for the script
+## error.
 ##
 ## A result whose msg begins with SKIP is a skip (liquids design
 ## 2026-11-02, section 9: the GPU tests are "skipped headless with a
@@ -108,6 +113,21 @@ static func exit_code_of(tally: Array[int]) -> int:
 	return 0 if tally[2] == 0 else 1
 
 
+static func checked(r: Variant, path: String) -> Dictionary:
+	## A test's result as the print loop may read it (the unit runner's
+	## checked is the model): the result itself when it is a Dictionary
+	## holding name, pass and msg; otherwise a failure named after the
+	## test's file saying what came back. A test that meets a script error
+	## returns an empty Dictionary (the typed return's default), whose name
+	## and msg the print loop could not read: the loop would stop before
+	## the run's summary and its quit. The
+	## msg begins with run_test(), never with what came back, so a failure
+	## can never read as a skip.
+	if r is Dictionary and (r as Dictionary).has_all(["name", "pass", "msg"]):
+		return r
+	return {"name": path, "pass": false, "msg": "run_test() returned %s, no result holding name, pass and msg (a script error in the test? read the console)" % str(r)}
+
+
 func _run_all_tests() -> void:
 	var results: Array[Dictionary] = []
 
@@ -127,8 +147,7 @@ func _run_all_tests() -> void:
 				"msg": "missing static run_test(tree) method",
 			})
 			continue
-		var result: Dictionary = await script.run_test(self)
-		results.append(result)
+		results.append(checked(await script.run_test(self), path))
 
 	print("")
 	print("=== Integration Test Results ===")
