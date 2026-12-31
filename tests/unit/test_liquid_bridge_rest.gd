@@ -1404,15 +1404,16 @@ const SKY_FROM := 2
 ## columns made sky (1 to 3, as a vessel's above its rim), the two sky
 ## cells laid by hand in the floor row, (3, 6) and (6, 6); the room's
 ## sky cells (the top row's eight, the columns' six, the two by hand);
-## and the run's ticks.
+## and the run's ticks. Each cell is written as x + BESIDE_WIDTH y, the
+## left side's x as BESIDE_WIDTH - 2 and the floor row as BESIDE_HEIGHT - 2.
 const BESIDE_WIDTH := 10
 const BESIDE_HEIGHT := 8
 const BESIDE_SIDES: PackedStringArray = ["left", "right", "below", "above"]
-const BESIDE_FIRST: Array[int] = [2 * 10 + 8, 2 * 10 + 1, 1 * 10 + 3, 5 * 10 + 3]
-const BESIDE_SECOND: Array[int] = [3 * 10 + 8, 3 * 10 + 1, 1 * 10 + 6, 5 * 10 + 6]
+const BESIDE_FIRST: Array[int] = [BESIDE_WIDTH - 2 + 2 * BESIDE_WIDTH, 1 + 2 * BESIDE_WIDTH, 3 + 1 * BESIDE_WIDTH, 3 + 5 * BESIDE_WIDTH]
+const BESIDE_SECOND: Array[int] = [BESIDE_WIDTH - 2 + 3 * BESIDE_WIDTH, 1 + 3 * BESIDE_WIDTH, 6 + 1 * BESIDE_WIDTH, 6 + 5 * BESIDE_WIDTH]
 const BESIDE_COLUMN_ROWS := 3
-const BESIDE_HAND_SKY: Array[int] = [6 * 10 + 3, 6 * 10 + 6]
-const BESIDE_SKY_CELLS := 16
+const BESIDE_HAND_SKY: Array[int] = [3 + (BESIDE_HEIGHT - 2) * BESIDE_WIDTH, 6 + (BESIDE_HEIGHT - 2) * BESIDE_WIDTH]
+const BESIDE_SKY_CELLS := BESIDE_WIDTH - 2 + 2 * BESIDE_COLUMN_ROWS + 2
 const BESIDE_TICKS := 3
 
 
@@ -1503,6 +1504,23 @@ static func _beside_parted(a: CellWorld, b: CellWorld) -> PackedStringArray:
 	return parted
 
 
+static func _beside_held(w: CellWorld) -> PackedStringArray:
+	## The named cells of the room beside the sky that do not hold, going
+	## into a build, what their entry asks: a cell of BESIDE_FIRST that
+	## holds a portion the liquid does not own, and a cell of
+	## BESIDE_SECOND that holds none; each by its label (_beside_label).
+	var wrong := PackedStringArray()
+	for k in range(BESIDE_SIDES.size()):
+		for cell: int in [BESIDE_FIRST[k], BESIDE_SECOND[k]]:
+			var kept := 0
+			for s in range(w.count[cell]):
+				if w.owner[cell * CellWorld.SLOTS + s] != LIQUID:
+					kept += 1
+			if (kept > 0) == (cell == BESIDE_FIRST[k]):
+				wrong.append("%s holds %d portion(s) the liquid does not own" % [_beside_label(cell), kept])
+	return wrong
+
+
 static func _test_direct_entries_beside_a_sky_cell_three_ways() -> Dictionary:
 	## The two direct entries of LiquidBridge.build's step 3 take an open
 	## cell on every side of a sky cell as _take hands it on: into the
@@ -1526,12 +1544,26 @@ static func _test_direct_entries_beside_a_sky_cell_three_ways() -> Dictionary:
 	## sky branch in the same builds. Three ticks, the stub handing two
 	## readbacks laid alike in turn, so every build is made. The three
 	## runs stand alike at every tick; and the scene is met on the fast
-	## run behind each tick: [entered_alone, entered_open] = [4, 4] (only
-	## the eight named cells are open cells the merge names, an aired
-	## cell cannot take the first entry and a cell takes one entry a
-	## build, so the counts are reached only with the four emptied cells
-	## taking the first and the four aired ones the second) and
-	## BESIDE_SKY_CELLS times ONE / 4 of water out by the sky. On a
+	## run, cell by cell and build by build. Going into each build (before
+	## tick 0, and behind each tick but the last: nothing writes the world
+	## between a tick's hash point and the next build, the stub's
+	## substeps changing nothing), each cell of BESIDE_FIRST holds no
+	## portion the liquid does not own and each of BESIDE_SECOND holds at
+	## least one (its air) (_beside_held). That shows the entry each takes:
+	## step 1 drops every liquid-owned portion (build asserts it), and
+	## step 2's displacement moves gas only out of a cell the merge
+	## closes and only into one it does not, so at step 3 a first cell,
+	## closed by its water ONE, holds no portion (held 0, its fill ONE
+	## within the bound: the first entry), and a second cell, its water
+	## ONE / 2 closing nothing, still holds its air (held 1 and one slot:
+	## the second entry). Behind each tick [entered_alone, entered_open] =
+	## [4, 4] (only the eight named cells are open cells the merge names,
+	## a cell takes one entry a build) and BESIDE_SKY_CELLS times ONE / 4
+	## of water out by the sky. A cell that held the wrong portions is
+	## named by its label in the message (a scene with one side's first
+	## cell aired and another side's second cell emptied, their merges
+	## swapped with them, reads [4, 4] and fails here by those two cells:
+	## logs/task-1/fix1-swapped-scene.log). On a
 	## difference the message names, for the built and the was run, the
 	## first tick behind which a named cell parted from the fast run's and
 	## the cells that did, by side and entry. Break: widen _take's test to
@@ -1542,6 +1574,12 @@ static func _test_direct_entries_beside_a_sky_cell_three_ways() -> Dictionary:
 	var seen: Array = []
 	var first_parted := {}
 	var fast_of := {}
+	var held_wrong := PackedStringArray()
+	var hold := func(state: Dictionary, mode: int) -> void:
+		if mode == FAST:
+			var t: CellTick = state["tick"]
+			for line in _beside_held(t.world):
+				held_wrong.append("into build %d: %s" % [seen.size(), line])
 	var note := func(state: Dictionary, mode: int) -> void:
 		var t: CellTick = state["tick"]
 		if mode == FAST:
@@ -1554,7 +1592,7 @@ static func _test_direct_entries_beside_a_sky_cell_three_ways() -> Dictionary:
 				first_parted[MODES[mode]] = "%s behind tick %d: %s" % [MODES[mode], seen.size() - 1, ", ".join(cells)]
 	var script: Array = []
 	for _n in range(BESIDE_TICKS):
-		script.append_array([1, note])
+		script.append_array([hold, 1, note])
 	var result := run_alike(_beside_sky, script)
 	var each: Array = []
 	for _n in range(BESIDE_TICKS):
@@ -1567,10 +1605,11 @@ static func _test_direct_entries_beside_a_sky_cell_three_ways() -> Dictionary:
 	for k in range(BESIDE_SIDES.size()):
 		first.append(_beside_label(BESIDE_FIRST[k]))
 		second.append(_beside_label(BESIDE_SECOND[k]))
-	var ok: bool = _alike(result) and result["counts"] == [BESIDE_TICKS, 0, 0] and seen == each and parted.is_empty()
-	var msg := "expected the three runs of the room beside the sky alike over %d ticks, every build made, and behind each tick of the fast run [entered_alone, entered_open, water out by the sky] = [4, 4, %d] (the first direct entry in %s; the second in %s); got %s; the named cells parted from the fast run's: %s; %s" % [
-		BESIDE_TICKS, BESIDE_SKY_CELLS * (ONE / 4), ", ".join(first), ", ".join(second), str(seen),
-		"none" if parted.is_empty() else "; ".join(parted), _said(result)]
+	var ok: bool = (_alike(result) and result["counts"] == [BESIDE_TICKS, 0, 0] and seen == each and parted.is_empty()
+		and held_wrong.is_empty())
+	var msg := "expected the three runs of the room beside the sky alike over %d ticks, every build made, going into each build of the fast run no portion but the liquid's in the cells of the first direct entry (%s) and one at least in those of the second (%s), and behind each tick [entered_alone, entered_open, water out by the sky] = [4, 4, %d]; got %s; the cells that held otherwise: %s; the named cells parted from the fast run's: %s; %s" % [
+		BESIDE_TICKS, ", ".join(first), ", ".join(second), BESIDE_SKY_CELLS * (ONE / 4), str(seen),
+		"none" if held_wrong.is_empty() else "; ".join(held_wrong.slice(0, 6)), "none" if parted.is_empty() else "; ".join(parted), _said(result)]
 	return H.result("rest_direct_entries_beside_a_sky_cell_three_ways", ok, msg)
 
 
