@@ -2174,12 +2174,33 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## direct entries there, and the side's two cells part in the was run:
 	## logs/task-1/mutation-<side>.log of the plan
 	## 2026-12-30-entry-condition-beside-sky, <side> left, right, below and
-	## above), rest_crowd_of_laid_readbacks_three_ways for _take's test
-	## widened below a sky cell too (an open cell under a sky cell taken for
-	## a sky cell) and for _enter_overflow's (an overflow entry entered in
-	## the cell before its own when that cell's merge names a key),
-	## rest_gas_painted_into_a_resting_cell for _enter_escaped's (an escaped
-	## entry entered in the cell before its own); ReferenceBridgeWalks makes
+	## above), rest_direct_entries_beside_an_entered_cell_three_ways for
+	## _enter_overflow's test changed to enter an overflow entry in the cell
+	## on any one of the four sides of its own and for _enter_escaped's
+	## changed to enter an escaped entry in the cell left of or above its
+	## own, each when that cell's first merge slot names a key (each side's
+	## cells take both direct entries there, and the side's two cells part
+	## in the was run: logs/task-2/mutation-<change>.log of the plan
+	## 2026-12-31-entry-terms-hygiene, <change> overflow-left,
+	## overflow-right, overflow-above, overflow-below, escaped-left and
+	## escaped-above), rest_crowd_of_laid_readbacks_three_ways for _take's
+	## test widened below a sky cell too (an open cell under a sky cell
+	## taken for a sky cell) and for _enter_overflow's (an overflow entry
+	## entered in the cell before its own when that cell's merge names a
+	## key), rest_gas_painted_into_a_resting_cell for _enter_escaped's (an
+	## escaped entry entered in the cell before its own). An escaped entry
+	## entered in the cell right of or below its own ends in the build's
+	## closing assertion that the escaped list is cell-ascending, the run
+	## invalid (right of it, when that cell's merge names a key:
+	## logs/task-2/mutation-escaped-right.log of the plan
+	## 2026-12-31-entry-terms-hygiene; below it, which cannot be written
+	## over one cursor for some entries and not others, by its plain shift:
+	## the controller's logs/shift/rest-escaped-below.log of that plan). A
+	## plain shift of either entry function (the entries of the cell on one
+	## side of its own and nothing else) ends in an invalid run, by that
+	## assertion or, for an overflow entry, by the twin's "SET_ENERGY on a
+	## cell without a live particle" (the controller's logs/shift/ of that
+	## plan). ReferenceBridgeWalks makes
 	## the condition's tests in its own _enter_alone, so the differential
 	## against it holds none of them. A change that acts only in a cell no
 	## scene of the rest suite lays fails no test of that suite while the
