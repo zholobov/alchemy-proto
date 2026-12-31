@@ -1,0 +1,7 @@
+pack of .superpowers/sdd/2026-12-30-pass-speed-hygiene at head d2e54b7
+files in the folder: 147 (8898725 bytes)
+already in the tree by their bytes, not packed: 3 (1044 bytes)
+compiled Python, left out: 0
+packed: 144 (8897681 bytes) and _MANIFEST.tsv
+archive: 2026-12-30-pass-speed-hygiene.tar.xz, 302452 bytes, sha256 54add43aaa8db1ff32f04417c12a83aa8642f55d41898345589b883488a003c8
+expected 144, unpacked 144: missing 0, unexpected 0, differing 0; the manifest unpacked equal: True
