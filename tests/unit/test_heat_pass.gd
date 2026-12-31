@@ -2430,13 +2430,16 @@ static func _test_heat_relaxed_cells_second_run_in_a_tick() -> Dictionary:
 	## within one tick finds the ticks equal and the rule off"). The scene of
 	## heat_relaxed_cells_count: 24 by 8 of air at ambient, three chunks in a
 	## row, the bottom row's 24 cells listed, one pass with relax_by_marks
-	## true (as made) and one sleeper; no run moves or marks anything. Run 1:
-	## mark_all, begin_tick (ticks 1), run: no record, 24. Run 2: begin_tick
-	## (ticks 2, nothing active or marked), run: the record at ticks 1 = 2 -
-	## 1, the rule on, every chunk passed by: 0. Run 3: no begin_tick, run:
-	## the record at ticks 2, the sleeper at 2, not one less: the rule off,
-	## 24. Run 4: begin_tick (ticks 3), run: the record run 3 wrote at ticks
-	## 2 = 3 - 1, the rule on: 0. Expected [24, 0, 24, 0].
+	## true (as made) and one sleeper; no run moves or marks anything.
+	## Run 1: mark_all, begin_tick (ticks 1), run: no record, 24.
+	## Run 2: begin_tick (ticks 2, nothing active or marked), run: the
+	## record at ticks 1, and 1 = 2 - 1: the rule on, every chunk passed
+	## by: 0.
+	## Run 3: no begin_tick, run: the record at ticks 2, the sleeper at 2,
+	## not one less: the rule off, 24.
+	## Run 4: begin_tick (ticks 3), run: the record run 3 wrote at ticks 2,
+	## and 2 = 3 - 1: the rule on, 0.
+	## Expected [24, 0, 24, 0].
 	## Break: the ticks clause taking the record at the sleeper's ticks as
 	## well as one less: run 3 finds the rule on and reads 0.
 	var p := H.make_props()
@@ -3130,33 +3133,37 @@ static func _test_heat_clamped_cell_let_through_is_the_reference() -> Dictionary
 	## cell's right pair, then its down pair (one chunk: no pair crosses in
 	## from a chunk the pass does not visit); a pair with an empty cell is
 	## out at the thermal-mass test and counted nowhere, which settles row
-	## 0 and every pair below row 1. At (0, 1) its right pair (0, 1)-(1, 1)
-	## comes first: the wall, thermal mass (8_252_293 * 115_343) >> 20 =
-	## 907_749, at temperature (4_155_788 << 22) / 907_749 = 19_202_046,
-	## against air at (1378 << 22) / 301 = 19_201_830, difference 216; the
-	## clamp 907_749 * 301 / (4 * 908_050) = 273_232_449 / 3_632_200 = 75,
-	## and (75 * 216) >> 22 = 16_200 >> 22 = 0: put out, clamped_pairs 1, no
-	## conductivity formed. At (1, 1) its right pair (1, 1)-(2, 1): (2, 1)
-	## at (1754 << 22) / 301 = 24_441_226, difference 5_239_396, the clamp
-	## 301 * 301 / (4 * 602) = 90_601 / 2408 = 37, and (37 * 5_239_396) >>
-	## 22 = 193_857_652 >> 22 = 46: let through; the conductivity of (2, 1),
-	## then of (1, 1), each ((ONE * 20_971) >> 20) * ONE / ONE = 20_971 for
-	## air ONE, conductivities_formed 2; k = 20_971 / 10 = 2097 above the
-	## clamp, so q = 46. (2, 1)'s own pairs hold an empty cell. Behind the
-	## run: the wall 4_155_788, (1, 1) 1378 + 46 = 1424, (2, 1) 1754 - 46 =
-	## 1708; the product's [clamped_pairs, conductivities_formed] [1, 2],
-	## the reference's [0, 0] (its walk counts neither); the two worlds and
-	## sleepers alike (PassSpeedHelpers.worlds_differ: energies, the hash
-	## and the flags). The passes are new because a pass that formed the
-	## cell's conductivity in an earlier substep holds the same value while
-	## the cell's slots stand: only a new scratch, whose conductivities are
-	## 0, or a changed cell shows a stamp set where none was formed.
+	## 0 and every pair below row 1.
+	## At (0, 1) its right pair (0, 1)-(1, 1) comes first. The wall's
+	## thermal mass is (8_252_293 * 115_343) >> 20 = 907_749, its
+	## temperature (4_155_788 << 22) / 907_749 = 19_202_046; the air's is
+	## (1378 << 22) / 301 = 19_201_830; the difference is 216. The clamp is
+	## 907_749 * 301 / (4 * 908_050) = 273_232_449 / 3_632_200 = 75, and
+	## (75 * 216) >> 22 = 16_200 >> 22 = 0: put out, clamped_pairs 1, no
+	## conductivity formed.
+	## At (1, 1) its right pair (1, 1)-(2, 1). (2, 1) is at
+	## (1754 << 22) / 301 = 24_441_226, the difference 5_239_396, the clamp
+	## 301 * 301 / (4 * 602) = 90_601 / 2408 = 37, and
+	## (37 * 5_239_396) >> 22 = 193_857_652 >> 22 = 46: let through. The
+	## conductivity of (2, 1), then of (1, 1), each
+	## ((ONE * 20_971) >> 20) * ONE / ONE = 20_971 for air ONE, is formed:
+	## conductivities_formed 2; k = 20_971 / 10 = 2097 is above the clamp,
+	## so q = 46. (2, 1)'s own pairs hold an empty cell.
+	## Behind the run: the wall 4_155_788, (1, 1) 1378 + 46 = 1424, and
+	## (2, 1) 1754 - 46 = 1708; the product's [clamped_pairs,
+	## conductivities_formed] [1, 2], the reference's [0, 0] (its walk
+	## counts neither); the two worlds and sleepers alike
+	## (PassSpeedHelpers.worlds_differ: energies, the hash and the flags).
+	## The passes are new because a pass that formed the cell's
+	## conductivity in an earlier substep holds the same value while the
+	## cell's slots stand: only a new scratch, whose conductivities are 0,
+	## or a changed cell shows a stamp set where none was formed.
 	## Break: a pair put out setting both its cells' conductivity stamps
 	## without forming their conductivities: at (1, 1)-(2, 1) the stamp of
-	## (1, 1) stands, its conductivity is the new scratch's 0, so k =
-	## min(20_971, 0) / 10 = 0 and nothing moves: (1, 1) 1378 and (2, 1)
-	## 1754 in the product against 1424 and 1708 in the reference, and
-	## conductivities_formed reads 1.
+	## (1, 1) stands, its conductivity is the new scratch's 0, so
+	## k = min(20_971, 0) / 10 = 0 and nothing moves: (1, 1) 1378 and
+	## (2, 1) 1754 in the product against 1424 and 1708 in the reference,
+	## and conductivities_formed reads 1.
 	var got := _clamped_then_through(HeatPass.new())
 	var ref := _clamped_then_through(ReferenceHeatPass.new())
 	var wa: CellWorld = got[0]
