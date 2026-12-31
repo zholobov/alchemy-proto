@@ -2045,7 +2045,7 @@ static func in_place_lines(text: String, label: String) -> PackedStringArray:
 	## the words "In place" inside a sentence, a doc comment, a comment
 	## behind code and a comment "# In place of ..." are not marker lines.
 	## A doc line `## In place:` and a marker behind code, which it does not
-	## take, are refused by the guard guard_in_place_no_near_miss
+	## take, are refused by guard_in_place_no_near_miss
 	## (in_place_near_misses), with every other line that looks like a
 	## marker and is not one (`#In place:`, `# in place:`, `# In-place:`).
 	## A line's end is stripped as its head is (strip_edges on both sides):
@@ -2180,8 +2180,8 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## off) equal IN_PLACE_COPIES entry for entry, in the files' order by
 	## name and each file's lines in the file's order, a line that stands
 	## several times listed that many times; and that every script read was
-	## scanned. A copy added without its marker is not seen here (its
-	## differential is its holder); a marker added, removed or reworded, or
+	## scanned. A copy added without its marker is not seen here (the test
+	## that holds the copy is its holder); a marker added, removed or reworded, or
 	## two exchanged, is, and the list changes with it in the same commit.
 	## The scanner proves itself on a fixture of its own: two marker lines in
 	## a file of src/cells, one indented and one at the line's head, two more
