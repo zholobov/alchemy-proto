@@ -341,9 +341,10 @@ const PROPS_MUST_SCAN: PackedStringArray = [
 
 ## The markers' guard (pass-speed design 2026-12-28, section 15; round 2's
 ## R2-L14): the directory whose scripts it reads, the start of a marker
-## line behind its indentation, and the marker lines of src/cells as
-## the forms' tasks wrote them (Tasks 1 to 9 of the round 2 plan, each
-## file's lines under the form that wrote them), `file: text`.
+## line behind its indentation, and the marker lines of src/cells,
+## `file: text`, each file's lines under the forms or the places outside
+## them whose copies they mark (_test_in_place_copies_listed names those
+## places).
 const IN_PLACE_DIR := "res://src/cells/"
 const IN_PLACE_PREFIX := "# In place:"
 const IN_PLACE_COPIES: PackedStringArray = [
@@ -362,7 +363,17 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	# gas_displacement.gd: form F1, the displacement by arrays
 	"gas_displacement.gd: # In place: the exit's test",
 	"gas_displacement.gd: # In place: the exit's test",
-	# gas_field.gd: form F6, the bodies' flood fill
+	# gas_field.gd: rule W5, refresh_list's chains, and form F6, the bodies' flood fill
+	"gas_field.gd: # In place: CellWorld.mass_of",
+	"gas_field.gd: # In place: CellWorld.thermal_mass",
+	"gas_field.gd: # In place: CellWorld.thermal_mass_of",
+	"gas_field.gd: # In place: CellWorld.room",
+	"gas_field.gd: # In place: CellWorld.thermal_mass",
+	"gas_field.gd: # In place: GasField._kind_from",
+	"gas_field.gd: # In place: GasField.tau_of",
+	"gas_field.gd: # In place: CellWorld.e_ambient",
+	"gas_field.gd: # In place: GasField._density_from",
+	"gas_field.gd: # In place: GasField._perm_from",
 	"gas_field.gd: # In place: the neighbour's scan (right)",
 	"gas_field.gd: # In place: the neighbour's scan (down)",
 	"gas_field.gd: # In place: the neighbour's scan (left)",
@@ -407,7 +418,11 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	"heat_pass.gd: # In place: CellWorld.thermal_mass_of",
 	"heat_pass.gd: # In place: CellWorld.mass_of",
 	"heat_pass.gd: # In place: CellWorld.conductivity_of",
-	# liquid_bridge.gd: forms F1 (the build's entries, its drop, the blob's test) and F5 (the apply)
+	# liquid_bridge.gd: forms F1 (the build's entries, its drop, the blob's test) and F5 (the apply), the
+	# condition at the head of the build's two direct entries and _drop_liquid's whole-cell drop
+	"liquid_bridge.gd: # In place: LiquidBridge._take",
+	"liquid_bridge.gd: # In place: LiquidBridge._enter_escaped",
+	"liquid_bridge.gd: # In place: LiquidBridge._enter_overflow",
 	"liquid_bridge.gd: # In place: the entry into an empty cell",
 	"liquid_bridge.gd: # In place: LiquidBridge._enter_slots",
 	"liquid_bridge.gd: # In place: LiquidBridge._take",
@@ -446,6 +461,9 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.compact",
+	"liquid_bridge.gd: # In place: CellWorld.compact",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
+	"liquid_bridge.gd: # In place: CellWorld.energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.gas_quantity",
 	"liquid_bridge.gd: # In place: CellWorld.room",
 	"liquid_bridge.gd: # In place: CellWorld.is_room_taking",
@@ -2038,37 +2056,42 @@ static func first_difference(want: PackedStringArray, got: PackedStringArray) ->
 
 static func _test_in_place_copies_listed() -> Dictionary:
 	## The markers' guard (pass-speed design 2026-12-28, section 15; the
-	## round 2 plan's R2-L14 and Task 11). Each of the forms F1 to F9 is
-	## written once in src/cells, and where a form repeats the statements of
-	## a law function in its loop, a line `# In place: ...` stands above the
-	## copy: a change to such a law function is made in the function and in
-	## each copy (the form's differential test fails until both are changed),
-	## and the list below is where the copies of the forms F1 to F9 are
-	## found. It is not every copy of law text in src/cells: three places
-	## repeat a law function's text with no marker and are not in it (no
-	## marker is added to them here; whether they get one is the owner's
-	## call). GasField.refresh_list (round 1's rule W5) writes the chains of
-	## refresh_cell's functions in place, its doc comment naming them; its
-	## holder is gas_field_refresh_list_is_refresh_cell (test_gas_field.gd),
-	## which compares refresh_list with refresh_cell cell for cell.
-	## LiquidBridge._drop_liquid drops a cell of liquid alone in the world's
-	## own words (liquid_energy_share and compact, its doc comment says);
-	## its holder is rest_direct_paths_write_the_worlds_own_words
-	## (test_liquid_bridge_rest.gd), which drops seven cells by
+	## round 2 plan's R2-L14 and Task 11). Where src/cells repeats the
+	## statements of a law function in a loop, a line `# In place: ...`
+	## stands above the copy: a change to such a law function is made in the
+	## function and in each copy (the copy's holder fails until both are
+	## changed), and the list below is where the copies are found. Each of
+	## the forms F1 to F9 is written once in src/cells, held by its
+	## differential test. Three places outside the forms are marked too,
+	## each with its holder. GasField.refresh_list (round 1's rule W5)
+	## writes the chains of mass_of, thermal_mass, thermal_mass_of, room,
+	## _kind_from, tau_of, e_ambient, _density_from and _perm_from in place;
+	## gas_field_refresh_list_is_refresh_cell (test_gas_field.gd) holds them,
+	## comparing refresh_list with refresh_cell and with the static laws cell
+	## for cell (room by the laws alone: refresh_cell writes room in place
+	## too). LiquidBridge._drop_liquid drops a cell of liquid alone in the
+	## world's own words (compact, liquid_energy_share and energy_share);
+	## rest_direct_paths_write_the_worlds_own_words
+	## (test_liquid_bridge_rest.gd) holds them, dropping seven cells by
 	## _drop_liquid and by CellWorld's own functions on a second world and
-	## compares every word. And the condition at the head of the two direct
+	## comparing every word. The condition at the head of the two direct
 	## entries in LiquidBridge.build (an open cell, the escaped cursor's
-	## entry not this cell's, no overflow entry for the cell) repeats the
-	## tests by which _enter_escaped and _enter_overflow find nothing for
-	## the cell (and, in its first term, _take's test of a sky cell); it
-	## has no holder named: ReferenceBridgeWalks makes the same tests in
-	## its _enter_alone and calls the product's _enter_escaped and
-	## _enter_overflow, so a change of those functions that the condition
-	## does not follow moves both builds alike, and whether a scene of the
-	## rest suite's differentials against ReferenceLiquidBridge (whose own
-	## copies of the general functions a law change would change too)
-	## meets a cell such a change decides depends on the change. A marker
-	## has one of
+	## entry not this cell's, no overflow entry for the cell) repeats, in
+	## its three terms, _take's test of a sky cell and the tests by which
+	## _enter_escaped and _enter_overflow find nothing for the cell. A
+	## change of those tests parts from the condition only where it makes
+	## the general functions act in a cell the condition hands to a direct
+	## entry, and the rest suite's differentials against
+	## ReferenceLiquidBridge (whose own copies of the general functions the
+	## change is made in too) hold the condition there:
+	## rest_crowd_of_laid_readbacks_three_ways for _take's test (an open
+	## cell under a sky cell taken for a sky cell) and for _enter_overflow's
+	## (an overflow entry entered in the cell before its own when that
+	## cell's merge names a key), rest_gas_painted_into_a_resting_cell for
+	## _enter_escaped's (an escaped entry entered in the cell before its
+	## own); ReferenceBridgeWalks makes the condition's tests in its own
+	## _enter_alone, so the differential against it holds none of them. A
+	## marker has one of
 	## two forms (the round's rulings PS2-R6 and PS2-R19): `# In place:
 	## <Class>.<function>` for a function that is in src (one line for each
 	## function written in at that place, a nested one included, the calling
@@ -2098,11 +2121,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## src/liquids or a directory whose name begins with "cells") is not this
 	## guard's: its file is neither scanned nor listed. Break: a marker
 	## removed from heat_pass.gd (its `# In place:
-	## CellWorld.conductivity_of`: 102 marker lines against the 103 pinned,
-	## the first difference at 53, the pinned "heat_pass.gd: # In place:
+	## CellWorld.conductivity_of`: 118 marker lines against the 119 pinned,
+	## the first difference at 63, the pinned "heat_pass.gd: # In place:
 	## CellWorld.conductivity_of" against the tree's "liquid_bridge.gd: # In
-	## place: the entry into an empty cell"); or a marker added (104 against
-	## 103), one reworded or two exchanged (103 lines, the first difference
+	## place: LiquidBridge._take"); or a marker added (120 against
+	## 119), one reworded or two exchanged (119 lines, the first difference
 	## at the place); or the scanner's file loop one short (24 of the 25
 	## scripts read scanned, the lines alike); or the scanner stripping a
 	## line's head alone (strip_edges(true, false)): the fixture's two lines

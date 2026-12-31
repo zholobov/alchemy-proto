@@ -815,6 +815,9 @@ func build(sleep: ChunkSleep, messages: PackedStringArray) -> void:
 			_add_gas(cell, int(e["substance"]), int(e["amount"]), int(e["energy"]), refused, sleep, messages)
 			carried_at += 1
 		var entered := -1
+		# In place: LiquidBridge._take
+		# In place: LiquidBridge._enter_escaped
+		# In place: LiquidBridge._enter_overflow
 		if mask_a[cell] == CellWorld.MASK_OPEN and not (escaped_at < esc_n and esc[escaped_at] == cell) and (no_overflow or not _overflow_of.has(cell)):
 			# The cell's merge slots in use: how many, their sum, and
 			# whether each holds an amount above 0.
@@ -1813,6 +1816,7 @@ func _drop_liquid(cell: int) -> void:
 			massive = true
 		s += 1
 	if alone:
+		# In place: CellWorld.compact
 		for k in range(held):
 			var i := base + k
 			_dropped_sub[i] = world.substance[i]
@@ -1822,6 +1826,8 @@ func _drop_liquid(cell: int) -> void:
 			world.owner[i] = CellWorld.OWNER_NONE
 		_dropped_n[cell] = held
 		world.count[cell] = 0
+		# In place: CellWorld.liquid_energy_share
+		# In place: CellWorld.energy_share
 		if massive:
 			world.energy[cell] = 0
 		return

@@ -329,7 +329,10 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 			var a := w_amount[i]
 			var sub := w_sub[i]
 			var own := w_owner[i]
+			# In place: CellWorld.mass_of
 			var m := (a * dens[sub]) >> FixedMath.FRAC_SHIFT
+			# In place: CellWorld.thermal_mass
+			# In place: CellWorld.thermal_mass_of
 			cap += (m * heat_cap[sub]) >> FixedMath.FRAC_SHIFT
 			if own == CellWorld.OWNER_GAS:
 				q += a
@@ -349,13 +352,16 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 				liquid += a
 		sole[cell] = gas_sub if gas_n == 1 else -1
 		var cell_mask := w_mask[cell]
+		# In place: CellWorld.room
 		var room := 0
 		if cell_mask == CellWorld.MASK_WALL:
+			# In place: CellWorld.thermal_mass
 			var ws := w_wall[cell]
 			cap += (dens[ws] * heat_cap[ws]) >> FixedMath.FRAC_SHIFT
 		else:
 			room = maxi(0, FixedMath.FRAC_ONE - taken)
 		var solid := powder + body
+		# In place: GasField._kind_from
 		var k := KIND_FREE
 		if cell_mask == CellWorld.MASK_WALL:
 			k = KIND_WALL
@@ -368,6 +374,8 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 		if k != kind[cell]:
 			kind[cell] = k
 			kinds_changed = true
+		# In place: GasField.tau_of
+		# In place: CellWorld.e_ambient
 		var e := w_energy[cell]
 		var t := FixedMath.FRAC_ONE
 		if cap != 0 and e != 0:
@@ -375,7 +383,9 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 		tau[cell] = t
 		capacity[cell] = (maxi(room, CellWorld.R_MIN_Q) * t) >> FixedMath.FRAC_SHIFT
 		quantity[cell] = q
+		# In place: GasField._density_from
 		density[cell] = 0 if q == 0 else ((mass * FixedMath.FRAC_ONE / q) * t) >> FixedMath.FRAC_SHIFT
+		# In place: GasField._perm_from
 		if k == KIND_WALL or k == KIND_CLOSED:
 			perm[cell] = 0
 		elif k != KIND_PILE or solid <= 0:
