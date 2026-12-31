@@ -107,6 +107,7 @@ static func run_tests() -> Array:
 		_test_slot_of_no_amount_is_said_at_every_tick(),
 		_test_sky_slot_three_ways(),
 		_test_direct_entries_beside_a_sky_cell_three_ways(),
+		_test_direct_entries_beside_an_entered_cell_three_ways(),
 		_test_entries_waiting_for_the_pool(),
 		_test_waiting_entries_are_handed_again_at_a_tick_of_no_build(),
 		_test_lost_spawns_are_said_at_a_tick_of_no_build(),
@@ -1611,6 +1612,278 @@ static func _test_direct_entries_beside_a_sky_cell_three_ways() -> Dictionary:
 		BESIDE_TICKS, ", ".join(first), ", ".join(second), BESIDE_SKY_CELLS * (ONE / 4), str(seen),
 		"none" if held_wrong.is_empty() else "; ".join(held_wrong.slice(0, 6)), "none" if parted.is_empty() else "; ".join(parted), _said(result)]
 	return H.result("rest_direct_entries_beside_a_sky_cell_three_ways", ok, msg)
+
+
+## direct_entries_beside_an_entered_cell_three_ways: the room, 11 by 8
+## (a ring world: its open cells x 1 to 9, y 1 to 6); the two cells with
+## an overflow entry, (2, 2) and (4, 5), and the two with an escaped
+## entry, (6, 2) and (8, 5), none in a border column or row, no two
+## adjacent and no two sharing a neighbour; the seven sides in the order
+## the test names them; for each side the cell that takes the build's
+## first direct entry, emptied of its air, and the cell that takes the
+## second, with its air (around the first overflow cell the left and the
+## above cell take the first entry and the right and the below cell the
+## second, around the second the other way round; around the first
+## escaped cell the left and the right cell take the first entry and the
+## above cell the second, around the second the other way round); the
+## amount of each overflow entry and of each escaped entry; and the
+## run's ticks. Each cell is written as x + ENTERED_WIDTH y, each named
+## cell as its entered cell and a step to the side.
+const ENTERED_WIDTH := 11
+const ENTERED_HEIGHT := 8
+const ENTERED_OVER_A := 2 + 2 * ENTERED_WIDTH
+const ENTERED_OVER_B := 4 + 5 * ENTERED_WIDTH
+const ENTERED_ESC_A := 6 + 2 * ENTERED_WIDTH
+const ENTERED_ESC_B := 8 + 5 * ENTERED_WIDTH
+const ENTERED_OVERFLOW: Array[int] = [ENTERED_OVER_A, ENTERED_OVER_B]
+const ENTERED_ESCAPED: Array[int] = [ENTERED_ESC_A, ENTERED_ESC_B]
+const ENTERED_SIDES: PackedStringArray = ["left of an overflow cell", "right of an overflow cell", "above an overflow cell",
+	"below an overflow cell", "left of an escaped cell", "above an escaped cell", "right of an escaped cell"]
+const ENTERED_FIRST: Array[int] = [ENTERED_OVER_A - 1, ENTERED_OVER_B + 1, ENTERED_OVER_A - ENTERED_WIDTH, ENTERED_OVER_B + ENTERED_WIDTH,
+	ENTERED_ESC_A - 1, ENTERED_ESC_B - ENTERED_WIDTH, ENTERED_ESC_A + 1]
+const ENTERED_SECOND: Array[int] = [ENTERED_OVER_B - 1, ENTERED_OVER_A + 1, ENTERED_OVER_B - ENTERED_WIDTH, ENTERED_OVER_A + ENTERED_WIDTH,
+	ENTERED_ESC_B - 1, ENTERED_ESC_A - ENTERED_WIDTH, ENTERED_ESC_B + 1]
+const ENTERED_OVER := ONE / 16
+const ENTERED_ESCAPE := ONE / 8
+const ENTERED_TICKS := 3
+
+
+static func _beside_entries_readback(w: CellWorld, p: CellProps) -> BridgeReadback:
+	## The merge of the room of the entered cells: water ONE in each cell
+	## of ENTERED_FIRST (one slot: an empty cell's fill within the
+	## portion's bound), water ONE / 2 in each of ENTERED_SECOND (one slot
+	## beside the cell's air: two portions of six, every amount above 0);
+	## in each cell of ENTERED_OVERFLOW four slots, sand, ash and gravel
+	## as sediment and mercury as liquid, ONE / 16 each in the order of
+	## their ids, and a fifth key, water ENTERED_OVER, as its overflow
+	## entry (the five keys of _five_keys' cell, water the fifth); and for
+	## each cell of ENTERED_ESCAPED an escaped entry of air ENTERED_ESCAPE at
+	## ambient, the list cell-ascending. The four entered cells take no
+	## direct entry (an overflow cell is in the overflow list, an escaped
+	## cell the escaped cursor's next), and every named cell's first merge
+	## slot names a key.
+	var r := _blank(w)
+	for cell in ENTERED_FIRST:
+		_lay(w, p, r, cell, H.WATER, KIND_LIQUID, ONE)
+	for cell in ENTERED_SECOND:
+		_lay(w, p, r, cell, H.WATER, KIND_LIQUID, ONE / 2)
+	var over: Array[Dictionary] = []
+	for cell in ENTERED_OVERFLOW:
+		_lay(w, p, r, cell, H.SAND, KIND_SEDIMENT, ONE / 16)
+		_lay(w, p, r, cell, H.ASH, KIND_SEDIMENT, ONE / 16)
+		_lay(w, p, r, cell, H.GRAVEL, KIND_SEDIMENT, ONE / 16)
+		_lay(w, p, r, cell, H.MERCURY, KIND_LIQUID, ONE / 16)
+		over.append({"cell": cell, "substance": H.WATER, "kind": KIND_LIQUID, "amount": ENTERED_OVER,
+			"energy": w.ambient_energy_of(ENTERED_OVER, H.WATER, p)})
+		r.live += 1
+	r.overflow = over
+	for cell in ENTERED_ESCAPED:
+		r.escaped_cell.append(cell)
+		r.escaped_substance.append(H.AIR)
+		r.escaped_amount.append(ENTERED_ESCAPE)
+		r.escaped_energy.append(w.ambient_energy_of(ENTERED_ESCAPE, H.AIR, p))
+	return r
+
+
+static func _beside_entries(mode: int) -> CellTick:
+	## The room of the entered cells under a tick: a ring world of
+	## ENTERED_WIDTH by ENTERED_HEIGHT, every open cell holding air ONE at
+	## ambient, the seven cells of ENTERED_FIRST emptied of their air. A
+	## stub solver hands two readbacks laid alike
+	## (_beside_entries_readback) in turn, so that every build is made on
+	## another object than the last's.
+	var p := L.props()
+	var w := L.ring_world(ENTERED_WIDTH, ENTERED_HEIGHT, p)
+	for cell in ENTERED_FIRST:
+		for s in range(w.count[cell]):
+			w.amount[cell * CellWorld.SLOTS + s] = 0
+		w.compact(cell)
+		w.set_ambient(cell, p)
+	var t := CellTick.new(w, p, Vessel.new())
+	t.heat = WordsBehindBuild.new()
+	var stub := StubLiquidSolver.new()
+	for _turn in range(2):
+		stub.laid.append(_beside_entries_readback(w, p))
+	t.solver = stub
+	return dress(t, mode)
+
+
+static func _entered_label(cell: int) -> String:
+	## A named cell of the room of the entered cells as the test's message
+	## says it: its side, its entry and its place.
+	var at := ENTERED_FIRST.find(cell)
+	var entry := "first"
+	if at < 0:
+		at = ENTERED_SECOND.find(cell)
+		entry = "second"
+	return "%s %s (%d, %d)" % [ENTERED_SIDES[at], entry, cell % ENTERED_WIDTH, cell / ENTERED_WIDTH]
+
+
+static func _behind_build(words: Array, cell: int) -> Array:
+	## A cell's words (_slot_words' list) in the world's words as a
+	## WordsBehindBuild kept them.
+	var base := cell * CellWorld.SLOTS
+	var sub: PackedInt32Array = words[0]
+	var amt: PackedInt64Array = words[1]
+	var own: PackedInt32Array = words[2]
+	var solv: PackedInt32Array = words[3]
+	var count: PackedInt32Array = words[4]
+	var energy: PackedInt64Array = words[5]
+	return [sub.slice(base, base + CellWorld.SLOTS), amt.slice(base, base + CellWorld.SLOTS), own.slice(base, base + CellWorld.SLOTS),
+		solv.slice(base, base + CellWorld.SLOTS), count[cell], energy[cell]]
+
+
+static func _entered_parted(a: Array, b: Array) -> PackedStringArray:
+	## The cells of the room of the entered cells whose words two runs'
+	## builds left differently (each run's world's words as its
+	## WordsBehindBuild kept them, _behind_build): the fourteen named
+	## cells by their labels (_entered_label), then how many other cells.
+	var named: Array[int] = []
+	for k in range(ENTERED_SIDES.size()):
+		named.append_array([ENTERED_FIRST[k], ENTERED_SECOND[k]])
+	var parted := PackedStringArray()
+	for cell in named:
+		if _behind_build(a, cell) != _behind_build(b, cell):
+			parted.append(_entered_label(cell))
+	var others := 0
+	var cells: PackedInt32Array = a[4]
+	for cell in range(cells.size()):
+		if not named.has(cell) and _behind_build(a, cell) != _behind_build(b, cell):
+			others += 1
+	if others > 0:
+		parted.append("%d other cell(s)" % others)
+	return parted
+
+
+static func _entered_held(w: CellWorld) -> PackedStringArray:
+	## The named cells of the room of the entered cells that do not hold,
+	## going into a build, what their entry asks: a cell of ENTERED_FIRST
+	## that holds a portion the liquid does not own, and a cell of
+	## ENTERED_SECOND that holds none; each by its label (_entered_label).
+	var wrong := PackedStringArray()
+	for k in range(ENTERED_SIDES.size()):
+		for cell: int in [ENTERED_FIRST[k], ENTERED_SECOND[k]]:
+			var kept := 0
+			for s in range(w.count[cell]):
+				if w.owner[cell * CellWorld.SLOTS + s] != LIQUID:
+					kept += 1
+			if (kept > 0) == (cell == ENTERED_FIRST[k]):
+				wrong.append("%s holds %d portion(s) the liquid does not own" % [_entered_label(cell), kept])
+	return wrong
+
+
+static func _test_direct_entries_beside_an_entered_cell_three_ways() -> Dictionary:
+	## The two direct entries of LiquidBridge.build's step 3 take an open
+	## cell beside a cell with an overflow entry or an escaped entry, and
+	## the entry is entered in its own cell by the general functions
+	## (_enter_overflow, _enter_escaped), as the bridge as it was enters
+	## it. The condition at the head of the two entries repeats the tests
+	## by which _enter_escaped and _enter_overflow find a cell's entries
+	## (a cell with an entry never takes a direct one), and a change of
+	## one of those tests that gives an entry to a cell beside its own,
+	## made in the product and in ReferenceLiquidBridge's copy and not in
+	## the condition, loses the entry where that cell takes a direct
+	## entry: the build parts from the bridge as it was there alone.
+	## Before this test the suite caught such a change, where it did, by
+	## where the crowd's stream laid its cells (the plan
+	## 2026-12-31-entry-terms-hygiene, Task 2's brief, "The gap, as
+	## measured"); this scene lays a direct entry of each kind on each
+	## side by hand. The room of the entered cells
+	## (_beside_entries): two cells with an overflow entry (four merge
+	## slots in use and a fifth key in the overflow list) and two with an
+	## escaped entry of air, no two adjacent or sharing a neighbour; an
+	## open cell on each of the four sides of an overflow cell and left
+	## of, above and right of an escaped cell, seven sides, each with one
+	## cell emptied of its air and laid water ONE (the first direct entry:
+	## no portion held, the fill within the bound) and one keeping its air
+	## and laid water ONE / 2 (the second: its portions and slots six or
+	## fewer), so every named cell's first merge slot names a key, which
+	## is what each changed law asks of the cell it enters an entry in.
+	## Three ticks, the stub handing two readbacks laid alike in turn, so
+	## every build is made. The three runs stand alike at every tick; and
+	## the scene is met on the fast run, cell by cell and build by build:
+	## going into each build each cell of ENTERED_FIRST holds no portion
+	## the liquid does not own and each of ENTERED_SECOND holds at least
+	## one (its air) (_entered_held), which shows the entry each takes as
+	## in direct_entries_beside_a_sky_cell_three_ways; and behind each
+	## tick [entered_alone, entered_open] = [7, 7] (the fourteen named
+	## cells are the only open cells the merge names that have no entry,
+	## a cell takes one entry a build), the line "tick build: cell <c>
+	## holds a fifth substance, raise MERGE_SLOTS" said for each of the
+	## two overflow cells (its entry entered there), and the world's air 47
+	## cells of ONE (the room's 54 open cells less the seven emptied) and
+	## two escaped entries of ENTERED_ESCAPE a build more (each entered).
+	## A cell that held the wrong portions is named by its label in the
+	## message (a scene with one side's first cell aired and another
+	## side's second cell emptied, their merges swapped with them, reads
+	## [7, 7] and fails here by those two cells:
+	## logs/task-2/variant-swapped.log of the plan
+	## 2026-12-31-entry-terms-hygiene). On a difference the message names,
+	## for the built and the was run, the first build whose words in a
+	## named cell parted from the fast run's and the cells that did, by
+	## side and entry; it reads the world as each build left it
+	## (WordsBehindBuild), since behind a whole tick the gas pass has
+	## carried a difference of a quantum of air through the room (read
+	## behind the tick, the first change below names more named cells
+	## than its side's two, and other cells besides:
+	## logs/task-2/variant-after-tick.log of the same plan). Break: change
+	## _enter_overflow's test to enter a cell's overflow entry in the cell
+	## on any one of its four sides when that cell's first merge slot
+	## names a key, or _enter_escaped's to enter an escaped entry in the
+	## cell left of or above its own on the same terms, in the product and
+	## in the reference, and leave the condition (that side's two cells
+	## part in the was run by build 0: the same plan's
+	## logs/task-2/mutation-<change>.log, one for each of the six; with the
+	## condition changed alike the three runs stand alike,
+	## logs/task-2/control-<change>.log). The same change for the cell
+	## right of an escaped cell ends in the build's closing assertion that
+	## the escaped list is cell-ascending
+	## (logs/task-2/mutation-escaped-right.log: the run is invalid).
+	var seen: Array = []
+	var first_parted := {}
+	var fast_of := {}
+	var held_wrong := PackedStringArray()
+	var hold := func(state: Dictionary, mode: int) -> void:
+		if mode == FAST:
+			var t: CellTick = state["tick"]
+			for line in _entered_held(t.world):
+				held_wrong.append("into build %d: %s" % [seen.size(), line])
+	var note := func(state: Dictionary, mode: int) -> void:
+		var t: CellTick = state["tick"]
+		var words: Array = (t.heat as WordsBehindBuild).words
+		if mode == FAST:
+			fast_of["words"] = words
+			var fifth := 0
+			for cell in ENTERED_OVERFLOW:
+				if t.messages.has("tick build: cell %d holds a fifth substance, raise MERGE_SLOTS" % cell):
+					fifth += 1
+			seen.append([t.bridge.entered_alone, t.bridge.entered_open, fifth, H.total_amount(t.world, H.AIR)])
+		elif not first_parted.has(MODES[mode]):
+			var cells := _entered_parted(fast_of["words"], words)
+			if not cells.is_empty():
+				first_parted[MODES[mode]] = "%s by build %d: %s" % [MODES[mode], seen.size() - 1, ", ".join(cells)]
+	var script: Array = []
+	for _n in range(ENTERED_TICKS):
+		script.append_array([hold, 1, note])
+	var result := run_alike(_beside_entries, script)
+	var air := ((ENTERED_WIDTH - 2) * (ENTERED_HEIGHT - 2) - ENTERED_FIRST.size()) * ONE
+	var each: Array = []
+	for k in range(ENTERED_TICKS):
+		each.append([ENTERED_FIRST.size(), ENTERED_SECOND.size(), ENTERED_OVERFLOW.size(), air + (k + 1) * ENTERED_ESCAPED.size() * ENTERED_ESCAPE])
+	var parted := PackedStringArray()
+	for key: String in first_parted:
+		parted.append(String(first_parted[key]))
+	var first := PackedStringArray()
+	var second := PackedStringArray()
+	for k in range(ENTERED_SIDES.size()):
+		first.append(_entered_label(ENTERED_FIRST[k]))
+		second.append(_entered_label(ENTERED_SECOND[k]))
+	var ok: bool = (_alike(result) and result["counts"] == [ENTERED_TICKS, 0, 0] and seen == each and parted.is_empty()
+		and held_wrong.is_empty())
+	var msg := "expected the three runs of the room of the entered cells alike over %d ticks, every build made, going into each build of the fast run no portion but the liquid's in the cells of the first direct entry (%s) and one at least in those of the second (%s), and behind each tick [entered_alone, entered_open, the fifth-substance lines of the overflow cells, the world's air] = %s; got %s; the cells that held otherwise: %s; the named cells parted from the fast run's: %s; %s" % [
+		ENTERED_TICKS, ", ".join(first), ", ".join(second), str(each), str(seen),
+		"none" if held_wrong.is_empty() else "; ".join(held_wrong.slice(0, 6)), "none" if parted.is_empty() else "; ".join(parted), _said(result)]
+	return H.result("rest_direct_entries_beside_an_entered_cell_three_ways", ok, msg)
 
 
 static func _full_pool(mode: int) -> CellTick:
@@ -3458,3 +3731,22 @@ static func _test_premises_of_the_walks_are_asserted() -> Dictionary:
 	var ok: bool = found == [1, 1, 1, 1]
 	var msg := "expected one asserting line each in build (no liquid-owned portion left behind step 1; the slots handed on are the slots in use), in _form_set_energy (four slots a cell) and in _init (a slot for each merge slot); got %s" % str(found)
 	return H.result("rest_premises_of_the_walks_are_asserted", ok, msg)
+
+
+class WordsBehindBuild extends HeatPass:
+	## The heat pass of the room of the entered cells
+	## (direct_entries_beside_an_entered_cell_three_ways): before it runs
+	## it keeps a copy of the world's words, the six arrays _slot_words
+	## reads, as the tick's build left them (CellTick.run_tick runs heat
+	## first behind the build, the tick's input events and the sleeper's
+	## begin, and the scene queues no event), and then runs as HeatPass
+	## does. So the test names the cells two runs' builds entered
+	## differently before a pass spreads the difference (the gas pass
+	## moves a quantum of air through the whole room in one tick).
+	var words: Array = []
+
+	func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+			boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+		words = [world.substance.duplicate(), world.amount.duplicate(), world.owner.duplicate(), world.solvent.duplicate(),
+			world.count.duplicate(), world.energy.duplicate()]
+		super(world, props, burner_cells, boundary_cells, sleep)
