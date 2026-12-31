@@ -3,6 +3,7 @@ extends RefCounted
 ## Unit tests for chunk activity (spec 6.7).
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const P := preload("res://tests/unit/pass_speed_helpers.gd")
 
 
 static func run_tests() -> Array:
@@ -12,6 +13,8 @@ static func run_tests() -> Array:
 		_test_partial_chunks_on_odd_sizes(),
 		_test_starts_awake_and_mark_all(),
 		_test_neighbour_woken(),
+		_test_quiet_fill_is_the_walk(),
+		_test_quiet_begin_count(),
 	]
 
 
@@ -197,3 +200,113 @@ static func _test_neighbour_woken() -> Dictionary:
 			fresh, fresh_record, first, woken_active, woken, quiet_active, quiet, again, all_record, all_marked,
 			centre, nine.active_count(), around]
 	return H.result("chunk_sleep_neighbour_woken", ok, msg)
+
+
+static func _test_quiet_fill_is_the_walk() -> Dictionary:
+	## Rule W8 (pass-speed design 2026-12-28, 16.5): a begin_tick that finds
+	## no chunk marked fills active and neighbour_woken with 0 and counts
+	## the tick, where the walk would give the same. Two pairs of sleepers,
+	## the first of each pair with quiet_fill on (as made), the second with
+	## it off: 24 by 24 is (24 + 7) / 8 = 3 chunks by 3, 9 chunks, so 2^9 =
+	## 512 sets of chunks; 20 by 12 is (20 + 7) / 8 = 3 by (12 + 7) / 8 = 2,
+	## 6 chunks, 64 sets, the last column of chunks 20 - 16 = 4 cells wide
+	## and the last row 12 - 8 = 4 cells tall. Each pair's first begin_tick
+	## spends the construction's marks (every flag of changed 1, so both
+	## walk). Then for every set, by its bits in chunk order: the first cell
+	## of each chunk of the set ((c % chunks_x) * 8, (c / chunks_x) * 8) is
+	## marked on both, begin_tick on both, then begin_tick on both again
+	## with nothing marked, so the fill meets the active and neighbour_woken
+	## the marked tick left. Behind the marked tick: a set of one chunk or
+	## more holds a changed flag of 1, so the first sleeper walks as the
+	## second does; the empty set holds none, the first fills and the
+	## second's walk finds no changed flag in any chunk's 3 by 3, so active
+	## comes out 0 everywhere and neighbour_woken (1 only where active is
+	## 1) too: the flags equal. Behind the second: the marked tick cleared
+	## changed and nothing was marked since, so the first fills
+	## (quiet_begin 1) and the second walks (its switch off, quiet_begin 0)
+	## to the same zeros; heat_active, heat_cycles and heat_ticks are
+	## touched by neither; each begin_tick counts one tick on both, so
+	## ticks equal. Every set passes every check: [512, 64]. No randomness.
+	## Break: the fill without neighbour_woken.fill(0): a set leaves a
+	## neighbour_woken of 1 behind its marked tick unless every chunk beside
+	## a marked one is marked, which in a connected grid of chunks is the
+	## empty set and the whole one alone: [2, 2], fewer than 512.
+	var good: Array[int] = []
+	var first_bad := ""
+	for size: Vector2i in [Vector2i(24, 24), Vector2i(20, 12)]:
+		var filling := ChunkSleep.new(size.x, size.y)
+		var walking := ChunkSleep.new(size.x, size.y)
+		walking.quiet_fill = false
+		filling.begin_tick()
+		walking.begin_tick()
+		var n := 0
+		for chunk_set in range(1 << filling.chunk_count):
+			var bad := ""
+			for c in range(filling.chunk_count):
+				if chunk_set & (1 << c) != 0:
+					var cell := (c / filling.chunks_x) * CellWorld.CHUNK * size.x + (c % filling.chunks_x) * CellWorld.CHUNK
+					filling.mark_cell(cell)
+					walking.mark_cell(cell)
+			for second: bool in [false, true]:
+				filling.begin_tick()
+				walking.begin_tick()
+				var what := P.sleepers_differ(filling, walking)
+				if what == "" and filling.ticks != walking.ticks:
+					what = "ticks %d against %d" % [filling.ticks, walking.ticks]
+				if what == "" and second and (filling.quiet_begin != 1 or walking.quiet_begin != 0):
+					what = "quiet_begin %d and %d behind the quiet tick" % [filling.quiet_begin, walking.quiet_begin]
+				if bad == "" and what != "":
+					bad = "%s tick: %s" % ["the quiet" if second else "the marked", what]
+			if bad == "":
+				n += 1
+			elif first_bad == "":
+				first_bad = "%d by %d, set %d, %s" % [size.x, size.y, chunk_set, bad]
+		good.append(n)
+	var ok := str(good) == "[512, 64]"
+	var msg := "expected every set good, [512, 64]; got %s, first bad: %s" % [str(good), first_bad]
+	return H.result("chunk_sleep_quiet_fill_is_the_walk", ok, msg)
+
+
+static func _quiet_sequence(fill: bool) -> String:
+	## A 24 by 24 sleeper with quiet_fill as given: mark_all(), begin_tick();
+	## begin_tick(); mark_cell(0), begin_tick(); begin_tick(). Returns
+	## [quiet_begin, ticks, active_count()] behind each begin_tick, as a
+	## string.
+	var s := ChunkSleep.new(24, 24)
+	s.quiet_fill = fill
+	var reads: Array = []
+	s.mark_all()
+	s.begin_tick()
+	reads.append([s.quiet_begin, s.ticks, s.active_count()])
+	s.begin_tick()
+	reads.append([s.quiet_begin, s.ticks, s.active_count()])
+	s.mark_cell(0)
+	s.begin_tick()
+	reads.append([s.quiet_begin, s.ticks, s.active_count()])
+	s.begin_tick()
+	reads.append([s.quiet_begin, s.ticks, s.active_count()])
+	return str(reads)
+
+
+static func _test_quiet_begin_count() -> Dictionary:
+	## Rule W8's count, quiet_begin: 1 when the last begin_tick filled, else
+	## 0. A 24 by 24 sleeper, 3 chunks by 3. mark_all() sets every changed
+	## flag, so the first begin_tick walks (quiet_begin 0, ticks 1) and
+	## every chunk is active by its own mark: 9. It cleared changed, so the
+	## second finds no chunk marked and fills (quiet_begin 1, ticks 2,
+	## active 0). mark_cell(0) marks chunk 0, the corner: the third walks
+	## (quiet_begin 0, ticks 3), and active is chunk 0 and its neighbours in
+	## range, chunks 1, 3 and 4: 4. The fourth finds nothing marked and
+	## fills (quiet_begin 1, ticks 4, active 0). Reads [quiet_begin, ticks,
+	## active_count()]: [0, 1, 9], [1, 2, 0], [0, 3, 4], [1, 4, 0]. With
+	## quiet_fill false every begin_tick walks, quiet_begin 0, and the walk
+	## of a tick with nothing marked gives active 0 as the fill does: [0, 1,
+	## 9], [0, 2, 0], [0, 3, 4], [0, 4, 0].
+	## Break: the fill without ticks += 1: the second reads [1, 1, 0].
+	var on := _quiet_sequence(true)
+	var off := _quiet_sequence(false)
+	var ok := (on == "[[0, 1, 9], [1, 2, 0], [0, 3, 4], [1, 4, 0]]"
+		and off == "[[0, 1, 9], [0, 2, 0], [0, 3, 4], [0, 4, 0]]")
+	var msg := ("expected [[0, 1, 9], [1, 2, 0], [0, 3, 4], [1, 4, 0]] with quiet_fill on and "
+		+ "[[0, 1, 9], [0, 2, 0], [0, 3, 4], [0, 4, 0]] with it off; got %s and %s") % [on, off]
+	return H.result("chunk_sleep_quiet_begin_count", ok, msg)

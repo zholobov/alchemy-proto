@@ -21,8 +21,8 @@ extends RefCounted
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 ## The keys of run_pair's passed, one a rule that passes work by: w1 to w4
-## of round 1, then w6 (rule W6) and w7 (rule W7).
-const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7"]
+## of round 1, then w6 (rule W6), w7 (rule W7) and w8 (rule W8).
+const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7", "w8"]
 
 
 static func no_passed() -> Dictionary:
@@ -36,13 +36,16 @@ static func no_passed() -> Dictionary:
 
 static func set_rules(t: CellTick, on: bool) -> void:
 	## The switches of the plan's rules, all on or all off, on the tick's
-	## own passes: round 1's four, then round 3's (W6
-	## PowderPass.head_return, W7 PowderPass.skip_unheld). The advection's
-	## own switch is not written: the gas pass writes it from pass_by_dead
-	## before every advection run.
+	## own passes and its sleeper: round 1's four, then round 3's (W6
+	## PowderPass.head_return, W7 PowderPass.skip_unheld, W8
+	## ChunkSleep.quiet_fill, on the tick's sleeper: a loaded tick has a new
+	## sleeper, so the call is made again on it). The advection's own switch
+	## is not written: the gas pass writes it from pass_by_dead before every
+	## advection run.
 	t.powder.pass_by_empty = on
 	t.powder.head_return = on
 	t.powder.skip_unheld = on
+	t.sleep.quiet_fill = on
 	t.gas.pass_by_dead = on
 	t.gas.sole_first = on
 	t.heat.by_marks = on
@@ -268,7 +271,9 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## by set_rules(t, false) never reaches the last of these: its
 	## pass_by_empty is false too, so _find_holders flags every chunk and W7
 	## passes nothing by whatever skip_unheld holds; the stop holds an off
-	## run whose W1 is on. With `was`
+	## run whose W1 is on. It stops too when the off run's
+	## sleep.quiet_begin is not 0 (rule W8 filled the off run's flags). With
+	## `was`
 	## (round 2's third tick, R2-L6: the scene built a third time,
 	## set_references, every rule on: the tick the round started from),
 	## `was` is stepped with the pair and, behind the pair's
@@ -290,7 +295,10 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## W6 acts in a tick with no chunk active, where nothing changes: the
 	## substeps the on run did not begin; an off run whose W6 is on reads 0
 	## there, and the scene's assertion of w6 above 0 fails, so no stop is
-	## needed). On every tick it adds fast_counts(on) into
+	## needed) and w8 on.sleep.quiet_begin (rule W8 acts in a begin_tick
+	## that finds no chunk marked, where nothing was written since the
+	## begin_tick before: 1 when the on run's sleeper filled). On every tick
+	## it adds fast_counts(on) into
 	## fast and, with `was`, fast_counts(was) into was_fast (a count holds
 	## its last run's figure through a tick in which its pass returned
 	## early, so a sum is read only as 0 or above 0). Returns {diff_tick
@@ -333,6 +341,8 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 		if what == "" and off.powder.substeps_walked != off.powder.substeps_begun:
 			what = "the off run's powder.substeps_walked is %d, not %d" % [off.powder.substeps_walked,
 				off.powder.substeps_begun]
+		if what == "" and off.sleep.quiet_begin != 0:
+			what = "the off run's sleep.quiet_begin is %d, not 0" % off.sleep.quiet_begin
 		if what != "":
 			out["diff_tick"] = tick
 			out["what"] = what
@@ -352,6 +362,7 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 		for count_name: String in on_counts:
 			fast[count_name] += on_counts[count_name]
 		passed["w6"] += off.powder.substeps_begun - on.powder.substeps_begun
+		passed["w8"] += on.sleep.quiet_begin
 		var hw_on := on.world.state_hash()
 		if hw_on != before:
 			passed["w1"] += off.powder.walked_chunks - on.powder.walked_chunks

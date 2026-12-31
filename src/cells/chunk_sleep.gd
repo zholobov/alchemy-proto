@@ -58,6 +58,13 @@ var heat_cycles := 0
 ## correction of 2026-12-28; ruling PS-R16). Not state: nothing hashes or
 ## saves it.
 var heat_ticks := 0
+## Rule W8's switch (pass-speed design 2026-12-28, 16.5): begin_tick() with
+## no chunk marked fills active and neighbour_woken with 0 in place of its
+## walk. false walks, as before. Not state: nothing hashes or saves it.
+var quiet_fill := true
+## Rule W8's count: 1 when the last begin_tick() filled, else 0; written by
+## every begin_tick(). Not state: nothing hashes or saves it.
+var quiet_begin := 0
 
 ## World width in cells, for chunk_of.
 var _width: int
@@ -106,7 +113,21 @@ func mark_all() -> void:
 func begin_tick() -> void:
 	## Computes active from changed, and neighbour_woken with it (1 where
 	## the chunk comes out active and its own changed flag was 0), then
-	## clears changed and counts the tick.
+	## clears changed and counts the tick; with no chunk marked and
+	## quiet_fill on, fills the two with 0 in place of the walk (rule W8).
+	# Rule W8 (design 16.5): with no chunk marked, the walk gives a chunk
+	# active 1 only where the chunk or a neighbour was marked, so nowhere,
+	# and neighbour_woken 1 only where active is 1, so nowhere; changed is
+	# already clear. The fill writes those zeros and counts the tick, as
+	# the walk would. It leans on changed holding 0 or 1 alone (mark_cell
+	# and mark_all write 1, begin_tick clears to 0).
+	if quiet_fill and not changed.has(1):
+		active.fill(0)
+		neighbour_woken.fill(0)
+		ticks += 1
+		quiet_begin = 1
+		return
+	quiet_begin = 0
 	for c in range(chunk_count):
 		var cx := c % chunks_x
 		var cy := c / chunks_x

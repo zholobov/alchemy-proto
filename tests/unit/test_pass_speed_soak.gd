@@ -600,13 +600,17 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	## the blobs) queued on both for the next tick, which falls into the
 	## cells the slab's settling left empty, and the pair run until asleep
 	## again or for 60 ticks. Asserts: no difference in either part, the
-	## first part asleep (asleep_tick at 0 or above), and w1 and w6 above 0
-	## over both. Why W1 passes work by: the slab lies in the vessel's bottom
-	## chunk rows; the chunks above and beside it that its marks wake hold
-	## no powder, and the rest rule passes them by. Why W6 does: the first
+	## first part asleep (asleep_tick at 0 or above), and w1, w6 and w8
+	## above 0 over both. Why W1 passes work by: the slab lies in the
+	## vessel's bottom chunk rows; the chunks above and beside it that its
+	## marks wake hold no powder, and the rest rule passes them by. Why W6 does: the first
 	## part ends behind the first tick whose passes find no chunk active
 	## (asleep_tick), in which the on run's powder pass returns at its head
-	## (substeps_begun 0) and the off run's begins its 3 substeps. fast["flood_cells"]
+	## (substeps_begun 0) and the off run's begins its 3 substeps. Why W8
+	## does: the tick whose passes find no chunk active is a tick whose
+	## begin_tick found no chunk marked (a marked chunk is active by its own
+	## mark, and nothing inside a tick writes active), so the on run's
+	## sleeper filled there (quiet_begin 1). fast["flood_cells"]
 	## above 0 in the first part (_flooded; the gas pass's first run, which
 	## makes its field, is the first part's).
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
@@ -614,7 +618,9 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	## by state_hash; or set_rules not writing gas.pass_by_dead: the second
 	## part stops at tick 15, the off run's gas.advection.passed_segments 50;
 	## or set_rules not writing powder.head_return: w6 reads 0 over both
-	## parts.
+	## parts; or set_rules not writing sleep.quiet_fill: the first part
+	## stops at the tick it falls asleep, the off run's sleep.quiet_begin
+	## 1.
 	var on := _thin_pour()
 	var off := _off(_thin_pour())
 	var was := _was(_thin_pour())
@@ -629,9 +635,9 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	_add_passed(sum, r1)
 	_add_passed(sum, r2)
 	var ok: bool = (r1["diff_tick"] == -1 and r2["diff_tick"] == -1 and r1["asleep_tick"] >= 0 and int(sum["w1"]) > 0
-		and int(sum["w6"]) > 0 and _was_clean(r1) and _was_clean(r2) and _flooded(r1))
-	var msg := "expected no difference in either part or its third tick, every form's count 0 in the third, the first asleep, w1 and w6 above 0 over both and flood_cells above 0 in the first; got first %s; second %s; w1 over both %d, w6 %d" % [
-		P.said(r1), P.said(r2), sum["w1"], sum["w6"]]
+		and int(sum["w6"]) > 0 and int(sum["w8"]) > 0 and _was_clean(r1) and _was_clean(r2) and _flooded(r1))
+	var msg := "expected no difference in either part or its third tick, every form's count 0 in the third, the first asleep, w1, w6 and w8 above 0 over both and flood_cells above 0 in the first; got first %s; second %s; w1 over both %d, w6 %d, w8 %d" % [
+		P.said(r1), P.said(r2), sum["w1"], sum["w6"], sum["w8"]]
 	return H.result("soak_sleeps_and_wakes", ok, msg)
 
 
