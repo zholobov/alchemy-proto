@@ -6,7 +6,7 @@ The working folder of the plan `docs/superpowers/plans/2026-12-30-entry-conditio
 
 - `progress.md`: the ledger, with the controller's rulings E-R1 to E-R7.
 - `task-1-review.md` and `task-1-fix1-recheck.md`: the task's review (Opus, high effort) and the fix round's scoped re-check (Sonnet, high effort), word for word.
-- `2026-12-30-entry-condition-beside-sky.tar.xz`: every file of the folder under the path it had there: the brief, the implementer's report and hand-backs, the two review packages, the logs (`logs/task-1/`, `logs/controller/`), and the mutation specs and tools (`scratch-tools/`). A document that names `logs/task-1/<name>` "of the plan `2026-12-30-entry-condition-beside-sky`" names a file of this archive. `_MANIFEST.tsv` inside it lists every file with its size and git blob hash.
+- `2026-12-30-entry-condition-beside-sky.tar.xz`: every other file of the folder under the path it had there (the two review files above stand in this folder as plain files and are not packed twice; the manifest names where they stand): the ledger, the brief, the implementer's report and hand-backs, the two review packages, the logs (`logs/task-1/`, `logs/controller/`), and the mutation specs and tools (`scratch-tools/`). A document that names `logs/task-1/<name>` "of the plan `2026-12-30-entry-condition-beside-sky`" names a file of this archive. `_MANIFEST.tsv` inside it lists every file with its size and git blob hash.
 - `pack_entry_condition_beside_sky.py.txt` and `pack-report.txt`: how the archive was made and proven (the script of the two earlier packs with the plan's name changed: every unpacked file's blob hash compared with the manifest's).
 
 ## The gap
@@ -66,4 +66,4 @@ One implementer (Opus, high effort), one reviewer (Opus, high effort): spec comp
 
 ## The close
 
-The finishing menu was put to the owner on 2026-12-31 with the branch at the commit that holds this folder. Nothing was merged or pushed by this plan without the owner's word.
+The finishing menu was put to the owner on 2026-12-31 at about 00:33 with the branch at `0189e3f`. The owner answered at about 01:08: "merge and push". The controller committed this section with the archive packed once more, fast-forwarded `experiment/blocky-grid` in the owner's worktree to that commit and pushed it. The unit suite was not run again for it: the merged head differs from `8a0971b`, the commit the suite read 1154 of 1154 on, in record documents under `docs/superpowers/sdd-records/` alone, and no test reads that folder. The working folder is deleted after the push, and the branch `feature/pass-speed-hygiene` is kept.
