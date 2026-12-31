@@ -1,0 +1,14 @@
+#!/bin/bash
+# The paint probe's run of record (the hygiene plan's Task 4, Step 4): runs of
+# tests/perf/passes/paint_probe.gd in the checkout, one at a time, no -d, each
+# with a time limit, the commit, the date and uptime written before it and
+# uptime after it in its log.
+# Usage: bash run.sh.txt <first run> <last run>
+R=/Users/zholobov/src/gd-alchemy-proto
+L=$R/tests/perf/passes/gates/paint-probe
+cd "$R" || exit 1
+for r in $(seq "$1" "$2"); do
+  n="run-$r.log"
+  { echo "paint probe, run $r, commit $(git rev-parse --short HEAD) with the probe uncommitted, $(date)"; uptime; timeout 900 godot --path . --headless --script tests/perf/passes/paint_probe.gd < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+  echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+done

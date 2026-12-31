@@ -1,0 +1,74 @@
+"""The paint probe's run of record, summarised (the hygiene plan's Task 4).
+
+Reads run-<n>.log beside this script (the logs run.sh.txt wrote) and
+prints, for each scene, each run's figures and the median of the three:
+the kept takes' means of total, powder, gas and heat in ms over the paint
+ticks and over the ticks after them, forms and references, the probe's
+ratios forms over references of powder and total, and the paint's
+displacement's mean microseconds a blob in both forms with the probe's
+ratio. Each run's loads (uptime's 1-minute figure before and after) and its
+equality lines are printed with it. Every figure is copied from a log line;
+the medians are of the three runs' figures.
+Usage: python3 -B summarize.py.txt <the folder of the logs> <first run> <last run>
+"""
+import re
+import statistics
+import sys
+
+folder = sys.argv[1]
+runs = list(range(int(sys.argv[2]), int(sys.argv[3]) + 1))
+SPANS = ["total", "powder", "gas", "heat"]
+
+
+def read(n):
+    text = open(f"{folder}/run-{n}.log", encoding="utf-8").read()
+    loads = re.findall(r"load averages: ([0-9.]+)", text)
+    out = {"loads": (loads[0], loads[-1]), "exit": re.search(r"^exit (\d+)", text, re.M).group(1), "scenes": {}}
+    for block in re.split(r"^--- ", text, flags=re.M)[1:]:
+        scene = block.split(":", 1)[0]
+        s = {"equal": "the two state hashes are equal" in block, "differ": "DIFFER" in block}
+        s["hashes"] = re.search(r"forms (-?\d+), references (-?\d+)", block).groups()
+        for who in ["forms", "references"]:
+            for window in ["paint", "after"]:
+                line = re.search(rf"^  {who}, {window} ticks: (.*)$", block, re.M).group(1)
+                for key in SPANS:
+                    s[f"{who} {window} {key}"] = float(re.search(rf"{key} mean ([0-9.]+) ms", line).group(1))
+        for window in ["paint", "after"]:
+            line = re.search(rf"RATIO forms over references, {window} ticks, of the means: (.*)$", block, re.M).group(1)
+            for key in ["powder", "total"]:
+                s[f"ratio {window} {key}"] = float(re.search(rf"{key} [0-9.]+ / [0-9.]+ ms = ([0-9.]+)", line).group(1))
+        s["product us"] = float(re.search(r"GasDisplacement.run \(the product\): mean ([0-9.]+) us", block).group(1))
+        s["reference us"] = float(re.search(r"ReferenceGasDisplacement.run \(the reference\): mean ([0-9.]+) us", block).group(1))
+        s["ratio displacement"] = float(re.search(r"RATIO product over reference of the means a blob: ([0-9.]+)", block).group(1))
+        s["word for word"] = "equal word for word" in block
+        s["blobs"] = re.search(r"the paint's displacement: (\d+) blobs, (\d+) cells in all.*?; (\d+) of them not", block).groups()
+        out["scenes"][scene] = s
+    return out
+
+
+data = {n: read(n) for n in runs}
+for n in runs:
+    d = data[n]
+    print(f"run {n}: exit {d['exit']}, load before {d['loads'][0]}, after {d['loads'][1]} (log run-{n}.log)")
+print()
+keys = []
+for who in ["forms", "references"]:
+    for window in ["paint", "after"]:
+        for key in SPANS:
+            keys.append((f"{who} {window} {key}", "ms", "%.3f"))
+for window in ["paint", "after"]:
+    for key in ["powder", "total"]:
+        keys.append((f"ratio {window} {key}", "forms over references", "%.4f"))
+keys += [("product us", "us a blob, GasDisplacement.run", "%.1f"), ("reference us", "us a blob, ReferenceGasDisplacement.run", "%.1f"),
+         ("ratio displacement", "product over reference", "%.4f")]
+for scene in ["stroke", "pour"]:
+    print(f"== {scene}")
+    for n in runs:
+        s = data[n]["scenes"][scene]
+        print(f"  run {n}: hashes forms {s['hashes'][0]}, references {s['hashes'][1]}; equality line {'equal' if s['equal'] and not s['differ'] else 'NOT EQUAL'}; "
+              f"displacement {s['blobs'][0]} blobs, {s['blobs'][1]} cells, {s['blobs'][2]} not the log's blob, worlds left {'equal word for word' if s['word for word'] else 'NOT EQUAL'}")
+    print("  %-32s %-40s %10s %10s %10s %10s" % ("figure", "unit", *[f"run {n}" for n in runs], "median"))
+    for key, unit, fmt in keys:
+        values = [data[n]["scenes"][scene][key] for n in runs]
+        print("  %-32s %-40s %10s %10s %10s %10s" % (key, unit, *[fmt % v for v in values], fmt % statistics.median(values)))
+    print()
