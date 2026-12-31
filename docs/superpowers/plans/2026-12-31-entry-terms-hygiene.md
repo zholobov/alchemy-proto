@@ -105,6 +105,68 @@
 
 ---
 
-### Task 2: The entry condition's other two terms
+### Task 2: A three-way test of the direct entries beside a cell with an escaped or an overflow entry
 
-*The task's text is written when the runs of "The gap, as measured" are in (they were being made as Task 1 was dispatched): the controller adds it in a commit of its own before the task is dispatched.*
+**Seat:** Opus, high effort.
+
+#### The gap, as measured
+
+The condition at the head of the two direct entries in `LiquidBridge.build` (`src/cells/liquid_bridge.gd`, the line under the three markers `# In place: LiquidBridge._take`, `# In place: LiquidBridge._enter_escaped`, `# In place: LiquidBridge._enter_overflow`) hands a cell to a direct entry only when the law gives the cell no escaped entry (`not (escaped_at < esc_n and esc[escaped_at] == cell)`) and no overflow entry (`no_overflow or not _overflow_of.has(cell)`). The two terms repeat the tests by which `_enter_escaped` and `_enter_overflow` find the cell's entries. A change of one of those tests parts from its copy only where it gives an entry to a cell the copy says has none and that cell takes a direct entry: so what matters is on which side of the entry's own cell such a cell stands. Until now each term was held for one change (the entry entered in the cell before its own: the hygiene plan's mutations 15 and 18).
+
+The controller tried each term on each side, in a scratch copy of `0a534e6` (`/private/tmp/claude-501/s/920716249564/scratchpad/terms/`: the specs under `specs/`, the logs under `logs/`), each change made in the law function and in `ReferenceLiquidBridge`'s copy with the condition left, each run the rest suite (43 tests):
+
+| change | what the law is changed to | the run |
+|---|---|---|
+| `overflow-left`, `-right`, `-above`, `-below` | an overflow entry is entered in the cell on that side of its own (`- 1`, `+ 1`, `- width`, `+ width`) when that cell's merge names a key, else in its own | valid; `rest_crowd_of_laid_readbacks_three_ways` fails in each (25 to 27 steps differing in the world's words), and `rest_direct_paths_write_the_worlds_own_words` in `-right` |
+| `escaped-left`, `escaped-above` | an escaped entry is entered in the cell left of or above its own when that cell's merge names a key, else in its own | valid; the crowd test fails in each, and `rest_direct_paths_write_the_worlds_own_words` in `-left` |
+| `escaped-right` | the same for the cell right of its own | INVALID (the wrapper counts 40 script error lines); every one of its 20 `SCRIPT ERROR` lines is `LiquidBridge.build: the escaped list is not cell-ascending`, the build's closing assertion: the direct entry leaves the entry behind the cursor |
+| an escaped entry entered below its own cell | cannot be written over one cursor on a cell-ascending list for some entries and not others; the plain shift (`specs/shift/escaped-below.json`) ends in the same closing assertion (`logs/shift/rest-escaped-below.log`: INVALID, the wrapper counts 82 lines) | |
+
+Each of the seven has a control (the condition changed alike; logs `logs/test_liquid_bridge_rest-<change>-control.log`): in six the crowd test passes, and in `escaped-left`'s it fails on its pinned figures with 0 steps differing, so in every control the three runs stand alike and each failure above is the condition's. (`rest_direct_paths_write_the_worlds_own_words`, which pins what the entries leave, fails in six of the seven controls: the law is changed.)
+
+Two more things the runs showed:
+- The plain shifts (the entry function reads the entries of the cell on one side and nothing else: `specs/shift/`, eight) each fail 2 to 6 tests, and each run is INVALID: the escaped ones by the closing assertion (the wrapper counts 60 to 82 lines), the overflow ones by the twin's `LiqApply: SET_ENERGY on a cell without a live particle` (4 lines), since they put an entry into a cell with no liquid. That is why the changes above enter an entry on a side only "when that cell's merge names a key". The hygiene plan's own run of its mutation 16 was of this kind (its archived log is INVALID, 4 script error lines); no document cites it.
+- So no change tried passes the suite. But one test alone, the crowd, is what catches four of the six valid changes, and it catches them by where its stream of numbers happens to lay its cells: nothing in it says that a direct entry stands on each side of an entered cell (`CROWD_MET` names no such thing). A later change of the crowd's laying could lose a side without a failing test.
+
+This task gives each of the six valid changes a hand-laid holder, as the plan `2026-12-30-entry-condition-beside-sky` gave `_take`'s test (`rest_direct_entries_beside_a_sky_cell_three_ways`, the model for this one).
+
+**Files:**
+- Modify: `tests/unit/test_liquid_bridge_rest.gd` (the new test, its scene and helpers; `run_tests()` lists it)
+- Modify: `tests/unit/test_static_guards.gd` (the comment above `guard_in_place_copies_listed` alone: no code, `IN_PLACE_COPIES` unchanged)
+- Modify: `tests/COVERAGE.md` (the new test's row beside `rest_direct_entries_beside_a_sky_cell_three_ways`'s; the F1 row's and the guard's rows' words on the entry condition; the `Run:` line's total), `docs/superpowers/specs/2026-12-28-pass-speed-design.md` (section 15's sentence on the entry condition)
+- Not changed: anything under `src/`, `tests/unit/reference_liquid_bridge.gd`, `CLAUDE.md`, the scenes and pinned figures of the suite's other tests
+
+**Interfaces:**
+- Consumes: in `tests/unit/test_liquid_bridge_rest.gd`, `run_alike(make: Callable, script: Array) -> Dictionary`, `_alike`, `_said`, the scene `_beside_sky(mode: int) -> CellTick` with `_beside_sky_readback`, `_beside_held`, `_beside_parted` and `_beside_label` (the model: read them first), and how the suite's other scenes lay an escaped entry and an overflow entry in a stub's readback (`_crowd_readback`; the scene of `rest_fifth_substance_three_ways`). The controller's fourteen specs, read-only: `/private/tmp/claude-501/s/920716249564/scratchpad/terms/specs/{overflow-left,overflow-right,overflow-above,overflow-below,escaped-left,escaped-above,escaped-right}.json` and the same names with `-control`; the tool that applies one, `terms/bin/mutate.py` (`apply|restore <spec> <tree>`); `terms/bin/run_terms.sh` as a model of a runner (it does not copy the checkout's test file into the tree: yours must).
+- Produces: `_test_direct_entries_beside_an_entered_cell_three_ways()`, result name `rest_direct_entries_beside_an_entered_cell_three_ways`.
+
+- [ ] **Step 1: Read the model.** `_test_direct_entries_beside_a_sky_cell_three_ways` and everything it calls, its comment's form, and its rows in `tests/COVERAGE.md`. Read the condition and the two entry functions in `src/cells/liquid_bridge.gd` (`build`'s head, `_enter_escaped`, `_enter_overflow`) and their copies in `tests/unit/reference_liquid_bridge.gd`. Read two specs (`overflow-left.json`, `escaped-above.json`) so the changed laws are plain.
+
+- [ ] **Step 2: Lay the scene** `_beside_entries(mode: int) -> CellTick` (its readback by a helper of its own), on a hand-laid ring world with a stub solver, as `_beside_sky` is laid:
+  - two cells with an overflow entry (the cell's merge slots in use and a fifth key in the overflow list) and two cells with an escaped entry (of a gas-phase substance), no two of the four adjacent and no two sharing a neighbour, none in a border column or row;
+  - around each overflow cell, the cells left of, right of, above and below it are open cells that take a direct entry: around the first, the left and the above cell by the first direct entry (`entered_alone`: the cell holds no portion going in) and the right and the below cell by the second (`entered_open`: the cell keeps its air); around the second, the other way round. So each of the four sides has a cell of each entry: eight named cells;
+  - around each escaped cell, the cells left of, above and right of it take a direct entry: around the first, left by the first entry, above by the second, right by the first; around the second, the other way round. Six named cells;
+  - each named cell's merge names a key (it holds liquid in the readback), which is what the changed laws ask of the cell that takes an entry;
+  - the run is three ticks with the script `[hold, 1, note]` a tick, as the model's.
+
+- [ ] **Step 3: Write the test**, listed in `run_tests()` behind the model. It asserts: the three runs alike (`_alike(result)`); `result["counts"] == [3, 0, 0]`; behind each tick the fast run's `[entered_alone, entered_open]` (pin the figures by a first run and write them as constants computed from the scene's lists where they can be); going into each build, each named cell of the first entry holds no portion the liquid does not own and each named cell of the second holds at least one (the model's `_beside_held`); and when the runs part, the message names the named cells that part by side and entry (the model's `_beside_parted` and `_beside_label`). The comment follows the model's form: what is held, the scene, the figures, the logs of Step 5 by name, and a `Break:` sentence.
+
+- [ ] **Step 4: Run the suite.** `GODOT_SAFE_TIMEOUT=900 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd -- --suite=test_liquid_bridge_rest < /dev/null`, logged as `logs/task-2/rest-suite.log`: `Total: 44  Passed: 44  Failed: 0`, 0 WARNING lines, the wrapper's last line saying it met no script error.
+
+- [ ] **Step 5: The mutation runs, in a scratch copy of your own** (`/private/tmp/claude-501/s/920716249564/scratchpad/terms/task-2-tree`: `git archive HEAD | tar -x -C <it>` in one command, the import in the next; your runner copies the checkout's `tests/unit/test_liquid_bridge_rest.gd` in before each run, applies one spec, runs the rest suite through the wrapper, restores, and compares the tree's three files with the checkout's). One run a spec, fourteen runs, logs `logs/task-2/mutation-<name>.log` and `logs/task-2/control-<name>.log`:
+  - `overflow-left`, `overflow-right`, `overflow-above`, `overflow-below`, `escaped-left`, `escaped-above`: the new test's own `[FAIL]` line, naming that side's two cells (one of each entry), and the wrapper's last line saying it met no script error;
+  - `escaped-right`: write down what the run shows. Expected: the wrapper calls it INVALID and the script error lines are the build's closing assertion, with the new scene's functions in a backtrace among them; if instead the run is valid, the new test must fail by its own line, and say so in the report;
+  - each control: the new test's message says the three runs are alike (it may still fail on its pinned figures, since the law is changed: say which figures), and no script error.
+
+  If a mutation's run shows the new test passing, the scene does not hold that side: go back to Step 2.
+
+- [ ] **Step 6: A scene variant, in the scratch copy alone**: the entries of one first-entry cell and one second-entry cell swapped (the one keeps its air, the other is emptied), the condition and the laws unchanged. Log `logs/task-2/variant-swapped.log`. Expected: the new test fails naming those two cells by the held check, with the three runs alike.
+
+- [ ] **Step 7: The whole unit suite**, in the checkout: `GODOT_SAFE_TIMEOUT=1500 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null`, logged as `logs/task-2/whole-suite.log`. Expected: `Total: 1157  Passed: 1157  Failed: 0`, 0 WARNING lines, the wrapper's last line saying it met no script error.
+
+- [ ] **Step 8: The documents.**
+  - `tests/unit/test_static_guards.gd`, the comment above `guard_in_place_copies_listed`: where it says what holds `_enter_overflow`'s and `_enter_escaped`'s tests, it now names the new test for an overflow entry entered in the cell on any one of the four sides of its own, and for an escaped entry entered in the cell left of or above its own (each when that cell's merge names a key; the logs by name, of this plan), keeps the crowd test and `rest_gas_painted_into_a_resting_cell` for what they were shown to hold, and says in one sentence each that an escaped entry entered right of or below its own cell ends in the build's closing assertion (the log of `escaped-right`; the controller's `logs/shift/rest-escaped-below.log`) and that the plain shifts end in an invalid run. Run `tests/godot_safe.sh ... -- --suite=test_static_guards` after the edit (log `logs/task-2/static-guards.log`, every test passing).
+  - `tests/COVERAGE.md`: the new test's row; every sentence that says the entry condition's other two terms are held "for one change" or the like; the `Run:` line's total 1 157.
+  - `docs/superpowers/specs/2026-12-28-pass-speed-design.md`, section 15: the sentence on what holds the entry condition.
+
+- [ ] **Step 9: Commit**, by path, in two commits: the test (`tests/unit/test_liquid_bridge_rest.gd`), then the documents (`tests/unit/test_static_guards.gd`, `tests/COVERAGE.md`, the design). Messages `test(bridge): the direct entries beside a cell with an escaped or an overflow entry, three ways` and `docs(coverage): the entry condition's other two terms held on the sides of an entered cell`, each with a body of two or three sentences and the two attribution lines.
