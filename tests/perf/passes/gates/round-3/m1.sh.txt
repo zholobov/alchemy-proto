@@ -15,12 +15,14 @@
 #   <trees folder> holds the imported trees "base", "start" and "head", each
 #   with its commit in a file TREE_COMMIT (README.md, "The trees");
 #   dry: print each round's order and run nothing. The gate's rounds: 1 to 6.
-P=$1
-L=$2
-if [ -z "$P" ] || [ -z "$L" ] || [ -z "$3" ] || [ -z "$4" ] || [ ! -d "$L" ]; then
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] || [ -z "$4" ]; then
   echo "usage: bash m1.sh.txt <trees folder> <logs folder> <first round> <last round> [dry]"
   exit 2
 fi
+# Both folders made absolute before any take (a take runs from inside its
+# tree); a folder that does not exist ends the script with status 2.
+P=$(cd "$1" && pwd) || exit 2
+L=$(cd "$2" && pwd) || exit 2
 TREES=(base start head)
 commit() { cat "$P/$1/TREE_COMMIT" 2>/dev/null || echo unknown; }
 order() { # <round>: the trees rotated left by round % 3

@@ -6,10 +6,10 @@ The scripts are text files: a shell script ends in `.sh.txt` and is run as `bash
 
 ## The trees
 
-A tree is the repository's text at one commit, unpacked by `git archive` into a folder of the trees' folder and imported before its first run. Three trees: `start` is `0a534e6` (the round's start), `base` is `40d9f59` (before the pass-speed work; gate M1 alone runs it), `head` is the round's head. Each tree carries its commit in a file `TREE_COMMIT` at its root, which every log's head line prints. The unpacking and the import are two commands, the first before the second (a command may not run what it unpacked), from the repository's root, for each tree:
+A tree is the repository's text at one commit, unpacked by `git archive` into a folder of the trees' folder and imported before its first run. Three trees: `start` is `0a534e6` (the round's start), `base` is `40d9f59` (before the pass-speed work; gate M1 alone runs it), `head` is the round's head. Each tree carries its commit in a file `TREE_COMMIT` at its root, which every log's head line prints. The unpacking and the import are two commands, the first before the second (a command may not run what it unpacked), from the repository's root, for each tree. The file's content is the full sha that `git rev-parse` gives (a short name such as `HEAD` is not read as a commit by `summarize.py.txt`), and `tar -C` needs the tree's folder made first:
 
 ```bash
-git archive --add-virtual-file=TREE_COMMIT:<commit> <commit> | tar -x -C <trees folder>/<tree>
+c=$(git rev-parse <commit>) && mkdir -p <trees folder>/<tree> && git archive --add-virtual-file=TREE_COMMIT:$c $c | tar -x -C <trees folder>/<tree>
 timeout 1800 godot --headless --import --path <trees folder>/<tree> < /dev/null
 ```
 
@@ -32,7 +32,7 @@ timeout 1800 godot --headless --import --path <trees folder>/<tree> < /dev/null
 
 ## The equality gate E4: `e4.sh.txt`
 
-`bash e4.sh.txt <trees folder> <logs folder>` (trees `start` and `head`). It runs, one at a time:
+`bash e4.sh.txt <trees folder> <logs folder>` (trees `start` and `head`; either folder may be given relative to the current folder, and a folder that does not exist, or a trees folder without `start` and `head`, ends the script with status 2 before any run). It runs, one at a time:
 
 | log | tree | probe |
 |---|---|---|
@@ -56,7 +56,7 @@ The definitions are the plan's ("The timing gates") and the design's (section 16
 
 - **A take** is one process of one probe on one tree, no `-d`. **A round** is one take a tree, the trees' order alternating between rounds. **A figure** is the mean the probe prints. **A gate's ratio** is the median over the rounds of the head's figure divided by the median of the start's.
 - Two trees (M2, M4, M5): round `r` runs `start head` rotated left by `r % 2` (odd rounds `head start`, even rounds `start head`). Three trees (M1): round `r` runs `base start head` rotated left by `r % 3`, so six rounds take each order twice.
-- Every timing script is run as `bash <script> <trees folder> <logs folder> <first round> <last round>`; a fifth argument `dry` prints each round's order and runs nothing. A run of record takes the gate's rounds in one go (`1 6` or `1 12`); a later round is announced before its figures are read.
+- Every timing script is run as `bash <script> <trees folder> <logs folder> <first round> <last round>`; a fifth argument `dry` prints each round's order and runs nothing. Either folder may be given relative to the current folder (each script makes both absolute before its first take); a folder that does not exist, or a missing argument, ends the script with status 2 before any take. A run of record takes the gate's rounds in one go (`1 6` or `1 12`); a later round is announced before its figures are read.
 
 | gate | script | rounds | trees | takes of a round (each tree, in the round's order) | log names | the figure | bound (head over start) |
 |---|---|---|---|---|---|---|---|
@@ -67,7 +67,7 @@ The definitions are the plan's ("The timing gates") and the design's (section 16
 
 The idle probe prints both its rows in every take; M4 reads the row with no chunk marked from its own takes and M2 the marked row from its own, so each gate's figures are of its own takes, made in turn with its other probe's.
 
-`summarize.py.txt` (`python3 -B summarize.py.txt <logs folder> [m1|m2|m4|m5|all]`) prints a block for each figure: every take's figure with its round, the round's order, the tree's commit (from the log's head line), the load before and after the take (`uptime`'s one-minute figure) and the probe's exit status; the least and the greatest load over the figure's takes; each tree's median with its least and greatest take; the ratio head over start of the medians and its bound (and in M1 head over base, with no bound, and start over base for reference); and the state hash the takes print, or `STATE HASHES DIFFER` with each take's. A take whose figure is missing is named and left out of the medians; no take is left out for its load. Below the gate's own number of rounds it says the figure is indicative and of how many rounds, and reads nothing against the bound; at the gate's rounds it prints whether the ratio is within the bound. Section 16.10 says what follows a miss: a miss of M1, M4 or M5 with the counts as designed is recorded and brought to the owner as a finding; a miss of M2 is looked into before the branch is offered.
+`summarize.py.txt` (`python3 -B summarize.py.txt <logs folder> [m1|m2|m4|m5|all]`) prints a block for each figure: every take's figure with its round, the round's order, the tree's commit (from the log's head line), the load before and after the take (`uptime`'s one-minute figure) and the probe's exit status; the least and the greatest load over the figure's takes; each tree's median with its least and greatest take; the ratio head over start of the medians and its bound (and in M1 head over base, with no bound, and start over base for reference); and the state hash the takes print, or `STATE HASHES DIFFER` with each take's, and `NO HASH` with each take of a hash-printing probe that printed none. A take is read only when its log ends its run with `exit 0` (the probes exit 0 whatever their own GATE lines say): a take whose probe exited otherwise, or left no `exit` line, is named `EXIT <status>: left out of the medians`, a take whose figure line is missing is named `MISSING`, and a missing log `NO LOG`; none of them enters the medians, and no take is left out for its load. The commit check: `start` must begin with `0a534e6` and `base` with `40d9f59`, and each tree, the head included, must have one commit over all its takes; a tree that does not is named on a `COMMIT CHECK` line. The verdict counts the takes read, the least over the trees, not the rounds that have a log. Where that count is below the gate's number, or a take's load before it was above 3, or the commit check flagged a tree, the block prints `INDICATIVE (<the reasons>): no reading against the bound`, the ratio still printed above it; else it prints whether the ratio is within the bound. Section 16.10 says what follows a miss: a miss of M1, M4 or M5 with the counts as designed is recorded and brought to the owner as a finding; a miss of M2 is looked into before the branch is offered.
 
 ## How a figure is read
 

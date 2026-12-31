@@ -20,9 +20,15 @@
 # Usage: bash e4.sh.txt <trees folder> <logs folder>
 #   <trees folder> holds the imported trees "start" and "head", each with its
 #   commit in a file TREE_COMMIT (README.md, "The trees").
-P=$1
-L=$2
-if [ -z "$P" ] || [ -z "$L" ] || [ ! -d "$P/start" ] || [ ! -d "$P/head" ] || [ ! -d "$L" ]; then
+if [ -z "$1" ] || [ -z "$2" ]; then
+  echo "usage: bash e4.sh.txt <trees folder with start and head> <logs folder>"
+  exit 2
+fi
+# Both folders made absolute before any run (a run goes from inside its
+# tree); a folder that does not exist ends the script with status 2.
+P=$(cd "$1" && pwd) || exit 2
+L=$(cd "$2" && pwd) || exit 2
+if [ ! -d "$P/start" ] || [ ! -d "$P/head" ]; then
   echo "usage: bash e4.sh.txt <trees folder with start and head> <logs folder>"
   exit 2
 fi

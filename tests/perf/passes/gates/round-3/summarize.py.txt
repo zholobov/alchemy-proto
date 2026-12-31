@@ -28,12 +28,23 @@ The figures (a figure is the mean the probe prints):
       after ticks:", its "total mean X ms" (at most 0.83) and its "powder
       mean X ms" (at most 0.67).
 
-A take whose figure is missing (the probe stopped, its line not printed) is
-named in its row and left out of the medians. No take is left out for its
-load. Below the gate's own number of rounds (six for M1 and M5, twelve for M2
-and M4) the block says the figure is indicative and of how many rounds, and
-reads no ratio against its bound; at the gate's rounds or more it prints
-whether the ratio is within the bound, the record's reading being the
+A take is read only when its log's "exit" line is "exit 0" (the probes exit
+0 whatever their own GATE lines say): a take whose probe exited otherwise, or
+left no exit line, is named in its row ("EXIT <status>: left out of the
+medians"), and a take whose figure is missing (its line not printed) is
+named "MISSING"; both are left out of the medians. No take is left out for
+its load. A take of a reader that reads a state hash and finds none is
+named "NO HASH". The trees' commits, read from the logs' head lines, are
+checked: start must begin with 0a534e6, base with 40d9f59, and each tree
+(head included) must have one commit over all its takes; a tree that does
+not is flagged "COMMIT CHECK".
+
+The verdict: the count of a figure's takes is the least, over its trees, of
+the takes read. Below the gate's own number (six for M1 and M5, twelve for M2
+and M4), or where a take's load before it was above 3 (README.md, "How a
+figure is read"), or where the commit check flagged a tree, the block says
+INDICATIVE with its reasons and reads no ratio against its bound; else it
+prints whether the ratio is within the bound, the record's reading being the
 controller's.
 
 Usage: python3 -B summarize.py.txt <logs folder> [m1|m2|m4|m5|all]"""
@@ -45,6 +56,10 @@ import sys
 
 L = sys.argv[1]
 WHAT = sys.argv[2] if len(sys.argv) > 2 else "all"
+# The commits the start's and the base's trees must be (section 16.10).
+EXPECTED = {"start": "0a534e6", "base": "40d9f59"}
+# The load before a take above which a figure is indicative (the plan).
+QUIET = 3.0
 
 
 def loads(text):
@@ -99,10 +114,17 @@ def idle_row(head):
 
 
 def gas_first(scene):
+    # The gas probe prints no state hash: this reader reads none (hashed()).
     def f(text):
-        m = re.search(r"--- %s:.*?\ntick +1: [^\n]*total +([0-9.]+) ms" % scene, text, re.S)
+        m = re.search(r"\ntick +1: [^\n]*total +([0-9.]+) ms", block(text, "--- %s:" % scene))
         return (float(m.group(1)) if m else None), None
     return f
+
+
+def hashed(reader):
+    """Whether the reader reads a state hash (every reader but the gas
+    probe's)."""
+    return reader.__qualname__.split(".")[0] != "gas_first"
 
 
 def paint_after(span):
@@ -165,8 +187,10 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
         return
     vals = {t: [] for t in trees}
     hashes = {}
+    no_hash = []
     commits = {t: set() for t in trees}
     every = []
+    before = []
     print("  | round | order | tree | commit | load before | load after | exit | figure |")
     print("  |---|---|---|---|---|---|---|---|")
     for r in rounds:
@@ -179,20 +203,40 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
             v, h = reader(text)
             ld = loads(text)
             every.extend(float(x) for x in ld)
+            if ld:
+                before.append(float(ld[0]))
             commits[t].add(commit_of(text))
-            if v is not None:
+            status = exit_line(text)
+            if status != "0":
+                shown = "EXIT %s: left out of the medians" % status
+            elif v is None:
+                shown = "MISSING: left out of the medians"
+            else:
+                shown = "%.3f" % v
                 vals[t].append(v)
             if h is not None:
                 hashes.setdefault(h, []).append("r%d %s" % (r, t))
+            elif hashed(reader):
+                no_hash.append("r%d %s" % (r, t))
             print("  | %d | %s | %s | %s | %s | %s | %s | %s |" % (
-                r, order_of(text), t, commit_of(text), ld[0] if ld else "-", ld[-1] if ld else "-", exit_line(text),
-                "%.3f" % v if v is not None else "MISSING: left out of the medians"))
+                r, order_of(text), t, commit_of(text), ld[0] if ld else "-", ld[-1] if ld else "-", status, shown))
     print("  the trees' commits read from the logs' headers: %s" % "; ".join("%s %s" % (t, ",".join(sorted(commits[t])) or "-") for t in trees))
+    flags = []
+    for t in trees:
+        if len(commits[t]) > 1:
+            flags.append("%s has %d commits over its takes" % (t, len(commits[t])))
+        for c in commits[t]:
+            if t in EXPECTED and not c.startswith(EXPECTED[t]):
+                flags.append("%s is %s, not %s" % (t, c, EXPECTED[t]))
+            elif not re.match(r"[0-9a-f]{7}", c):
+                flags.append("%s's commit is not read (%s)" % (t, c))
+    for f in flags:
+        print("  COMMIT CHECK: %s" % f)
     if every:
         print("  load over every take of this figure (before and after): %.2f to %.2f" % (min(every), max(every)))
     for t in trees:
         print("  median %-5s %s" % (t, med(vals[t])))
-    n = len(rounds)
+    n = min(len(vals[t]) for t in trees)
     if vals["head"] and vals["start"]:
         mh = statistics.median(vals["head"])
         ms = statistics.median(vals["start"])
@@ -202,11 +246,18 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
             mb = statistics.median(vals["base"])
             print("  ratio head/base of the medians: %.3f / %.3f = %.4f (recorded, no bound)" % (mh, mb, mh / mb))
             print("  (for reference, start/base: %.4f)" % (ms / mb))
+        why = []
         if n < designed:
-            print("  INDICATIVE: %s of the gate's %d; no reading against the bound" % (
-                "the figure is of one round" if n == 1 else "the figures are of %d rounds" % n, designed))
+            why.append("%d take%s a tree read of the gate's %d, the least over the trees, from %d round%s with a log" % (
+                n, "" if n == 1 else "s", designed, len(rounds), "" if len(rounds) == 1 else "s"))
+        if any(b > QUIET for b in before):
+            why.append("load above 3 before a take")
+        if flags:
+            why.append("the commit check flagged a tree")
+        if why:
+            print("  INDICATIVE (%s): no reading against the bound" % "; ".join(why))
         else:
-            print("  %d rounds (the gate's %d): the ratio is %s the bound" % (n, designed, "within" if ratio <= bound else "ABOVE"))
+            print("  %d takes a tree (the gate's %d): the ratio is %s the bound" % (n, designed, "within" if ratio <= bound else "ABOVE"))
     else:
         print("  no ratio: a tree has no figure")
     if hashes:
@@ -214,6 +265,8 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
             print("  state hash in every take that prints one: %s" % next(iter(hashes)))
         else:
             print("  STATE HASHES DIFFER between takes: %s" % "; ".join("%s in %s" % (h, ", ".join(w)) for h, w in hashes.items()))
+    if no_hash:
+        print("  NO HASH in: %s" % ", ".join(no_hash))
     print()
 
 
