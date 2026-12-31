@@ -67,9 +67,16 @@ var boundary_energy_out := 0
 
 ## The conductivities the last run's walk formed (_conduct_chunk), summed
 ## over its cycles: a cell's at most once a cycle, and only for a pair of
-## two thermal masses above 0 and two temperatures. Reset in _enter. Not
-## state: nothing hashes or saves it.
+## two thermal masses above 0 and two temperatures that the clamp's test
+## let through (form F10). Reset in _enter. Not state: nothing hashes or
+## saves it.
 var conductivities_formed := 0
+## Form F10's count: the pairs the last run's walk put out by the clamp's
+## test (_conduct_chunk), summed over its cycles: a pair of two thermal
+## masses above 0 and two temperatures whose clamp times its temperature
+## difference floors to no quantum, passed by before either conductivity
+## is formed. Reset in _enter. Not state: nothing hashes or saves it.
+var clamped_pairs := 0
 
 ## Per-cell scratch sized once (S5), filled by the walk (_conduct_chunk) for
 ## the cells a substep touches: thermal mass (FRAC), the energy snapshot
@@ -176,6 +183,7 @@ func _enter(sleep: ChunkSleep) -> void:
 	_rule_on = by_marks and substeps == 1 and sleep.heat_cycles == 1 and not sleep.changed.has(1)
 	visited_chunks = 0
 	conductivities_formed = 0
+	clamped_pairs = 0
 
 
 func _leave(sleep: ChunkSleep) -> void:
@@ -249,10 +257,22 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 	## (the cell holds no energy, 4.3) or a tie moves nothing, and the pair
 	## is out before a conductivity is read. Otherwise, with h the cell of
 	## higher temperature and c the other so every operand is non-negative
-	## (D1), the conductivity of each of the two that has none this
-	## substep is formed (conductivity_of's statements in place; the walk
-	## writes nothing a conductivity reads, so formed late it is the
-	## snapshot's), counted in conductivities_formed, and the flux (5.3):
+	## (D1), the pair's clamp is formed, once. Form F10 (pass-speed design
+	## 2026-12-28, 16.6): a pair whose clamp times diff, shifted right by
+	## 22, is 0 is counted in clamped_pairs and passed by before either
+	## conductivity is formed. Its flux is (min(k, clamp) * diff) >> 22 with
+	## 0 <= min(k, clamp) <= clamp, so it is 0 wherever (clamp * diff) >> 22
+	## is; the bound leans on a rate that is not negative, as the law's own
+	## chain asks (every conductivity_q at 0 or above, which the test
+	## substance_data_conductivities_not_negative holds for the data). Where
+	## the clamp binds the test's product is the flux's own, and the same
+	## capacities and temperatures with a rate above the clamp are a state
+	## the law bounds, so the product stays in 64 bits as the law's does.
+	## For a pair let through, the conductivity of each of the two that has
+	## none this substep is formed (conductivity_of's statements in place;
+	## the walk writes nothing a conductivity reads, so formed late it is
+	## the snapshot's), counted in conductivities_formed, and the flux (5.3)
+	## reads the clamp already formed:
 	##   diff  = temp[h] - temp[c]                                 TEMP, > 0
 	##   k     = min(cond[h], cond[c]) / (TICK_HZ * substeps)      FRAC per substep, floor
 	##   clamp = mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))    FRAC, floor: a quarter of
@@ -262,7 +282,9 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 	##   delta[h] -= q;  delta[c] += q
 	## A rate of 0 moves nothing. A pair that moves a quantum keeps both its
 	## chunks heat-active for the next tick (R5), each chunk's index (y /
-	## CHUNK) * chunks_x + x / CHUNK as ChunkSleep.chunk_of forms it.
+	## CHUNK) * chunks_x + x / CHUNK as ChunkSleep.chunk_of forms it. The
+	## pairs put out are counted in a local and added to clamped_pairs once
+	## a call.
 	var cx0 := (chunk % sleep.chunks_x) * CellWorld.CHUNK
 	var cy0 := (chunk / sleep.chunks_x) * CellWorld.CHUNK
 	var width := world.width
@@ -294,6 +316,7 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 	var chunks_x := sleep.chunks_x
 	var pa := _pa
 	var pb := _pb
+	var clamped := 0
 	for y in range(cy0, y1):
 		for x in range(cx0, x1):
 			var cell := y * width + x
@@ -378,6 +401,11 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 					swap = cap_h
 					cap_h = cap_c
 					cap_c = swap
+				var clamp_q := cap_h * cap_c / (4 * (cap_h + cap_c))
+				# In place: the pair's flux (the clamp in the rate's place)
+				if (clamp_q * (t_h - t_c)) >> 22 == 0:
+					clamped += 1
+					continue
 				for side in range(2):
 					var at := h if side == 0 else c
 					if cstamp[at] == sid:
@@ -398,7 +426,6 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 						k = 0 if total == 0 else k * FixedMath.FRAC_ONE / total
 					cond_a[at] = k
 				var rate := mini(cond_a[h], cond_a[c]) / div
-				var clamp_q := cap_h * cap_c / (4 * (cap_h + cap_c))
 				var q := (mini(rate, clamp_q) * (t_h - t_c)) >> 22
 				if q == 0:
 					continue
@@ -406,6 +433,7 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 				delta_a[c] += q
 				next_active[((h / width) / CellWorld.CHUNK) * chunks_x + (h % width) / CellWorld.CHUNK] = 1
 				next_active[((c / width) / CellWorld.CHUNK) * chunks_x + (c % width) / CellWorld.CHUNK] = 1
+	clamped_pairs += clamped
 
 
 func _apply(world: CellWorld, sleep: ChunkSleep) -> void:

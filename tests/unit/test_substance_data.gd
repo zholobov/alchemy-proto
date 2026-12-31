@@ -17,6 +17,7 @@ static func run_tests() -> Array:
 		_test_energy_ceiling(),
 		_test_viscosity_loaded(),
 		_test_share_pace_is_mercury(),
+		_test_conductivities_not_negative(),
 	]
 
 
@@ -449,3 +450,43 @@ static func _test_share_pace_is_mercury() -> Dictionary:
 	var msg := "expected Mercury listed with viscosity_q SHARE_PACE_Q %d = 157286; got Mercury %d, viscosity_q %d" % [
 		LiquidConstants.SHARE_PACE_Q, mercury, got]
 	return {"name": "substance_data_share_pace_is_mercury", "pass": ok, "msg": msg}
+
+
+static func _test_conductivities_not_negative() -> Dictionary:
+	## A guard of data (pass-speed design 2026-12-28, 16.6, form F10): the
+	## heat pass tests a pair's clamp before its conductivities are formed
+	## and passes by a pair whose clamp times its temperature difference
+	## floors to 0, which leans on a rate that is not negative (the flux is
+	## (min(rate, clamp) * diff) >> 22 and 0 <= min(rate, clamp) <= clamp
+	## only when the rate is not negative; the law's own chain asks it, every
+	## division seeing non-negative operands, exact design D1). The rate is
+	## the lesser conductivity over TICK_HZ * substeps, and a cell's
+	## conductivity is its wall's conductivity_q or its slots' mean of
+	## theirs, so it is not negative when no row is. The registry as a
+	## substance table, built as the autoload builds it
+	## (CellProps.from_substances over SUBSTANCE_PATHS, as
+	## substance_data_viscosity_loaded builds it): every listed resource
+	## loads, the table has a row for each and the empty row 0, and no row
+	## of conductivity_q is below 0 (the rows below 0, by name, are none).
+	## Break: a row with a negative conductivity (a substance authored at
+	## -1_000_000 ppm added to the table: its name is listed).
+	var registry := load("res://src/substance/substance_registry.gd")
+	var paths: Array = registry.SUBSTANCE_PATHS
+	var defs: Array = [null]
+	var loaded := 0
+	for path in paths:
+		var d := load(path) as SubstanceDef
+		if d != null:
+			loaded += 1
+		defs.append(d)
+	var p := CellProps.from_substances(defs)
+	var below := PackedStringArray()
+	for id in range(p.size()):
+		if p.conductivity_q[id] < 0:
+			below.append(p.names[id])
+	var ok := (paths.size() > 0 and loaded == paths.size() and p.size() == paths.size() + 1
+		and p.conductivity_q.size() == p.size() and below == PackedStringArray())
+	var msg := ("expected every one of the %d listed resources loaded, a table of %d rows and no row of "
+		+ "conductivity_q below 0; got %d loaded, %d rows, below 0: %s") % [paths.size(), paths.size() + 1, loaded,
+			p.size(), str(below)]
+	return {"name": "substance_data_conductivities_not_negative", "pass": ok, "msg": msg}

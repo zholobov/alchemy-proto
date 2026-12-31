@@ -795,9 +795,11 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## powder.walked_chunks, powder.holder_searches, gas.same_sole_pairs,
 	## gas.advection.passed_segments, sleep.heat_cycles,
 	## heat.conductivities_formed (round 2's count of form F3) and
-	## powder.fall_walks, powder.roll_walks and powder.settle_walks (form
-	## F9's counts over rule W1's walks) and gas.advection.unwalked_origins
-	## (form F2's count; TimedGasPass calls advection.run as a unit) and
+	## heat.clamped_pairs (the count of form F10; TimedHeatPass.run calls
+	## _enter, which resets it, and _conduct_chunk) and powder.fall_walks,
+	## powder.roll_walks and powder.settle_walks (form F9's counts over
+	## rule W1's walks) and gas.advection.unwalked_origins (form F2's
+	## count; TimedGasPass calls advection.run as a unit) and
 	## powder.substeps_begun and powder.substeps_walked (the counts of
 	## rules W6 and W7; TimedPowderPass.run calls the pass's
 	## _returns_at_head and _begin_substep) and heat.relaxed_cells (the count
@@ -947,6 +949,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		elif plain.heat.conductivities_formed != timed.heat.conductivities_formed:
 			diff = "heat.conductivities_formed %d against %d" % [plain.heat.conductivities_formed,
 				timed.heat.conductivities_formed]
+		elif plain.heat.clamped_pairs != timed.heat.clamped_pairs:
+			diff = "heat.clamped_pairs %d against %d" % [plain.heat.clamped_pairs, timed.heat.clamped_pairs]
 		elif plain.heat.relaxed_cells != timed.heat.relaxed_cells:
 			diff = "heat.relaxed_cells %d against %d" % [plain.heat.relaxed_cells, timed.heat.relaxed_cells]
 		elif plain.gas.snap_passed != timed.gas.snap_passed:
@@ -1065,26 +1069,29 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 	## pooling a ReferenceGasPooling and its field a ReferenceGasField (all
 	## three made by the gas pass's first run), the two hashes equal, every
 	## count of the reference's fast_counts 0, and the product's
-	## conductivities_formed above 0. Why above 0: a new sleeper starts with
-	## every chunk heat-active, so the first heat run walks every pair, and
-	## the vessel's iron wall at ambient, e_ambient(907_749) = 4_155_788 at
-	## temperature (4_155_788 << 22) / 907_749 = 19_202_046, stands beside
-	## air at ambient, 1378 at (1378 << 22) / 301 = 19_201_830: two thermal
-	## masses above 0 and two temperatures, so the walk forms both
-	## conductivities of such a pair (its flux (75 * 216) >> 22 = 0 moves
-	## nothing). Last, run_pair handed a product tick of the scene (every
-	## rule on) as `was`, beside the scene's pair on and off: the pair never
-	## differs and the run stops behind its first tick, the tick of index 0
-	## (ticks 1), with was_what "the reference tick's count
-	## conductivities_formed is not 0", by the same walk. And a tick with a
-	## solver (L.cauldron(16, 12), its twin attached) behind set_references:
-	## its bridge a ReferenceBridgeWalks; the vessel tick above, which has
-	## no solver, keeps the bridge it was made with (a LiquidBridge that is
-	## no ReferenceBridgeWalks).
+	## clamped_pairs (form F10's count) above 0. Why above 0: a new sleeper
+	## starts with every chunk heat-active, so the first heat run walks
+	## every pair, and the vessel's iron wall at ambient, e_ambient(907_749)
+	## = 4_155_788 at temperature (4_155_788 << 22) / 907_749 = 19_202_046,
+	## stands beside air at ambient, 1378 at (1378 << 22) / 301 =
+	## 19_201_830: two thermal masses above 0 and two temperatures, and the
+	## clamp 301 * 907_749 / (4 * 908_050) = 75 times the difference 216 is
+	## 16_200, which shifted right by 22 is 0: the walk puts such a pair out
+	## before either conductivity is formed. Every pair of the scene that
+	## differs is such a pair, so the product's conductivities_formed reads
+	## 0 and the first count of fast_counts that is not 0 is clamped_pairs.
+	## Last, run_pair handed a product tick of the scene (every rule on) as
+	## `was`, beside the scene's pair on and off: the pair never differs and
+	## the run stops behind its first tick, the tick of index 0 (ticks 1),
+	## with was_what "the reference tick's count clamped_pairs is not 0", by
+	## the same walk. And a tick with a solver (L.cauldron(16, 12), its twin
+	## attached) behind set_references: its bridge a ReferenceBridgeWalks;
+	## the vessel tick above, which has no solver, keeps the bridge it was
+	## made with (a LiquidBridge that is no ReferenceBridgeWalks).
 	## Break: set_references not replacing t.bridge (bridges false: the
 	## solver tick's bridge is a LiquidBridge); or not replacing t.heat
-	## (the tick's heat pass is a HeatPass and its conductivities_formed
-	## above 0 behind the tick); or
+	## (the tick's heat pass is a HeatPass and its clamped_pairs above 0
+	## behind the tick); or
 	## not replacing t.powder (the tick's powder pass is a PowderPass); or
 	## not replacing t.gas (the tick's gas pass is a GasPass, its
 	## advection a GasAdvection, its pooling a GasPooling and its field a
@@ -1118,24 +1125,24 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 	for count_name: String in ref_counts:
 		if ref_counts[count_name] != 0:
 			ref_zero = false
-	var formed: int = P.fast_counts(product)["conductivities_formed"]
+	var clamped: int = P.fast_counts(product)["clamped_pairs"]
 	var on := _reference_scene()
 	var off := _off(_reference_scene())
 	var bad := _reference_scene()
 	P.set_rules(bad, true)
 	var r := P.run_pair(on, off, 4, false, bad)
-	var stop := "the reference tick's count conductivities_formed is not 0"
-	var ok: bool = (is_ref and bridges and carried and adv_ref and pooling_ref and field_ref and same and ref_zero and formed > 0
+	var stop := "the reference tick's count clamped_pairs is not 0"
+	var ok: bool = (is_ref and bridges and carried and adv_ref and pooling_ref and field_ref and same and ref_zero and clamped > 0
 		and r["diff_tick"] == -1
 		and r["was_diff_tick"] == 0 and r["ticks"] == 1 and r["was_what"] == stop)
 	var msg := ("expected a ReferenceHeatPass with burner_on true and substeps 2, a ReferencePowderPass with "
 		+ "reverse_units true and pass_by_empty false and a ReferenceGasPass with sole_first and pass_by_dead "
 		+ "false, behind one tick a ReferenceGasAdvection, a ReferenceGasPooling and a ReferenceGasField, equal hashes, the "
-		+ "reference's counts 0 and the product's conductivities_formed above 0, and run_pair with a product tick as "
+		+ "reference's counts 0 and the product's clamped_pairs above 0, and run_pair with a product tick as "
 		+ "was stopped behind tick 0 (1 tick) by \"%s\", and the solver tick's bridge a ReferenceBridgeWalks, the vessel "
 		+ "tick's not; got reference %s, bridges %s, carried %s, its advection the "
 		+ "reference's %s, its pooling the reference's %s, its field the reference's %s, hashes equal %s, the "
-		+ "reference's counts %s, the product's conductivities_formed %d, run_pair %s") % [stop, str(is_ref),
-			str(bridges), str(carried), str(adv_ref), str(pooling_ref), str(field_ref), str(same), str(ref_counts), formed,
+		+ "reference's counts %s, the product's clamped_pairs %d, run_pair %s") % [stop, str(is_ref),
+			str(bridges), str(carried), str(adv_ref), str(pooling_ref), str(field_ref), str(same), str(ref_counts), clamped,
 			P.said(r)]
 	return H.result("soak_reference_tick_is_the_references", ok, msg)

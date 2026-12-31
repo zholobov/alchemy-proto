@@ -108,6 +108,8 @@ static func run_tests() -> Array:
 		_test_heat_relax_by_marks_marked_write_exact(),
 		_test_heat_relax_by_marks_guard(),
 		_test_heat_relax_by_marks_hot_boundary_exact(),
+		_test_heat_clamped_pairs_count(),
+		_test_heat_clamped_pairs_are_the_reference_pairs(),
 	]
 
 
@@ -2769,3 +2771,286 @@ static func _test_heat_relax_by_marks_hot_boundary_exact() -> Dictionary:
 		+ "rule's relaxed_cells 0 in each; got %s after %d ticks, %d quiet in a row, relaxed_cells %s") % [
 			"no difference" if diff == "" else diff, ticks, quiet, str(relaxed)]
 	return H.result("heat_relax_by_marks_hot_boundary_exact", ok, msg)
+
+
+static func _clamp_count_case(hp: HeatPass, hot: bool) -> PackedInt32Array:
+	## 4 by 4 (one chunk): a wall of iron at (1, 1), air ONE in every other
+	## cell, every cell at ambient for what it holds; with hot, (3, 3)
+	## written to E_AIR_373. One run of the pass given on a new sleeper with
+	## every chunk active and heat-active: [clamped_pairs,
+	## conductivities_formed] behind it.
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	_wall(w, w.idx(1, 1), H.IRON, 0)
+	H.fill_air(w, p)
+	if hot:
+		w.energy[w.idx(3, 3)] = E_AIR_373
+	hp.run(w, p, NONE, NONE, H.all_active(w))
+	return PackedInt32Array([hp.clamped_pairs, hp.conductivities_formed])
+
+
+static func _test_heat_clamped_pairs_count() -> Dictionary:
+	## The count of form F10 (pass-speed design 2026-12-28, 16.6; R3-L5):
+	## clamped_pairs is the pairs the run's walk put out by the clamp's test
+	## (two thermal masses above 0, two temperatures, and the clamp times
+	## the difference shifted right by 22 is 0), and conductivities_formed
+	## the conductivities formed, now only for a pair the test let through;
+	## _enter resets both. One HeatPass, two runs (_clamp_count_case). Run
+	## 1, the soak's reference scene in small: air ONE has thermal mass
+	## (1258 * 251_658) >> 20 = 301, e_ambient 1378, temperature (1378 <<
+	## 22) / 301 = 19_201_830; the iron wall (8_252_293 * 115_343) >> 20 =
+	## 907_749, e_ambient 4_155_788, temperature (4_155_788 << 22) / 907_749
+	## = 19_202_046; difference 216. Clamp 301 * 907_749 / (4 * (301 +
+	## 907_749)) = 273_232_449 / 3_632_200 = 75, and (75 * 216) >> 22 =
+	## 16_200 >> 22 = 0: the wall's four pairs ((0, 1) and (1, 0) list their
+	## right and down pairs to it, (1, 1) its own two) are put out before a
+	## conductivity is formed, and every other pair is two cells of air at
+	## ambient, a tie: [4, 0]. Run 2, the same scene with (3, 3) at 1754,
+	## temperature (1754 << 22) / 301 = 24_441_226, difference 5_239_396
+	## against its two neighbours: clamp 301 * 301 / (4 * 602) = 90_601 /
+	## 2408 = 37, (37 * 5_239_396) >> 22 = 193_857_652 >> 22 = 46, let
+	## through; the walk lists (3, 2)-(3, 3) first (the down pair of (3,
+	## 2)), forming both conductivities, then (2, 3)-(3, 3) (the right pair
+	## of (2, 3)), forming that of (2, 3) alone; the wall's four put out
+	## again: [4, 3]. Run 2 widens the brief's scene, in which every pair
+	## past the tie test is put out, so that clamped_pairs counted for every
+	## such pair reads more (6). A ReferenceHeatPass, whose walk is the
+	## round's start and counts nothing, reads [0, 0] in both.
+	## Break: the count not reset in _enter (the second run reads [8, 3]).
+	var hp := HeatPass.new()
+	var first := _clamp_count_case(hp, false)
+	var second := _clamp_count_case(hp, true)
+	var ref := ReferenceHeatPass.new()
+	var ref_first := _clamp_count_case(ref, false)
+	var ref_second := _clamp_count_case(ref, true)
+	var ok := (first == PackedInt32Array([4, 0]) and second == PackedInt32Array([4, 3])
+		and ref_first == PackedInt32Array([0, 0]) and ref_second == PackedInt32Array([0, 0]))
+	var msg := ("expected [clamped_pairs, conductivities_formed] [4, 0] then [4, 3], and [0, 0] twice for the "
+		+ "reference; got %s then %s, and %s, %s") % [str(first), str(second), str(ref_first), str(ref_second)]
+	return H.result("heat_clamped_pairs_count", ok, msg)
+
+
+static func _lay(w: CellWorld, at: Vector2i, sub: int, amt: int, own: int, e: int) -> void:
+	## A portion of sub, amount amt, owned by own, at the cell at, which
+	## holds energy e.
+	var cell := w.idx(at.x, at.y)
+	w.add_portion(cell, sub, amt, own)
+	w.energy[cell] = e
+
+
+static func _clamp_world(quick: int, still: int) -> CellWorld:
+	## The scene of heat_clamped_pairs_are_the_reference_pairs: 16 by 8
+	## (chunks 0 and 1 side by side), every cell empty (thermal mass 0)
+	## but the nine pairs of _clamp_pairs, each pair's cells with no other
+	## neighbour that holds anything. Row 1: water 16_392 at (1, 1) and (2,
+	## 1) holding 81_960 and 81_968; water 2^18 at (4, 1) and (5, 1),
+	## 1_200_128 and 1_200_136; air ONE at (7, 1) and (8, 1), 1378 and 1754;
+	## water ONE at (10, 1) and (11, 1), 4_800_512 and 4_800_522, and at
+	## (13, 1) and (14, 1), 4_800_512 and 4_800_612. Row 3: water 2^18 at
+	## (1, 3) and (2, 3), 1_200_128 and 1_200_228; the substance still
+	## (conductivity 0) ONE at (4, 3), 4_964_352, beside water ONE at (5,
+	## 3), 4_800_512; air ONE at (10, 3), 1378, beside a wall of iron at
+	## (11, 3), 5_290_474; quick at PORTION_MAX_Q at (13, 3) and (14, 3),
+	## 20_971_500_000 and 614_464_950.
+	var w := CellWorld.new(16, 8)
+	var liquid := CellWorld.OWNER_LIQUID
+	var quarter := ONE / 4
+	_lay(w, Vector2i(1, 1), H.WATER, 16_392, liquid, 81_960)
+	_lay(w, Vector2i(2, 1), H.WATER, 16_392, liquid, 81_968)
+	_lay(w, Vector2i(4, 1), H.WATER, quarter, liquid, 1_200_128)
+	_lay(w, Vector2i(5, 1), H.WATER, quarter, liquid, 1_200_136)
+	_lay(w, Vector2i(7, 1), H.AIR, ONE, CellWorld.OWNER_GAS, E_AIR_293)
+	_lay(w, Vector2i(8, 1), H.AIR, ONE, CellWorld.OWNER_GAS, E_AIR_373)
+	_lay(w, Vector2i(10, 1), H.WATER, ONE, liquid, E_WATER_293)
+	_lay(w, Vector2i(11, 1), H.WATER, ONE, liquid, E_WATER_293 + 10)
+	_lay(w, Vector2i(13, 1), H.WATER, ONE, liquid, E_WATER_293)
+	_lay(w, Vector2i(14, 1), H.WATER, ONE, liquid, E_WATER_293 + 100)
+	_lay(w, Vector2i(1, 3), H.WATER, quarter, liquid, 1_200_128)
+	_lay(w, Vector2i(2, 3), H.WATER, quarter, liquid, 1_200_228)
+	_lay(w, Vector2i(4, 3), still, ONE, liquid, E_WATER_303)
+	_lay(w, Vector2i(5, 3), H.WATER, ONE, liquid, E_WATER_293)
+	_lay(w, Vector2i(10, 3), H.AIR, ONE, CellWorld.OWNER_GAS, E_AIR_293)
+	_wall(w, w.idx(11, 3), H.IRON, E_IRON_373)
+	_lay(w, Vector2i(13, 3), quick, CellWorld.PORTION_MAX_Q, liquid, 20_971_500_000)
+	_lay(w, Vector2i(14, 3), quick, CellWorld.PORTION_MAX_Q, liquid, 614_464_950)
+	return w
+
+
+static func _clamp_pairs() -> Array[Vector4i]:
+	## The nine pairs of _clamp_world as (hot x, hot y, cold x, cold y), in
+	## the order of the witnesses of heat_clamped_pairs_are_the_reference_pairs
+	## (under_the_floor to portion_bound).
+	return [Vector4i(2, 1, 1, 1), Vector4i(5, 1, 4, 1), Vector4i(11, 1, 10, 1), Vector4i(14, 1, 13, 1),
+		Vector4i(2, 3, 1, 3), Vector4i(4, 3, 5, 3), Vector4i(11, 3, 10, 3), Vector4i(8, 1, 7, 1),
+		Vector4i(13, 3, 14, 3)]
+
+
+static func _clamp_laws(w: CellWorld, snap: Array) -> Array[PackedInt64Array]:
+	## For each pair of _clamp_pairs, from the snapshot taken before a run
+	## of one cycle (_law_snapshot) and the energies the run left in w:
+	## [the clamp's product clamp * (temp_h - temp_c), k = min(cond_h,
+	## cond_c) / TICK_HZ, the clamp mul_div(cap_h, cap_c, 4 * (cap_h +
+	## cap_c)), the energy the hot cell lost].
+	var cap: PackedInt64Array = snap[0]
+	var temp: PackedInt64Array = snap[1]
+	var cond: PackedInt64Array = snap[2]
+	var e0: PackedInt64Array = snap[3]
+	var laws: Array[PackedInt64Array] = []
+	for v: Vector4i in _clamp_pairs():
+		var h := w.idx(v.x, v.y)
+		var c := w.idx(v.z, v.w)
+		var clamp_q := FixedMath.mul_div(cap[h], cap[c], 4 * (cap[h] + cap[c]))
+		laws.append(PackedInt64Array([clamp_q * (temp[h] - temp[c]), mini(cond[h], cond[c]) / FixedMath.TICK_HZ,
+			clamp_q, e0[h] - w.energy[h]]))
+	return laws
+
+
+static func _test_heat_clamped_pairs_are_the_reference_pairs() -> Dictionary:
+	## Form F10 (pass-speed design 2026-12-28, 16.6) against
+	## ReferenceHeatPass, whose walk forms a pair's conductivities and its
+	## flux by _prep and _exchange: a HeatPass and a ReferenceHeatPass on
+	## two copies of _clamp_world (the props of make_props with quick, the
+	## liquid of heat_clamp_binds_at_the_portion_bound, and still, a liquid
+	## of 1_000_000 ppm density and heat capacity and conductivity 0), each
+	## with its own new sleeper; two runs of one cycle, each behind a
+	## begin_tick of each sleeper; then the same two passes with substeps 2
+	## on fresh copies and fresh sleepers, one run. Behind each of the three
+	## runs the two worlds and sleepers are alike (PassSpeedHelpers.
+	## worlds_differ: energies, the hash and the sleepers' flags). Water's
+	## thermal mass is its amount (density and heat capacity 2^20), so a
+	## temperature is (e << 22) / amount; a conductivity of one slot is
+	## ((amt * k) >> 20) * 2^20 / amt. The witnesses ([product, k, clamp,
+	## the hot cell's loss] by _clamp_laws over the reference's run 1, each
+	## an exact array), each 1:
+	## [0] under_the_floor: water 16_392, temperatures (81_960 << 22) /
+	## 16_392 = 5 * 2^22 = 20_971_520 and (81_968 << 22) / 16_392 =
+	## 20_973_567 (8 * 2^22 = 16_392 * 2047 + 8), difference 2047; clamp
+	## 16_392^2 / (4 * 32_784) = 268_697_664 / 131_136 = 2049; product 2049
+	## * 2047 = 4_194_303 = 2^22 - 1, put out; k = (((16_392 * 629_145) >>
+	## 20) * 2^20 / 16_392) / 10 = 629_132 / 10 = 62_913: [4_194_303,
+	## 62_913, 2049, 0].
+	## [1] at_the_floor: water 2^18, temperature 16 * e: 19_202_048 and
+	## 19_202_176, difference 128; clamp 2^36 / 2^21 = 32_768; product
+	## exactly 2^22, let through; k 629_144 / 10 = 62_914 above the clamp, so
+	## the clamp binds and q = (32_768 * 128) >> 22 = 1: [4_194_304, 62_914,
+	## 32_768, 1].
+	## [2] rate_stops_it: water ONE, temperature 4 * e: 19_202_048 and
+	## 19_202_088, difference 40; clamp 2^40 / 2^23 = 131_072, product
+	## 5_242_880, let through; k = 629_145 / 10 = 62_914 below the clamp, q =
+	## (62_914 * 40) >> 22 = 2_516_560 >> 22 = 0: [5_242_880, 62_914,
+	## 131_072, 0].
+	## [3] rate_below_clamp_moves: water ONE, difference 400, product
+	## 52_428_800; q = (62_914 * 400) >> 22 = 25_165_600 >> 22 = 5:
+	## [52_428_800, 62_914, 131_072, 5].
+	## [4] clamp_binds: water 2^18, difference 1600, clamp 32_768 below k,
+	## q = (32_768 * 1600) >> 22 = 52_428_800 >> 22 = 12: [52_428_800,
+	## 62_914, 32_768, 12].
+	## [5] zero_conductivity: still ONE (thermal mass 2^20), temperature 4 *
+	## 4_964_352 = 19_857_408, against water at 19_202_048: difference
+	## 655_360, clamp 131_072, product 85_899_345_920, let through; still's
+	## conductivity 0, k = min(0, 629_145) / 10 = 0 and q 0: [85_899_345_920,
+	## 0, 131_072, 0], and the snapshot's conductivity of (4, 3) is 0.
+	## [6] wall_pair: the iron wall at 5_290_474, temperature (5_290_474 <<
+	## 22) / 907_749 = 24_444_925, against air at 19_201_830: difference
+	## 5_243_095, clamp 301 * 907_749 / (4 * 908_050) = 75, product
+	## 393_232_125, k = min(20_971, 83_886_080) / 10 = 2097, q = 393_232_125
+	## >> 22 = 93: [393_232_125, 2097, 75, 93], and (11, 3) is a wall.
+	## [7] across_chunks: air 1754 at (8, 1), chunk 1, temperature
+	## 24_441_226, against 1378 at (7, 1), chunk 0: difference 5_239_396,
+	## clamp 301 * 301 / 2408 = 37, product 193_857_652, k 2097, q 46:
+	## [193_857_652, 2097, 37, 46], the two cells' chunks differing.
+	## [8] portion_bound: the pair of heat_clamp_binds_at_the_portion_bound,
+	## thermal mass 134_217_600, temperatures 655_360_000 and 19_202_048,
+	## difference 636_157_952, clamp 16_777_200 below k = 2^28 / 10 =
+	## 26_843_545, product 10_672_949_192_294_400 (54 bits), q
+	## 2_544_629_381: [10_672_949_192_294_400, 26_843_545, 16_777_200,
+	## 2_544_629_381]. Where the clamp binds the test's product is the one
+	## the flux forms, so its 64-bit bound is the law's own (exact design
+	## 4.4); where the rate binds, the same caps and temperatures with a
+	## rate above the clamp are a state the law bounds too.
+	## [9] second_run: run 2 alike, and the product's [clamped_pairs,
+	## conductivities_formed] [1, 16] behind run 1 (under_the_floor put
+	## out, the eight others let through, two conductivities each) and [2,
+	## 14] behind run 2: at_the_floor now 1_200_129 / 1_200_135, difference
+	## 96, product 3_145_728, put out; every other pair is let through
+	## again (rate_stops_it and zero_conductivity unchanged; the
+	## differences rate_below_clamp_moves 360, clamp_binds 1216, wall_pair
+	## 3_946_751, across_chunks 3_957_416 and portion_bound 477_118_465,
+	## each product above 2^22).
+	## [10] two_cycles: the third run alike and its counts [2, 32]: k halves
+	## (water 31_457, air 1048, quick 13_421_772), under_the_floor is put
+	## out in both cycles, and the other eight pass the test in both (at
+	## the floor k 31_457 is below the clamp, so q = (31_457 * 128) >> 22 =
+	## 0 and nothing moves in either cycle; the second cycle's differences,
+	## rate_below_clamp_moves 384, clamp_binds 1248, wall_pair 3_946_751,
+	## across_chunks 3_957_416 and portion_bound 508_926_247, each give a
+	## product above 2^22): eight pairs, two conductivities each, once a
+	## cycle.
+	## The shift made 21 moves the counts alone: under_the_floor's pair, and
+	## in run 2 at_the_floor's, each with a product between 2^21 and 2^22,
+	## are let through and form their two conductivities ([0, 18], [0, 18],
+	## [0, 36]), the energies unchanged.
+	## Break: the test's shift made 23 (at_the_floor's pair, whose product
+	## is exactly 2^22, moves one quantum in the reference and not in the
+	## product).
+	var p := H.make_props()
+	var quick := p.add_ppm("Quick", SubstanceDef.Phase.LIQUID, 1_999_999, 2_000_000, 256_000_000, 1_000_000,
+		Color.WHITE, 1_000_000, 300_000)
+	var still := p.add_ppm("Still", SubstanceDef.Phase.LIQUID, 1_000_000, 1_000_000, 0, 1_000_000, Color.WHITE,
+		1_000_000, 300_000)
+	var hp := HeatPass.new()
+	var ref := ReferenceHeatPass.new()
+	var diffs := PackedStringArray()
+	var counts: Array[PackedInt32Array] = []
+	var laws: Array[PackedInt64Array] = []
+	var zero_cond := -1
+	var cross := false
+	var wall := false
+	for cycles: int in [1, 2]:
+		hp.substeps = cycles
+		ref.substeps = cycles
+		var wa := _clamp_world(quick, still)
+		var wb := _clamp_world(quick, still)
+		var sa := ChunkSleep.new(wa.width, wa.height)
+		var sb := ChunkSleep.new(wb.width, wb.height)
+		for run in range(3 - cycles):
+			var snap := _law_snapshot(wb, p)
+			sa.begin_tick()
+			hp.run(wa, p, NONE, NONE, sa)
+			sb.begin_tick()
+			ref.run(wb, p, NONE, NONE, sb)
+			diffs.append(P.worlds_differ(wa, wb, sa, sb))
+			counts.append(PackedInt32Array([hp.clamped_pairs, hp.conductivities_formed]))
+			if cycles == 1 and run == 0:
+				laws = _clamp_laws(wb, snap)
+				var cond: PackedInt64Array = snap[2]
+				zero_cond = cond[wb.idx(4, 3)]
+				cross = sb.chunk_of(wb.idx(8, 1)) != sb.chunk_of(wb.idx(7, 1))
+				wall = wb.mask[wb.idx(11, 3)] == CellWorld.MASK_WALL
+	var want: Array[PackedInt64Array] = [
+		PackedInt64Array([4_194_303, 62_913, 2049, 0]), PackedInt64Array([4_194_304, 62_914, 32_768, 1]),
+		PackedInt64Array([5_242_880, 62_914, 131_072, 0]), PackedInt64Array([52_428_800, 62_914, 131_072, 5]),
+		PackedInt64Array([52_428_800, 62_914, 32_768, 12]), PackedInt64Array([85_899_345_920, 0, 131_072, 0]),
+		PackedInt64Array([393_232_125, 2097, 75, 93]), PackedInt64Array([193_857_652, 2097, 37, 46]),
+		PackedInt64Array([10_672_949_192_294_400, 26_843_545, 16_777_200, 2_544_629_381])]
+	var seen := PackedInt32Array()
+	for i in range(want.size()):
+		var hit := laws.size() == want.size() and laws[i] == want[i]
+		if i == 5:
+			hit = hit and zero_cond == 0
+		elif i == 6:
+			hit = hit and wall
+		elif i == 7:
+			hit = hit and cross
+		seen.append(1 if hit else 0)
+	var second := (diffs.size() == 3 and diffs[1] == "" and counts[0] == PackedInt32Array([1, 16])
+		and counts[1] == PackedInt32Array([2, 14]))
+	var two := diffs.size() == 3 and diffs[2] == "" and counts[2] == PackedInt32Array([2, 32])
+	seen.append(1 if second else 0)
+	seen.append(1 if two else 0)
+	var alike := diffs.size() == 3 and diffs[0] == "" and diffs[1] == "" and diffs[2] == ""
+	var ok := alike and seen == PackedInt32Array([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1])
+	var msg := ("expected the three runs alike, the product's [clamped_pairs, conductivities_formed] [1, 16], [2, "
+		+ "14] and [2, 32], and the witnesses [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]; got differences %s, counts %s, "
+		+ "witnesses %s, laws %s") % [str(diffs), str(counts), str(seen), str(laws)]
+	return H.result("heat_clamped_pairs_are_the_reference_pairs", ok, msg)

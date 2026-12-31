@@ -117,10 +117,12 @@ static func set_references(t: CellTick) -> void:
 
 
 static func fast_counts(t: CellTick) -> Dictionary[String, int]:
-	## The counts of round 2's forms as the tick's passes hold them behind
-	## their last run, by name (R2-L5): each is incremented only by its
+	## The counts of the forms as the tick's passes hold them behind their
+	## last run, by name (R2-L5, R3-L3): each is incremented only by its
 	## form's own text, so a tick of references (set_references) reads 0 in
 	## every one. "conductivities_formed", HeatPass.conductivities_formed;
+	## "clamped_pairs", HeatPass.clamped_pairs (form F10), which _enter sets
+	## to 0 and the walk a ReferenceHeatPass overrides never increments;
 	## "fall_walks" and "roll_walks", PowderPass.fall_walks and roll_walks
 	## (not settle_walks, which _settle counts, the product's own in a
 	## reference too); "unwalked_origins", GasAdvection.unwalked_origins
@@ -150,6 +152,7 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## increments (0 on a tick without a solver).
 	var counts: Dictionary[String, int] = {}
 	counts["conductivities_formed"] = t.heat.conductivities_formed
+	counts["clamped_pairs"] = t.heat.clamped_pairs
 	counts["fall_walks"] = t.powder.fall_walks
 	counts["roll_walks"] = t.powder.roll_walks
 	counts["unwalked_origins"] = 0 if t.gas.advection == null else t.gas.advection.unwalked_origins
