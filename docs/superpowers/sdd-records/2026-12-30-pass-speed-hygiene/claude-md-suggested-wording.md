@@ -1,5 +1,13 @@
 # `CLAUDE.md`: what the pass-speed hygiene plan made inexact, with a wording for each
 
+**Applied.** The owner asked what the issue was and then said "yes apply" (2026-12-30, about 23:35); the controller applied the four wordings to `CLAUDE.md` in the commit that holds this paragraph. Each was checked against the code first, and the applied text parts from the wording below in three places:
+
+- Item 1 names the function: "the condition at the head of `LiquidBridge.build`'s two direct entries" (the wording below says "the build's"), and carries the controller's note as a clause: "a fourth, `LiquidBridge._take`'s sky test widened with the condition left, fails no unit test, so there the marker alone tells of the copy".
+- Item 2 says "`CellWorld`'s" where the wording below says "`CellWorld`'s sums": the two walks also mark `CellWorld.room`, `is_room_taking`, `body_coverage` and `e_ambient`, which are not sums.
+- Item 2 ends "is made in the function and in each walk that marks it" where the wording below says "in both walks": `refresh_list` marks eight functions that `refresh_cell` does not (`CellWorld.mass_of`, `thermal_mass`, `thermal_mass_of`, `e_ambient`, `GasField._kind_from`, `tau_of`, `_density_from`, `_perm_from`).
+
+Items 3 and 4 are applied as written (the runner's rule as a new item of Conventions behind the one on Godot runs; the probe behind the gas probe in Key Commands). No test reads `CLAUDE.md`'s text, so no suite run was owed. What follows is the file as it stood before the wordings were applied.
+
 For the owner. The plan did not edit `CLAUDE.md` (ledger ruling H-R4: the file is the owner's), and no agent of the plan was allowed to. The four items below are the final whole-branch review's (`final-review.md`, its section "For the owner: CLAUDE.md"), copied word for word; the counts are as they stand at the branch's head (152 markers, 1153 unit tests). Items 1 and 2 are sentences that are now narrower than the code; items 3 and 4 are things the file does not mention yet. None is wrong in a way that misleads a run: the guards and the runner enforce what the sentences would say.
 
 The controller's note on item 1: its last clause ("shown on three chosen changes alone") was confirmed and widened after the review: with `_take`'s sky test widened to the cell left of a sky cell and the build's entry condition left, the whole unit suite still passes 1153 of 1153 (`logs/final-evidence/whole-suite-mutation-14.log` in the plan's archive). For that kind of change the marker alone tells of the copy.
