@@ -493,6 +493,7 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.compact",
+	"liquid_bridge.gd: # In place: CellWorld.liquid_fine_mass",
 	"liquid_bridge.gd: # In place: CellWorld.compact",
 	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.energy_share",
@@ -2142,7 +2143,8 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## refresh_cell's) parts both from the laws, the two still equal; a law
 	## refresh_cell calls parts refresh_list from refresh_cell.
 	## LiquidBridge._drop_liquid drops a cell of liquid alone in the world's
-	## own words (compact, liquid_energy_share and energy_share), as the
+	## own words (liquid_fine_mass's walk, compact, liquid_energy_share and
+	## energy_share), as the
 	## drop in the walk of LiquidBridge._drop_and_list (form F1) does at its
 	## whole-cell branch; rest_direct_paths_write_the_worlds_own_words
 	## (test_liquid_bridge_rest.gd) holds both, dropping seven cells by the
@@ -2194,11 +2196,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## src/liquids or a directory whose name begins with "cells") is not this
 	## guard's: its file is neither scanned nor listed. Break: a marker
 	## removed from heat_pass.gd (its `# In place:
-	## CellWorld.conductivity_of`: 150 marker lines against the 151 pinned,
+	## CellWorld.conductivity_of`: 151 marker lines against the 152 pinned,
 	## the first difference at 94, the pinned "heat_pass.gd: # In place:
 	## CellWorld.conductivity_of" against the tree's "liquid_bridge.gd: # In
-	## place: LiquidBridge._take"); or a marker added (152 against
-	## 151), one reworded or two exchanged (151 lines, the first difference
+	## place: LiquidBridge._take"); or a marker added (153 against
+	## 152), one reworded or two exchanged (152 lines, the first difference
 	## at the place); or the scanner's file loop one short (24 of the 25
 	## scripts read scanned, the lines alike); or the scanner stripping a
 	## line's head alone (strip_edges(true, false)): the fixture's two lines

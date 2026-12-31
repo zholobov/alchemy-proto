@@ -1809,6 +1809,7 @@ func _drop_liquid(cell: int) -> void:
 	var alone := world.mask[cell] != CellWorld.MASK_WALL
 	var massive := false
 	var s := 0
+	# In place: CellWorld.liquid_fine_mass
 	while alone and s < held:
 		var i := base + s
 		if world.owner[i] != CellWorld.OWNER_LIQUID or world.solvent[i] != -1:
