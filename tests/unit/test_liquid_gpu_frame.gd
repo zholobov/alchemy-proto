@@ -1352,9 +1352,10 @@ static func _test_integration_runner_checks_what_a_test_returns() -> Dictionary:
 	## which hands back a Dictionary holding name, pass and msg as it is and
 	## turns anything else into a failure named after the test's file, whose
 	## msg begins "run_test() returned", so it never reads as a skip. A
-	## run_test that meets a script error hands back no result; before the
-	## check the print loop met a script error of its own on it and the run
-	## never reached its summary or its quit. Nine things handed back for
+	## run_test that meets a script error returns an empty Dictionary (the
+	## typed return's default); before the check the print loop met a
+	## script error of its own on it and the run never reached its summary
+	## or its quit. Nine things handed back for
 	## res://tests/integration/t.gd: a pass and the gate's skip, each the
 	## same Dictionary back; null, an empty Dictionary, a Dictionary with no
 	## name, one with no pass, one with no msg, an Array holding the pass
