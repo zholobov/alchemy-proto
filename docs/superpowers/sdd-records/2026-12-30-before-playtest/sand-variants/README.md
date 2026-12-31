@@ -60,14 +60,57 @@ Not checked: the instruments of the analysing run (`sv_sleep.gd`, `sv_heat.gd`, 
 - The link's rate (E) is a different lever. It changes how fast gas goes through sand everywhere, fails 15 tests and sits on the stability edge. It shortens what over-filling remains; it does not stop the over-filling.
 - The seat's "untested risk under A" (a blob with no free exit keeps all its air) may be no worse in kind than the start, where the same air goes into the neighbouring pores; round 2 measures it.
 
-## Round 2 (begun about 16:41): the third route
+## Round 2 (16:41 to 17:36): the third route, and a fourth
 
-The same seat, resumed with `brief-2.md`: the levelling (a tick whose inputs displaced gas levels its bodies of free gas before the pile links read them), alone and with A and C; a scene with no free exit; a sealed vessel. Its report will stand beside this file as `report-2.md`.
+The same seat, resumed with `brief-2.md`; it ended DONE_WITH_CONCERNS. Its report is `report-2.md`, verbatim; its hand-back `handback-2.md`.
+
+**The levelling (I):** a tick whose paint displaced gas levels its bodies of free gas before the pile links read them; the tick's usual pooling at the end of the gas pass stays.
+
+| | What changes | stroke 12 | events 12 | pour | stroke 30 | pore (over the share) | unit tests failing | hashes changed | paint tick |
+|---|---|---|---|---|---|---|---|---|---|
+| start | the merged code | 1,553 | 1,502 | 41 | 9,213 | 343,704 (556%) | 0 | 0 | 12.8 ms |
+| G | A and C (round 1) | 754 | 151 | 40 | 4,392 | 69,534 (33%) | 1 | 0 | 12.6 |
+| I | the levelling alone | 1,552 | 1,484 | 71 | 9,117 | 340,863 | 3 | 0 | 15.0 |
+| J | A, C and the levelling | 688 | 5 | 39 | 3,952 | 65,220 (24%) | 4 | 0 | 14.9 |
+| K | A and the levelling | 802 | 1,484 | 40 | | 73,032 | | | 15.0 |
+| L | C and the levelling | 1,536 | 5 | 48 | | 339,736 | | | 15.5 |
+| M | J and E | 297 | 5 | 64 | 1,674 | 61,500 (17%) | 17 | | 15.0 |
+| N | J with the levelling before the powder pass | 581 | 5 | 38 | 3,561 | 62,862 (20%) | 5 | 0 | 16.6 |
+
+- **The levelling closes the third route.** Under J the links take nothing from the free air during the painting (G: 140,000 to 190,000 quanta a tick), and a block laid in one tick sleeps in 5 ticks with its pores 0.2 percent over the share.
+- **The stroked block is still not clean, by a fourth route.** The powder pass runs before the gas pass. While the stroke is painted, grains shuffle, and `PowderPass._push_gas_back` carries pressure into the pile: 10.06 million quanta over the painting under J. With the levelling moved before the powder pass (N) that falls to 6.09 million, and what is left is a writer the seat located and did not explain: full pile cells in rows 61 and 62, under the top row, raised by 100,000 to 190,000 quanta each while their powder stays unchanged.
+- **A paint with no free exit (the slot):** a lid over row 59, rows 61 to 71 laid full, row 60 painted. The start sleeps after 3,163 ticks. G and J do not sleep in 8,000 ticks: the pressure ends flat, yet 30 chunks stay awake with gas moves of at most 96 quanta a tick. The cause lies in A and C together, since G shows it without the levelling; it is not analysed.
+- **A sealed vessel** (a lid at the rim): J keeps "painting into a sealed vessel raises its pressure" (free air at 1.105 of ambient when the painting ends and at sleep; the start 1.074 and 1.093). J sleeps after 587 ticks (the start 1,984), and its paint tick costs 35.3 ms against 26.2, because the levelling then works on the whole body.
+- **Steam under a heap** keeps the world awake 689 ticks under J and 688 under N (the start 716); only E moves it (M: 387).
+- **What the levelling fails in the unit suite:** two pinned hashes (`tick_golden_pour`, `scenario_5_stream_washes_sand`) and `soak_timed_doubles_in_step` (the timed doubles do not carry the new step); N adds `rest_far_activity_leaves_the_pool_at_rest`.
+- Air is conserved in every run, and the books close after every tick in the four runs checked tick by tick (J's stroke, events and sealed vessel; N's stroke).
+
+### The controller's checks of round 2 (17:37 to 17:41)
+
+All passed.
+
+- **Ticks, pore figures, air:** the `RESULT` lines of 28 probe logs read raw against the report's table and scenes (the slot's "-1" is "never asleep" within the run's 8,000 ticks); all 38 new probe logs end `status 0`, none holds a script or parse error; the four `BOOKS` lines read "0 with books not closed" over 781, 65, 680 and 674 ticks.
+- **Unit suite:** four logs read. I 1,147, J 1,146, M 1,133, N 1,145 passed of 1,150, each with as many `[FAIL]` lines as failures and the names the report gives; every log: 0 `SCRIPT ERROR`, 0 `WARNING`, no `PARTIAL RUN`, and the wrapper's "no script error".
+- **Hashes and gas probe:** my own `cmp` of I's, J's and N's hash files with `h_base.txt`: sixteen lines each, all equal; their normalised gas logs against the start's: 0 differing lines. M has neither, as the brief asked.
+- **Trees against diffs:** the six new trees carry the same changed lines as their diffs; `tests` and `data` equal the start's; no `@warning_ignore`.
+- **Processes:** the three new queue scripts read; `run.sh` and `check2.sh` are byte-equal to round 1's; every Godot run is under `timeout` or the wrapper's limit, one at a time, and nothing signals a process.
+- **The machine:** the checkout held only the owner's `project.godot` change; the owner's worktree is clean at `95a7d50`; two crash reports, the old ones; `report.md` is byte-equal to round 1's.
+
+Not checked: the budget run's instruments line by line; the seat's account of why N's fifth test fails; why the slot stays awake.
+
+### The controller's reading after both rounds
+
+- **The paint is not the root. The slow seepage is.** Four routes were found in two rounds, each closed route showing the next, and the last one is in the powder pass, not in the paint. Steam under a poured heap keeps the world awake about 700 ticks with no paint rule involved. Anything that leaves a pore a few percent off its share costs hundreds of ticks, because the link closes a quarter of a gap a tick.
+- **No measured change is a remedy for the stroked block.** The best without touching the link (N) leaves 581 of 1,553 ticks; with the link's rate doubled as well (M) 297. Each halves; none ends it.
+- **The two paint changes carry a regression nobody understands yet:** the slot that never sleeps. Until that is traced, A and C are not candidates to build.
+- **The block laid in one tick is fixed by J** (1,502 to 5 ticks), but no player lays a block in one tick; it is the probe's case.
+- So the measuring stops here, after two rounds, and the draft says so: leave the law, and if the awake block troubles the owner at the playtest, make a still pile cheap to keep awake (the result-identical work spike 3 measured), which helps every over-filled pile however it came about.
 
 ## Files
 
 - `report.md`, `brief.md`, `handback.md`: round 1, verbatim.
-- `brief-2.md`: round 2's brief.
-- `diffs/variant-A.diff` to `variant-H.diff`: one diff a variant, against the start tree.
-- `scripts/`: the seat's probe (`sv_probe.gd.txt`), its instruments, its shell scripts and its summary scripts, each with `.txt` added so that nothing here is a script entry point.
+- `report-2.md`, `brief-2.md`, `handback-2.md`: round 2, verbatim.
+- `diffs/variant-A.diff` to `variant-N.diff`: one diff a tree, against the start tree.
+- `scripts/`: the seat's probe (`sv_probe.gd.txt`; round 1's text is `sv_probe_round1.gd.txt`, and so for `sv_gas` and `sv_heat`), its instruments, its shell scripts and its summary scripts, each with `.txt` added so that nothing here is a script entry point.
 - `logs-round-1.tar.xz`: the 116 logs of round 1 (the probe runs `<tree>-<mode>.log`, the checks `check-<tree>-{bridge,idle,gas,unit}.log`, `table.txt`, `part1-table.md`, `column-model.log`, `fails-<tree>.txt`, `h_<tree>.txt`).
+- `logs-round-2.tar.xz`: the 64 logs of round 2 (trees I to N, the slot and sealed scenes, the analysing, budget and books runs, the queues' own output).

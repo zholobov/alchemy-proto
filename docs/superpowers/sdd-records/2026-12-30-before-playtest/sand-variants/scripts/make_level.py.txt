@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Sand variants, round 2 (scratch): writes the levelling (I) into a tree.
+
+GasPass gains `level_first`: set by the paint's displacement when it put gas
+into its exits (the blob's gas total fell), read and cleared at the head of
+the next GasPass.run. When it was set, the run levels the bodies once with
+GasPooling.run right after the snapshot (which brings the field's caches
+and the bodies up to date for the tick's active and changed chunks, the
+paint's exits among them: the displacement marked them before the
+sleeper's begin_tick) and refreshes the touched cells, then goes on as
+before: links, advection, diffusion, trap, the usual pooling, the sky.
+Both pooling runs book into the one ledger the run cleared at its head.
+
+Usage: make_level.py <tree>"""
+import sys
+
+tree = sys.argv[1]
+p = tree + "/src/cells/gas_pass.gd"
+s = open(p).read()
+old_var = "## The world the field, advection and pooling were built for, told apart by\n"
+new_var = """## Round 2's levelling (I): set by the paint's displacement when it put gas
+## into its exits; the next run levels the bodies once after its snapshot,
+## before the links read them, and clears it.
+var level_first := false
+""" + old_var
+assert s.count(old_var) == 1
+s = s.replace(old_var, new_var)
+old_head = "\tledger.clear()\n\tsame_sole_pairs = 0\n"
+new_head = "\tledger.clear()\n\tvar level := level_first\n\tlevel_first = false\n\tsame_sole_pairs = 0\n"
+assert s.count(old_head) == 1
+s = s.replace(old_head, new_head)
+old_run = "\t_snapshot(world, props, sleep)\n\t_links(world, props, sleep)\n"
+new_run = """\t_snapshot(world, props, sleep)
+\tif level:
+\t\tpooling.run(world, props, field, sleep, ledger)
+\t\tfield.refresh_touched(world, props)
+\t_links(world, props, sleep)
+"""
+assert s.count(old_run) == 1
+s = s.replace(old_run, new_run)
+open(p, "w").write(s)
+
+p = tree + "/src/cells/cell_tick.gd"
+s = open(p).read()
+i = s.index("func _displace_blob_gas(blob: PackedInt32Array) -> void:")
+head, body = s[:i], s[i:]
+lines = body.split("\n")
+call = [k for k, l in enumerate(lines) if l.startswith("\tGasDisplacement.run(")]
+assert len(call) == 1
+k = call[0]
+lines[k:k + 1] = [
+    "\t# Round 2's levelling (I): a displacement that put gas into its exits",
+    "\t# (the blob's gas total fell) has the next gas run level the bodies",
+    "\t# before its links read them.",
+    "\tvar before := 0",
+    "\tfor bc in blob:",
+    "\t\tbefore += world.gas_quantity(bc)",
+    lines[k],
+    "\tvar after := 0",
+    "\tfor bc in blob:",
+    "\t\tafter += world.gas_quantity(bc)",
+    "\tif after < before:",
+    "\t\tgas.level_first = true",
+]
+open(p, "w").write(head + "\n".join(lines))
+print("levelling written into", tree)

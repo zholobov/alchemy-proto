@@ -1,0 +1,21 @@
+#!/bin/bash
+# Sand variants, round 2: I and J's probe matrix, J's analysing stroke, the
+# no-free-exit scene (slot) for the start, G and J, and the sealed vessel
+# (stroke under a lid at row 12) for the start and J; one Godot process at a
+# time, each with its own time limit (run.sh).
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+R="$V/scripts/run.sh"
+for T in var-I var-J; do
+  for M in stroke events pour steam; do
+    "$R" "$T" "$T-$M" "$M"
+  done
+  LIMIT=3000 "$R" "$T" "$T-stroke30" stroke --rows=30 --ticks=20000 --every=500
+done
+"$R" var-J var-J-stroke-analyse stroke --analyse --every=5
+for T in start var-G; do
+  "$R" "$T" "$T-slot" slot --ticks=8000
+done
+for T in start var-J; do
+  "$R" "$T" "$T-sealed" stroke --lid=12
+done
+echo "queue4 done $(date '+%H:%M:%S')"

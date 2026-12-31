@@ -1,0 +1,108 @@
+diff -ru start/src/cells/cell_tick.gd var-N/src/cells/cell_tick.gd
+--- start/src/cells/cell_tick.gd	2026-12-30 15:03:25
++++ var-N/src/cells/cell_tick.gd	2026-12-30 17:04:09
+@@ -263,6 +263,7 @@
+ 	_apply_due()
+ 	var t_inputs := Time.get_ticks_usec()
+ 	sleep.begin_tick()
++	gas.level_now(world, props, sleep)
+ 	var t2 := Time.get_ticks_usec()
+ 	heat.run(world, props, vessel.burner_cells, vessel.boundary_cells, sleep)
+ 	var t3 := Time.get_ticks_usec()
+@@ -734,4 +735,15 @@
+ 	## The paint's displacement law over the blob (GasDisplacement.run: spec
+ 	## 6.1, 6.4, ruling R23): every filled cell keeps its pore gas and every
+ 	## open cell outside the blob is an exit.
+-	GasDisplacement.run(world, props, sleep, blob, true, func(_cell: int) -> bool: return true)
++	# Round 2's levelling (I): a displacement that put gas into its exits
++	# (the blob's gas total fell) has the next gas run level the bodies
++	# before its links read them.
++	var before := 0
++	for bc in blob:
++		before += world.gas_quantity(bc)
++	GasDisplacement.run(world, props, sleep, blob, true, func(cell: int) -> bool: return world.powder_amount(cell) == 0)
++	var after := 0
++	for bc in blob:
++		after += world.gas_quantity(bc)
++	if after < before:
++		gas.level_first = true
+diff -ru start/src/cells/gas_displacement.gd var-N/src/cells/gas_displacement.gd
+--- start/src/cells/gas_displacement.gd	2026-12-30 15:03:25
++++ var-N/src/cells/gas_displacement.gd	2026-12-30 17:04:00
+@@ -125,7 +125,13 @@
+ 				continue
+ 			var keep := 0
+ 			if keep_pore_gas:
+-				keep = FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(world, cell, props), GasField.capacity_of(world, cell, props))
++				# Variant C: the pore share of ambient air, not of what the cell holds.
++				var pore_q := (CellWorld.R_MIN_Q * GasField.tau_of(world, cell, props)) >> FixedMath.FRAC_SHIFT
++				var held := world.gas_quantity(cell)
++				if world.room(cell) <= CellWorld.R_MIN_Q or held <= pore_q:
++					keep = FixedMath.FRAC_ONE
++				else:
++					keep = FixedMath.mul_div(pore_q, FixedMath.FRAC_ONE, held)
+ 			var leaves := FixedMath.FRAC_ONE - keep
+ 			if leaves <= 0:
+ 				continue
+diff -ru start/src/cells/gas_pass.gd var-N/src/cells/gas_pass.gd
+--- start/src/cells/gas_pass.gd	2026-12-30 15:03:25
++++ var-N/src/cells/gas_pass.gd	2026-12-30 17:04:09
+@@ -65,6 +65,13 @@
+ ## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
+ ## live cell. false walks every segment, as before the rule.
+ var pass_by_dead := true
++## Round 2's levelling (I): set by the paint's displacement when it put gas
++## into its exits; the next run levels the bodies once after its snapshot,
++## before the links read them, and clears it.
++var level_first := false
++## Variant N: set by level_now when it levelled this tick and booked into the
++## ledger; the run then keeps the ledger instead of clearing it.
++var _levelled_now := false
+ ## The world the field, advection and pooling were built for, told apart by
+ ## identity, not size: a run on another world builds all three again.
+ var _world: CellWorld = null
+@@ -98,6 +105,20 @@
+ var _union_n := 0
+ 
+ 
++func level_now(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
++	## Variant N: the levelling before the powder pass (see make_n.py).
++	if not level_first or field == null or _world != world or sleep.active_count() == 0:
++		return
++	level_first = false
++	ledger.clear()
++	_levelled_now = true
++	if _active_cells.size() < world.cell_count:
++		_active_cells.resize(world.cell_count)
++	_snapshot(world, props, sleep)
++	pooling.run(world, props, field, sleep, ledger)
++	field.refresh_touched(world, props)
++
++
+ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+ 	## One gas tick (design 4.5): the ledger, same_sole_pairs, link_calls
+ 	## and diffusion_calls are cleared; a new world (another object than
+@@ -108,7 +129,12 @@
+ 	## trapping, a refresh of the touched cells, pooling, the sky reset, a
+ 	## last refresh and the canonical sort of the spawn requests (the trap
+ 	## appends gas requests for closed cells).
+-	ledger.clear()
++	if _levelled_now:
++		_levelled_now = false
++	else:
++		ledger.clear()
++	var level := level_first
++	level_first = false
+ 	same_sole_pairs = 0
+ 	link_calls = 0
+ 	diffusion_calls = 0
+@@ -128,6 +154,9 @@
+ 	if sleep.active_count() == 0:
+ 		return
+ 	_snapshot(world, props, sleep)
++	if level:
++		pooling.run(world, props, field, sleep, ledger)
++		field.refresh_touched(world, props)
+ 	_links(world, props, sleep)
+ 	advection.pass_by_dead = pass_by_dead
+ 	advection.run(world, props, field, sleep)

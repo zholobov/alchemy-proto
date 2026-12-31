@@ -32,11 +32,21 @@ var _strokes: Array[PackedInt32Array] = []
 var _sum := {}
 var _sum_n := {}
 var _analyse := false
+## Round 2: --budget installs the scratch gas pass alone and prints, for the
+## painting's ticks and five after, where the pile's gas came from (BUDGET).
+var _budget := false
+## Round 2: --books checks the air books after every tick (BOOKS line).
+var _books_every_tick := false
+var books_checked := 0
+var books_bad := 0
 var _steam := false
 ## Steam mode: the tick at which the steam paint begins (the pour heap
 ## asleep), and the blob.
 var _steam_from := -1
 var _steam_blob := PackedInt32Array()
+## Round 2: a lid of wall cells over every open cell of row _lid (-1: none),
+## laid before the air; mode "slot" sets it to 59.
+var _lid := -1
 
 
 func _init() -> void:
@@ -45,6 +55,8 @@ func _init() -> void:
 		quit(2)
 		return
 	_analyse = OS.get_cmdline_user_args().has("--analyse")
+	_budget = OS.get_cmdline_user_args().has("--budget")
+	_books_every_tick = OS.get_cmdline_user_args().has("--books")
 	var mode := "bare"
 	var rows := 12
 	var ticks := 3000
@@ -58,6 +70,14 @@ func _init() -> void:
 			ticks = int(a.substr(8))
 		elif a.begins_with("--every="):
 			every = int(a.substr(8))
+		elif a.begins_with("--lid="):
+			_lid = int(a.substr(6))
+	if mode == "slot":
+		# Round 2's no-free-exit scene: a lid of wall over row 59, the cells
+		# of rows 61 and below filled by the paint fixture (pores at the
+		# share), and the one free row between, row 60, painted by strokes.
+		_lid = 59
+		rows = 11
 	_run(mode, rows, ticks, every)
 	quit()
 
@@ -77,6 +97,12 @@ func _build(mode: String, rows: int) -> CellTick:
 	var w := CellWorld.new(96, 72)
 	var p: CellProps = H.make_props()
 	var v := Vessel.build(w, H.IRON)
+	if _lid >= 0:
+		for x in range(w.width):
+			var lc := w.idx(x, _lid)
+			if w.mask[lc] == CellWorld.MASK_OPEN:
+				w.mask[lc] = CellWorld.MASK_WALL
+				w.wall_substance[lc] = H.IRON
 	H.fill_air(w, p)
 	var cells := _block_cells(w, rows)
 	if mode == "bare":
@@ -86,7 +112,7 @@ func _build(mode: String, rows: int) -> CellTick:
 			w.compact(cell)
 			w.add_portion(cell, H.SAND, ONE, CellWorld.OWNER_POWDER)
 			w.set_ambient(cell, p)
-	elif mode == "pore":
+	elif mode == "pore" or mode == "slot":
 		for cell in cells:
 			TCT._fill_sand(w, p, cell)
 	var t := CellTick.new(w, p, v)
@@ -96,6 +122,12 @@ func _build(mode: String, rows: int) -> CellTick:
 		t.powder = load(SV + "sv_powder.gd").new()
 		t.gas = load(SV + "sv_gas.gd").new()
 		t.gas.set("analyse", true)
+	if _budget:
+		t.gas = load(SV + "sv_gas.gd").new()
+		t.gas.set("budget", true)
+		t.heat = load(SV + "sv_heat.gd").new()
+		t.heat.set("budget", true)
+		t.gas.set("heat_ref", t.heat)
 	if mode == "events":
 		var events: Array = []
 		for cell in cells:
@@ -129,6 +161,20 @@ func _build(mode: String, rows: int) -> CellTick:
 							one.append(w.idx(cv.x + dx, cv.y + dy))
 			_strokes.append(one)
 			k += 2
+	elif mode == "slot":
+		var row := PackedInt32Array()
+		for x in range(w.width):
+			if w.mask[w.idx(x, _lid + 1)] == CellWorld.MASK_OPEN:
+				row.append(w.idx(x, _lid + 1))
+		var k := 0
+		while k < row.size():
+			var one := PackedInt32Array()
+			for j in range(6):
+				if k + j < row.size():
+					one.append(row[k + j])
+			_strokes.append(one)
+			k += 6
+		print("slot: lid at row %d, %d free cells in row %d painted 6 a tick (two 3-cell blobs) over %d ticks" % [_lid, row.size(), _lid + 1, _strokes.size()])
 	elif mode == "pour" or mode == "steam":
 		for n in range(80):
 			var one := PackedInt32Array()
@@ -191,6 +237,36 @@ func _pile_steam(w: CellWorld) -> Array:
 
 
 var _props: CellProps = null
+
+
+func _vessel_line(w: CellWorld, what: String) -> String:
+	## The free air's pressure (sum Q over sum capacity_of) over the open
+	## cells that hold no pile, below the lid when there is one, and the
+	## pore pressure of the pile cells (sum Q over sum capacity_of; largest).
+	var q := 0
+	var c := 0
+	var n := 0
+	var pq := 0
+	var pc := 0
+	var pmax := 0
+	var y0 := _lid + 1 if _lid >= 0 else 0
+	for y in range(y0, w.height):
+		for x in range(w.width):
+			var cell := w.idx(x, y)
+			if w.mask[cell] != CellWorld.MASK_OPEN:
+				continue
+			var cap := GasField.capacity_of(w, cell, _props)
+			var g := w.gas_quantity(cell)
+			if w.powder_amount(cell) >= PowderPass.POWDER_SOLID_Q:
+				pq += g
+				pc += cap
+				pmax = maxi(pmax, FixedMath.mul_div(g, ONE, cap))
+			else:
+				q += g
+				c += cap
+				n += 1
+	return "VESSEL %s: free air below row %d: %d cells, pressure %.4f ambient; pile pores: pressure %.4f ambient (largest %.4f)" % [
+		what, y0, n, float(q) / float(maxi(c, 1)), float(pq) / float(maxi(pc, 1)), float(pmax) / float(ONE)]
 
 
 func _run(mode: String, rows: int, ticks: int, every: int) -> void:
@@ -270,8 +346,28 @@ func _run(mode: String, rows: int, ticks: int, every: int) -> void:
 			t.apply_inputs(events)
 		if _analyse:
 			t.sleep.set("label", "paint")
+		var b_sum := 0
+		var b_n := 0
+		if _budget:
+			for c in range(w.cell_count):
+				if w.powder_amount(c) >= PowderPass.POWDER_SOLID_Q:
+					b_sum += w.gas_quantity(c)
+					b_n += 1
 		var began_us := Time.get_ticks_usec()
 		t.run_tick()
+		if _budget and n < paint_ticks + 5:
+			var st: Dictionary = t.gas.get("stage")
+			if st.has("in"):
+				var new_n := int(st["n_in"]) - b_n
+				var hs := int(t.heat.get("head_sum"))
+				var hn := int(t.heat.get("head_n"))
+				print("BUDGET2 tick %d: the paint: pile cells +%d, pile gas over their share %d; the powder pass: pile cells +%d, pile gas over their share %d" % [
+					n, hn - b_n, hs - b_sum - (hn - b_n) * CellWorld.R_MIN_Q, int(st["n_in"]) - hn, int(st["in"]) - hs - (int(st["n_in"]) - hn) * CellWorld.R_MIN_Q])
+				if st.has("rose") and not (st["rose"] as Array).is_empty():
+					print("BUDGET3 tick %d: pile cells whose gas the powder pass raised: %s" % [n, ", ".join(st["rose"])])
+				print("BUDGET tick %d: pile cells %d (+%d); pile gas before the tick %d; outside the gas pass (paint, powder) %d, of which over the share of the new cells %d; level %d, links %d, advection %d, diffusion %d, trap %d, pooling %d, sky %d" % [
+					n, int(st["n_in"]), new_n, b_sum, int(st["in"]) - b_sum, int(st["in"]) - b_sum - new_n * CellWorld.R_MIN_Q,
+					int(st["level"]), int(st["links"]), int(st["advection"]), int(st["diffusion"]), int(st["trap"]), int(st["pooling"]), int(st["sky"])])
 		var whole_us := Time.get_ticks_usec() - began_us
 		var phase := "paint" if n < paint_ticks else ("awake" if t.sleep.active_count() > 0 or asleep_at < 0 else "asleep")
 		_note(phase, "tick", whole_us)
@@ -279,6 +375,11 @@ func _run(mode: String, rows: int, ticks: int, every: int) -> void:
 			_note(phase, key, int(t.timings_us[key]))
 		air_left += int(t.gas.ledger.left.get(H.AIR, 0))
 		air_entered += int(t.gas.ledger.entered.get(H.AIR, 0))
+		if _books_every_tick:
+			var b_now := air0 - air_left + air_entered - H.total_amount(w, H.AIR)
+			if b_now != 0:
+				books_bad += 1
+			books_checked += 1
 		overflows += w.overflow_count
 		var active := t.sleep.active_count()
 		if w.amount != prev_amount or w.owner != prev_owner:
@@ -370,6 +471,7 @@ func _run(mode: String, rows: int, ticks: int, every: int) -> void:
 					carry += 1
 			if n + 1 == _strokes.size():
 				print("the painting ends with tick %d" % n)
+				print(_vessel_line(w, "at the painting's end"))
 			if pore_at_paint_end < 0 and n + 1 >= maxi(_strokes.size(), 1):
 				pore_at_paint_end = pore / maxi(sand_cells, 1)
 			print("tick %d: active chunks %d; since the last line: powder changed in %d ticks (%d cell changes), gas in %d ticks (%d cell changes, largest %d, rows %d to %d), energy cell changes %d; sand cells %d, gas in them %d (%d a cell), fall carries %d, air in the world %d, timings %s" % [
@@ -416,6 +518,9 @@ func _run(mode: String, rows: int, ticks: int, every: int) -> void:
 			act += " (%d,%d)" % [ch % t.sleep.chunks_x, ch / t.sleep.chunks_x]
 	print("active chunks at the end:%s" % act)
 	var books := air0 - air_left + air_entered - air_now
+	if _books_every_tick:
+		print("BOOKS checked after every tick: %d ticks, %d with books not closed" % [books_checked, books_bad])
+	print(_vessel_line(w, "at the end"))
 	print("AIR: start %d, now %d, left by the sky %d, entered by the sky %d, start - left + entered - now = %d (%s); portion overflows %d" % [
 		air0, air_now, air_left, air_entered, books, "conserved" if books == 0 else "NOT CONSERVED", overflows])
 	var prof := "PROFILE column 48 pressure (FRAC, ambient %d), top pile cell to floor:" % ONE

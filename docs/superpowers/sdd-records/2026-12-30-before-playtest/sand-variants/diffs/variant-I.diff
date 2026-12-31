@@ -1,0 +1,52 @@
+diff -ru start/src/cells/cell_tick.gd var-I/src/cells/cell_tick.gd
+--- start/src/cells/cell_tick.gd	2026-12-30 15:03:25
++++ var-I/src/cells/cell_tick.gd	2026-12-30 16:43:24
+@@ -734,4 +734,15 @@
+ 	## The paint's displacement law over the blob (GasDisplacement.run: spec
+ 	## 6.1, 6.4, ruling R23): every filled cell keeps its pore gas and every
+ 	## open cell outside the blob is an exit.
++	# Round 2's levelling (I): a displacement that put gas into its exits
++	# (the blob's gas total fell) has the next gas run level the bodies
++	# before its links read them.
++	var before := 0
++	for bc in blob:
++		before += world.gas_quantity(bc)
+ 	GasDisplacement.run(world, props, sleep, blob, true, func(_cell: int) -> bool: return true)
++	var after := 0
++	for bc in blob:
++		after += world.gas_quantity(bc)
++	if after < before:
++		gas.level_first = true
+diff -ru start/src/cells/gas_pass.gd var-I/src/cells/gas_pass.gd
+--- start/src/cells/gas_pass.gd	2026-12-30 15:03:25
++++ var-I/src/cells/gas_pass.gd	2026-12-30 16:43:14
+@@ -65,6 +65,10 @@
+ ## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
+ ## live cell. false walks every segment, as before the rule.
+ var pass_by_dead := true
++## Round 2's levelling (I): set by the paint's displacement when it put gas
++## into its exits; the next run levels the bodies once after its snapshot,
++## before the links read them, and clears it.
++var level_first := false
+ ## The world the field, advection and pooling were built for, told apart by
+ ## identity, not size: a run on another world builds all three again.
+ var _world: CellWorld = null
+@@ -109,6 +113,8 @@
+ 	## last refresh and the canonical sort of the spawn requests (the trap
+ 	## appends gas requests for closed cells).
+ 	ledger.clear()
++	var level := level_first
++	level_first = false
+ 	same_sole_pairs = 0
+ 	link_calls = 0
+ 	diffusion_calls = 0
+@@ -128,6 +134,9 @@
+ 	if sleep.active_count() == 0:
+ 		return
+ 	_snapshot(world, props, sleep)
++	if level:
++		pooling.run(world, props, field, sleep, ledger)
++		field.refresh_touched(world, props)
+ 	_links(world, props, sleep)
+ 	advection.pass_by_dead = pass_by_dead
+ 	advection.run(world, props, field, sleep)

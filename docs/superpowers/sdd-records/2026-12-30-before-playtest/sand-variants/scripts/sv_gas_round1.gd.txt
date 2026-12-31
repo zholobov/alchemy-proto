@@ -1,0 +1,158 @@
+extends GasPass
+## Sand variants (scratch): the gas pass with the sleeper's label set per
+## step, and (analyse) the pile's links read from the snapshot every tick:
+## which pairs drive (dp >= PRESSURE_EPS_Q) and which stand in the band, and
+## the flux list the links made, by the kinds of its two cells. The pass's
+## own statements are called through super, so results are the pass's.
+
+var analyse := false
+## Per tick, written by _links (the snapshot's pressures, every pile pair in
+## the world, right and down from each pile cell; pile-free pairs in all four
+## directions from the pile cell).
+var pp_pairs := 0
+var pp_drive := 0
+var pp_drive_v := 0
+var pp_drive_h := 0
+var pp_band_nonzero := 0
+var pf_pairs := 0
+var pf_drive := 0
+var pp_dps := PackedInt64Array()
+var pp_dp_rows := PackedInt32Array()
+var pf_dp_max := 0
+## Per tick, from the flux list the links listed.
+var fl_pp_n := 0
+var fl_pp_q := 0
+var fl_out_up_n := 0
+var fl_out_up_q := 0
+var fl_out_side_n := 0
+var fl_out_side_q := 0
+var fl_out_down_n := 0
+var fl_out_down_q := 0
+var fl_in_n := 0
+var fl_in_q := 0
+var fl_listed := 0
+## Driving pile-pile links per row of their upper/left cell, this tick.
+var drive_by_row := {}
+
+
+func _set_label(sleep: ChunkSleep, l: String) -> void:
+	sleep.set("label", l)
+
+
+func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+	_set_label(sleep, "links")
+	if analyse:
+		_scan_links(world)
+	super._links(world, props, sleep)
+	if analyse:
+		_scan_fluxes(world)
+	_set_label(sleep, "advection")
+
+
+func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+	_set_label(sleep, "diffusion")
+	super._diffusion(world, props, sleep)
+
+
+func _trap_closed(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+	_set_label(sleep, "trap")
+	super._trap_closed(world, props, sleep)
+	_set_label(sleep, "pooling")
+
+
+func _reset_sky(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	_set_label(sleep, "sky")
+	super._reset_sky(world, props, sky_cells, sleep)
+	_set_label(sleep, "other")
+
+
+func _scan_links(world: CellWorld) -> void:
+	pp_pairs = 0
+	pp_drive = 0
+	pp_drive_v = 0
+	pp_drive_h = 0
+	pp_band_nonzero = 0
+	pf_pairs = 0
+	pf_drive = 0
+	pf_dp_max = 0
+	pp_dps = PackedInt64Array()
+	pp_dp_rows = PackedInt32Array()
+	drive_by_row = {}
+	var w := world.width
+	var kind := field.kind
+	var n := field.cell_count
+	for cell in range(n):
+		if kind[cell] != GasField.KIND_PILE:
+			continue
+		var x := cell % w
+		var y := cell / w
+		var nbs := []
+		if x + 1 < w:
+			nbs.append([cell + 1, true, false])
+		if cell + w < n:
+			nbs.append([cell + w, true, true])
+		if x > 0:
+			nbs.append([cell - 1, false, false])
+		if cell >= w:
+			nbs.append([cell - w, false, true])
+		for e: Array in nbs:
+			var nb: int = e[0]
+			var fwd: bool = e[1]
+			var vert: bool = e[2]
+			var kn := kind[nb]
+			var dp := absi(field.pressure(cell) - field.pressure(nb))
+			if kn == GasField.KIND_PILE and fwd:
+				pp_pairs += 1
+				if dp >= GasField.PRESSURE_EPS_Q:
+					pp_drive += 1
+					if vert:
+						pp_drive_v += 1
+					else:
+						pp_drive_h += 1
+					pp_dps.append(dp)
+					pp_dp_rows.append(y)
+					drive_by_row[y] = int(drive_by_row.get(y, 0)) + 1
+				elif dp > 0:
+					pp_band_nonzero += 1
+			elif kn == GasField.KIND_FREE:
+				pf_pairs += 1
+				if dp >= GasField.PRESSURE_EPS_Q:
+					pf_drive += 1
+				pf_dp_max = maxi(pf_dp_max, dp)
+
+
+func _scan_fluxes(world: CellWorld) -> void:
+	fl_pp_n = 0
+	fl_pp_q = 0
+	fl_out_up_n = 0
+	fl_out_up_q = 0
+	fl_out_side_n = 0
+	fl_out_side_q = 0
+	fl_out_down_n = 0
+	fl_out_down_q = 0
+	fl_in_n = 0
+	fl_in_q = 0
+	fl_listed = _flux_n
+	var w := world.width
+	for k in range(_flux_n):
+		var s := _src[k]
+		var d := _dst[k]
+		var q := _qty[k]
+		var ks := field.kind[s]
+		var kd := field.kind[d]
+		if ks == GasField.KIND_PILE and kd == GasField.KIND_PILE:
+			fl_pp_n += 1
+			fl_pp_q += q
+		elif ks == GasField.KIND_PILE:
+			if d == s - w:
+				fl_out_up_n += 1
+				fl_out_up_q += q
+			elif d == s + w:
+				fl_out_down_n += 1
+				fl_out_down_q += q
+			else:
+				fl_out_side_n += 1
+				fl_out_side_q += q
+		else:
+			fl_in_n += 1
+			fl_in_q += q

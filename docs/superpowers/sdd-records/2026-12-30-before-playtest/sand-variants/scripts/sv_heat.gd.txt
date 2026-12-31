@@ -1,9 +1,29 @@
 extends HeatPass
 ## Sand variants (scratch): the heat pass with the sleeper's label set.
+## Round 2 (budget): the pile's gas and cells at the heat pass's head, that
+## is after the paint and before the powder pass.
+
+var budget := false
+var head_sum := 0
+var head_n := 0
+var head_gas := PackedInt64Array()
+var head_pw := PackedInt64Array()
 
 
 func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
 		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	sleep.set("label", "heat")
+	if budget:
+		head_sum = 0
+		head_n = 0
+		for c in range(world.cell_count):
+			if world.powder_amount(c) >= PowderPass.POWDER_SOLID_Q:
+				head_sum += world.gas_quantity(c)
+				head_n += 1
+		head_gas.resize(world.cell_count)
+		head_pw.resize(world.cell_count)
+		for c in range(world.cell_count):
+			head_gas[c] = world.gas_quantity(c)
+			head_pw[c] = world.powder_amount(c)
 	super.run(world, props, burner_cells, boundary_cells, sleep)
 	sleep.set("label", "other")

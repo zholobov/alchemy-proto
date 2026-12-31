@@ -1,0 +1,13 @@
+#!/bin/bash
+# Sand variants, round 2: the air books checked after every tick (--books)
+# for J's stroke, events and sealed vessel and N's stroke; one Godot process
+# at a time, each with its own limit.
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+cd "$V"
+R="$V/scripts/run.sh"
+"$R" var-J var-J-stroke-books stroke --books
+"$R" var-J var-J-events-books events --books
+"$R" var-J var-J-sealed-books stroke --lid=12 --books
+"$R" var-N var-N-stroke-books stroke --books
+grep -h "^BOOKS" "$V"/logs/var-J-stroke-books.log "$V"/logs/var-J-events-books.log "$V"/logs/var-J-sealed-books.log "$V"/logs/var-N-stroke-books.log
+echo "queue6 done $(date '+%H:%M:%S')"

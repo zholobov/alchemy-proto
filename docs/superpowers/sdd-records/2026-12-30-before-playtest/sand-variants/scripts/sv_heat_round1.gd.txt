@@ -1,0 +1,9 @@
+extends HeatPass
+## Sand variants (scratch): the heat pass with the sleeper's label set.
+
+
+func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
+		boundary_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+	sleep.set("label", "heat")
+	super.run(world, props, burner_cells, boundary_cells, sleep)
+	sleep.set("label", "other")

@@ -1,0 +1,31 @@
+#!/bin/bash
+# Sand variants, round 2: the checks of J and I (hashes, gas probe, unit
+# suite), N's matrix and checks, then K and L (stroke, events, pour), then M
+# (the matrix and the unit suite only); one Godot process at a time, each
+# with its own limit.
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+cd "$V"
+R="$V/scripts/run.sh"
+"$V/scripts/check2.sh" var-J
+python3 "$V/scripts/fails.py" "$V/logs/check-var-J-unit.log" var-J > "$V/logs/fails-var-J.txt"
+"$V/scripts/check2.sh" var-I
+python3 "$V/scripts/fails.py" "$V/logs/check-var-I-unit.log" var-I > "$V/logs/fails-var-I.txt"
+for M in events pour steam; do
+  "$R" var-N "var-N-$M" "$M"
+done
+LIMIT=3000 "$R" var-N var-N-stroke30 stroke --rows=30 --ticks=20000 --every=500
+"$V/scripts/check2.sh" var-N
+python3 "$V/scripts/fails.py" "$V/logs/check-var-N-unit.log" var-N > "$V/logs/fails-var-N.txt"
+for T in var-K var-L; do
+  for M in stroke events pour; do
+    "$R" "$T" "$T-$M" "$M"
+  done
+done
+for M in stroke events pour steam; do
+  "$R" var-M "var-M-$M" "$M"
+done
+LIMIT=3000 "$R" var-M var-M-stroke30 stroke --rows=30 --ticks=20000 --every=500
+cd "$V/var-M" && { date '+%H:%M:%S'; uptime; GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null; echo "wrapper status $?"; date '+%H:%M:%S'; uptime; } > "$V/logs/check-var-M-unit.log" 2>&1
+echo "var-M unit: $(grep -h '^Total:' "$V/logs/check-var-M-unit.log") | $(grep -h 'godot_safe:' "$V/logs/check-var-M-unit.log" | tail -1)"
+python3 "$V/scripts/fails.py" "$V/logs/check-var-M-unit.log" var-M > "$V/logs/fails-var-M.txt"
+echo "queue5 done $(date '+%H:%M:%S')"

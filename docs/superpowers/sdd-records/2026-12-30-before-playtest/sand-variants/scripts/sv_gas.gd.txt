@@ -6,6 +6,51 @@ extends GasPass
 ## own statements are called through super, so results are the pass's.
 
 var analyse := false
+## Round 2 (--budget): the pile's gas (cells with powder at or over
+## POWDER_SOLID_Q) summed at the pass's stages this tick: "in" at the
+## snapshot's head with "n_in" the pile cells then, then the change each stage
+## made: "level" (the levelling, between the snapshot's head and the links:
+## the snapshot writes nothing), "links", "advection", "diffusion", "trap",
+## "pooling" (the usual pooling, with the refresh before it), "sky".
+var budget := false
+var heat_ref: Object = null
+var stage := {}
+var _last := 0
+
+
+func _pile_sum(world: CellWorld) -> int:
+	var sum := 0
+	for c in range(world.cell_count):
+		if world.powder_amount(c) >= PowderPass.POWDER_SOLID_Q:
+			sum += world.gas_quantity(c)
+	return sum
+
+
+func _stage(world: CellWorld, key: String) -> void:
+	var now := _pile_sum(world)
+	stage[key] = now - _last
+	_last = now
+
+
+func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+	if budget:
+		stage = {}
+		_last = _pile_sum(world)
+		stage["in"] = _last
+		var n := 0
+		for c in range(world.cell_count):
+			if world.powder_amount(c) >= PowderPass.POWDER_SOLID_Q:
+				n += 1
+		stage["n_in"] = n
+		if heat_ref != null:
+			var hg: PackedInt64Array = heat_ref.get("head_gas")
+			var hp: PackedInt64Array = heat_ref.get("head_pw")
+			var rows: Array = []
+			for c in range(world.cell_count):
+				if world.powder_amount(c) >= PowderPass.POWDER_SOLID_Q and world.gas_quantity(c) > hg[c] + 1000:
+					rows.append("(%d,%d) gas %d->%d powder %d->%d room %d" % [c % world.width, c / world.width, hg[c], world.gas_quantity(c), hp[c], world.powder_amount(c), world.room(c)])
+			stage["rose"] = rows
+	super._snapshot(world, props, sleep)
 ## Per tick, written by _links (the snapshot's pressures, every pile pair in
 ## the world, right and down from each pile cell; pile-free pairs in all four
 ## directions from the pile cell).
@@ -41,28 +86,42 @@ func _set_label(sleep: ChunkSleep, l: String) -> void:
 
 func _links(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	_set_label(sleep, "links")
+	if budget:
+		_stage(world, "level")
 	if analyse:
 		_scan_links(world)
 	super._links(world, props, sleep)
 	if analyse:
 		_scan_fluxes(world)
+	if budget:
+		_stage(world, "links")
 	_set_label(sleep, "advection")
 
 
 func _diffusion(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	_set_label(sleep, "diffusion")
+	if budget:
+		_stage(world, "advection")
 	super._diffusion(world, props, sleep)
+	if budget:
+		_stage(world, "diffusion")
 
 
 func _trap_closed(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	_set_label(sleep, "trap")
 	super._trap_closed(world, props, sleep)
+	if budget:
+		_stage(world, "trap")
 	_set_label(sleep, "pooling")
 
 
 func _reset_sky(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	_set_label(sleep, "sky")
+	if budget:
+		_stage(world, "pooling")
 	super._reset_sky(world, props, sky_cells, sleep)
+	if budget:
+		_stage(world, "sky")
 	_set_label(sleep, "other")
 
 

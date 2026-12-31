@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""Sand variants, round 2 (scratch): N = J with the levelling moved before
+the powder pass. GasPass.level_now runs from CellTick.run_tick right after
+the sleeper's begin_tick (so the snapshot sees this tick's active chunks):
+when the paint set level_first and the field exists, it clears the ledger,
+takes the snapshot, runs pooling once, refreshes the touched cells and keeps
+the ledger for the run, which then neither clears it nor levels again. On
+the first tick (no field yet) the run's head levels as in I.
+Usage: make_n.py <tree>"""
+import sys
+tree = sys.argv[1]
+p = tree + "/src/cells/gas_pass.gd"
+s = open(p).read()
+def rep(a, b):
+    global s
+    assert s.count(a) == 1, a
+    s = s.replace(a, b)
+rep("var level_first := false\n", """var level_first := false
+## Variant N: set by level_now when it levelled this tick and booked into the
+## ledger; the run then keeps the ledger instead of clearing it.
+var _levelled_now := false
+""")
+rep("\tledger.clear()\n\tvar level := level_first\n", """\tif _levelled_now:
+\t\t_levelled_now = false
+\telse:
+\t\tledger.clear()
+\tvar level := level_first
+""")
+rep("func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:\n",
+"""func level_now(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+\t## Variant N: the levelling before the powder pass (see make_n.py).
+\tif not level_first or field == null or _world != world or sleep.active_count() == 0:
+\t\treturn
+\tlevel_first = false
+\tledger.clear()
+\t_levelled_now = true
+\tif _active_cells.size() < world.cell_count:
+\t\t_active_cells.resize(world.cell_count)
+\t_snapshot(world, props, sleep)
+\tpooling.run(world, props, field, sleep, ledger)
+\tfield.refresh_touched(world, props)
+
+
+func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
+""")
+open(p, "w").write(s)
+p = tree + "/src/cells/cell_tick.gd"
+s = open(p).read()
+rep("\tsleep.begin_tick()\n\tvar t2 := Time.get_ticks_usec()\n", "\tsleep.begin_tick()\n\tgas.level_now(world, props, sleep)\n\tvar t2 := Time.get_ticks_usec()\n")
+open(p, "w").write(s)
+print("N written into", tree)
