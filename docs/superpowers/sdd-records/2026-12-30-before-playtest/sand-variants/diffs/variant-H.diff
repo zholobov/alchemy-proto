@@ -1,0 +1,39 @@
+diff -ru start/src/cells/cell_tick.gd var-H/src/cells/cell_tick.gd
+--- start/src/cells/cell_tick.gd	2026-12-30 15:03:25
++++ var-H/src/cells/cell_tick.gd	2026-12-30 15:22:41
+@@ -734,4 +734,4 @@
+ 	## The paint's displacement law over the blob (GasDisplacement.run: spec
+ 	## 6.1, 6.4, ruling R23): every filled cell keeps its pore gas and every
+ 	## open cell outside the blob is an exit.
+-	GasDisplacement.run(world, props, sleep, blob, true, func(_cell: int) -> bool: return true)
++	GasDisplacement.run(world, props, sleep, blob, true, func(cell: int) -> bool: return world.powder_amount(cell) == 0)
+diff -ru start/src/cells/gas_displacement.gd var-H/src/cells/gas_displacement.gd
+--- start/src/cells/gas_displacement.gd	2026-12-30 15:03:25
++++ var-H/src/cells/gas_displacement.gd	2026-12-30 15:22:41
+@@ -125,7 +125,13 @@
+ 				continue
+ 			var keep := 0
+ 			if keep_pore_gas:
+-				keep = FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(world, cell, props), GasField.capacity_of(world, cell, props))
++				# Variant C: the pore share of ambient air, not of what the cell holds.
++				var pore_q := (CellWorld.R_MIN_Q * GasField.tau_of(world, cell, props)) >> FixedMath.FRAC_SHIFT
++				var held := world.gas_quantity(cell)
++				if world.room(cell) <= CellWorld.R_MIN_Q or held <= pore_q:
++					keep = FixedMath.FRAC_ONE
++				else:
++					keep = FixedMath.mul_div(pore_q, FixedMath.FRAC_ONE, held)
+ 			var leaves := FixedMath.FRAC_ONE - keep
+ 			if leaves <= 0:
+ 				continue
+diff -ru start/src/cells/gas_pass.gd var-H/src/cells/gas_pass.gd
+--- start/src/cells/gas_pass.gd	2026-12-30 15:03:25
++++ var-H/src/cells/gas_pass.gd	2026-12-30 15:22:41
+@@ -27,7 +27,7 @@
+ ## quarter at full permeability, 2.5 per second over TICK_HZ (design 4.3's
+ ## PORE_RATE) as a shift (R4); a lower permeability throttles the link and 0
+ ## seals it.
+-const PORE_SHIFT := 2
++const PORE_SHIFT := 1
+ ## A link moves at most a quarter of the equalising transfer (design 4.3's
+ ## EQUALISE_FRACTION), so four neighbours cannot push a cell past any of
+ ## them; the clamp is implied by PORE_SHIFT because the pair permeability is

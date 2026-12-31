@@ -1,0 +1,31 @@
+#!/usr/bin/env python3
+"""Sand variants (scratch): the figures of each probe log in one line a run.
+Usage: table.py <log>..."""
+import re
+import sys
+
+for path in sys.argv[1:]:
+    txt = open(path, errors="replace").read()
+    name = path.rsplit("/", 1)[-1][:-4]
+    r = re.search(r"^RESULT .*?last paint tick (-?\d+), asleep at tick (-?\d+), awake after the last paint (-?\d+), pore gas a cell at the painting's end (-?\d+), air (\S+ ?\S*) \(books (-?\d+)\), overflows (\d+)", txt, re.M)
+    s = re.search(r"^SUMMARY awake \(us, mean over (\d+) ticks\): tick ([\d.]+); total [\d.]+; powder ([\d.]+); gas ([\d.]+); heat ([\d.]+)", txt, re.M)
+    loads = re.findall(r"load averages: ([\d.]+)", txt)
+    prof = re.search(r"^PROFILE.*?floor:(.*)$", txt, re.M)
+    st = re.search(r"^STEAM RESULT: .*?at tick (-?\d+) \((-?\d+) after the last steam paint\), pile steam 0 at tick (-?\d+); world asleep at tick (-?\d+) \((-?\d+) after the last steam paint\); largest pressure in a pile cell (\d+) \(([\d.]+) ambient\)", txt, re.M)
+    errs = len(re.findall(r"SCRIPT ERROR|Parse Error", txt))
+    line = name + ":"
+    if r:
+        line += " last paint %s, asleep %s, awake after %s, pore %s, air %s (%s), overflows %s;" % r.groups()
+    if s:
+        line += " awake tick %.2f ms (powder %.2f, gas %.2f, heat %.2f) over %s ticks;" % (
+            float(s.group(2)) / 1000, float(s.group(3)) / 1000, float(s.group(4)) / 1000, float(s.group(5)) / 1000, s.group(1))
+    if loads:
+        line += " load %s..%s;" % (loads[0], loads[-1])
+    if prof:
+        cells = re.findall(r"\[(\d+): (\d+)\]", prof.group(1))
+        if cells:
+            line += " column 48 pressure top %s (y %s) .. floor %s (y %s);" % (cells[0][1], cells[0][0], cells[-1][1], cells[-1][0])
+    if st:
+        line += " STEAM: left the pile +%s, asleep +%s, pile pmax %s (%s amb);" % (st.group(2), st.group(5), st.group(6), st.group(7))
+    line += " script errors %d" % errs
+    print(line)

@@ -1,0 +1,69 @@
+#!/usr/bin/env python3
+"""Sand variants (scratch): the pile link's law on one column of L sand
+cells under free air held at ambient (pooling with the sky), the floor
+closed. Exact integers as GasPass._list_link writes them: pressures from
+the snapshot, q_eq = mul_div(dp, mul_div(Cc, Cn, Cc + Cn), ONE),
+q = ((perm >> shift) * q_eq) >> 20, a link drives when dp >= eps; all
+fluxes listed from the snapshot, then applied. Prints the ticks until no
+link drives, and the e-folding time of the excess over the end state.
+
+Usage: column_model.py L start_pore_q [shift] [eps]
+  start_pore_q: the gas in each pore at the start (0 for `bare`)."""
+import math
+import sys
+
+ONE = 1 << 20
+R_MIN_Q = ONE // 20
+L = int(sys.argv[1])
+start_q = int(sys.argv[2])
+shift = int(sys.argv[3]) if len(sys.argv) > 3 else 2
+eps = int(sys.argv[4]) if len(sys.argv) > 4 else 5242
+Cp = R_MIN_Q
+Cf = ONE
+
+
+def p(q, c):
+    return q * ONE // c
+
+
+def link(qa, ca, qb, cb):
+    """Net transfer from a to b (positive) or b to a (negative), and whether it drives."""
+    pa, pb = p(qa, ca), p(qb, cb)
+    dp = abs(pa - pb)
+    if dp < eps:
+        return 0, False
+    q_eq = dp * (ca * cb // (ca + cb)) // ONE
+    q = ((ONE >> shift) * q_eq) >> 20
+    return (q if pa >= pb else -q), q > 0
+
+
+Q = [start_q] * L  # Q[0] the top pile cell, Q[L-1] on the floor
+tick = 0
+series = []
+while True:
+    flux = [0] * (L + 1)  # flux[i]: from cell i-1 into cell i (cell -1 the free air)
+    driving = 0
+    f, d = link(ONE, Cf, Q[0], Cp)
+    flux[0] = f
+    driving += d
+    for i in range(1, L):
+        f, d = link(Q[i - 1], Cp, Q[i], Cp)
+        flux[i] = f
+        driving += d
+    if driving == 0:
+        break
+    for i in range(L):
+        Q[i] += flux[i] - (flux[i + 1] if i + 1 < L else 0)
+    tick += 1
+    series.append(sum(Q))
+    if tick > 200000:
+        break
+end = sum(Q)
+print("L %d, start pore %d, shift %d, eps %d: no link drives after %d ticks; end pore gas top %d .. floor %d (mean %d)" % (
+    L, start_q, shift, eps, tick, Q[0], Q[-1], end // L))
+# e-folding time of |excess over the end state| between 1/3 and 2/3 of the run
+a, b = tick // 3, 2 * tick // 3
+ea, eb = abs(series[a] - end), abs(series[b] - end)
+if ea > 0 and eb > 0 and b > a:
+    print("  tau (e-folding of the excess, ticks %d..%d) %.1f ticks; continuous law 32 L^2 / pi^2 / 2^(2-shift) = %.1f" % (
+        a, b, (b - a) / math.log(ea / eb), 32 * L * L / math.pi ** 2 / 2 ** (2 - shift)))

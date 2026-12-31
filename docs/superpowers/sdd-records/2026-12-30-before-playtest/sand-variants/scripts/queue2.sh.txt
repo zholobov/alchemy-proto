@@ -1,0 +1,11 @@
+#!/bin/bash
+# Sand variants: variant G's four modes, then stroke with 30 rows in the given
+# trees; one Godot process at a time, each with a time limit.
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+for M in stroke events pour steam; do
+  "$V/scripts/run.sh" var-G "var-G-$M" "$M"
+done
+for T in "$@"; do
+  LIMIT=3000 "$V/scripts/run.sh" "$T" "$T-stroke30" stroke --rows=30 --ticks=20000 --every=500
+done
+echo "queue2 done $(date '+%H:%M:%S')"

@@ -1,0 +1,12 @@
+#!/bin/bash
+# Sand variants: one run of the probe in a tree, one Godot process, with a
+# time limit, uptime written before and after.
+# Usage: run.sh <tree> <tag> <mode> [extra probe args...]   (rows 12, ticks 4000 unless given)
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+T=$1; TAG=$2; MODE=$3; shift 3
+cd "$V/$T" || exit 1
+L="$V/logs/$TAG.log"
+LIMIT=${LIMIT:-1500}
+{ date '+%H:%M:%S'; uptime; timeout "$LIMIT" godot --path . --headless --script "$V/scripts/sv_probe.gd" -- --mode="$MODE" --rows=12 --ticks=4000 "$@" < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$L" 2>&1
+echo "$TAG: $(grep -c 'SCRIPT ERROR\|Parse Error' "$L") script errors; $(grep '^status' "$L")"
+grep -h "^RESULT\|^AIR\|^STEAM RESULT\|SUMMARY awake" "$L"

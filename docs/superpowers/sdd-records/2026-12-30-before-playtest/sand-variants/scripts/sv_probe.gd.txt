@@ -1,0 +1,530 @@
+extends SceneTree
+## Sand variants (scratch, not in the repository): the controller's sand
+## block probe of 2026-12-28 (record: docs/superpowers/sdd-records/
+## 2026-12-28-pass-speed-round-2/sand-block/sand_block_probe.gd.txt), with
+## spike 3's SUMMARY line, its own lines untouched, and these additions:
+##   AIR line       air in the world against what the sky's ledger booked
+##                  (GasPass.ledger, every tick) and the portion overflows
+##   PROFILE line   column 48's pressure (FRAC, Q * ONE / capacity_of) from
+##                  the top pile cell to the floor at the end
+##   RESULT line    the figures of the report's table in one line
+##   --analyse      the pile's links, fluxes and the writers of the marks
+##                  (scripts/sv_*.gd), an ANALYSE block at every report line
+##   --mode=steam   a pour (as --mode=pour) left to sleep, then steam painted
+##                  for ten ticks as the sandbox's right drag paints it
+##                  (STEAM_PER_FRAME_Q 10_486 a frame, six 60 Hz frames a
+##                  100 ms tick: 62_916 quanta a cell a tick) on the 3x3 blob
+##                  at the floor under the heap's centre (48, 70)
+## Run without -d:
+##   godot --path <tree> --headless --script <this> -- --mode=stroke --rows=12 --ticks=3000
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const TCT := preload("res://tests/unit/test_cell_tick.gd")
+const ONE := FixedMath.FRAC_ONE
+const S := CellWorld.SLOTS
+const SV := "/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants/scripts/"
+const STEAM_PER_TICK_Q := 10_486 * 6
+const STEAM_TICKS := 10
+const STEAM_GONE_Q := 1048
+
+## The cells painted in each of the first ticks, a list a tick (stroke, pour).
+var _strokes: Array[PackedInt32Array] = []
+var _sum := {}
+var _sum_n := {}
+var _analyse := false
+var _steam := false
+## Steam mode: the tick at which the steam paint begins (the pour heap
+## asleep), and the blob.
+var _steam_from := -1
+var _steam_blob := PackedInt32Array()
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return
+	_analyse = OS.get_cmdline_user_args().has("--analyse")
+	var mode := "bare"
+	var rows := 12
+	var ticks := 3000
+	var every := 100
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--mode="):
+			mode = a.substr(7)
+		elif a.begins_with("--rows="):
+			rows = int(a.substr(7))
+		elif a.begins_with("--ticks="):
+			ticks = int(a.substr(8))
+		elif a.begins_with("--every="):
+			every = int(a.substr(8))
+	_run(mode, rows, ticks, every)
+	quit()
+
+
+func _block_cells(w: CellWorld, rows: int) -> PackedInt32Array:
+	var cells := PackedInt32Array()
+	for y in range(w.height - rows, w.height):
+		for x in range(w.width):
+			var cell := w.idx(x, y)
+			if w.mask[cell] == CellWorld.MASK_WALL or w.count[cell] == 0:
+				continue
+			cells.append(cell)
+	return cells
+
+
+func _build(mode: String, rows: int) -> CellTick:
+	var w := CellWorld.new(96, 72)
+	var p: CellProps = H.make_props()
+	var v := Vessel.build(w, H.IRON)
+	H.fill_air(w, p)
+	var cells := _block_cells(w, rows)
+	if mode == "bare":
+		for cell in cells:
+			for s in range(w.count[cell]):
+				w.amount[cell * S + s] = 0
+			w.compact(cell)
+			w.add_portion(cell, H.SAND, ONE, CellWorld.OWNER_POWDER)
+			w.set_ambient(cell, p)
+	elif mode == "pore":
+		for cell in cells:
+			TCT._fill_sand(w, p, cell)
+	var t := CellTick.new(w, p, v)
+	if _analyse:
+		t.sleep = load(SV + "sv_sleep.gd").new(w.width, w.height)
+		t.heat = load(SV + "sv_heat.gd").new()
+		t.powder = load(SV + "sv_powder.gd").new()
+		t.gas = load(SV + "sv_gas.gd").new()
+		t.gas.set("analyse", true)
+	if mode == "events":
+		var events: Array = []
+		for cell in cells:
+			events.append({"tick": t.tick_index, "type": "paint", "cell": cell,
+				"substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+		t.apply_inputs(events)
+	elif mode == "stroke":
+		var inside := {}
+		for cell in cells:
+			inside[cell] = true
+		var centres: Array[Vector2i] = []
+		var y := w.height - 2
+		while y >= w.height - rows:
+			for x in range(1, w.width, 3):
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if w.in_bounds(x + dx, y + dy) and inside.has(w.idx(x + dx, y + dy)):
+							if centres.is_empty() or centres[-1] != Vector2i(x, y):
+								centres.append(Vector2i(x, y))
+			y -= 3
+		var k := 0
+		while k < centres.size():
+			var one := PackedInt32Array()
+			for j in range(2):
+				if k + j >= centres.size():
+					break
+				var cv: Vector2i = centres[k + j]
+				for dy in range(-1, 2):
+					for dx in range(-1, 2):
+						if w.in_bounds(cv.x + dx, cv.y + dy) and inside.has(w.idx(cv.x + dx, cv.y + dy)):
+							one.append(w.idx(cv.x + dx, cv.y + dy))
+			_strokes.append(one)
+			k += 2
+	elif mode == "pour" or mode == "steam":
+		for n in range(80):
+			var one := PackedInt32Array()
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					one.append(w.idx(48 + dx, 30 + dy))
+			_strokes.append(one)
+	if mode == "steam":
+		_steam = true
+		# The sandbox's _blob_cells: open cells within PAINT_RADIUS 1 of the centre.
+		for dy in range(-1, 2):
+			for dx in range(-1, 2):
+				var bx := 48 + dx
+				var by := 70 + dy
+				if w.in_bounds(bx, by) and w.mask[w.idx(bx, by)] != CellWorld.MASK_WALL:
+					_steam_blob.append(w.idx(bx, by))
+		_steam_blob.sort()
+	return t
+
+
+func _sums(w: CellWorld, pw: PackedInt64Array, gs: PackedInt64Array) -> void:
+	## Per cell: the powder-owned amount and the gas-owned amount.
+	var amount := w.amount
+	var owner := w.owner
+	for c in range(w.cell_count):
+		var base := c * S
+		var a := 0
+		var g := 0
+		for s in range(S):
+			var o := owner[base + s]
+			if o == CellWorld.OWNER_POWDER:
+				a += amount[base + s]
+			elif o == CellWorld.OWNER_GAS:
+				g += amount[base + s]
+		pw[c] = a
+		gs[c] = g
+
+
+func _pressure(w: CellWorld, p: CellProps, cell: int) -> int:
+	return FixedMath.mul_div(w.gas_quantity(cell), ONE, GasField.capacity_of(w, cell, p))
+
+
+func _pile_steam(w: CellWorld) -> Array:
+	## [steam in pile cells, steam in the world, the largest pressure of a pile cell]
+	var in_pile := 0
+	var total := 0
+	var pmax := 0
+	var p := _props
+	for c in range(w.cell_count):
+		var base := c * S
+		var st := 0
+		for s in range(w.count[c]):
+			if w.owner[base + s] == CellWorld.OWNER_GAS and w.substance[base + s] == H.STEAM:
+				st += w.amount[base + s]
+		total += st
+		if w.mask[c] != CellWorld.MASK_WALL and w.powder_amount(c) >= PowderPass.POWDER_SOLID_Q:
+			in_pile += st
+			pmax = maxi(pmax, _pressure(w, p, c))
+	return [in_pile, total, pmax]
+
+
+var _props: CellProps = null
+
+
+func _run(mode: String, rows: int, ticks: int, every: int) -> void:
+	var t := _build(mode, rows)
+	var w := t.world
+	_props = t.props
+	var n_cells := w.cell_count
+	var pw := PackedInt64Array()
+	var gs := PackedInt64Array()
+	pw.resize(n_cells)
+	gs.resize(n_cells)
+	var ppw := PackedInt64Array()
+	var pgs := PackedInt64Array()
+	_sums(w, pw, gs)
+	ppw = pw.duplicate()
+	pgs = gs.duplicate()
+	var prev_amount := w.amount.duplicate()
+	var prev_owner := w.owner.duplicate()
+	var prev_energy := w.energy.duplicate()
+	var air0 := H.total_amount(w, H.AIR)
+	var sand0 := H.total_amount(w, H.SAND)
+	print("mode %s, rows %d: block cells %d, air %d, sand %d at the start (before tick 0)" % [
+		mode, rows, _block_cells(w, rows).size() if mode != "events" else -1, air0, sand0])
+	var asleep_at := -1
+	var woke_after := 0
+	var powder_last := -1
+	var gas_last := -1
+	var energy_last := -1
+	var win_p := 0
+	var win_g := 0
+	var win_e := 0
+	var win_gmax := 0
+	var win_ymin := 999
+	var win_ymax := -1
+	var win_pticks := 0
+	var win_gticks := 0
+	var quiet := 0
+	# Air books (AIR line): the sky's net out, summed every tick; overflows.
+	var air_left := 0
+	var air_entered := 0
+	var overflows := 0
+	var pore_at_paint_end := -1
+	# Analyse window sums.
+	var an := {}
+	var an_n := 0
+	var pile_gas_prev := -1
+	# Steam scene.
+	var steam_left_tick := -1
+	var steam_zero_tick := -1
+	var steam_pmax := 0
+	var steam_pmax_tick := -1
+	var steam_asleep := -1
+	var steam_painted := 0
+	var steam_entered_world := 0
+	var paint_ticks := _strokes.size()
+	var t0 := Time.get_ticks_msec()
+	for n in range(ticks):
+		if n < _strokes.size():
+			var events: Array = []
+			for cell in _strokes[n]:
+				events.append({"tick": t.tick_index, "type": "paint", "cell": cell,
+					"substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+			t.apply_inputs(events)
+		if _steam and _steam_from < 0 and n >= _strokes.size() and asleep_at >= 0 and quiet >= 5:
+			_steam_from = n
+			print("STEAM: the heap asleep since tick %d; steam paint ticks %d to %d on %d cells, %d quanta a cell a tick" % [
+				asleep_at, n, n + STEAM_TICKS - 1, _steam_blob.size(), STEAM_PER_TICK_Q])
+			paint_ticks = n + STEAM_TICKS
+			asleep_at = -1
+			quiet = 0
+		if _steam and _steam_from >= 0 and n < _steam_from + STEAM_TICKS:
+			var events: Array = []
+			for cell in _steam_blob:
+				events.append({"tick": t.tick_index, "type": "paint", "cell": cell,
+					"substance": H.STEAM, "amount": STEAM_PER_TICK_Q, "owner": CellWorld.OWNER_GAS})
+				steam_painted += STEAM_PER_TICK_Q
+			t.apply_inputs(events)
+		if _analyse:
+			t.sleep.set("label", "paint")
+		var began_us := Time.get_ticks_usec()
+		t.run_tick()
+		var whole_us := Time.get_ticks_usec() - began_us
+		var phase := "paint" if n < paint_ticks else ("awake" if t.sleep.active_count() > 0 or asleep_at < 0 else "asleep")
+		_note(phase, "tick", whole_us)
+		for key: String in t.timings_us:
+			_note(phase, key, int(t.timings_us[key]))
+		air_left += int(t.gas.ledger.left.get(H.AIR, 0))
+		air_entered += int(t.gas.ledger.entered.get(H.AIR, 0))
+		overflows += w.overflow_count
+		var active := t.sleep.active_count()
+		if w.amount != prev_amount or w.owner != prev_owner:
+			_sums(w, pw, gs)
+			var dp := 0
+			var dg := 0
+			for c in range(n_cells):
+				if pw[c] != ppw[c]:
+					dp += 1
+				if gs[c] != pgs[c]:
+					dg += 1
+					var d := absi(gs[c] - pgs[c])
+					if d > win_gmax:
+						win_gmax = d
+					var y := c / w.width
+					if y < win_ymin:
+						win_ymin = y
+					if y > win_ymax:
+						win_ymax = y
+			if dp > 0:
+				powder_last = n
+				win_pticks += 1
+			if dg > 0:
+				gas_last = n
+				win_gticks += 1
+			win_p += dp
+			win_g += dg
+			ppw = pw.duplicate()
+			pgs = gs.duplicate()
+			prev_amount = w.amount.duplicate()
+			prev_owner = w.owner.duplicate()
+		if w.energy != prev_energy:
+			var de := 0
+			for c in range(n_cells):
+				if w.energy[c] != prev_energy[c]:
+					de += 1
+			win_e += de
+			energy_last = n
+			prev_energy = w.energy.duplicate()
+		if _steam and _steam_from >= 0:
+			var st := _pile_steam(w)
+			if int(st[2]) > steam_pmax:
+				steam_pmax = int(st[2])
+				steam_pmax_tick = n
+			if n >= _steam_from + STEAM_TICKS - 1:
+				if int(st[0]) <= STEAM_GONE_Q:
+					if steam_left_tick < 0:
+						steam_left_tick = n
+				else:
+					steam_left_tick = -1
+				if int(st[0]) == 0 and steam_zero_tick < 0:
+					steam_zero_tick = n
+			if n < _steam_from + 40 or (n - _steam_from) % 50 == 0:
+				print("STEAM tick %d: steam in the pile %d, in the world %d, largest pile pressure %d, active chunks %d" % [
+					n, int(st[0]), int(st[1]), int(st[2]), active])
+		if _analyse:
+			an_n += 1
+			var g: Object = t.gas
+			var pile_gas := 0
+			for c in range(n_cells):
+				if pw[c] >= PowderPass.POWDER_SOLID_Q:
+					pile_gas += gs[c]
+			for k: String in ["pp_pairs", "pp_drive", "pp_drive_v", "pp_drive_h", "pp_band_nonzero", "pf_pairs", "pf_drive",
+					"fl_listed", "fl_pp_n", "fl_pp_q", "fl_out_up_n", "fl_out_up_q", "fl_out_side_n", "fl_out_side_q",
+					"fl_out_down_n", "fl_out_down_q", "fl_in_n", "fl_in_q"]:
+				an[k] = int(an.get(k, 0)) + int(g.get(k))
+			if pile_gas_prev >= 0:
+				an["pile_net_out"] = int(an.get("pile_net_out", 0)) + (pile_gas_prev - pile_gas)
+			pile_gas_prev = pile_gas
+			an["sky_left"] = int(an.get("sky_left", 0)) + int(t.gas.ledger.left.get(H.AIR, 0))
+			an["sky_entered"] = int(an.get("sky_entered", 0)) + int(t.gas.ledger.entered.get(H.AIR, 0))
+		if active == 0 and n >= paint_ticks:
+			if asleep_at < 0:
+				asleep_at = n
+			quiet += 1
+		elif n >= paint_ticks:
+			if asleep_at >= 0:
+				woke_after += 1
+			quiet = 0
+		if n < 3 or (n + 1) % every == 0 or quiet == 1 or n + 1 == _strokes.size():
+			var pore := 0
+			var sand_cells := 0
+			var carry := 0
+			for c in range(n_cells):
+				if pw[c] > 0:
+					sand_cells += 1
+					pore += gs[c]
+				if w.fall_carry[c] != 0:
+					carry += 1
+			if n + 1 == _strokes.size():
+				print("the painting ends with tick %d" % n)
+			if pore_at_paint_end < 0 and n + 1 >= maxi(_strokes.size(), 1):
+				pore_at_paint_end = pore / maxi(sand_cells, 1)
+			print("tick %d: active chunks %d; since the last line: powder changed in %d ticks (%d cell changes), gas in %d ticks (%d cell changes, largest %d, rows %d to %d), energy cell changes %d; sand cells %d, gas in them %d (%d a cell), fall carries %d, air in the world %d, timings %s" % [
+				n, active, win_pticks, win_p, win_gticks, win_g, win_gmax, win_ymin, win_ymax, win_e,
+				sand_cells, pore, pore / maxi(sand_cells, 1), carry, H.total_amount(w, H.AIR), str(t.timings_us)])
+			if _analyse:
+				_print_analysis(t, n, an, an_n)
+				an = {}
+				an_n = 0
+			win_p = 0
+			win_g = 0
+			win_e = 0
+			win_gmax = 0
+			win_ymin = 999
+			win_ymax = -1
+			win_pticks = 0
+			win_gticks = 0
+		if quiet >= 60 and n >= paint_ticks and (not _steam or _steam_from >= 0):
+			if _steam:
+				steam_asleep = asleep_at
+			break
+	var took := Time.get_ticks_msec() - t0
+	for ph: String in ["paint", "awake", "asleep"]:
+		var line_s := "SUMMARY %s (us, mean over %d ticks):" % [ph, int(_sum_n.get(ph + ":tick", 0))]
+		for key: String in ["tick", "total", "powder", "gas", "heat", "sleep"]:
+			var k := ph + ":" + key
+			if _sum_n.has(k):
+				line_s += " %s %.1f;" % [key, float(_sum[k]) / float(_sum_n[k])]
+		print(line_s)
+	var air_now := H.total_amount(w, H.AIR)
+	print("end: ran to tick %d in %d ms; first asleep at tick %d, ticks awake after that %d; the last tick with a powder change %d, with a gas change %d, with an energy change %d; sand %d (start %d), air %d (start %d)" % [
+		t.tick_index, took, asleep_at, woke_after, powder_last, gas_last, energy_last,
+		H.total_amount(w, H.SAND), sand0, air_now, air0])
+	# The column x = 48 from six rows above the block to the floor: powder and gas a cell.
+	var line := "column 48, y: powder / gas:"
+	for y in range(maxi(w.height - rows - 6, 0), w.height):
+		var c := w.idx(48, y)
+		line += " [%d: %d / %d]" % [y, pw[c], gs[c]]
+	print(line)
+	# Which chunks are still active.
+	var act := ""
+	for ch in range(t.sleep.chunk_count):
+		if t.sleep.active[ch] == 1:
+			act += " (%d,%d)" % [ch % t.sleep.chunks_x, ch / t.sleep.chunks_x]
+	print("active chunks at the end:%s" % act)
+	var books := air0 - air_left + air_entered - air_now
+	print("AIR: start %d, now %d, left by the sky %d, entered by the sky %d, start - left + entered - now = %d (%s); portion overflows %d" % [
+		air0, air_now, air_left, air_entered, books, "conserved" if books == 0 else "NOT CONSERVED", overflows])
+	var prof := "PROFILE column 48 pressure (FRAC, ambient %d), top pile cell to floor:" % ONE
+	var top := -1
+	for y in range(w.height):
+		var c := w.idx(48, y)
+		if w.mask[c] != CellWorld.MASK_WALL and w.powder_amount(c) >= PowderPass.POWDER_SOLID_Q:
+			if top < 0:
+				top = y
+			prof += " [%d: %d]" % [y, _pressure(w, t.props, c)]
+	print(prof)
+	var last_paint := maxi(_strokes.size(), 1) - 1
+	if _steam:
+		last_paint = _steam_from + STEAM_TICKS - 1
+		print("STEAM RESULT: painted %d quanta from tick %d to %d; the last steam left the pile (pile steam <= %d for good) at tick %d (%d after the last steam paint), pile steam 0 at tick %d; world asleep at tick %d (%d after the last steam paint); largest pressure in a pile cell %d (%.2f ambient) at tick %d" % [
+			steam_painted, _steam_from, last_paint, STEAM_GONE_Q, steam_left_tick, steam_left_tick - last_paint if steam_left_tick >= 0 else -1,
+			steam_zero_tick, steam_asleep, steam_asleep - last_paint if steam_asleep >= 0 else -1,
+			steam_pmax, float(steam_pmax) / float(ONE), steam_pmax_tick])
+	print("RESULT mode %s rows %d: last paint tick %d, asleep at tick %d, awake after the last paint %d, pore gas a cell at the painting's end %d, air %s (books %d), overflows %d" % [
+		mode, rows, last_paint, asleep_at, asleep_at - last_paint if asleep_at >= 0 else -1, pore_at_paint_end,
+		"conserved" if books == 0 else "NOT CONSERVED", books, overflows])
+
+
+func _print_analysis(t: CellTick, n: int, an: Dictionary, an_n: int) -> void:
+	var g: Object = t.gas
+	var k := maxi(an_n, 1)
+	var dps: PackedInt64Array = g.get("pp_dps")
+	var rows: PackedInt32Array = g.get("pp_dp_rows")
+	var med := 0
+	var mx := 0
+	var mx_row := -1
+	if dps.size() > 0:
+		var sorted := dps.duplicate()
+		sorted.sort()
+		med = sorted[sorted.size() / 2]
+		for i in range(dps.size()):
+			if dps[i] > mx:
+				mx = dps[i]
+				mx_row = rows[i]
+	var by_row: Dictionary = g.get("drive_by_row")
+	var row_keys := by_row.keys()
+	row_keys.sort()
+	var row_s := ""
+	for r in row_keys:
+		row_s += " %d:%d" % [r, by_row[r]]
+	print("ANALYSE tick %d (window of %d ticks, means a tick): pile-pile pairs %.1f, driving %.1f (vertical %.1f, horizontal %.1f), in the band but unequal %.1f; pile-free pairs %.1f, driving %.1f; fluxes listed %.1f: pile-pile %.1f (%.1f quanta), pile->free up %.1f (%.1f q), side %.1f (%.1f q), down %.1f (%.1f q), free->pile %.1f (%.1f q); pile gas net out %.1f q; sky: air left %.1f q, entered %.1f q" % [
+		n, an_n, an.get("pp_pairs", 0) / float(k), an.get("pp_drive", 0) / float(k), an.get("pp_drive_v", 0) / float(k),
+		an.get("pp_drive_h", 0) / float(k), an.get("pp_band_nonzero", 0) / float(k), an.get("pf_pairs", 0) / float(k),
+		an.get("pf_drive", 0) / float(k), an.get("fl_listed", 0) / float(k), an.get("fl_pp_n", 0) / float(k),
+		an.get("fl_pp_q", 0) / float(k), an.get("fl_out_up_n", 0) / float(k), an.get("fl_out_up_q", 0) / float(k),
+		an.get("fl_out_side_n", 0) / float(k), an.get("fl_out_side_q", 0) / float(k), an.get("fl_out_down_n", 0) / float(k),
+		an.get("fl_out_down_q", 0) / float(k), an.get("fl_in_n", 0) / float(k), an.get("fl_in_q", 0) / float(k),
+		an.get("pile_net_out", 0) / float(k), an.get("sky_left", 0) / float(k), an.get("sky_entered", 0) / float(k)])
+	print("ANALYSE tick %d, this tick's snapshot: driving pile-pile links %d, dp median %d, largest %d (row %d), band %d; pile-free largest dp %d; driving links by row:%s" % [
+		n, dps.size(), med, mx, mx_row, GasField.PRESSURE_EPS_Q, int(g.get("pf_dp_max")), row_s])
+	# The marks of this tick (written by the passes of tick n) and the chunks
+	# they keep awake in tick n + 1, by writer.
+	var sl: Object = t.sleep
+	var cur: Dictionary = sl.get("cur")
+	var cx: int = t.sleep.chunks_x
+	var cy: int = t.sleep.chunks_y
+	var marked := ""
+	for l: String in cur:
+		var a: PackedByteArray = cur[l]
+		var cnt := 0
+		for c in range(a.size()):
+			cnt += a[c]
+		if cnt > 0:
+			marked += " %s %d;" % [l, cnt]
+	var combos := {}
+	for c in range(t.sleep.chunk_count):
+		var x := c % cx
+		var y := c / cx
+		var who := PackedStringArray()
+		for l: String in cur:
+			var a: PackedByteArray = cur[l]
+			var hit := false
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var nx := x + dx
+					var ny := y + dy
+					if nx >= 0 and ny >= 0 and nx < cx and ny < cy and a[ny * cx + nx] == 1:
+						hit = true
+			if hit:
+				who.append(l)
+		if who.size() > 0:
+			var key := "+".join(who)
+			combos[key] = int(combos.get(key, 0)) + 1
+	print("ANALYSE tick %d marks: chunks marked by writer:%s chunks these keep awake next tick, by the writers in their 3x3: %s" % [n, marked, str(combos)])
+	var grid := ""
+	for y in range(cy):
+		var row := ""
+		for x in range(cx):
+			var c := y * cx + x
+			var ch := "."
+			var nm := 0
+			for l: String in cur:
+				var a: PackedByteArray = cur[l]
+				if a[c] == 1:
+					nm += 1
+					ch = l.substr(0, 1).to_upper()
+			if nm > 1:
+				ch = "*"
+			row += ch
+		grid += " " + row
+	print("ANALYSE tick %d mark map (rows of chunks top down; L links, H heat, P pooling/paint/powder, S sky, A advection, D diffusion, * several):%s" % [n, grid])
+
+
+func _note(phase: String, key: String, us: int) -> void:
+	var k := phase + ":" + key
+	_sum[k] = int(_sum.get(k, 0)) + us
+	_sum_n[k] = int(_sum_n.get(k, 0)) + 1

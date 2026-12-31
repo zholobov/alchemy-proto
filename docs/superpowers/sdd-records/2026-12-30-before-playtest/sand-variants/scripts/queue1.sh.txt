@@ -1,0 +1,10 @@
+#!/bin/bash
+# Sand variants: the matrix of probe runs, one Godot process at a time,
+# each with its own time limit (run.sh). Usage: queue1.sh <tree>...
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+for T in "$@"; do
+  for M in stroke events pour steam; do
+    "$V/scripts/run.sh" "$T" "$T-$M" "$M"
+  done
+done
+echo "queue done $(date '+%H:%M:%S')"

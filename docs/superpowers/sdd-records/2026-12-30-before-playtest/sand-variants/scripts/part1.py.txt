@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Sand variants (scratch): Part 1's table from an --analyse probe log.
+Usage: part1.py <log> [ticks...]"""
+import re
+import sys
+
+path = sys.argv[1]
+want = set(int(x) for x in sys.argv[2:])
+rows = {}
+for line in open(path, errors="replace"):
+    m = re.match(r"tick (\d+): active chunks (\d+);.*?gas in them \d+ \((\d+) a cell\)", line)
+    if m:
+        rows.setdefault(int(m.group(1)), {}).update(active=m.group(2), pore=m.group(3))
+    m = re.match(r"ANALYSE tick (\d+) \(window of (\d+) ticks", line)
+    if m:
+        t = int(m.group(1))
+        g = lambda k: float(re.search(k, line).group(1))
+        rows.setdefault(t, {}).update(
+            win=m.group(2),
+            pairs=g(r"pile-pile pairs ([\d.]+)"),
+            drive=g(r"driving ([\d.]+) \(vertical"),
+            v=g(r"vertical ([\d.]+)"),
+            h=g(r"horizontal ([\d.]+)"),
+            pfdrive=g(r"pile-free pairs [\d.]+, driving ([\d.]+)"),
+            up=g(r"pile->free up [\d.]+ \(([\d.]+) q\)"),
+            side=g(r"side [\d.]+ \(([\d.]+) q\)"),
+            fin=g(r"free->pile [\d.]+ \(([\d.]+) q\)"),
+            net=g(r"pile gas net out (-?[\d.]+) q"),
+            sky=g(r"air left ([\d.]+) q"))
+    m = re.match(r"ANALYSE tick (\d+), this tick's snapshot: driving pile-pile links (\d+), dp median (\d+), largest (\d+) \(row (-?\d+)\)", line)
+    if m:
+        rows.setdefault(int(m.group(1)), {}).update(snap=m.group(2), med=m.group(3), mx=m.group(4), mxrow=m.group(5))
+    m = re.match(r"ANALYSE tick (\d+) marks: chunks marked by writer:(.*?) chunks these keep awake next tick, by the writers in their 3x3: (.*)$", line)
+    if m:
+        rows.setdefault(int(m.group(1)), {}).update(marks=m.group(2).strip(), keep=m.group(3).strip())
+print("| tick | active chunks | pore gas a cell | pile-pile links driving / of (window mean; vertical, horizontal) | driving now: median dp, largest dp (row) | pile-free links driving | out of the pile a tick: up, side (q) | in from free (q) | sky: air left a tick (q) | chunks marked by |")
+print("|---|---|---|---|---|---|---|---|---|---|")
+for t in sorted(rows):
+    if want and t not in want:
+        continue
+    r = rows[t]
+    if "pairs" not in r:
+        continue
+    print("| %d | %s | %s | %.0f / %.0f (%.0f, %.0f) | %s, %s (%s) | %.0f | %.0f, %.0f | %.0f | %.0f | %s |" % (
+        t, r.get("active"), r.get("pore"), r["drive"], r["pairs"], r["v"], r["h"], r.get("med"), r.get("mx"), r.get("mxrow"),
+        r["pfdrive"], r["up"], r["side"], r["fin"], r["sky"], r.get("marks")))

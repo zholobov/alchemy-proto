@@ -1,0 +1,9 @@
+diff -ru start/src/cells/cell_tick.gd var-A/src/cells/cell_tick.gd
+--- start/src/cells/cell_tick.gd	2026-12-30 15:03:25
++++ var-A/src/cells/cell_tick.gd	2026-12-30 15:12:47
+@@ -734,4 +734,4 @@
+ 	## The paint's displacement law over the blob (GasDisplacement.run: spec
+ 	## 6.1, 6.4, ruling R23): every filled cell keeps its pore gas and every
+ 	## open cell outside the blob is an exit.
+-	GasDisplacement.run(world, props, sleep, blob, true, func(_cell: int) -> bool: return true)
++	GasDisplacement.run(world, props, sleep, blob, true, func(cell: int) -> bool: return world.powder_amount(cell) == 0)

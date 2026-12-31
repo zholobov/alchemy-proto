@@ -1,0 +1,18 @@
+diff -ru start/src/cells/gas_displacement.gd var-C/src/cells/gas_displacement.gd
+--- start/src/cells/gas_displacement.gd	2026-12-30 15:03:25
++++ var-C/src/cells/gas_displacement.gd	2026-12-30 15:13:06
+@@ -125,7 +125,13 @@
+ 				continue
+ 			var keep := 0
+ 			if keep_pore_gas:
+-				keep = FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(world, cell, props), GasField.capacity_of(world, cell, props))
++				# Variant C: the pore share of ambient air, not of what the cell holds.
++				var pore_q := (CellWorld.R_MIN_Q * GasField.tau_of(world, cell, props)) >> FixedMath.FRAC_SHIFT
++				var held := world.gas_quantity(cell)
++				if world.room(cell) <= CellWorld.R_MIN_Q or held <= pore_q:
++					keep = FixedMath.FRAC_ONE
++				else:
++					keep = FixedMath.mul_div(pore_q, FixedMath.FRAC_ONE, held)
+ 			var leaves := FixedMath.FRAC_ONE - keep
+ 			if leaves <= 0:
+ 				continue

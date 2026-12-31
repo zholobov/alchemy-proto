@@ -1,0 +1,24 @@
+#!/usr/bin/env python3
+"""Spike 3: a probe's log with its timings taken out, for comparing lines.
+Usage: norm.py gas|sand <log>   (prints the normalised lines)."""
+import re
+import sys
+
+kind, path = sys.argv[1], sys.argv[2]
+for line in open(path, errors="replace"):
+    line = line.rstrip("\n")
+    if re.match(r"^\d\d:\d\d(:\d\d)?$", line) or "load average" in line or line.startswith("Godot Engine") or line.startswith("status"):
+        continue
+    if kind == "gas":
+        if line.startswith("GATE") or line.startswith("tick-1 gas"):
+            continue
+        line = re.sub(r"[-\d.]+ ms", "X ms", line)
+        line = re.sub(r"max gas ms every tick X ms at tick \d+", "max gas ms every tick X", line)
+        line = re.sub(r"max gas ms every tick [\d.]+ at tick \d+", "max gas ms every tick X", line)
+        line = re.sub(r"max gas ms beyond the build tick [\d.]+ at tick \d+", "max gas ms beyond the build tick X", line)
+    else:
+        if line.startswith("SUMMARY") or line.startswith("POWDER") or line.startswith("DISPLACE"):
+            continue
+        line = re.sub(r", timings \{.*\}$", "", line)
+        line = re.sub(r"ran to tick (\d+) in \d+ ms", r"ran to tick \1", line)
+    print(re.sub(r" +", " ", line))

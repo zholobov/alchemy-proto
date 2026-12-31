@@ -1,0 +1,12 @@
+diff -ru start/src/cells/gas_field.gd var-F/src/cells/gas_field.gd
+--- start/src/cells/gas_field.gd	2026-12-30 15:03:25
++++ var-F/src/cells/gas_field.gd	2026-12-30 15:12:47
+@@ -28,7 +28,7 @@
+ ## quantum count, floor(0.005 * FRAC_ONE) = floor(5242.88) (gas design 4.3,
+ ## 4.7; R4, and R5: physical, so it stays and applies whether or not a chunk
+ ## is visited). Read by GasPooling and GasPass.
+-const PRESSURE_EPS_Q := 5242
++const PRESSURE_EPS_Q := 10484
+ 
+ ## Cells of the world the field was sized for.
+ var cell_count: int

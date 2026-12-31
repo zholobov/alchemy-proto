@@ -1,0 +1,8 @@
+extends PowderPass
+## Sand variants (scratch): the powder pass with the sleeper's label set.
+
+
+func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
+	sleep.set("label", "powder")
+	super.run(world, props, sleep, tick_index)
+	sleep.set("label", "other")

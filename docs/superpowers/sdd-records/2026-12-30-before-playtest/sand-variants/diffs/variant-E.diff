@@ -1,0 +1,12 @@
+diff -ru start/src/cells/gas_pass.gd var-E/src/cells/gas_pass.gd
+--- start/src/cells/gas_pass.gd	2026-12-30 15:03:25
++++ var-E/src/cells/gas_pass.gd	2026-12-30 15:12:47
+@@ -27,7 +27,7 @@
+ ## quarter at full permeability, 2.5 per second over TICK_HZ (design 4.3's
+ ## PORE_RATE) as a shift (R4); a lower permeability throttles the link and 0
+ ## seals it.
+-const PORE_SHIFT := 2
++const PORE_SHIFT := 1
+ ## A link moves at most a quarter of the equalising transfer (design 4.3's
+ ## EQUALISE_FRACTION), so four neighbours cannot push a cell past any of
+ ## them; the clamp is implied by PORE_SHIFT because the pair permeability is

@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+"""Sand variants (scratch): writes variants B, C and D into their trees'
+gas_displacement.gd. B: the paint shares each portion's leaving gas among
+the downhill targets by each target's capacity_of (floor; the remainder
+stays with the giver, as the equal share's did). C: a painted cell keeps
+the pore share of ambient air, (R_MIN_Q * tau) >> FRAC_SHIFT, the filled
+pore's capacity at the cell's temperature (all it holds when that is less,
+or when its room is at or under R_MIN_Q), and gives the rest. D: both."""
+import sys
+
+OLD_KEEP = """			var keep := 0
+			if keep_pore_gas:
+				keep = FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(world, cell, props), GasField.capacity_of(world, cell, props))
+"""
+NEW_KEEP = """			var keep := 0
+			if keep_pore_gas:
+				# Variant C: the pore share of ambient air, not of what the cell holds.
+				var pore_q := (CellWorld.R_MIN_Q * GasField.tau_of(world, cell, props)) >> FixedMath.FRAC_SHIFT
+				var held := world.gas_quantity(cell)
+				if world.room(cell) <= CellWorld.R_MIN_Q or held <= pore_q:
+					keep = FixedMath.FRAC_ONE
+				else:
+					keep = FixedMath.mul_div(pore_q, FixedMath.FRAC_ONE, held)
+"""
+OLD_SHARE = """			var moved := false
+			for s in range(world.count[cell]):
+				var i := cell * CellWorld.SLOTS + s
+				if world.owner[i] != CellWorld.OWNER_GAS:
+					continue
+				var out := (world.amount[i] * leaves) >> FixedMath.FRAC_SHIFT
+				var share := out / targets.size()
+				var first := share if keep_pore_gas else out - share * (targets.size() - 1)
+				for k in range(targets.size()):
+					var q := first if k == 0 else share
+"""
+NEW_SHARE = """			var moved := false
+			# Variant B: the paint's shares by each target's capacity.
+			var caps := PackedInt64Array()
+			var cap_sum := 0
+			if keep_pore_gas:
+				for k in range(targets.size()):
+					var ck := GasField.capacity_of(world, targets[k], props)
+					caps.append(ck)
+					cap_sum += ck
+			for s in range(world.count[cell]):
+				var i := cell * CellWorld.SLOTS + s
+				if world.owner[i] != CellWorld.OWNER_GAS:
+					continue
+				var out := (world.amount[i] * leaves) >> FixedMath.FRAC_SHIFT
+				var share := out / targets.size()
+				var first := share if keep_pore_gas else out - share * (targets.size() - 1)
+				for k in range(targets.size()):
+					var q := first if k == 0 else share
+					if keep_pore_gas and cap_sum > 0:
+						q = FixedMath.mul_div(out, caps[k], cap_sum)
+"""
+for tree, keep, share in (("var-B", False, True), ("var-C", True, False), ("var-D", True, True)):
+    p = tree + "/src/cells/gas_displacement.gd"
+    s = open(p).read()
+    if keep:
+        assert s.count(OLD_KEEP) == 1
+        s = s.replace(OLD_KEEP, NEW_KEEP)
+    if share:
+        assert s.count(OLD_SHARE) == 1
+        s = s.replace(OLD_SHARE, NEW_SHARE)
+    open(p, "w").write(s)
+    print("wrote", p)

@@ -1,0 +1,39 @@
+extends ChunkSleep
+## Sand variants (scratch): a sleeper that records which pass wrote each
+## chunk's marks. `label` is set by the wrapped passes; mark_cell keeps the
+## chunk per label for the marks since the last begin_tick (cur), and
+## begin_tick moves them to `last` (the marks that made this tick's active
+## flags) before the sleeper's own begin_tick. Behaviour is the sleeper's.
+
+const LABELS := ["paint", "heat", "powder", "links", "advection", "diffusion", "trap", "pooling", "sky", "other"]
+
+var label := "other"
+var cur := {}
+var last := {}
+
+
+func _init(p_width: int, p_height: int) -> void:
+	super(p_width, p_height)
+	for l: String in LABELS:
+		var a := PackedByteArray()
+		a.resize(chunk_count)
+		cur[l] = a
+		var b := PackedByteArray()
+		b.resize(chunk_count)
+		last[l] = b
+
+
+func mark_cell(cell: int) -> void:
+	super.mark_cell(cell)
+	var a: PackedByteArray = cur[label]
+	a[chunk_of(cell)] = 1
+	cur[label] = a
+
+
+func begin_tick() -> void:
+	for l: String in LABELS:
+		last[l] = cur[l]
+		var a := PackedByteArray()
+		a.resize(chunk_count)
+		cur[l] = a
+	super.begin_tick()

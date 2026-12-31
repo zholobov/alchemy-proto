@@ -1,0 +1,39 @@
+diff -ru start/src/cells/gas_displacement.gd var-D/src/cells/gas_displacement.gd
+--- start/src/cells/gas_displacement.gd	2026-12-30 15:03:25
++++ var-D/src/cells/gas_displacement.gd	2026-12-30 15:13:06
+@@ -125,11 +125,25 @@
+ 				continue
+ 			var keep := 0
+ 			if keep_pore_gas:
+-				keep = FixedMath.mul_div(CellWorld.R_MIN_Q, GasField.tau_of(world, cell, props), GasField.capacity_of(world, cell, props))
++				# Variant C: the pore share of ambient air, not of what the cell holds.
++				var pore_q := (CellWorld.R_MIN_Q * GasField.tau_of(world, cell, props)) >> FixedMath.FRAC_SHIFT
++				var held := world.gas_quantity(cell)
++				if world.room(cell) <= CellWorld.R_MIN_Q or held <= pore_q:
++					keep = FixedMath.FRAC_ONE
++				else:
++					keep = FixedMath.mul_div(pore_q, FixedMath.FRAC_ONE, held)
+ 			var leaves := FixedMath.FRAC_ONE - keep
+ 			if leaves <= 0:
+ 				continue
+ 			var moved := false
++			# Variant B: the paint's shares by each target's capacity.
++			var caps := PackedInt64Array()
++			var cap_sum := 0
++			if keep_pore_gas:
++				for k in range(targets.size()):
++					var ck := GasField.capacity_of(world, targets[k], props)
++					caps.append(ck)
++					cap_sum += ck
+ 			for s in range(world.count[cell]):
+ 				var i := cell * CellWorld.SLOTS + s
+ 				if world.owner[i] != CellWorld.OWNER_GAS:
+@@ -139,6 +153,8 @@
+ 				var first := share if keep_pore_gas else out - share * (targets.size() - 1)
+ 				for k in range(targets.size()):
+ 					var q := first if k == 0 else share
++					if keep_pore_gas and cap_sum > 0:
++						q = FixedMath.mul_div(out, caps[k], cap_sum)
+ 					if q > 0 and world.move_amount(cell, s, targets[k], q, props) >= 0:
+ 						sleep.mark_cell(targets[k])
+ 						moved = true

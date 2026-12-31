@@ -1,0 +1,28 @@
+#!/bin/bash
+# Sand variants: what else a tree's law moves, one Godot process at a time,
+# each with a time limit: the bridge probe and the idle probe with parts (the
+# sixteen hash lines against spike 1's h_base.txt), the gas probe (its lines
+# against the start tree's with milliseconds out), then the unit suite once
+# through the tree's own wrapper (unless the second argument is "nounit").
+V=/private/tmp/claude-501/s/920716249564/scratchpad/sand-variants
+R=/Users/zholobov/src/gd-alchemy-proto
+T=$1
+cd "$V/$T" || exit 1
+L="$V/logs/check-$T"
+{ date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$L-bridge.log" 2>&1
+{ date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/idle_probe.gd -- --parts < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$L-idle.log" 2>&1
+{ date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/gas_probe.gd < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$L-gas.log" 2>&1
+grep -h "hash after the last tick" "$L-bridge.log" "$L-idle.log" | grep -o "tick -\?[0-9]*" > "$V/logs/h_$T.txt"
+echo "== $T $(date '+%H:%M:%S')"
+paste -d'|' "$V/logs/h_$T.txt" "$R/tests/perf/passes/spike-1/hashes/h_base.txt" | awk -F'|' '{ if ($1 != $2) d++ } END { printf "hash lines %d, differing from h_base %d\n", NR, d }'
+python3 "$V/scripts/norm.py" gas "$L-gas.log" > "$L-gas.norm"
+if [ "$T" != start ]; then
+  echo "gas probe lines differing from the start's: $(diff "$V/logs/check-start-gas.norm" "$L-gas.norm" | grep -c '^>')"
+fi
+echo "logs with a script or parse error: $(grep -l 'SCRIPT ERROR\|Parse Error' "$L"-bridge.log "$L"-idle.log "$L"-gas.log | tr '\n' ' ')"
+grep -h "^status" "$L"-bridge.log "$L"-idle.log "$L"-gas.log | sort | uniq -c
+if [ "$2" != nounit ]; then
+  { date '+%H:%M:%S'; uptime; GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null; echo "wrapper status $?"; date '+%H:%M:%S'; uptime; } > "$L-unit.log" 2>&1
+  echo "unit: $(grep -h '^Total:' "$L-unit.log") | [FAIL] lines $(grep -c '\[FAIL\]' "$L-unit.log") | SCRIPT ERROR lines $(grep -c 'SCRIPT ERROR' "$L-unit.log") | $(grep -h 'godot_safe:' "$L-unit.log" | tail -1)"
+fi
+echo "== $T done $(date '+%H:%M:%S')"
