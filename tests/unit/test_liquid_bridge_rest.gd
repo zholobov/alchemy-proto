@@ -1822,10 +1822,10 @@ static func _test_direct_entries_beside_an_entered_cell_three_ways() -> Dictiona
 	## for the built and the was run, the first build whose words in a
 	## named cell parted from the fast run's and the cells that did, by
 	## side and entry; it reads the world as each build left it
-	## (WordsBehindBuild), since behind a whole tick the gas pass has
-	## carried a difference of a quantum of air through the room (read
-	## behind the tick, the first change below names more named cells
-	## than its side's two, and other cells besides:
+	## (WordsBehindBuild), since behind a whole tick a later pass of the
+	## tick has carried a difference of a quantum of air through the room
+	## (read behind the tick, the first change below names more named
+	## cells than its side's two, and other cells besides:
 	## logs/task-2/variant-after-tick.log of the same plan). Break: change
 	## _enter_overflow's test to enter a cell's overflow entry in the cell
 	## on any one of its four sides when that cell's first merge slot
@@ -3741,8 +3741,8 @@ class WordsBehindBuild extends HeatPass:
 	## first behind the build, the tick's input events and the sleeper's
 	## begin, and the scene queues no event), and then runs as HeatPass
 	## does. So the test names the cells two runs' builds entered
-	## differently before a pass spreads the difference (the gas pass
-	## moves a quantum of air through the whole room in one tick).
+	## differently before a pass spreads the difference (a later pass of
+	## the tick moves a quantum of air through the whole room).
 	var words: Array = []
 
 	func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,

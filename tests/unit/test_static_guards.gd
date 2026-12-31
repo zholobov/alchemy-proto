@@ -2191,16 +2191,19 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## escaped entry entered in the cell before its own). An escaped entry
 	## entered in the cell right of or below its own ends in the build's
 	## closing assertion that the escaped list is cell-ascending, the run
-	## invalid (right of it, when that cell's merge names a key:
+	## invalid (right of it, when that cell's first merge slot names a key:
 	## logs/task-2/mutation-escaped-right.log of the plan
-	## 2026-12-31-entry-terms-hygiene; below it, which cannot be written
-	## over one cursor for some entries and not others, by its plain shift:
-	## the controller's logs/shift/rest-escaped-below.log of that plan). A
-	## plain shift of either entry function (the entries of the cell on one
-	## side of its own and nothing else) ends in an invalid run, by that
-	## assertion or, for an overflow entry, by the twin's "SET_ENERGY on a
-	## cell without a live particle" (the controller's logs/shift/ of that
-	## plan). ReferenceBridgeWalks makes
+	## 2026-12-31-entry-terms-hygiene; below it, on the same terms (when
+	## that cell's first merge slot names a key), by the controller's run
+	## on the branch's head after the final review,
+	## logs/controller/head-test_liquid_bridge_rest-escaped-below.log of
+	## that plan). A plain shift of either entry function (the entries of
+	## the cell on one side of its own and nothing else; each shift's spec
+	## and log are named after the cell whose entries the function reads)
+	## ends in an invalid run, by that assertion or, for an overflow
+	## entry, by the twin's "SET_ENERGY on a cell without a live particle"
+	## (the controller's logs/controller/shift/ of that plan).
+	## ReferenceBridgeWalks makes
 	## the condition's tests in its own _enter_alone, so the differential
 	## against it holds none of them. A change that acts only in a cell no
 	## scene of the rest suite lays fails no test of that suite while the

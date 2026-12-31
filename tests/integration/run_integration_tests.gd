@@ -12,8 +12,10 @@ extends SceneTree
 ## where the returned Dictionary has keys: name, pass, msg.
 ## Tests may use `await` internally (the runner awaits each one).
 ## A test that hands back anything else (a run_test that met a script
-## error hands back no result) is a failure named after its file, and the
-## run goes on to its summary line (checked).
+## error returns an empty Dictionary, the typed return's default) is a
+## failure named after its file, and the run goes on to its summary line
+## (checked); tests/godot_safe.sh calls such a run invalid, for the script
+## error.
 ##
 ## A result whose msg begins with SKIP is a skip (liquids design
 ## 2026-11-02, section 9: the GPU tests are "skipped headless with a
@@ -116,8 +118,9 @@ static func checked(r: Variant, path: String) -> Dictionary:
 	## checked is the model): the result itself when it is a Dictionary
 	## holding name, pass and msg; otherwise a failure named after the
 	## test's file saying what came back. A test that meets a script error
-	## hands back no result, whose name and msg the print loop could not
-	## read: the loop would stop before the run's summary and its quit. The
+	## returns an empty Dictionary (the typed return's default), whose name
+	## and msg the print loop could not read: the loop would stop before
+	## the run's summary and its quit. The
 	## msg begins with run_test(), never with what came back, so a failure
 	## can never read as a skip.
 	if r is Dictionary and (r as Dictionary).has_all(["name", "pass", "msg"]):
