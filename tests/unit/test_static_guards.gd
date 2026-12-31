@@ -363,16 +363,47 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	# gas_displacement.gd: form F1, the displacement by arrays
 	"gas_displacement.gd: # In place: the exit's test",
 	"gas_displacement.gd: # In place: the exit's test",
-	# gas_field.gd: rule W5, refresh_list's chains, and form F6, the bodies' flood fill
+	# gas_field.gd: rule W5, the refresh walks (refresh_cell, then refresh_list), and form F6, the bodies' flood fill
+	"gas_field.gd: # In place: CellWorld.gas_quantity",
+	"gas_field.gd: # In place: GasField.density_index_of",
+	"gas_field.gd: # In place: GasPass._sole_gas",
+	"gas_field.gd: # In place: CellWorld.body_coverage",
+	"gas_field.gd: # In place: CellWorld.room",
+	"gas_field.gd: # In place: CellWorld.is_room_taking",
+	"gas_field.gd: # In place: CellWorld.powder_amount",
+	"gas_field.gd: # In place: CellWorld.owner_amount",
+	"gas_field.gd: # In place: GasField.perm_of",
+	"gas_field.gd: # In place: CellWorld.liquid_amount",
+	"gas_field.gd: # In place: GasPass._sole_gas",
+	"gas_field.gd: # In place: CellWorld.room",
+	"gas_field.gd: # In place: GasField.kind_of",
+	"gas_field.gd: # In place: GasField.capacity_of",
+	"gas_field.gd: # In place: GasField.density_index_of",
+	"gas_field.gd: # In place: GasField.perm_of",
 	"gas_field.gd: # In place: CellWorld.mass_of",
 	"gas_field.gd: # In place: CellWorld.thermal_mass",
 	"gas_field.gd: # In place: CellWorld.thermal_mass_of",
+	"gas_field.gd: # In place: CellWorld.gas_quantity",
+	"gas_field.gd: # In place: GasField.density_index_of",
+	"gas_field.gd: # In place: GasPass._sole_gas",
+	"gas_field.gd: # In place: CellWorld.body_coverage",
+	"gas_field.gd: # In place: CellWorld.room",
+	"gas_field.gd: # In place: CellWorld.is_room_taking",
+	"gas_field.gd: # In place: CellWorld.powder_amount",
+	"gas_field.gd: # In place: CellWorld.owner_amount",
+	"gas_field.gd: # In place: GasField.perm_of",
+	"gas_field.gd: # In place: CellWorld.liquid_amount",
+	"gas_field.gd: # In place: GasPass._sole_gas",
 	"gas_field.gd: # In place: CellWorld.room",
 	"gas_field.gd: # In place: CellWorld.thermal_mass",
+	"gas_field.gd: # In place: GasField.kind_of",
 	"gas_field.gd: # In place: GasField._kind_from",
 	"gas_field.gd: # In place: GasField.tau_of",
 	"gas_field.gd: # In place: CellWorld.e_ambient",
+	"gas_field.gd: # In place: GasField.capacity_of",
+	"gas_field.gd: # In place: GasField.density_index_of",
 	"gas_field.gd: # In place: GasField._density_from",
+	"gas_field.gd: # In place: GasField.perm_of",
 	"gas_field.gd: # In place: GasField._perm_from",
 	"gas_field.gd: # In place: the neighbour's scan (right)",
 	"gas_field.gd: # In place: the neighbour's scan (down)",
@@ -456,6 +487,7 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine_of",
 	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine",
 	"liquid_bridge.gd: # In place: CellWorld.liquid_fine_mass",
+	"liquid_bridge.gd: # In place: CellWorld.compact",
 	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.energy_share",
 	"liquid_bridge.gd: # In place: CellWorld.liquid_energy_share",
@@ -2062,19 +2094,29 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## function and in each copy (the copy's holder fails until both are
 	## changed), and the list below is where the copies are found. Each of
 	## the forms F1 to F9 is written once in src/cells, held by its
-	## differential test. Three places outside the forms are marked too,
-	## each with its holder. GasField.refresh_list (round 1's rule W5)
-	## writes the chains of mass_of, thermal_mass, thermal_mass_of, room,
-	## _kind_from, tau_of, e_ambient, _density_from and _perm_from in place;
-	## gas_field_refresh_list_is_refresh_cell (test_gas_field.gd) holds them,
+	## differential test. Four places outside the forms are marked too,
+	## each with its holder, and a marked place names every law function
+	## written in there (a function it calls gets no line). The gas field's
+	## two refresh walks (round 1's rule W5): GasField.refresh_cell writes in
+	## place the sums of gas_quantity, density_index_of, _sole_gas,
+	## body_coverage, room with is_room_taking, powder_amount with
+	## owner_amount, perm_of and liquid_amount, and kind_of, capacity_of,
+	## density_index_of and perm_of around the calls of _kind_from, tau_of,
+	## _density_from and _perm_from; GasField.refresh_list writes the same
+	## and, in place of those calls, mass_of, thermal_mass, thermal_mass_of,
+	## _kind_from, tau_of, e_ambient, _density_from and _perm_from.
+	## gas_field_refresh_list_is_refresh_cell (test_gas_field.gd) holds both,
 	## comparing refresh_list with refresh_cell and with the static laws cell
-	## for cell (room by the laws alone: refresh_cell writes room in place
-	## too). LiquidBridge._drop_liquid drops a cell of liquid alone in the
-	## world's own words (compact, liquid_energy_share and energy_share);
-	## rest_direct_paths_write_the_worlds_own_words
-	## (test_liquid_bridge_rest.gd) holds them, dropping seven cells by
-	## _drop_liquid and by CellWorld's own functions on a second world and
-	## comparing every word. The condition at the head of the two direct
+	## for cell: a law the two walks both write in place (every one of
+	## refresh_cell's) parts both from the laws, the two still equal; a law
+	## refresh_cell calls parts refresh_list from refresh_cell.
+	## LiquidBridge._drop_liquid drops a cell of liquid alone in the world's
+	## own words (compact, liquid_energy_share and energy_share), as the
+	## drop in the walk of LiquidBridge._drop_and_list (form F1) does at its
+	## whole-cell branch; rest_direct_paths_write_the_worlds_own_words
+	## (test_liquid_bridge_rest.gd) holds both, dropping seven cells by the
+	## walk and by _drop_liquid and by CellWorld's own functions on a second
+	## world and comparing every word. The condition at the head of the two direct
 	## entries in LiquidBridge.build (an open cell, the escaped cursor's
 	## entry not this cell's, no overflow entry for the cell) repeats, in
 	## its three terms, _take's test of a sky cell and the tests by which
@@ -2121,11 +2163,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## src/liquids or a directory whose name begins with "cells") is not this
 	## guard's: its file is neither scanned nor listed. Break: a marker
 	## removed from heat_pass.gd (its `# In place:
-	## CellWorld.conductivity_of`: 118 marker lines against the 119 pinned,
-	## the first difference at 63, the pinned "heat_pass.gd: # In place:
+	## CellWorld.conductivity_of`: 150 marker lines against the 151 pinned,
+	## the first difference at 94, the pinned "heat_pass.gd: # In place:
 	## CellWorld.conductivity_of" against the tree's "liquid_bridge.gd: # In
-	## place: LiquidBridge._take"); or a marker added (120 against
-	## 119), one reworded or two exchanged (119 lines, the first difference
+	## place: LiquidBridge._take"); or a marker added (152 against
+	## 151), one reworded or two exchanged (151 lines, the first difference
 	## at the place); or the scanner's file loop one short (24 of the 25
 	## scripts read scanned, the lines alike); or the scanner stripping a
 	## line's head alone (strip_edges(true, false)): the fixture's two lines

@@ -245,33 +245,49 @@ func refresh_cell(world: CellWorld, props: CellProps, cell: int) -> void:
 		var a := world.amount[i]
 		var own := world.owner[i]
 		if own == CellWorld.OWNER_GAS:
+			# In place: CellWorld.gas_quantity
 			q += a
+			# In place: GasField.density_index_of
 			mass += world.mass_of(a, world.substance[i], props)
+			# In place: GasPass._sole_gas
 			gas_n += 1
 			gas_sub = world.substance[i]
 			continue
+		# In place: CellWorld.body_coverage
 		if own >= CellWorld.OWNER_BODY_BASE:
 			body += a
+		# In place: CellWorld.room
+		# In place: CellWorld.is_room_taking
 		if world.solvent[i] != -1:
 			continue
 		taken += a
 		if own == CellWorld.OWNER_POWDER:
+			# In place: CellWorld.powder_amount
+			# In place: CellWorld.owner_amount
 			powder += a
+			# In place: GasField.perm_of
 			weighted += (a * props.permeability_q[world.substance[i]]) >> FixedMath.FRAC_SHIFT
 		elif own == CellWorld.OWNER_LIQUID and props.phase[world.substance[i]] != SubstanceDef.Phase.GAS:
+			# In place: CellWorld.liquid_amount
 			liquid += a
+	# In place: GasPass._sole_gas
 	sole[cell] = gas_sub if gas_n == 1 else -1
 	var cell_mask := world.mask[cell]
+	# In place: CellWorld.room
 	var room := 0 if cell_mask == CellWorld.MASK_WALL else maxi(0, FixedMath.FRAC_ONE - taken)
+	# In place: GasField.kind_of
 	var k := _kind_from(cell_mask, room, liquid, powder + body)
 	if k != kind[cell]:
 		kind[cell] = k
 		kinds_changed = true
 	var t := tau_of(world, cell, props)
 	tau[cell] = t
+	# In place: GasField.capacity_of
 	capacity[cell] = (maxi(room, CellWorld.R_MIN_Q) * t) >> FixedMath.FRAC_SHIFT
 	quantity[cell] = q
+	# In place: GasField.density_index_of
 	density[cell] = _density_from(mass, q, t)
+	# In place: GasField.perm_of
 	perm[cell] = _perm_from(k, weighted, powder + body)
 
 
@@ -335,21 +351,32 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 			# In place: CellWorld.thermal_mass_of
 			cap += (m * heat_cap[sub]) >> FixedMath.FRAC_SHIFT
 			if own == CellWorld.OWNER_GAS:
+				# In place: CellWorld.gas_quantity
 				q += a
+				# In place: GasField.density_index_of
 				mass += m
+				# In place: GasPass._sole_gas
 				gas_n += 1
 				gas_sub = sub
 				continue
+			# In place: CellWorld.body_coverage
 			if own >= CellWorld.OWNER_BODY_BASE:
 				body += a
+			# In place: CellWorld.room
+			# In place: CellWorld.is_room_taking
 			if w_solv[i] != -1:
 				continue
 			taken += a
 			if own == CellWorld.OWNER_POWDER:
+				# In place: CellWorld.powder_amount
+				# In place: CellWorld.owner_amount
 				powder += a
+				# In place: GasField.perm_of
 				weighted += (a * perm_q[sub]) >> FixedMath.FRAC_SHIFT
 			elif own == CellWorld.OWNER_LIQUID and phase[sub] != SubstanceDef.Phase.GAS:
+				# In place: CellWorld.liquid_amount
 				liquid += a
+		# In place: GasPass._sole_gas
 		sole[cell] = gas_sub if gas_n == 1 else -1
 		var cell_mask := w_mask[cell]
 		# In place: CellWorld.room
@@ -361,6 +388,7 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 		else:
 			room = maxi(0, FixedMath.FRAC_ONE - taken)
 		var solid := powder + body
+		# In place: GasField.kind_of
 		# In place: GasField._kind_from
 		var k := KIND_FREE
 		if cell_mask == CellWorld.MASK_WALL:
@@ -381,10 +409,13 @@ func refresh_list(world: CellWorld, props: CellProps, cells: PackedInt32Array, n
 		if cap != 0 and e != 0:
 			t = ((cap * CellWorld.T_AMBIENT_Q) >> 22) * FixedMath.FRAC_ONE / e
 		tau[cell] = t
+		# In place: GasField.capacity_of
 		capacity[cell] = (maxi(room, CellWorld.R_MIN_Q) * t) >> FixedMath.FRAC_SHIFT
 		quantity[cell] = q
+		# In place: GasField.density_index_of
 		# In place: GasField._density_from
 		density[cell] = 0 if q == 0 else ((mass * FixedMath.FRAC_ONE / q) * t) >> FixedMath.FRAC_SHIFT
+		# In place: GasField.perm_of
 		# In place: GasField._perm_from
 		if k == KIND_WALL or k == KIND_CLOSED:
 			perm[cell] = 0

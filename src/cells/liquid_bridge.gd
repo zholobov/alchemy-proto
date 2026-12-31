@@ -1689,6 +1689,7 @@ func _drop_and_list(carried: Array[Dictionary]) -> PackedInt32Array:
 			var e := energy_a[cell]
 			_energy_before[cell] = e
 			if alone:
+				# In place: CellWorld.compact
 				for k in range(held):
 					var i := base + k
 					_dropped_sub[i] = sub_a[i]
