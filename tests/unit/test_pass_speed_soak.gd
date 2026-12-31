@@ -30,22 +30,22 @@ extends RefCounted
 ## _list_diffusion in it (fast["diffusion_calls"] above 0) and that its
 ## pooling, too, delivered by _deliver_fast in it (fast["fast_deliveries"]
 ## above 0) and that its field's refresh_touched handed cells to
-## refresh_list in it (fast["list_refreshed"] above 0), and every scene
-## that the gas field's rebuild took cells from its stack in the on run
-## (fast["flood_cells"] above 0, _flooded), and the two moving pools and
-## the twin pour that the bridge's apply formed shares in its loop in the
-## on run (fast["shares_in_place"] above 0), and the same three, the
-## powder into the pool and the burner under the moving pool that the
-## bridge's build tested cells for its blob in its loop in the on run
-## (fast["blob_tested"] above 0), and those five that the bridge's build
-## entered cells by each of the two direct entries of its step 3 and
+## refresh_list in it (fast["list_refreshed"] above 0) and that its
+## advection's rise stepped origins in it (fast["rise_origins"] above 0),
+## and every scene that the gas field's rebuild took cells from its stack
+## in the on run (fast["flood_cells"] above 0, _flooded), and the two
+## moving pools and the twin pour that the bridge's apply formed shares in
+## its loop in the on run (fast["shares_in_place"] above 0), and the same
+## three, the powder into the pool and the burner under the moving pool
+## that the bridge's build tested cells for its blob in its loop in the on
+## run (fast["blob_tested"] above 0), and those five that the bridge's
+## build entered cells by each of the two direct entries of its step 3 and
 ## dropped cells in step 1's walk of its list in the on run
 ## (fast["entered_alone"], fast["entered_open"] and
 ## fast["dropped_in_place"] above 0, _entered), and the burner under the
-## resting pool the first and the third of these. The twin pour is the
-## one scene
-## under a real solver (LiquidTwinSolver): the solver answers the apply,
-## and the next readback is what it made of the edits and the mask.
+## resting pool the first and the third of these. The twin pour is the one
+## scene under a real solver (LiquidTwinSolver): the solver answers the
+## apply, and the next readback is what it made of the edits and the mask.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 const L := preload("res://tests/unit/liquid_test_helpers.gd")
@@ -449,7 +449,11 @@ static func _test_soak_puff_and_sinking_front() -> Dictionary:
 	## run (fast["list_refreshed"] above 0, the count summed over the 60
 	## ticks; it holds the run's last refresh_touched, behind the sky
 	## reset): the assertion holds that some tick's last refresh listed a
-	## cell. fast["flood_cells"] above 0 (_flooded).
+	## cell. fast["flood_cells"] above 0 (_flooded). The gas advection's
+	## rise steps origins in the on run (fast["rise_origins"] above 0, the
+	## count summed over the 60 ticks): as laid, the steam of the four
+	## columns lifts under the air above it, so the first tick's listing
+	## lists those columns and its rise steps their origins.
 	## Break: GasAdvection._advance not making live the cell below an
 	## exchange (cell + width): the pair parts at tick 0 by state_hash; or
 	## GasField.refresh_cell leaving sole unwritten: at tick 0 by
@@ -460,15 +464,17 @@ static func _test_soak_puff_and_sinking_front() -> Dictionary:
 	## list_refreshed reads 0; or the right scan of GasField.rebuild_bodies
 	## without its sky test: the third tick parts at tick 0 by the gas
 	## field's sky_adjacent; or rebuild_bodies not counting its pops: fast's
-	## flood_cells reads 0 here and in every scene that asserts it.
+	## flood_cells reads 0 here and in every scene that asserts it; or
+	## GasAdvection._rise_column not adding its origins to rise_origins:
+	## fast's rise_origins reads 0.
 	var on := _steam_columns(P.vessel_tick(64, 48))
 	var off := _off(_steam_columns(P.vessel_tick(64, 48)))
 	var was := _was(_steam_columns(P.vessel_tick(64, 48)))
 	var r := P.run_pair(on, off, SOAK_TICKS, false, was)
 	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w2", "w3"])) and _was_clean(r)
 		and int(r["fast"]["diffusion_calls"]) > 0 and int(r["fast"]["fast_deliveries"]) > 0
-		and int(r["fast"]["list_refreshed"]) > 0 and _flooded(r))
-	return H.result("soak_puff_and_sinking_front", ok, "expected no difference, none in the third tick, every form's count 0 there, w2, w3 above 0 and fast[\"diffusion_calls\"], fast[\"fast_deliveries\"], fast[\"list_refreshed\"] and fast[\"flood_cells\"] above 0; got %s" % P.said(r))
+		and int(r["fast"]["list_refreshed"]) > 0 and _flooded(r) and int(r["fast"]["rise_origins"]) > 0)
+	return H.result("soak_puff_and_sinking_front", ok, "expected no difference, none in the third tick, every form's count 0 there, w2, w3 above 0 and fast[\"diffusion_calls\"], fast[\"fast_deliveries\"], fast[\"list_refreshed\"], fast[\"flood_cells\"] and fast[\"rise_origins\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_burner_under_liquid() -> Dictionary:
@@ -798,8 +804,9 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## heat.clamped_pairs (the count of form F10; TimedHeatPass.run calls
 	## _enter, which resets it, and _conduct_chunk) and powder.fall_walks,
 	## powder.roll_walks and powder.settle_walks (form F9's counts over
-	## rule W1's walks) and gas.advection.unwalked_origins (form F2's
-	## count; TimedGasPass calls advection.run as a unit) and
+	## rule W1's walks) and gas.advection.unwalked_origins and
+	## gas.advection.rise_origins (the counts of forms F2 and F11;
+	## TimedGasPass calls advection.run as a unit) and
 	## powder.substeps_begun and powder.substeps_walked (the counts of
 	## rules W6 and W7; TimedPowderPass.run calls the pass's
 	## _returns_at_head and _begin_substep) and heat.relaxed_cells (the count
@@ -904,6 +911,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		var seg_timed := -1 if timed.gas.advection == null else timed.gas.advection.passed_segments
 		var unwalked_plain := -1 if plain.gas.advection == null else plain.gas.advection.unwalked_origins
 		var unwalked_timed := -1 if timed.gas.advection == null else timed.gas.advection.unwalked_origins
+		var rise_plain := -1 if plain.gas.advection == null else plain.gas.advection.rise_origins
+		var rise_timed := -1 if timed.gas.advection == null else timed.gas.advection.rise_origins
 		if unwalked_zero_tick == -1 and unwalked_plain <= 0:
 			unwalked_zero_tick = tick
 		if diffusion_zero_tick == -1 and plain.gas.diffusion_calls <= 0:
@@ -968,6 +977,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 				timed.powder.substeps_walked]
 		elif unwalked_plain != unwalked_timed:
 			diff = "gas.advection.unwalked_origins %d against %d" % [unwalked_plain, unwalked_timed]
+		elif rise_plain != rise_timed:
+			diff = "gas.advection.rise_origins %d against %d" % [rise_plain, rise_timed]
 		elif plain.gas.link_calls != timed.gas.link_calls:
 			diff = "gas.link_calls %d against %d" % [plain.gas.link_calls, timed.gas.link_calls]
 		elif plain.gas.diffusion_calls != timed.gas.diffusion_calls:

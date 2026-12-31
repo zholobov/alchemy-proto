@@ -358,6 +358,12 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	"gas_advection.gd: # In place: GasAdvection._set_carry",
 	"gas_advection.gd: # In place: the chunk test (active or marked)",
 	"gas_advection.gd: # In place: the origin test (free or pile)",
+	# gas_advection.gd: form F11, the rise's feeding test in its walk
+	"gas_advection.gd: # In place: GasAdvection._feeding_slot",
+	"gas_advection.gd: # In place: GasAdvection._lift",
+	"gas_advection.gd: # In place: GasAdvection._feeding_slot",
+	"gas_advection.gd: # In place: GasAdvection._lift",
+	# gas_advection.gd: form F2, advection's listing and rise
 	"gas_advection.gd: # In place: GasAdvection._set_carry",
 	"gas_advection.gd: # In place: GasAdvection._lift",
 	# gas_displacement.gd: form F1, the displacement by arrays
@@ -2130,7 +2136,7 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## changed; for the condition of the build's direct entries, only for
 	## the changes named below), and the list below is where the copies are
 	## found. Each of
-	## the forms F1 to F10 is written once in src/cells, held by its
+	## the forms F1 to F11 is written once in src/cells, held by its
 	## differential test. Four places outside the forms are marked too,
 	## each with its holder, and a marked place names every law function
 	## written in there (a function it calls gets no line). FixedMath's
@@ -2222,11 +2228,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## src/liquids or a directory whose name begins with "cells") is not this
 	## guard's: its file is neither scanned nor listed. Break: a marker
 	## removed from heat_pass.gd (its `# In place:
-	## CellWorld.conductivity_of`: 152 marker lines against the 153 pinned,
-	## the first difference at 95, the pinned "heat_pass.gd: # In place:
+	## CellWorld.conductivity_of`: 156 marker lines against the 157 pinned,
+	## the first difference at 99, the pinned "heat_pass.gd: # In place:
 	## CellWorld.conductivity_of" against the tree's "liquid_bridge.gd: # In
-	## place: LiquidBridge._take"); or a marker added (154 against
-	## 153), one reworded or two exchanged (153 lines, the first difference
+	## place: LiquidBridge._take"); or a marker added (158 against
+	## 157), one reworded or two exchanged (157 lines, the first difference
 	## at the place); or the scanner's file loop one short (24 of the 25
 	## scripts read scanned, the lines alike); or the scanner stripping a
 	## line's head alone (strip_edges(true, false)): the fixture's two lines

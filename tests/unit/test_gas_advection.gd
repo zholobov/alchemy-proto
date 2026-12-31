@@ -42,7 +42,7 @@ const INC_HALF := 32_768
 ## off, each sleeping and all awake, then on with reverse_units in both.
 const PASS_BY_SIX := [3, 1, 2, 0, 7, 5]
 ## The witnesses of advection_walks_are_the_reference_walks, by index.
-const W_COUNT := 29
+const W_COUNT := 44
 ## The ticks of each sequence of advection_walks_are_the_reference_walks,
 ## and the first of them without the sleeper's flags set by hand.
 const WALK_TICKS := 20
@@ -52,6 +52,7 @@ const THIRD_TICKS := 4
 ## The substances _walks_props adds to make_props.
 const SEAL := 9
 const VAPOUR := 10
+const MIST := 11
 
 
 static func run_tests() -> Array:
@@ -91,6 +92,7 @@ static func run_tests() -> Array:
 		_test_feeding_slot_is_as_it_was(),
 		_test_walks_are_the_reference_walks(),
 		_test_unwalked_origins_count(),
+		_test_rise_origins_count(),
 	]
 
 
@@ -1617,12 +1619,18 @@ static func _test_second_world_resizes() -> Dictionary:
 static func _walks_props() -> CellProps:
 	## make_props plus Seal, id 9 (powder with sand's density and heat
 	## capacity and permeability 0 ppm, permeability_q 0, as
-	## advection_sealed_pair_rests adds it) and Vapour, id 10 (gas with
+	## advection_sealed_pair_rests adds it), Vapour, id 10 (gas with
 	## steam's density 600 ppm and heat capacity 500_000 ppm: density_q
-	## floor(600 * 2^20 / 10^6) = 629, steam's, and steam's thermal mass).
+	## floor(600 * 2^20 / 10^6) = 629, steam's, and steam's thermal mass)
+	## and Mist, id 11 (gas with density 900 ppm and air's heat capacity
+	## 240_000 ppm: density_q floor(900 * 2^20 / 10^6) = 943, heat_capacity_q
+	## 251_658; ONE of it has mass 943, thermal mass (943 * 251_658) >> 20 =
+	## 226 and e_ambient floor(226 * 293 / 64) = 1034), which only the
+	## fourth world of advection_walks_are_the_reference_walks holds.
 	var p := H.make_props()
 	p.add_ppm("Seal", SubstanceDef.Phase.POWDER, 2_500_000, 200_000, 300_000, 10_000_000, Color.WHITE, 0)
 	p.add_ppm("Vapour", SubstanceDef.Phase.GAS, 600, 500_000, 20_000, 0, Color.WHITE, 1_000_000)
+	p.add_ppm("Mist", SubstanceDef.Phase.GAS, 900, 240_000, 20_000, 0, Color.WHITE, 1_000_000)
 	return p
 
 
@@ -1719,6 +1727,69 @@ static func _third_world(p: CellProps) -> CellWorld:
 	w.energy[w.idx(1, 15)] = 1490
 	w.rise_carry[w.idx(12, 16)] = 99
 	w.rise_carry_sub[w.idx(12, 16)] = H.AIR
+	return w
+
+
+static func _fourth_world(p: CellProps) -> CellWorld:
+	## The fourth world of advection_walks_are_the_reference_walks, 16 by
+	## 16 (chunk columns x 0-7 and 8-15, chunk rows y 0-7 and 8-15; chunk c
+	## = cy * 2 + cx), laid by hand (props _walks_props; every cell at
+	## ambient for what it holds, then the energies and carries below set):
+	## iron walls at (1, 1) and (6, 3); the closed cell (2, 1), sand 7/8 ONE
+	## and water LIQ_MIN_Q (room 0 with liquid); the seal piles (3, 1)
+	## [seal ONE, air R_MIN_Q] and (4, 2) [seal ONE, steam R_MIN_Q]; (5, 1)
+	## empty;
+	## steam ONE at (0, 0), (1, 2), (2, 2), (3, 2), (5, 2), (0, 8) and in
+	## row 15 of the columns 1 to 6, 9 and 11;
+	## (6, 1) mist ONE and (6, 2) air ONE;
+	## (9, 9) [mist of amount 0 (gas-owned, left uncompacted), air ONE];
+	## (11, 9) [air ONE, steam ONE / 4 owned by the liquid, a bubble];
+	## (13, 9) [steam ONE / 2, mist ONE / 2]; (14, 9) [mist ONE / 3, air
+	## ONE / 3, steam ONE / 3];
+	## air ONE in every other open cell;
+	## energies: (6, 1) 348 (mist ONE, ambient 1034) and (6, 2) 622 (air
+	## ONE, ambient 1378);
+	## carries (rise_carry, rise_carry_sub) of 1000: at (0, 0), (1, 2),
+	## (2, 2), (3, 2), (4, 2) and (5, 2) for steam, at (6, 2) for air.
+	var w := CellWorld.new(16, 16)
+	for v: Vector2i in [Vector2i(1, 1), Vector2i(6, 3)]:
+		var c := w.idx(v.x, v.y)
+		w.mask[c] = CellWorld.MASK_WALL
+		w.wall_substance[c] = H.IRON
+	w.add_portion(w.idx(2, 1), H.SAND, 7 * ONE / 8, POWDER)
+	w.add_portion(w.idx(2, 1), H.WATER, CellWorld.LIQ_MIN_Q, LIQUID)
+	w.add_portion(w.idx(3, 1), SEAL, ONE, POWDER)
+	_gas(w, 3, 1, H.AIR, CellWorld.R_MIN_Q)
+	w.add_portion(w.idx(4, 2), SEAL, ONE, POWDER)
+	_gas(w, 4, 2, H.STEAM, CellWorld.R_MIN_Q)
+	for v: Vector2i in [Vector2i(0, 0), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(5, 2),
+			Vector2i(0, 8), Vector2i(1, 15), Vector2i(2, 15), Vector2i(3, 15), Vector2i(4, 15), Vector2i(5, 15),
+			Vector2i(6, 15), Vector2i(9, 15), Vector2i(11, 15)]:
+		_gas(w, v.x, v.y, H.STEAM, ONE)
+	_gas(w, 6, 1, MIST, ONE)
+	_gas(w, 6, 2, H.AIR, ONE)
+	_gas(w, 9, 9, MIST, ONE)
+	_gas(w, 9, 9, H.AIR, ONE)
+	w.amount[w.idx(9, 9) * CellWorld.SLOTS] = 0
+	_gas(w, 11, 9, H.AIR, ONE)
+	w.add_portion(w.idx(11, 9), H.STEAM, ONE / 4, LIQUID)
+	_gas(w, 13, 9, H.STEAM, ONE / 2)
+	_gas(w, 13, 9, MIST, ONE / 2)
+	_gas(w, 14, 9, MIST, ONE / 3)
+	_gas(w, 14, 9, H.AIR, ONE / 3)
+	_gas(w, 14, 9, H.STEAM, ONE / 3)
+	var empty := w.idx(5, 1)
+	for cell in range(w.cell_count):
+		if w.mask[cell] != CellWorld.MASK_WALL and w.count[cell] == 0 and cell != empty:
+			w.add_portion(cell, H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	w.energy[w.idx(6, 1)] = 348
+	w.energy[w.idx(6, 2)] = 622
+	for v: Vector2i in [Vector2i(0, 0), Vector2i(1, 2), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2),
+			Vector2i(5, 2), Vector2i(6, 2)]:
+		var c := w.idx(v.x, v.y)
+		w.rise_carry[c] = 1000
+		w.rise_carry_sub[c] = H.AIR if v.x == 6 else H.STEAM
 	return w
 
 
@@ -1874,6 +1945,103 @@ static func _rise_seen(w: CellWorld, p: CellProps, field: GasField, s: ChunkSlee
 		_see(seen, where, 21, at)
 
 
+static func _rise_copy_seen(w: CellWorld, p: CellProps, field: GasField, cell: int, u: int, at: String,
+		seen: PackedInt32Array, where: PackedStringArray) -> void:
+	## The witnesses of form F11 (the rise's feeding test in its own loop)
+	## that an origin of a substep behind the first shows on the state its
+	## step meets, where the listing's verdict no longer decides (indices as
+	## the test gives them); the feeding slot and its lift by the reference
+	## (_was_feeding_slot, _lift), a slot's lift ruled out still read by
+	## _open_lift. Where the copy's slot would feed with a lift the law's
+	## _lift gives as 0 (the step then adds 0 to the carry), the witness
+	## asks a carry above 0, which the law clears and such a slot would
+	## keep. From the cell above: 29 none (row 0), the origin holding a
+	## carry and a gas slot of amount above 0 whose _open_lift toward the
+	## world's last cell (the cell an index of -1 names) is at or above the
+	## band, that cell neither a wall nor closed and its pair permeability
+	## with the origin above 0; 30 a wall; 31 a closed cell; 32 a pair
+	## permeability of 0 by the upper cell's alone, 33 by the origin's
+	## alone, each with a carry while the origin would lift without it
+	## (_would_lift); 34 no gas (density 0). The tests of the cell above
+	## passed: 35 a gas slot of amount 0, 36 a slot not owned by the gas,
+	## each whose _open_lift is at or above the band, and 41 a gas slot of
+	## amount above 0 whose _open_lift is the band less one quantum with a
+	## carry, each in a cell with no feeding slot; 37 a gas slot of amount
+	## above 0 behind the feeding slot whose lift is at or above the band
+	## and under the feeding slot's; 38 at least three gas slots of amount
+	## above 0, one before the feeding slot whose lift is at or above the
+	## band and under the feeding slot's; 39 two gas slots of amount above 0
+	## whose lift is the feeding slot's (a tie); 40 a feeding slot whose
+	## lift is the band itself; 42 a sky cell above and 43 a pile above, the
+	## origin feeding.
+	var band := GasAdvection.LIFT_EPS_Q
+	var carry := w.rise_carry[cell]
+	var base := cell * CellWorld.SLOTS
+	if u < 0:
+		var last := w.cell_count - 1
+		var kl := field.kind[last]
+		if (carry != 0 and kl != GasField.KIND_WALL and kl != GasField.KIND_CLOSED
+				and mini(field.perm[cell], field.perm[last]) > 0 and _would_lift(w, p, field, cell, last)):
+			_see(seen, where, 29, at)
+		return
+	var ku := field.kind[u]
+	if ku == GasField.KIND_WALL:
+		_see(seen, where, 30, at)
+		return
+	if ku == GasField.KIND_CLOSED:
+		_see(seen, where, 31, at)
+		return
+	if mini(field.perm[cell], field.perm[u]) == 0:
+		if carry != 0 and _would_lift(w, p, field, cell, u):
+			if field.perm[cell] > 0:
+				_see(seen, where, 32, at)
+			elif field.perm[u] > 0:
+				_see(seen, where, 33, at)
+		return
+	if field.density[u] <= 0:
+		_see(seen, where, 34, at)
+		return
+	var slot := ReferenceGasAdvection._was_feeding_slot(w, p, field, cell, u)
+	if slot < 0:
+		for t in range(w.count[cell]):
+			var i := base + t
+			var lift := _open_lift(p, field, cell, w.substance[i], u)
+			if w.owner[i] == GAS and w.amount[i] == 0 and lift >= band:
+				_see(seen, where, 35, at)
+			if w.owner[i] != GAS and lift >= band:
+				_see(seen, where, 36, at)
+			if w.owner[i] == GAS and w.amount[i] > 0 and lift == band - 1 and carry != 0:
+				_see(seen, where, 41, at)
+		return
+	if ku == GasField.KIND_SKY:
+		_see(seen, where, 42, at)
+	if ku == GasField.KIND_PILE:
+		_see(seen, where, 43, at)
+	var best := GasAdvection._lift(p, field, cell, w.substance[base + slot], u)
+	if best == band:
+		_see(seen, where, 40, at)
+	var gases := 0
+	var ties := 0
+	for t in range(w.count[cell]):
+		var i := base + t
+		if w.owner[i] != GAS or w.amount[i] <= 0:
+			continue
+		gases += 1
+		var lift := GasAdvection._lift(p, field, cell, w.substance[i], u)
+		if lift == best:
+			ties += 1
+		if t > slot and lift >= band and lift < best:
+			_see(seen, where, 37, at)
+	if ties >= 2:
+		_see(seen, where, 39, at)
+	if gases >= 3:
+		for t in range(slot):
+			var i := base + t
+			if (w.owner[i] == GAS and w.amount[i] > 0
+					and GasAdvection._lift(p, field, cell, w.substance[i], u) >= band):
+				_see(seen, where, 38, at)
+
+
 static func _observed_list(a: ReferenceGasAdvection, w: CellWorld, p: CellProps, field: GasField, s: ChunkSleep,
 		tick: String, seen: PackedInt32Array, where: PackedStringArray, ever: PackedInt32Array) -> void:
 	## ReferenceGasAdvection._list_columns' statements, each origin's
@@ -1930,13 +2098,15 @@ static func _observed_list(a: ReferenceGasAdvection, w: CellWorld, p: CellProps,
 
 
 static func _observed_rise(a: ReferenceGasAdvection, w: CellWorld, p: CellProps, field: GasField, s: ChunkSleep,
-		x: int, when: String, seen: PackedInt32Array, where: PackedStringArray, ever: PackedInt32Array) -> void:
-	## ReferenceGasAdvection._rise_column's statements for column x, each
-	## origin's witnesses (_rise_seen) read before its step
-	## (a._process_cell), the chunks' marks at the head of the call kept
-	## for them; witness 24 seen where a segment is passed by, and 27 where
-	## a segment walked was flagged listed by an earlier listing (ever) and
-	## is flagged neither listed nor live by this run.
+		x: int, k: int, when: String, seen: PackedInt32Array, where: PackedStringArray,
+		ever: PackedInt32Array) -> void:
+	## ReferenceGasAdvection._rise_column's statements for column x in
+	## substep k, each origin's witnesses (_rise_seen, and from the second
+	## substep on _rise_copy_seen) read before its step (a._process_cell),
+	## the chunks' marks at the head of the call kept for them; witness 24
+	## seen where a segment is passed by, and 27 where a segment walked was
+	## flagged listed by an earlier listing (ever) and is flagged neither
+	## listed nor live by this run.
 	var head_changed := s.changed.duplicate()
 	var cx := x / CellWorld.CHUNK
 	for cy in range(s.chunks_y):
@@ -1956,7 +2126,10 @@ static func _observed_rise(a: ReferenceGasAdvection, w: CellWorld, p: CellProps,
 			var cell := y * w.width + x
 			if ReferenceGasAdvection._is_origin(field, cell):
 				var u := cell - w.width if y > 0 else -1
-				_rise_seen(w, p, field, s, chunk, head_changed, cell, u, "%s (%d, %d)" % [when, x, y], seen, where)
+				var at := "%s (%d, %d)" % [when, x, y]
+				_rise_seen(w, p, field, s, chunk, head_changed, cell, u, at, seen, where)
+				if k >= 1:
+					_rise_copy_seen(w, p, field, cell, u, at, seen, where)
 				a._process_cell(w, p, field, s, cell, u)
 
 
@@ -1997,7 +2170,7 @@ static func _observed_pass(o: ReferenceGasPass, w: CellWorld, p: CellProps, sky:
 	for k in range(GasAdvection.RISE_SUBSTEPS):
 		for u in range(a._columns_n):
 			var x := a._columns[(a._columns_n - 1 - u) if a.reverse_units else u]
-			_observed_rise(a, w, p, o.field, s, x, "%s k %d" % [tick, k], seen, where, ever)
+			_observed_rise(a, w, p, o.field, s, x, k, "%s k %d" % [tick, k], seen, where, ever)
 	o._diffusion(w, p, s)
 	o._trap_closed(w, p, s)
 	o.field.refresh_touched(w, p)
@@ -2148,17 +2321,19 @@ static func _test_feeding_slot_is_as_it_was() -> Dictionary:
 static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## Form F2 (round 2): the listing and the rise written in their loops
 	## (GasAdvection._list_columns, _rise_column, _feeding_slot's early
-	## return) against the round's start (ReferenceGasAdvection: the two
-	## walks, _process_cell, _walks, _is_origin and _was_feeding_slot as they
-	## stood), made by a GasPass and a ReferenceGasPass. Four sequences:
-	## pass_by_dead true and false, each with the units forward and reversed
-	## (for reversed, each pass's helpers made before its first run by
-	## _primed, its advection's reverse_units set). In each, three passes
-	## run side by side, each on its own copy of a scene with its own
-	## sleeper: the product GasPass, the ReferenceGasPass, and an observer,
-	## a ReferenceGasPass run by _observed_pass, which repeats GasPass.run
-	## and the reference advection's statements and reads the witnesses on
-	## the state each origin meets (_listing_seen, _slots_seen, _rise_seen;
+	## return), and form F11 (round 3: the rise's feeding slot found in its
+	## own loop, _rise_column calling no _feeding_slot), against the round
+	## 2 start (ReferenceGasAdvection: the two walks, _process_cell, _walks,
+	## _is_origin and _was_feeding_slot as they stood), made by a GasPass and
+	## a ReferenceGasPass. Four sequences: pass_by_dead true and false, each
+	## with the units forward and reversed (for reversed, each pass's
+	## helpers made before its first run by _primed, its advection's
+	## reverse_units set). In each, three passes run side by side, each on
+	## its own copy of a scene with its own sleeper: the product GasPass, the
+	## ReferenceGasPass, and an observer, a ReferenceGasPass run by
+	## _observed_pass, which repeats GasPass.run and the reference
+	## advection's statements and reads the witnesses on the state each
+	## origin meets (_listing_seen, _slots_seen, _rise_seen, _rise_copy_seen;
 	## the lifts by _open_lift, _lift's chain without its tests of the cell
 	## above, so a lift ruled out is still read). After every run the
 	## product is compared with the reference and the reference with the
@@ -2184,9 +2359,22 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	## THIRD_TICKS (4) ticks of the three passes
 	## (a new sleeper's begin_tick: every chunk active, none marked), from
 	## tick 1 chunk 4 (x 0-7, y 16-23) set neither active nor marked behind
-	## begin_tick.
-	## 4 * (20 + 1 + 4) = 100 runs compared; behind each, the reference's
-	## advection a ReferenceGasAdvection and the product's not.
+	## begin_tick;
+	## _fourth_world (16 by 16, four chunks, c = cy * 2 + cx), one run of
+	## the three passes, which make their helpers anew (the units forward),
+	## a new sleeper's begin_tick and then chunks 0 and 1 (chunk row 0) set
+	## neither active nor marked: the listing walks chunk row 1 alone, so
+	## the carries laid in chunk row 0 are first met by the rise. The steam
+	## of (0, 8), under air, exchanges at k 1 (2 * 32_768 = POS_ONE) into
+	## (0, 7) and marks chunk 0, so the columns 1 to 6 (each listed by its
+	## steam on row 15, under air) walk chunk row 0 from k 1, behind column
+	## 0's call, and column 0 from k 2.
+	## 4 * (20 + 1 + 4 + 1) = 104 runs compared; behind each, the
+	## reference's advection a ReferenceGasAdvection and the product's not.
+	## Beside each sequence's first difference the message prints the fourth
+	## world's own comparison: its scene is laid anew and its passes make
+	## their helpers anew, so a difference in an earlier scene does not
+	## reach it, and a change it alone sees is named there.
 	## Figures on _walks_world as laid (the field refreshed; FRAC lifts):
 	## air ONE at ambient has density index 1258 and tau ONE; steam ONE at
 	## ambient weighs (629 * ONE) >> 20 = 629, its lift under air
@@ -2274,12 +2462,76 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	##  28 the listing clearing a carry at the top row of a chunk row below
 	##     the first, in a chunk not yet marked: the third world's (12, 16),
 	##     99 for air, at tick 0, in chunk 5, which nothing else marks.
+	## Form F11's witnesses (29 to 43, _rise_copy_seen), read in the rise
+	## at a substep behind the first, each a branch of the rise's own
+	## feeding test; where a slot the copy would wrongly take has a lift
+	## the law's _lift gives as 0 (the step then adds 0 to the carry), the
+	## origin holds a carry, which the law clears and that slot would keep:
+	##  29 an origin on row 0 holding a carry and a gas slot whose
+	##     _open_lift toward the world's last cell (the cell an index of -1
+	##     names, which a copy without its row-0 test reads) is at or above
+	##     the band: first seen at (6, 0), k 6 of tick 0 (the place the test
+	##     prints); the fourth world's (0, 0), steam ONE with a carry of 1000
+	##     against (15, 15), air ONE at ambient (index 1258): 524_288, at k 2.
+	##  30 a wall above: (12, 2) at k 1 of tick 0, air ONE under the wall
+	##     (12, 1) in the column (12, 3) lists; the fourth world's (1, 2).
+	##  31 a closed cell above: first seen at (4, 2), k 1 of tick 1 (the
+	##     place the test prints); the fourth world's (2, 2), steam under
+	##     the closed (2, 1), at k 1.
+	##  32 the upper cell's permeability 0, a carry, the origin's gas
+	##     lifting without it: first seen at (8, 4), k 1 of tick 5 (the
+	##     place the test prints); the fourth world's (3, 2), steam (carry
+	##     1000) under the seal pile (3, 1), whose index is witness 4's pile's
+	##     1240: _open_lift mul_div(1240 - 629, ONE, 1240) = 516_677, at k 1.
+	##  33 the origin's own permeability 0, a carry, its gas lifting without
+	##     it: the fourth world's (4, 2), the seal pile [seal ONE, steam
+	##     R_MIN_Q] (carry 1000) under air: _open_lift 524_288, at k 1.
+	##  34 no gas above (density 0): the fourth world's (5, 2), steam under
+	##     the empty (5, 1), at k 1.
+	##  35 a gas slot of amount 0 that would lift, no feeding slot: the
+	##     fourth world's (9, 9) [mist of amount 0, air ONE] under air ONE:
+	##     the mist's _open_lift mul_div(1258 - 943, ONE, 1258) = 262_560, the
+	##     air weighing 1258; at k 1.
+	##  36 a slot not owned by the gas that would lift, no feeding slot:
+	##     first seen at (14, 4), k 1 of tick 1 (the place the test prints);
+	##     the fourth world's (11, 9) [air ONE, steam ONE / 4 owned by the
+	##     liquid] under air, at k 1.
+	##  37 a gas slot behind the feeding slot lifting at or above the band
+	##     and less: the fourth world's (13, 9) [steam ONE / 2, mist ONE / 2]
+	##     under air, lifts 524_288 and 262_560, at k 1 (before its exchange,
+	##     made in this step).
+	##  38 three gas slots, one before the feeding slot lifting at or above
+	##     the band and less: first seen at (11, 2), k 1 of tick 2 (the place
+	##     the test prints); the fourth world's (14, 9) [mist, air, steam,
+	##     ONE / 3 each] under air, lifts 262_560, 0 and 524_288, at k 1.
+	##  39 a tie: (13, 5) at k 1 of tick 0 (witness 18's cell, before its
+	##     exchange, made in this step).
+	##  40 a feeding slot whose lift is the band: (16, 4) at k 1 of tick 0
+	##     (witness 12's cell, feeding since k 0, its carry growing by
+	##     (5242 * POS_ONE) >> 20 = 327 a substep).
+	##  41 a gas slot whose lift is the band less one quantum, a carry, no
+	##     feeding slot: the fourth world's (6, 2), air ONE at 622 (tau
+	##     mul_div(1378, ONE, 622) = 2_323_051, weight (1258 * 2_323_051) >>
+	##     20 = 2787, carry 1000 for air) under (6, 1), mist ONE at 348 (tau
+	##     mul_div(1034, ONE, 348) = 3_115_596, index (943 * 3_115_596) >> 20
+	##     = 2801, its own weight 2801 against the air above it): lift
+	##     mul_div(14, ONE, 2801) = 5241, at k 1. The wall (6, 3) stands
+	##     where the air below, lifting 575_268 under the index 2787, would
+	##     exchange into (6, 2) and hand it a carry.
+	##  42 a sky cell above, the origin feeding: (1, 1) at k 1 of tick 0
+	##     (witness 3's cell).
+	##  43 a pile above, the origin feeding: (5, 3) at k 1 of tick 0
+	##     (witness 4's cell).
 	## Expected: every witness 1 in the sequences with the rule on, and
 	## every one but 24 in those with it off.
-	## Break: the listing's floor read as f > 0.
+	## Break: the listing's floor read as f > 0; or the rise's tie taken by
+	## the last slot (its test of the best lift read as f >= best_f): the
+	## mixture (13, 5) feeds its vapour, and the first sequence parts at
+	## tick 0.
 	var p := _walks_props()
 	var lists: Array[PackedInt32Array] = []
 	var firsts := PackedStringArray()
+	var fourths := PackedStringArray()
 	var where0 := PackedStringArray()
 	var compared := 0
 	var second_ok := 0
@@ -2393,6 +2645,35 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 						what3 = "the observed reference: " + what3
 				if what3 != "" and first == "":
 					first = "the third world, tick %d: %s" % [tick, what3]
+			var w4a := _fourth_world(p)
+			var w4b := _fourth_world(p)
+			var w4c := _fourth_world(p)
+			var s4a := ChunkSleep.new(w4a.width, w4a.height)
+			var s4b := ChunkSleep.new(w4b.width, w4b.height)
+			var s4c := ChunkSleep.new(w4c.width, w4c.height)
+			var ever4 := PackedInt32Array()
+			ever4.resize(w4a.width * s4a.chunks_y)
+			ever4.fill(0)
+			for w: CellWorld in [w4a, w4b, w4c]:
+				w.begin_tick()
+			for s: ChunkSleep in [s4a, s4b, s4c]:
+				s.begin_tick()
+				for chunk: int in [0, 1]:
+					s.active[chunk] = 0
+					s.changed[chunk] = 0
+			gp.run(w4a, p, none, s4a)
+			rp.run(w4b, p, none, s4b)
+			_observed_pass(op, w4c, p, none, s4c, "the fourth world", seen, where, ever4)
+			made = made and rp.advection is ReferenceGasAdvection and not (gp.advection is ReferenceGasAdvection)
+			compared += 1
+			var what4 := _gas_runs_differ(gp, rp, w4a, w4b, s4a, s4b)
+			if what4 == "":
+				what4 = _gas_runs_differ(rp, op, w4b, w4c, s4b, s4c)
+				if what4 != "":
+					what4 = "the observed reference: " + what4
+			if what4 != "" and first == "":
+				first = "the fourth world: %s" % what4
+			fourths.append(what4 if what4 != "" else "none")
 			if made:
 				made_ok += 1
 			lists.append(seen)
@@ -2405,13 +2686,14 @@ static func _test_walks_are_the_reference_walks() -> Dictionary:
 	var all_off := all_on.duplicate()
 	all_off[24] = 0
 	var no_diff := firsts == PackedStringArray(["none", "none", "none", "none"])
-	var ok := (no_diff and compared == 100 and second_ok == 4 and made_ok == 4 and lists[0] == all_on
+	var ok := (no_diff and compared == 104 and second_ok == 4 and made_ok == 4 and lists[0] == all_on
 		and lists[1] == all_on and lists[2] == all_off and lists[3] == all_off)
-	var msg := ("expected 100 runs compared with no difference, the second world [4 of 4], the references made [4 of 4] "
+	var msg := ("expected 104 runs compared with no difference, the second world [4 of 4], the references made [4 of 4] "
 		+ "and the witnesses %s (on), %s (off); got %d runs, differences (on, on reversed, off, off reversed) %s, "
-		+ "second world %d of 4, references made %d of 4, witnesses %s, %s, %s, %s; first seen (on): %s") % [
+		+ "second world %d of 4, references made %d of 4, witnesses %s, %s, %s, %s; first seen (on): %s; the fourth "
+		+ "world's own comparison in each sequence: %s") % [
 			str(all_on), str(all_off), compared, str(firsts), second_ok, made_ok, str(lists[0]), str(lists[1]),
-			str(lists[2]), str(lists[3]), str(where0)]
+			str(lists[2]), str(lists[3]), str(where0), str(fourths)]
 	return H.result("advection_walks_are_the_reference_walks", ok, msg)
 
 
@@ -2484,3 +2766,56 @@ static func _test_unwalked_origins_count() -> Dictionary:
 	var msg := ("expected unwalked_origins behind each run %s (air twice, the wall twice, the empty cell once, the empty bottom cell once) and %s "
 		+ "for the reference; got %s and %s") % [str(want), str(want_ref), str(got), str(ref)]
 	return H.result("advection_unwalked_origins_count", ok, msg)
+
+
+static func _rise_counted(gp: GasPass, w: CellWorld) -> int:
+	## One run of the pass over w (make_props, no sky cell) with
+	## pass_by_dead false and a new sleeper of every chunk awake (H.awake);
+	## rise_origins behind it.
+	gp.pass_by_dead = false
+	gp.run(w, H.make_props(), PackedInt32Array(), H.awake(w))
+	return gp.advection.rise_origins
+
+
+static func _test_rise_origins_count() -> Dictionary:
+	## Form F11's count (R3-L3): rise_origins, the origin cells whose
+	## feeding slot the rise found by its own loop, each origin a substep
+	## stepped counted once, set to 0 at the head of every run. Each world
+	## is run once by a fresh GasPass with pass_by_dead false and a new
+	## sleeper of every chunk awake (H.awake: every chunk active, none
+	## marked). Air: _count_world(0), 8 by 8 (one chunk), air ONE at
+	## ambient in every cell; no gas lifts (air weighs 1258 against the
+	## index 1258 above), so the listing lists no column, the rise walks
+	## none and the count stays at 0. Steam: the same world with steam ONE
+	## added at (3, 7) beside its air (slot 0 air, slot 1 steam) and the
+	## cell's energy set at ambient for what it holds (set_ambient: tau
+	## exactly ONE). The steam weighs 629 against the air of (3, 6): lift
+	## mul_div(1258 - 629, ONE, 1258) = 524_288; the cell's air weighs 1258:
+	## none; every other cell holds air under air: none. So the listing
+	## lists column 3 alone, and with pass_by_dead false each of the ten
+	## substeps walks its one segment whole, all eight cells origins at
+	## every substep (free cells of gas alone; an exchange moves gas between
+	## free cells and leaves both free): 10 * 8 = 80. (The steam's carry
+	## grows by 32_768 a substep and reaches POS_ONE at k 1, where it
+	## exchanges up = (min(ONE, ONE) * ONE) >> 20 = ONE: the whole air of
+	## (3, 6) comes down into (3, 7), whose steam slot is emptied and
+	## compacted, leaving air 2 * ONE; the steam goes on rising at k 3, 5, 7
+	## and 9.) A ReferenceGasPass on a copy makes a ReferenceGasAdvection,
+	## whose rise is the round's-start text and counts nothing: 0.
+	## Break: the count adding the origin's slots (count[cell]) where it
+	## adds 1: (3, 7) holds two slots at k 0 and 1 (its exchange is made in
+	## its own step, behind the count) and one from k 2 on, every other
+	## cell one: 2 * 9 + 8 * 8 = 82.
+	var p := H.make_props()
+	var steam := _count_world(0)
+	var c := steam.idx(3, 7)
+	steam.add_portion(c, H.STEAM, ONE, GAS)
+	steam.set_ambient(c, p)
+	var steam_ref := CellWorld.new(8, 8)
+	steam_ref.copy_from(steam)
+	var got := [_rise_counted(GasPass.new(), _count_world(0)), _rise_counted(GasPass.new(), steam),
+		_rise_counted(ReferenceGasPass.new(), steam_ref)]
+	var want := [0, 80, 0]
+	var ok := got == want
+	var msg := "expected rise_origins %s (air, the steam, the steam on the reference); got %s" % [str(want), str(got)]
+	return H.result("advection_rise_origins_count", ok, msg)

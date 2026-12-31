@@ -127,9 +127,12 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	## (not settle_walks, which _settle counts, the product's own in a
 	## reference too); "unwalked_origins", GasAdvection.unwalked_origins
 	## (form F2), read as 0 while the gas pass has made no advection;
-	## "link_calls" and "diffusion_calls", GasPass.link_calls (form F4's
-	## links) and diffusion_calls (form F8), which GasPass.run sets to 0 at
-	## its head, a reference's run included; "fast_deliveries",
+	## "rise_origins", GasAdvection.rise_origins (form F11), read as 0
+	## while the gas pass has made no advection, which GasAdvection.run sets
+	## to 0 at its head and the rise a ReferenceGasAdvection overrides never
+	## increments; "link_calls" and "diffusion_calls", GasPass.link_calls
+	## (form F4's links) and diffusion_calls (form F8), which GasPass.run
+	## sets to 0 at its head, a reference's run included; "fast_deliveries",
 	## GasPooling.fast_deliveries (form F4's pooling), read as 0 while the
 	## gas pass has made no pooling, which GasPooling.run sets to 0 at its
 	## head and a ReferenceGasPooling never increments; "flood_cells" and
@@ -156,6 +159,7 @@ static func fast_counts(t: CellTick) -> Dictionary[String, int]:
 	counts["fall_walks"] = t.powder.fall_walks
 	counts["roll_walks"] = t.powder.roll_walks
 	counts["unwalked_origins"] = 0 if t.gas.advection == null else t.gas.advection.unwalked_origins
+	counts["rise_origins"] = 0 if t.gas.advection == null else t.gas.advection.rise_origins
 	counts["link_calls"] = t.gas.link_calls
 	counts["diffusion_calls"] = t.gas.diffusion_calls
 	counts["fast_deliveries"] = 0 if t.gas.pooling == null else t.gas.pooling.fast_deliveries

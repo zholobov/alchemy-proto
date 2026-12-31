@@ -89,6 +89,12 @@ var passed_segments := 0
 ## gas); set to 0 at the head of every run. A count of the listing's own
 ## text alone, for tests.
 var unwalked_origins := 0
+## Form F11: the origin cells whose feeding slot the last run's ten
+## substeps found by the rise's own loop (_rise_column), each origin a
+## substep stepped counted once, one with no feeding slot included; set to
+## 0 at the head of every run, so a run that lists no column reads 0. A
+## count of the rise's own text alone, for tests.
+var rise_origins := 0
 
 ## The listed columns, sized once to the world's width (S5); _columns_n
 ## filled.
@@ -124,6 +130,7 @@ func run(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep)
 	## work unit. The scratch is sized to the world once.
 	passed_segments = 0
 	unwalked_origins = 0
+	rise_origins = 0
 	_size_scratch(world.width)
 	_list_columns(world, props, field, sleep)
 	visited_columns = _columns_n
@@ -252,16 +259,26 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 	## parcel that entered a sleeping chunk in an earlier substep, or earlier
 	## in this call, marked it, so the walk goes on into it), each stepped
 	## toward the cell above (none on row 0): the gas portion with the
-	## greatest lift toward it (_feeding_slot) feeds the cell's carry by the
-	## rule of _advance and exchanges when the carry reaches POS_ONE; its
-	## cell-mates wait for a later substep. A cell without a rising portion
-	## holds parcels at rest, which carry nothing: its carry is cleared
-	## (_set_carry's clearing, written in the loop). A feeding cell keeps
-	## its segment live for the next substep (rule W2). The chunk test, the
-	## origin test and the step of an origin are written in the loop, and the
-	## sleeper's flags, the field's kinds and the carries are read (the
-	## carries also written) through locals taken once a call, each the
-	## array itself, so a mark or a carry an exchange writes is read live.
+	## greatest lift toward it, the first such slot on a tie, feeds the
+	## cell's carry by the rule of _advance (with its lift by _lift) and
+	## exchanges when the carry reaches POS_ONE; its cell-mates wait for a
+	## later substep. A cell without a rising portion holds parcels at rest,
+	## which carry nothing: its carry is cleared (_set_carry's clearing,
+	## written in the loop). A feeding cell keeps its segment live for the
+	## next substep (rule W2). The chunk test, the origin test and the step
+	## of an origin are written in the loop. Form F11: the feeding slot is
+	## found in the loop by _feeding_slot's and _lift's statements, with no
+	## call: none on row 0 or when the cell above rules every lift out (a
+	## wall or closed cell, a pair permeability of 0, no gas), else the first
+	## gas slot of amount above 0 with the strictly greatest lift at or above
+	## LIFT_EPS_Q; each origin stepped is counted in rise_origins (a local
+	## added once a call). The sleeper's flags, the field's kinds,
+	## permeabilities, density indices and tau, the world's slot columns,
+	## the props' densities and the carries are read (the carries also
+	## written) through locals taken once a call, each the array itself:
+	## nothing a call makes replaces one (an exchange writes into the
+	## world's and the field's arrays and resizes none), so a mark, a carry
+	## or a slot an exchange writes is read live.
 	## Rule W2 (pass_by_dead): a segment the listing walked whose live flag
 	## is 0 is passed by and counted in passed_segments; a segment the
 	## listing did not walk is never passed by. A segment walked has its
@@ -274,8 +291,17 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 	var active := sleep.active
 	var changed := sleep.changed
 	var kind := field.kind
+	var perm := field.perm
+	var density := field.density
+	var tau := field.tau
+	var count_a := world.count
+	var own_a := world.owner
+	var amt_a := world.amount
+	var sub_a := world.substance
+	var density_q := props.density_q
 	var carry_a := world.rise_carry
 	var carry_sub := world.rise_carry_sub
+	var origins := 0
 	for cy in range(sleep.chunks_y):
 		var chunk := cy * chunks_x + cx
 		# In place: the chunk test (active or marked)
@@ -293,8 +319,30 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 			# In place: the origin test (free or pile)
 			if k != GasField.KIND_FREE and k != GasField.KIND_PILE:
 				continue
+			origins += 1
 			var u := cell - width if y > 0 else -1
-			var s := _feeding_slot(world, props, field, cell, u)
+			var s := -1
+			# In place: GasAdvection._feeding_slot
+			# In place: GasAdvection._lift
+			if not (y == 0 or kind[u] == GasField.KIND_WALL or kind[u] == GasField.KIND_CLOSED
+					or mini(perm[cell], perm[u]) == 0 or density[u] <= 0):
+				var d_u := density[u]
+				var t := tau[cell]
+				var best_f := 0
+				var base := cell * CellWorld.SLOTS
+				# In place: GasAdvection._feeding_slot
+				# In place: GasAdvection._lift
+				for slot in range(count_a[cell]):
+					var i := base + slot
+					if own_a[i] != CellWorld.OWNER_GAS or amt_a[i] <= 0:
+						continue
+					var wt := (density_q[sub_a[i]] * t) >> FixedMath.FRAC_SHIFT
+					if wt >= d_u:
+						continue
+					var lf := clampi(FixedMath.mul_div(d_u - wt, FixedMath.FRAC_ONE, d_u), 0, FixedMath.FRAC_ONE)
+					if lf >= LIFT_EPS_Q and lf > best_f:
+						s = slot
+						best_f = lf
 			if s < 0:
 				# In place: GasAdvection._set_carry
 				if carry_a[cell] != 0 or carry_sub[cell] != -1:
@@ -303,8 +351,9 @@ func _rise_column(world: CellWorld, props: CellProps, field: GasField, sleep: Ch
 					sleep.mark_cell(cell)
 				continue
 			_live(world, cell)
-			var f := _lift(props, field, cell, world.substance[cell * CellWorld.SLOTS + s], u)
+			var f := _lift(props, field, cell, sub_a[cell * CellWorld.SLOTS + s], u)
 			_advance(world, props, field, sleep, cell, s, u, f)
+	rise_origins += origins
 
 
 func _advance(world: CellWorld, props: CellProps, field: GasField, sleep: ChunkSleep, cell: int, s: int,
