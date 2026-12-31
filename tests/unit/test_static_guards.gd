@@ -2124,11 +2124,20 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## statements of a law function in a loop, a line `# In place: ...`
 	## stands above the copy: a change to such a law function is made in the
 	## function and in each copy (the copy's holder fails until both are
-	## changed), and the list below is where the copies are found. Each of
+	## changed; for the condition of the build's direct entries, only for
+	## the changes named below), and the list below is where the copies are
+	## found. Each of
 	## the forms F1 to F9 is written once in src/cells, held by its
 	## differential test. Four places outside the forms are marked too,
 	## each with its holder, and a marked place names every law function
-	## written in there (a function it calls gets no line). The gas field's
+	## written in there (a function it calls gets no line). FixedMath's
+	## arithmetic written out carries no line either: mul_div(a, b, c)
+	## written as the product and the quotient a * b / c in
+	## GasField.refresh_list (the tau, the density and the permeability),
+	## HeatPass._conduct_chunk (the conductivity), GasPooling._remove_surplus
+	## (a slot's share of the surplus) and GasPooling._deliver_fast (a
+	## portion's share of the give), so the list does not tell of those
+	## places. The gas field's
 	## two refresh walks (round 1's rule W5): GasField.refresh_cell writes in
 	## place the sums of gas_quantity, density_index_of, _sole_gas,
 	## body_coverage, room with is_room_taking, powder_amount with
@@ -2158,7 +2167,7 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## the general functions act in a cell the condition hands to a direct
 	## entry, and the rest suite's differentials against
 	## ReferenceLiquidBridge (whose own copies of the general functions the
-	## change is made in too) hold the condition there:
+	## change is made in too) hold the condition for the three changes tried:
 	## rest_crowd_of_laid_readbacks_three_ways for _take's test (an open
 	## cell under a sky cell taken for a sky cell) and for _enter_overflow's
 	## (an overflow entry entered in the cell before its own when that
@@ -2166,7 +2175,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## _enter_escaped's (an escaped entry entered in the cell before its
 	## own); ReferenceBridgeWalks makes the condition's tests in its own
 	## _enter_alone, so the differential against it holds none of them. A
-	## marker has one of
+	## change that acts in a cell no scene of the rest suite lays fails no
+	## test of that suite while the condition is left (_take's test widened
+	## to the cell left of a sky cell: 42 of 42 passed, the hygiene plan's
+	## logs/task-2/mutation-14-condition-take.log), so there the marker
+	## alone tells of the copy. A marker has one of
 	## two forms (the round's rulings PS2-R6 and PS2-R19): `# In place:
 	## <Class>.<function>` for a function that is in src (one line for each
 	## function written in at that place, a nested one included, the calling
@@ -2182,8 +2195,10 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## off) equal IN_PLACE_COPIES entry for entry, in the files' order by
 	## name and each file's lines in the file's order, a line that stands
 	## several times listed that many times; and that every script read was
-	## scanned. A copy added without its marker is not seen here (the test
-	## that holds the copy is its holder); a marker added, removed or reworded, or
+	## scanned. A copy added without its marker is not seen here (only a
+	## test that holds that copy to its law function would see it: a form's
+	## differential, or a holder named above); a marker added, removed or
+	## reworded, or
 	## two exchanged, is, and the list changes with it in the same commit.
 	## The scanner proves itself on a fixture of its own: two marker lines in
 	## a file of src/cells, one indented and one at the line's head, two more
