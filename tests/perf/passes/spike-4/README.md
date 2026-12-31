@@ -59,3 +59,5 @@ No mutation a writer beyond the two; no scene for the handoff pass or a burner u
 ## What the owner decides
 
 Whether to build it, and in which form: the split form (the whole saving, with the new duty on the 22 gas and heat call sites and the tests above), the first form (about half the saving at 12 rows and a third at 30, nothing new asked of any writer's code), or neither. If built, it would be further tasks on the speed round's branch, as a rule in the design's sense.
+
+**The owner's answer, 2026-12-31 at about 05:30: "sand marks idea after playtest".** The decision waits for the playtest of 2027-01-03; nothing of it is built before then.
