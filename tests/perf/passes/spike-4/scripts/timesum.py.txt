@@ -1,0 +1,50 @@
+# Spike 3: whole-tick rounds, start against work, from logs/time-r<r>-<tree>-
+# {bridge,idle}.log and logs/sand-time-r<r>-<tree>-stroke.log.
+import glob, re, statistics
+L = '/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike/logs/'
+res = {}
+def add(key, r, val, load):
+    res.setdefault(key, {}).setdefault(r, (val, load))
+for f in sorted(glob.glob(L + 'time-r*-*-bridge.log')):
+    r, t = re.search(r'time-r(\d)-(\w+)-bridge', f).groups()
+    txt = open(f).read()
+    load = re.findall(r'load averages: ([\d.]+)', txt)[0]
+    for sc, body in re.findall(r'^--- (\w+): .*?\n(.*?)(?=^--- |^=== done)', txt, re.M | re.S):
+        m = re.search(r'the whole tick on the main thread: mean ([\d.]+) ms', body)
+        add((t, 'bridge ' + sc, 'tick'), r, float(m.group(1)), load)
+        for part in ['heat', 'powder', 'gas', 'the sleep flags', 'the handoffs']:
+            m = re.search(re.escape(part) + r':? mean ([\d.]+) ms', body)
+            if m: add((t, 'bridge ' + sc, part), r, float(m.group(1)), load)
+        for part, rx in [('build', r"the bridge's build alone \(the world's side\): mean ([\d.]+)"), ('apply', r"the bridge's apply .*?: mean ([\d.]+)")]:
+            m = re.search(rx, body)
+            if m: add((t, 'bridge ' + sc, part), r, float(m.group(1)), load)
+for f in sorted(glob.glob(L + 'time-r*-*-idle.log')):
+    r, t = re.search(r'time-r(\d)-(\w+)-idle', f).groups()
+    txt = open(f).read()
+    load = re.findall(r'load averages: ([\d.]+)', txt)[0]
+    for i, m in enumerate(re.finditer(r'the whole tick: mean ([\d.]+) ms.*?heat mean ([\d.]+) ms.*?powder mean ([\d.]+) ms.*?gas mean ([\d.]+) ms.*?sleep flags mean ([\d.]+) ms', txt)):
+        sc = ['idle marked', 'idle unmarked'][i] if i < 2 else 'idle %d' % i
+        for k, v in zip(['tick', 'heat', 'powder', 'gas', 'sleep'], m.groups()):
+            add((t, sc, k), r, float(v), load)
+for f in sorted(glob.glob(L + 'sand-time-r*-*-stroke.log')):
+    r, t = re.search(r'time-r(\d)-(\w+)-stroke', f).groups()
+    txt = open(f).read()
+    load = re.findall(r'load averages: ([\d.]+)', txt)[0]
+    for ph, body in re.findall(r'^SUMMARY (\w+) \(us, mean over \d+ ticks\): (.*)$', txt, re.M):
+        for k, v in re.findall(r'(\w+) ([\d.]+);', body):
+            if k in ('tick', 'powder', 'gas', 'heat', 'sleep'):
+                add((t, 'stroke ' + ph, k), r, float(v) / 1000.0, load)
+keys = sorted(set((k[1], k[2]) for k in res))
+for sc, part in keys:
+    line = '%-22s %-16s' % (sc, part)
+    meds = {}
+    for t in ('start', 'work'):
+        d = res.get((t, sc, part), {})
+        vals = [d[r][0] for r in sorted(d)]
+        loads = [d[r][1] for r in sorted(d)]
+        if vals:
+            meds[t] = statistics.median(vals)
+            line += ' | %s %s med %.3f (%.3f..%.3f) loads %s' % (t, len(vals), meds[t], min(vals), max(vals), ','.join(loads))
+    if 'start' in meds and 'work' in meds and meds['start'] > 0:
+        line += ' | %+.1f%%' % (100.0 * (meds['work'] - meds['start']) / meds['start'])
+    print(line)

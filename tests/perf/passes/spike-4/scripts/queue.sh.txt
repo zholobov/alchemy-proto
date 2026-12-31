@@ -1,0 +1,18 @@
+#!/bin/bash
+# Sand marks spike: the timing queue after rounds 1 to 3, one Godot process
+# at a time. Rounds 4 to 8 of the three trees in turn; the in-process A/B
+# benches (cell marks off against on in each candidate tree; the eight base
+# candidates on in both members); the 30-row stroke, three rounds of base
+# and the split form, one of the first form.
+S=/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike
+"$S/scripts/rounds.sh" 4 8 base cand cand1
+B=G2,A3,H1,H2,S1,P6,P8,P9
+for t in cand cand1; do
+  for sc in stroke pour; do
+    "$S/scripts/bench.sh" tree-$t ab-$t-$sc --scene=$sc --base=$B --on=$B,CM --warm=0 --ticks=600
+  done
+  "$S/scripts/bench.sh" tree-$t ab-$t-moving --scene=moving --base=$B --on=$B,CM
+done
+"$S/scripts/rounds30.sh" 1 3 base cand
+"$S/scripts/rounds30.sh" 1 1 cand1
+echo "queue done $(date '+%H:%M:%S')"

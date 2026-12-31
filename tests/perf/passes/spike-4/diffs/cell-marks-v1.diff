@@ -1,0 +1,385 @@
+diff -ruN tree-base/src/cells/chunk_sleep.gd tree-cand1/src/cells/chunk_sleep.gd
+--- tree-base/src/cells/chunk_sleep.gd	2026-12-31 01:37:40
++++ tree-cand1/src/cells/chunk_sleep.gd	2026-12-31 01:50:52
+@@ -63,6 +63,19 @@
+ ## walks, as before.
+ var quiet_fill := true
+ 
++## Per cell (sand marks spike): 1 where mark_cell was called for the cell
++## since the powder pass last took the marks (PowderPass._take_cell_marks),
++## 0 elsewhere. mark_cell sets it, mark_all clears it (mark_all clears
++## every verdict it would clear). Not state: nothing hashes or saves it.
++var cell_marks := PackedByteArray()
++## Per cell (sand marks spike), the powder pass's: 1 where the pass found
++## that no powder portion of the cell has a positive speed factor toward the
++## cell below, down-left or down-right, and no mark of the cell or of those
++## three cells has been taken since (PowderPass._still_verdict). Cleared by
++## the pass where it takes a mark and where it moves a grain, and by
++## mark_all. Not state: nothing hashes or saves it.
++var powder_still := PackedByteArray()
++
+ ## World width in cells, for chunk_of.
+ var _width: int
+ 
+@@ -79,6 +92,8 @@
+ 	active.resize(chunk_count)
+ 	heat_active.resize(chunk_count)
+ 	neighbour_woken.resize(chunk_count)
++	cell_marks.resize(p_width * p_height)
++	powder_still.resize(p_width * p_height)
+ 	mark_all()
+ 
+ 
+@@ -92,8 +107,10 @@
+ 
+ 
+ func mark_cell(cell: int) -> void:
+-	## Flags the chunk holding cell as changed this tick.
++	## Flags the chunk holding cell as changed this tick, and the cell as
++	## marked for the powder pass's verdicts (cell_marks).
+ 	changed[chunk_of(cell)] = 1
++	cell_marks[cell] = 1
+ 
+ 
+ func mark_all() -> void:
+@@ -105,6 +122,8 @@
+ 	heat_active.fill(1)
+ 	neighbour_woken.fill(0)
+ 	heat_cycles = 0
++	cell_marks.fill(0)
++	powder_still.fill(0)
+ 
+ 
+ func begin_tick() -> void:
+diff -ruN tree-base/src/cells/powder_pass.gd tree-cand1/src/cells/powder_pass.gd
+--- tree-base/src/cells/powder_pass.gd	2026-12-31 01:37:40
++++ tree-cand1/src/cells/powder_pass.gd	2026-12-31 01:58:46
+@@ -87,6 +87,25 @@
+ ## _find_holders) passes by its fall, roll and rest walks, each of which
+ ## passes by every chunk that holds none. false walks as before.
+ var skip_unheld := true
++## Sand marks spike: the walks pass by a cell whose verdict is still
++## (ChunkSleep.powder_still: no powder portion of it has a positive speed
++## factor toward any of its three targets, and no mark of the cell or of
++## a target was taken since the verdict); the diagonal phase forms the
++## verdict for a cell it found blocked toward below and its partner. false
++## walks every cell, as before.
++var cell_marks := true
++## Spike instrument (not for a real build): true walks every cell passed by
++## as before as well, and counts a positive factor in still_wrong (set by
++## the spike's probe copy and its differential test).
++var verify_still := false
++## The cells passed by under verify_still, and the wrong verdicts found.
++var still_checked := 0
++var still_wrong := 0
++## The marks taken at the heads of the last run's substeps.
++var marks_taken := 0
++## The world and sleeper the verdicts were formed on: another clears them.
++var _still_world: CellWorld = null
++var _still_sleep: ChunkSleep = null
+ ## The chunks the rest rule walked over the last run's FALL_SUBSTEPS
+ ## substeps (with pass_by_empty false, FALL_SUBSTEPS times the active
+ ## chunks); set to 0 at the head of every run.
+@@ -143,6 +162,7 @@
+ 	fall_walks = 0
+ 	roll_walks = 0
+ 	settle_walks = 0
++	marks_taken = 0
+ 	if head_return and not sleep.active.has(1):
+ 		world.sort_spawn_requests()
+ 		return
+@@ -190,6 +210,8 @@
+ 		_holds.resize(sleep.chunk_count)
+ 	if not pass_by_empty:
+ 		_holds.fill(1)
++		if cell_marks:
++			_take_cell_marks(world, sleep)
+ 		return
+ 	_holds.fill(0)
+ 	if not sleep.active.has(1):
+@@ -204,8 +226,58 @@
+ 		for cell in range(world.cell_count):
+ 			if world.fall_carry[cell] != 0:
+ 				_holds[sleep.chunk_of(cell)] = 1
++	if cell_marks and _holds.has(1):
++		_take_cell_marks(world, sleep)
+ 
+ 
++func _take_cell_marks(world: CellWorld, sleep: ChunkSleep) -> void:
++	## Takes the marks made since the last take (ChunkSleep.cell_marks): a
++	## marked cell's verdict and the verdicts of the three cells whose
++	## targets it is (above, above-left, above-right) are cleared, and the
++	## mark is cleared. Taken at the head of a substep whose walks will
++	## read a verdict, before any is read. Many marks clear every verdict
++	## at once. Verdicts formed on another world or sleeper are cleared.
++	var still := sleep.powder_still
++	var marks := sleep.cell_marks
++	if world != _still_world or sleep != _still_sleep:
++		_still_world = world
++		_still_sleep = sleep
++		still.fill(0)
++		marks.fill(0)
++		return
++	var n := marks.count(1)
++	if n == 0:
++		return
++	marks_taken += n
++	if n * 8 > world.cell_count:
++		still.fill(0)
++		marks.fill(0)
++		return
++	var w := world.width
++	var at := marks.find(1)
++	while at >= 0:
++		marks[at] = 0
++		still[at] = 0
++		var up := at - w
++		if up >= 0:
++			still[up] = 0
++			still[up + 1] = 0
++			if up > 0:
++				still[up - 1] = 0
++		at = marks.find(1, at + 1)
++
++
++static func _unstill(still: PackedByteArray, w: int, cell: int) -> void:
++	## Clears the verdict of cell and of the three cells whose targets it is.
++	still[cell] = 0
++	var up := cell - w
++	if up >= 0:
++		still[up] = 0
++		still[up + 1] = 0
++		if up > 0:
++			still[up - 1] = 0
++
++
+ func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int) -> void:
+ 	## The vertical phase of one column unit: its cells bottom up, a chunk
+ 	## row skipped whole while asleep, each origin cell's powder portions
+@@ -238,6 +310,8 @@
+ 	var dens := props.density_q
+ 	var phase := props.phase
+ 	var walk := speed_walk
++	var marks := cell_marks
++	var still := sleep.powder_still
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+ 		var c := cy * chunks_x + cx
+ 		if active[c] == 0 or holds[c] == 0:
+@@ -250,6 +324,10 @@
+ 			if held == 0 or mask_a[cell] == CellWorld.MASK_WALL:
+ 				continue
+ 			var below := cell + width if y + 1 < height else -1
++			if marks and still[cell] == 1:
++				if verify_still:
++					_verify(world, props, cell, below, -1)
++				continue
+ 			var base := cell * CellWorld.SLOTS
+ 			for s in range(held):
+ 				var i := base + s
+@@ -311,6 +389,8 @@
+ 	var dens := props.density_q
+ 	var phase := props.phase
+ 	var walk := speed_walk
++	var marks := cell_marks
++	var still := sleep.powder_still
+ 	for cy in range(sleep.chunks_y - 1, -1, -1):
+ 		var chunk_row := cy * chunks_x
+ 		var left_awake := active[chunk_row + left_cx] == 1 and holds[chunk_row + left_cx] == 1
+@@ -334,7 +414,12 @@
+ 				if y + 1 < height:
+ 					below = cell + width
+ 					target = (y + 1) * width + partner_x
++				if marks and still[cell] == 1:
++					if verify_still:
++						_verify(world, props, cell, below, target)
++					continue
+ 				var base := cell * CellWorld.SLOTS
++				var acted := false
+ 				for s in range(held):
+ 					var i := base + s
+ 					# In place: CellWorld.is_powder
+@@ -356,9 +441,50 @@
+ 						_advance(world, props, sleep, cell, s, dst, f)
+ 						if amt_a[i] == 0:
+ 							world.compact(cell)
++						acted = true
+ 						break
++				if marks and not acted:
++					# The verdict: every powder portion was found blocked
++					# toward below and toward the partner; the cell is still
++					# when each is blocked toward the other diagonal too.
++					var other := -1
++					if below >= 0:
++						var ox := x - 1 if side == 0 else x + 1
++						if ox >= 0 and ox < width:
++							other = (y + 1) * width + ox
++					var open := false
++					if other >= 0:
++						for s in range(held):
++							var i := base + s
++							# In place: CellWorld.is_powder
++							if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
++								continue
++							var f := 0
++							if walk:
++								f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], other)
++							else:
++								f = _speed_factor(world, props, cell, s, other)
++							if f > 0:
++								open = true
++								break
++					if not open:
++						still[cell] = 1
+ 
+ 
++func _verify(world: CellWorld, props: CellProps, cell: int, below: int, target: int) -> void:
++	## Spike instrument: a cell passed by as still is walked as before; a
++	## positive factor toward below or the partner target is a wrong verdict.
++	still_checked += 1
++	var base := cell * CellWorld.SLOTS
++	for s in range(world.count[cell]):
++		if not world.is_powder(base + s):
++			continue
++		if _speed_factor(world, props, cell, s, below) > 0 or (target >= 0 and _speed_factor(world, props, cell, s, target) > 0):
++			still_wrong += 1
++			printerr("STILL WRONG: cell %d slot %d below %d target %d" % [cell, s, below, target])
++			return
++
++
+ func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, s: int,
+ 		dst: int, f: int) -> void:
+ 	## The carry rule for the cell's first portion with a positive f (FRAC)
+@@ -630,6 +756,9 @@
+ 	_moved[dst] = 1
+ 	world.settled[src] = 0
+ 	world.settled[dst] = 0
++	if cell_marks:
++		_unstill(sleep.powder_still, world.width, src)
++		_unstill(sleep.powder_still, world.width, dst)
+ 
+ 
+ func _rest(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
+--- tree-base/tests/unit/test_static_guards.gd	2026-12-31 01:09:34
++++ tree-cand1/tests/unit/test_static_guards.gd	2026-12-31 01:58:46
+@@ -507,7 +507,9 @@
+ 	"liquid_bridge.gd: # In place: BridgeReadback.cell_fill_liquid",
+ 	"liquid_bridge.gd: # In place: CellWorld.thermal_mass_fine_of",
+ 	# powder_pass.gd: form F9, the fall and the roll
++	"powder_pass.gd: # In place: CellWorld.is_powder",
+ 	"powder_pass.gd: # In place: CellWorld.is_powder",
++	# powder_pass.gd: the sand marks spike's verdict (the other diagonal)
+ 	"powder_pass.gd: # In place: CellWorld.is_powder",
+ ]
+ 
+--- tree-base/tests/unit/test_zz_cell_marks_spike.gd	1969-12-31 16:00:00
++++ tree-cand1/tests/unit/test_zz_cell_marks_spike.gd	2026-12-31 03:14:38
+@@ -0,0 +1,109 @@
++extends RefCounted
++## Sand marks spike (scratch, not in the repository): the powder pass's cell
++## marks held to the walk without them. Each scene is built twice, apart:
++## the on tick with every rule on, PowderPass.cell_marks true and
++## verify_still true (every cell passed by as still is walked as before as
++## well, and a positive factor is counted in still_wrong), the off tick with
++## every rule off (PassSpeedHelpers.set_rules) and cell_marks false;
++## run in pairs by PassSpeedHelpers.run_pair (state hashes, worlds, gas
++## fields and sleepers' flags after every tick). Asserts: no difference, no
++## wrong verdict, and some cell passed by (still_checked above 0).
++
++const H := preload("res://tests/unit/cell_test_helpers.gd")
++const P := preload("res://tests/unit/pass_speed_helpers.gd")
++const SOAK := preload("res://tests/unit/test_pass_speed_soak.gd")
++const ONE := FixedMath.FRAC_ONE
++
++
++static func run_tests() -> Array:
++	return [
++		_test_marks_across_chunks(),
++		_test_marks_powder_into_pool(),
++		_test_marks_twin_pour(),
++		_test_marks_sand_block(),
++		_test_marks_ash_on_moving_pool(),
++	]
++
++
++static func _pair(make: Callable, ticks: int, until_asleep: bool, substeps: bool, name: String) -> Dictionary:
++	var on: CellTick = make.call()
++	var off: CellTick = make.call()
++	on.powder.set("verify_still", true)
++	P.set_rules(off, false)
++	off.powder.set("cell_marks", false)
++	var r := P.run_pair(on, off, ticks, until_asleep, null, substeps)
++	var checked := int(on.powder.get("still_checked"))
++	var wrong := int(on.powder.get("still_wrong"))
++	var ok: bool = r["diff_tick"] == -1 and wrong == 0 and checked > 0
++	return H.result(name, ok, "expected no difference, no wrong verdict and some cell passed by; got diff_tick %d (%s) after %d ticks, still_checked %d, still_wrong %d" % [
++		int(r["diff_tick"]), str(r["what"]), int(r["ticks"]), checked, wrong])
++
++
++static func _test_marks_across_chunks() -> Dictionary:
++	## The soak's four-column pour across chunks, twice, until asleep.
++	return _pair(func() -> CellTick: return SOAK._across_chunks(true), 300, true, false, "marks_across_chunks")
++
++
++static func _test_marks_powder_into_pool() -> Dictionary:
++	## The soak's sand into the moving pool, 60 ticks.
++	return _pair(func() -> CellTick: return _powder_into_pool(), 60, false, false, "marks_powder_into_pool")
++
++
++static func _powder_into_pool(sub: int = H.SAND) -> CellTick:
++	var t: CellTick = SOAK._moving_pool(false)
++	for tick in [0, 10]:
++		var events: Array = []
++		for x in range(40, 48):
++			events.append({"tick": tick, "type": "paint", "cell": t.world.idx(x, 20), "substance": sub, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
++		t.apply_inputs(events)
++	return t
++
++
++static func _test_marks_ash_on_moving_pool() -> Dictionary:
++	## Ash (lighter than water) painted over the soak's moving pool, as the
++	## sand above: it lands on the water and floats, blocked while the cell
++	## below is full of water and free to step down where the bridge's build
++	## leaves room; 60 ticks.
++	return _pair(func() -> CellTick: return _powder_into_pool(H.ASH), 60, false, false, "marks_ash_on_moving_pool")
++
++
++static func _test_marks_twin_pour() -> Dictionary:
++	## The soak's pour into the cauldron under the twin solver, with the
++	## sand of tick 4, 40 ticks with the substeps between.
++	return _pair(func() -> CellTick: return SOAK._twin_pour(), 40, false, true, "marks_twin_pour")
++
++
++static func _test_marks_sand_block() -> Dictionary:
++	## A block of sand painted by 3x3 blobs from the floor up in a 32x24
++	## vessel, two blobs a tick, then left to sleep (400 ticks at most).
++	return _pair(func() -> CellTick: return _sand_block(), 400, true, false, "marks_sand_block")
++
++
++static func _sand_block() -> CellTick:
++	var t := P.vessel_tick(32, 24)
++	var w := t.world
++	var rows := 6
++	var centres: Array[Vector2i] = []
++	var y := w.height - 2
++	while y >= w.height - rows:
++		for x in range(1, w.width, 3):
++			centres.append(Vector2i(x, y))
++		y -= 3
++	var k := 0
++	var tick := 0
++	while k < centres.size():
++		var events: Array = []
++		for j in range(2):
++			if k + j >= centres.size():
++				break
++			var cv: Vector2i = centres[k + j]
++			for dy in range(-1, 2):
++				for dx in range(-1, 2):
++					var cx := cv.x + dx
++					var cy := cv.y + dy
++					if w.in_bounds(cx, cy) and cy >= w.height - rows and w.mask[w.idx(cx, cy)] != CellWorld.MASK_WALL:
++						events.append({"tick": tick, "type": "paint", "cell": w.idx(cx, cy), "substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
++		t.apply_inputs(events)
++		k += 2
++		tick += 1
++	return t

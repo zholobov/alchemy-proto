@@ -1,0 +1,58 @@
+# Sand marks spike: whole-tick and part figures over the timing rounds,
+# from logs/time-r<r>-<tag>-{bridge,idle}.log and
+# logs/sand-time-r<r>-<tag>-{stroke,pour,stroke30}.log. For each scene and
+# part: per tree the median of the rounds' means (ms), the range, the
+# one-minute loads at each run's head; the change of each candidate's median
+# against base's, and whether that change is larger than the spread (the
+# larger of the two trees' ranges).
+import glob, re, statistics, sys
+L = '/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike/logs/'
+TAGS = sys.argv[1:] or ['base', 'cand', 'cand1']
+res = {}
+def add(key, r, val, load):
+    res.setdefault(key, {})[r] = (val, load)
+def load_of(txt):
+    return re.findall(r'load averages: ([\d.]+)', txt)[0]
+for f in sorted(glob.glob(L + 'time-r*-*-bridge.log')):
+    r, t = re.search(r'time-r(\d+)-(\w+)-bridge', f).groups()
+    txt = open(f).read(); load = load_of(txt)
+    for sc, body in re.findall(r'^--- (\w+): .*?\n(.*?)(?=^--- |^=== done)', txt, re.M | re.S):
+        m = re.search(r'the whole tick on the main thread: mean ([\d.]+) ms', body)
+        if m: add((t, sc, 'tick'), r, float(m.group(1)), load)
+        for part in ['heat', 'powder', 'gas', 'the sleep flags']:
+            m = re.search(re.escape(part) + r':? mean ([\d.]+) ms', body)
+            if m: add((t, sc, part), r, float(m.group(1)), load)
+        m = re.search(r"the bridge's build alone \(the world's side\): mean ([\d.]+)", body)
+        if m: add((t, sc, 'build'), r, float(m.group(1)), load)
+for f in sorted(glob.glob(L + 'time-r*-*-idle.log')):
+    r, t = re.search(r'time-r(\d+)-(\w+)-idle', f).groups()
+    txt = open(f).read(); load = load_of(txt)
+    for i, m in enumerate(re.finditer(r'the whole tick: mean ([\d.]+) ms.*?heat mean ([\d.]+) ms.*?powder mean ([\d.]+) ms.*?gas mean ([\d.]+) ms.*?sleep flags mean ([\d.]+) ms', txt)):
+        sc = ['idle marked', 'idle unmarked'][i] if i < 2 else 'idle %d' % i
+        for k, v in zip(['tick', 'heat', 'powder', 'gas', 'sleep'], m.groups()):
+            add((t, sc, k), r, float(v), load)
+for f in sorted(glob.glob(L + 'sand-time-r*-*-*.log')):
+    r, t, mode = re.search(r'sand-time-r(\d+)-(\w+)-(stroke30|stroke|pour)\.log', f).groups()
+    txt = open(f).read(); load = load_of(txt)
+    for ph, n, body in re.findall(r'^SUMMARY (\w+) \(us, mean over (\d+) ticks\): (.*)$', txt, re.M):
+        for k, v in re.findall(r'(\w+) ([\d.]+);', body):
+            if k in ('tick', 'powder', 'gas', 'heat', 'sleep'):
+                add((t, '%s %s (%s ticks)' % (mode, ph, n), k), r, float(v) / 1000.0, load)
+keys = sorted(set((k[1], k[2]) for k in res))
+for sc, part in keys:
+    line = '%-34s %-14s' % (sc, part)
+    meds, rng = {}, {}
+    for t in TAGS:
+        d = res.get((t, sc, part), {})
+        vals = [d[r][0] for r in sorted(d, key=int)]
+        loads = [d[r][1] for r in sorted(d, key=int)]
+        if vals:
+            meds[t] = statistics.median(vals)
+            rng[t] = max(vals) - min(vals)
+            line += ' | %s n%d %.3f (%.3f..%.3f) L %s' % (t, len(vals), meds[t], min(vals), max(vals), ','.join(loads))
+    for t in TAGS[1:]:
+        if 'base' in meds and t in meds and meds['base'] > 0:
+            d = meds[t] - meds['base']
+            spread = max(rng['base'], rng[t])
+            line += ' | %s %+.1f%% (%+.3f, spread %.3f: %s)' % (t, 100.0 * d / meds['base'], d, spread, 'beyond' if abs(d) > spread else 'within')
+    print(line)

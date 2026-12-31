@@ -1,0 +1,12 @@
+diff -ruN tree-cand/src/cells/cell_tick.gd tree-broken2/src/cells/cell_tick.gd
+--- tree-cand/src/cells/cell_tick.gd	2026-12-31 01:44:26
++++ tree-broken2/src/cells/cell_tick.gd	2026-12-31 02:11:53
+@@ -510,7 +510,7 @@
+ 			amount = 0
+ 			energy = 0
+ 		else:
+-			sleep.mark_cell(cell)
++			sleep.mark_gas_or_energy(cell)
+ 	inputs.append({"tick": tick_index, "type": "paint", "cell": cell, "substance": sub, "amount": amount, "owner": own,
+ 		"energy": energy, "applied_for": applied_for})
+ 

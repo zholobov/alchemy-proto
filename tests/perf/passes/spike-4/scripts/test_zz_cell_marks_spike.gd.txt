@@ -1,0 +1,109 @@
+extends RefCounted
+## Sand marks spike (scratch, not in the repository): the powder pass's cell
+## marks held to the walk without them. Each scene is built twice, apart:
+## the on tick with every rule on, PowderPass.cell_marks true and
+## verify_still true (every cell passed by as still is walked as before as
+## well, and a positive factor is counted in still_wrong), the off tick with
+## every rule off (PassSpeedHelpers.set_rules) and cell_marks false;
+## run in pairs by PassSpeedHelpers.run_pair (state hashes, worlds, gas
+## fields and sleepers' flags after every tick). Asserts: no difference, no
+## wrong verdict, and some cell passed by (still_checked above 0).
+
+const H := preload("res://tests/unit/cell_test_helpers.gd")
+const P := preload("res://tests/unit/pass_speed_helpers.gd")
+const SOAK := preload("res://tests/unit/test_pass_speed_soak.gd")
+const ONE := FixedMath.FRAC_ONE
+
+
+static func run_tests() -> Array:
+	return [
+		_test_marks_across_chunks(),
+		_test_marks_powder_into_pool(),
+		_test_marks_twin_pour(),
+		_test_marks_sand_block(),
+		_test_marks_ash_on_moving_pool(),
+	]
+
+
+static func _pair(make: Callable, ticks: int, until_asleep: bool, substeps: bool, name: String) -> Dictionary:
+	var on: CellTick = make.call()
+	var off: CellTick = make.call()
+	on.powder.set("verify_still", true)
+	P.set_rules(off, false)
+	off.powder.set("cell_marks", false)
+	var r := P.run_pair(on, off, ticks, until_asleep, null, substeps)
+	var checked := int(on.powder.get("still_checked"))
+	var wrong := int(on.powder.get("still_wrong"))
+	var ok: bool = r["diff_tick"] == -1 and wrong == 0 and checked > 0
+	return H.result(name, ok, "expected no difference, no wrong verdict and some cell passed by; got diff_tick %d (%s) after %d ticks, still_checked %d, still_wrong %d" % [
+		int(r["diff_tick"]), str(r["what"]), int(r["ticks"]), checked, wrong])
+
+
+static func _test_marks_across_chunks() -> Dictionary:
+	## The soak's four-column pour across chunks, twice, until asleep.
+	return _pair(func() -> CellTick: return SOAK._across_chunks(true), 300, true, false, "marks_across_chunks")
+
+
+static func _test_marks_powder_into_pool() -> Dictionary:
+	## The soak's sand into the moving pool, 60 ticks.
+	return _pair(func() -> CellTick: return _powder_into_pool(), 60, false, false, "marks_powder_into_pool")
+
+
+static func _powder_into_pool(sub: int = H.SAND) -> CellTick:
+	var t: CellTick = SOAK._moving_pool(false)
+	for tick in [0, 10]:
+		var events: Array = []
+		for x in range(40, 48):
+			events.append({"tick": tick, "type": "paint", "cell": t.world.idx(x, 20), "substance": sub, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+		t.apply_inputs(events)
+	return t
+
+
+static func _test_marks_ash_on_moving_pool() -> Dictionary:
+	## Ash (lighter than water) painted over the soak's moving pool, as the
+	## sand above: it lands on the water and floats, blocked while the cell
+	## below is full of water and free to step down where the bridge's build
+	## leaves room; 60 ticks.
+	return _pair(func() -> CellTick: return _powder_into_pool(H.ASH), 60, false, false, "marks_ash_on_moving_pool")
+
+
+static func _test_marks_twin_pour() -> Dictionary:
+	## The soak's pour into the cauldron under the twin solver, with the
+	## sand of tick 4, 40 ticks with the substeps between.
+	return _pair(func() -> CellTick: return SOAK._twin_pour(), 40, false, true, "marks_twin_pour")
+
+
+static func _test_marks_sand_block() -> Dictionary:
+	## A block of sand painted by 3x3 blobs from the floor up in a 32x24
+	## vessel, two blobs a tick, then left to sleep (400 ticks at most).
+	return _pair(func() -> CellTick: return _sand_block(), 400, true, false, "marks_sand_block")
+
+
+static func _sand_block() -> CellTick:
+	var t := P.vessel_tick(32, 24)
+	var w := t.world
+	var rows := 6
+	var centres: Array[Vector2i] = []
+	var y := w.height - 2
+	while y >= w.height - rows:
+		for x in range(1, w.width, 3):
+			centres.append(Vector2i(x, y))
+		y -= 3
+	var k := 0
+	var tick := 0
+	while k < centres.size():
+		var events: Array = []
+		for j in range(2):
+			if k + j >= centres.size():
+				break
+			var cv: Vector2i = centres[k + j]
+			for dy in range(-1, 2):
+				for dx in range(-1, 2):
+					var cx := cv.x + dx
+					var cy := cv.y + dy
+					if w.in_bounds(cx, cy) and cy >= w.height - rows and w.mask[w.idx(cx, cy)] != CellWorld.MASK_WALL:
+						events.append({"tick": tick, "type": "paint", "cell": w.idx(cx, cy), "substance": H.SAND, "amount": ONE, "owner": CellWorld.OWNER_POWDER})
+		t.apply_inputs(events)
+		k += 2
+		tick += 1
+	return t

@@ -1,0 +1,14 @@
+#!/bin/bash
+# Sand marks spike: the 30-row stroke, the trees taken in turn, one Godot
+# process at a time, each under a ten-minute limit with stdin from /dev/null.
+# Usage: rounds30.sh <first round> <last round> <tree tags...>
+S=/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike
+R0=$1; R1=$2; shift 2
+for r in $(seq $R0 $R1); do
+  for tag in "$@"; do
+    case $tag in base) T=tree-base;; cand) T=tree-cand;; cand1) T=tree-cand1;; *) T=tree-$tag;; esac
+    cd "$S/$T" || exit 1
+    { date '+%H:%M:%S'; uptime; timeout 600 godot --path . --headless --script "$S/scripts/sand_block_probe.gd" -- --mode=stroke --rows=30 --ticks=12000 --every=1000 < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$S/logs/sand-time-r$r-$tag-stroke30.log" 2>&1
+    echo "round $r $tag stroke30 done $(date '+%H:%M:%S') $(uptime | sed 's/.*load averages: //'): $(grep -h '^status' "$S/logs/sand-time-r$r-$tag-stroke30.log")"
+  done
+done

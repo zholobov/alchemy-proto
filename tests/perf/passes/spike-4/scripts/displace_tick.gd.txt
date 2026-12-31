@@ -1,0 +1,74 @@
+extends CellTick
+## Spike 3 (scratch): at every paint, before the real displacement runs on
+## the real world, the blob's displacement is run REPS times by each form on
+## copies of the world, the two forms in turn (the order swapped at every
+## repetition): GasDisplacement.run (the merged form) and
+## ReferenceGasDisplacement.run (its reference), each on a fresh copy with a
+## fresh sleeper. The two copies' amounts, energies and marks are compared
+## after each pair. The real world then takes the merged form as the tick does.
+
+const REPS := 5
+
+var us_form := PackedInt64Array()
+var us_ref := PackedInt64Array()
+var blobs := PackedInt64Array()
+var unequal := 0
+
+
+func _init(p_world: CellWorld, p_props: CellProps, p_vessel: Vessel) -> void:
+	super(p_world, p_props, p_vessel)
+
+
+func _displace_blob_gas(blob: PackedInt32Array) -> void:
+	blobs.append(blob.size())
+	for r in range(REPS):
+		var a := CellWorld.new(world.width, world.height)
+		a.copy_from(world)
+		var b := CellWorld.new(world.width, world.height)
+		b.copy_from(world)
+		var sa := ChunkSleep.new(world.width, world.height)
+		var sb := ChunkSleep.new(world.width, world.height)
+		sa.changed.fill(0)
+		sb.changed.fill(0)
+		var ta := 0
+		var tb := 0
+		if r % 2 == 0:
+			var t0 := Time.get_ticks_usec()
+			GasDisplacement.run(a, props, sa, blob, true, func(_cell: int) -> bool: return true)
+			var t1 := Time.get_ticks_usec()
+			ReferenceGasDisplacement.run(b, props, sb, blob, true, func(_cell: int) -> bool: return true)
+			var t2 := Time.get_ticks_usec()
+			ta = t1 - t0
+			tb = t2 - t1
+		else:
+			var t0 := Time.get_ticks_usec()
+			ReferenceGasDisplacement.run(b, props, sb, blob, true, func(_cell: int) -> bool: return true)
+			var t1 := Time.get_ticks_usec()
+			GasDisplacement.run(a, props, sa, blob, true, func(_cell: int) -> bool: return true)
+			var t2 := Time.get_ticks_usec()
+			tb = t1 - t0
+			ta = t2 - t1
+		us_form.append(ta)
+		us_ref.append(tb)
+		if a.amount != b.amount or a.energy != b.energy or a.substance != b.substance or a.count != b.count or sa.changed != sb.changed:
+			unequal += 1
+	super(blob)
+
+
+func print_bench() -> void:
+	var sf := 0
+	var sr := 0
+	for v in us_form:
+		sf += v
+	for v in us_ref:
+		sr += v
+	var sorted_f := us_form.duplicate()
+	sorted_f.sort()
+	var sorted_r := us_ref.duplicate()
+	sorted_r.sort()
+	var cells := 0
+	for v in blobs:
+		cells += v
+	print("DISPLACE BENCH: %d paints, %d blob cells in all, %d runs a form; GasDisplacement.run mean %.1f us, median %d, min %d, max %d; ReferenceGasDisplacement.run mean %.1f us, median %d, min %d, max %d; ratio of means %.2f; pairs unequal %d" % [
+		blobs.size(), cells, us_form.size(), float(sf) / maxf(1.0, us_form.size()), sorted_f[sorted_f.size() / 2], sorted_f[0], sorted_f[-1],
+		float(sr) / maxf(1.0, us_ref.size()), sorted_r[sorted_r.size() / 2], sorted_r[0], sorted_r[-1], float(sr) / maxf(1.0, float(sf)), unequal])

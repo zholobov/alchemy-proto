@@ -1,0 +1,28 @@
+# Sand marks spike: the rounds paired (each candidate's run against the base
+# run of the same round, taken a minute apart), for the scenes and parts of
+# the summary: per tree the minimum and the median over the rounds, the
+# rounds' paired differences (candidate less base, ms), how many rounds the
+# candidate came out lower, and the median paired difference.
+import re, statistics, sys
+sys.argv = [sys.argv[0]]
+exec(open('/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike/scripts/timesum2.py').read().split('keys = sorted')[0])
+want = [('moving', 'tick'), ('moving', 'powder'), ('layered_moving', 'tick'), ('rest', 'tick'), ('idle marked', 'tick'), ('idle unmarked', 'tick')]
+for sc in sorted(set(k[1] for k in res)):
+    if sc.startswith(('stroke', 'pour')) and 'asleep' not in sc:
+        want += [(sc, 'tick'), (sc, 'powder'), (sc, 'gas')]
+for sc, part in want:
+    b = res.get(('base', sc, part), {})
+    if not b:
+        continue
+    line = '%-30s %-7s base min %.3f med %.3f' % (sc, part, min(v[0] for v in b.values()), statistics.median(v[0] for v in b.values()))
+    for t in ('cand', 'cand1'):
+        c = res.get((t, sc, part), {})
+        rs = sorted(set(b) & set(c), key=int)
+        if not rs:
+            continue
+        d = [c[r][0] - b[r][0] for r in rs]
+        lower = sum(1 for x in d if x < 0)
+        line += ' | %s min %.3f med %.3f, paired med %+.3f (%+.1f%%), lower in %d of %d, diffs %s' % (
+            t, min(v[0] for v in c.values()), statistics.median(v[0] for v in c.values()), statistics.median(d),
+            100.0 * statistics.median(d) / statistics.median(v[0] for v in b.values()), lower, len(d), ' '.join('%+.2f' % x for x in d))
+    print(line)

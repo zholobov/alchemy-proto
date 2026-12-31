@@ -1,0 +1,19 @@
+#!/bin/bash
+# Sand marks spike: timing rounds, the trees taken in turn, one world a
+# process, one Godot process at a time, each under a time limit with stdin
+# from /dev/null; uptime at the head and foot of every log.
+# Usage: rounds.sh <first round> <last round> <tree tags...>  (tags: base cand cand1)
+S=/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike
+R0=$1; R1=$2; shift 2
+for r in $(seq $R0 $R1); do
+  for tag in "$@"; do
+    case $tag in base) T=tree-base;; cand) T=tree-cand;; cand1) T=tree-cand1;; *) T=tree-$tag;; esac
+    cd "$S/$T" || exit 1
+    { date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --only=rest,moving,layered_moving < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$S/logs/time-r$r-$tag-bridge.log" 2>&1
+    { date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/idle_probe.gd < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$S/logs/time-r$r-$tag-idle.log" 2>&1
+    for m in stroke pour; do
+      { date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script "$S/scripts/sand_block_probe.gd" -- --mode=$m --rows=12 --ticks=3000 < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$S/logs/sand-time-r$r-$tag-$m.log" 2>&1
+    done
+    echo "round $r $tag done $(date '+%H:%M:%S') $(uptime | sed 's/.*load averages: //')"
+  done
+done

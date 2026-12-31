@@ -1,0 +1,30 @@
+diff -ruN tree-cand/src/cells/liquid_bridge.gd tree-broken/src/cells/liquid_bridge.gd
+--- tree-cand/src/cells/liquid_bridge.gd	2026-12-31 01:48:25
++++ tree-broken/src/cells/liquid_bridge.gd	2026-12-31 01:55:25
+@@ -874,7 +874,7 @@
+ 							changed = _changed(cell)
+ 							break
+ 				if changed:
+-					sleep.mark_cell(cell)
++					sleep.mark_gas_or_energy(cell)
+ 				entered = n
+ 			elif positive and held + used <= CellWorld.SLOTS:
+ 				entered_open += 1
+@@ -934,7 +934,7 @@
+ 					world.compact(cell)
+ 				# In place: LiquidBridge._changed
+ 				if energy != _energy_before[cell] or _changed(cell):
+-					sleep.mark_cell(cell)
++					sleep.mark_gas_or_energy(cell)
+ 				# In place: LiquidBridge._holds_liquid
+ 				entered = 1 if used > 0 or _holds_liquid(cell) else 0
+ 		if entered < 0:
+@@ -943,7 +943,7 @@
+ 			_enter_overflow(cell, refused, messages)
+ 			world.compact(cell)
+ 			if _changed(cell):
+-				sleep.mark_cell(cell)
++				sleep.mark_gas_or_energy(cell)
+ 			entered = 1 if _holds_liquid(cell) else 0
+ 		if entered > 0:
+ 			liquid.append(cell)

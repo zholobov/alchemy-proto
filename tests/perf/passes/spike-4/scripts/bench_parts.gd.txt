@@ -1,0 +1,50 @@
+extends SceneTree
+## Spike 3 bench (scratch): two parts of the gas pass that no probe line
+## shows apart, timed alone on a scene's world after its warm-up ticks
+## (--scene=moving|layered_moving|stroke handled as bench_ab lays them is not
+## needed here: moving and layered_moving only): GasField.rebuild_bodies, and
+## GasAdvection._list_columns (advection's listing; the substeps are the rest
+## of advection's line). Each is called REPS times in a row on the world as
+## the last tick left it: the rebuild reads the cached kinds alone and the
+## listing, called again, finds what it found (its carry resets are done by
+## the first call), so the calls after the first repeat the same work. Not a
+## figure of record: a part timed alone, on a warm cache, in a loop.
+
+const REPS := 50
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var t := LaidPools.new_tick()
+	var laid := LaidPools.moving(t, layered)
+	(t.solver as StubLiquidSolver).laid = [laid["first"], laid["second"]]
+	for _n in range(21):
+		t.run_tick()
+	var f: GasField = t.gas.field
+	var adv: GasAdvection = t.gas.advection
+	var rebuild := PackedInt64Array()
+	var listing := PackedInt64Array()
+	var whole := PackedInt64Array()
+	adv.call("_list_columns", t.world, t.props, f, t.sleep)
+	for _r in range(REPS):
+		var t0 := Time.get_ticks_usec()
+		f.rebuild_bodies(t.world)
+		var t1 := Time.get_ticks_usec()
+		adv.call("_list_columns", t.world, t.props, f, t.sleep)
+		var t2 := Time.get_ticks_usec()
+		rebuild.append(t1 - t0)
+		listing.append(t2 - t1)
+	for _r in range(10):
+		var t3 := Time.get_ticks_usec()
+		t.run_tick()
+		whole.append(Time.get_ticks_usec() - t3)
+	print("=== spike 3 parts alone: %s (load %s) ===" % ["layered_moving" if layered else "moving", ProbeLines.load_average()])
+	print("  GasField.rebuild_bodies alone: %s over %d calls; %d bodies, %d cells taken from the stack" % [ProbeLines.time(rebuild), REPS, f.body_count, f.flood_cells])
+	print("  GasAdvection._list_columns alone: %s over %d calls; %d columns listed" % [ProbeLines.time(listing), REPS, adv.visited_columns])
+	print("  ten whole ticks after: %s" % ProbeLines.time(whole))
+	print("=== done ===")
+	quit(0)

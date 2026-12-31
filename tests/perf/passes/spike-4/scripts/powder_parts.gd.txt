@@ -1,0 +1,186 @@
+extends PowderPass
+## Spike 3 (scratch): the powder pass timed by its parts, the pass's own
+## statements in its own order. "head" is the substep's _fed.fill and
+## _find_holders (plus the tick's _moved.fill), "fall" the columns, "roll"
+## the pairs, "rest" the rest rule, "settle" and "sort". With `counting`
+## on, the fall and roll walks are copies that count the powder slots
+## tested and the _speed_factor calls and their verdicts (the counts' run
+## is not a timing run).
+
+var counting := false
+var sums := {}
+var ticks := 0
+var awake_ticks := 0
+var cnt := {}
+
+
+func _add(key: String, v: int) -> void:
+	sums[key] = int(sums.get(key, 0)) + v
+
+
+func _cnt(key: String, v: int = 1) -> void:
+	cnt[key] = int(cnt.get(key, 0)) + v
+
+
+func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int) -> void:
+	walked_chunks = 0
+	holder_searches = 0
+	fall_walks = 0
+	roll_walks = 0
+	settle_walks = 0
+	var t_a := Time.get_ticks_usec()
+	_size_scratch(world.cell_count)
+	_moved.fill(0)
+	var head := Time.get_ticks_usec() - t_a
+	var fall := 0
+	var roll := 0
+	var rest := 0
+	for k in range(FALL_SUBSTEPS):
+		var t0 := Time.get_ticks_usec()
+		var g := tick_index * FALL_SUBSTEPS + k
+		_fed.fill(0)
+		_find_holders(world, sleep)
+		var t1 := Time.get_ticks_usec()
+		for u in range(world.width):
+			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
+		var t2 := Time.get_ticks_usec()
+		var parity := g & 1
+		var pairs := (world.width - parity) / 2
+		for u in range(pairs):
+			var pair := (pairs - 1 - u) if reverse_units else u
+			_roll_pair(world, props, sleep, parity + 2 * pair)
+		var t3 := Time.get_ticks_usec()
+		_rest(world, props, sleep)
+		var t4 := Time.get_ticks_usec()
+		head += t1 - t0
+		fall += t2 - t1
+		roll += t3 - t2
+		rest += t4 - t3
+	var t5 := Time.get_ticks_usec()
+	_settle(world, sleep)
+	var t6 := Time.get_ticks_usec()
+	world.sort_spawn_requests()
+	var t7 := Time.get_ticks_usec()
+	ticks += 1
+	if sleep.active_count() > 0:
+		awake_ticks += 1
+		_add("head", head)
+		_add("fall", fall)
+		_add("roll", roll)
+		_add("rest", rest)
+		_add("settle", t6 - t5)
+		_add("sort", t7 - t6)
+		_add("whole", t7 - t_a)
+		_add("walked_chunks", walked_chunks)
+		_add("fall_walks", fall_walks)
+		_add("roll_walks", roll_walks)
+	else:
+		_add("idle_whole", t7 - t_a)
+		_add("idle_head", head)
+
+
+func print_parts() -> void:
+	var line := "POWDER PARTS over %d ticks with an active chunk (of %d), us a tick:" % [awake_ticks, ticks]
+	for key: String in ["whole", "head", "fall", "roll", "rest", "settle", "sort", "walked_chunks", "fall_walks", "roll_walks"]:
+		line += " %s %.1f;" % [key, float(sums.get(key, 0)) / maxf(1.0, float(awake_ticks))]
+	var idle := ticks - awake_ticks
+	line += " | %d ticks with no active chunk: whole %.1f, head %.1f" % [idle, float(sums.get("idle_whole", 0)) / maxf(1.0, float(idle)),
+		float(sums.get("idle_head", 0)) / maxf(1.0, float(idle))]
+	print(line)
+	if counting:
+		var c := "POWDER COUNTS a tick with an active chunk:"
+		for key: String in cnt:
+			c += " %s %.1f;" % [key, float(cnt[key]) / maxf(1.0, float(awake_ticks))]
+		print(c)
+
+
+func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int) -> void:
+	if not counting:
+		super(world, props, sleep, x)
+		return
+	var cx := x / CellWorld.CHUNK
+	for cy in range(sleep.chunks_y - 1, -1, -1):
+		var c := cy * sleep.chunks_x + cx
+		if sleep.active[c] == 0 or _holds[c] == 0:
+			continue
+		fall_walks += 1
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+			var cell := y * world.width + x
+			_cnt("fall_cells_walked")
+			var held := world.count[cell]
+			if held == 0 or world.mask[cell] == CellWorld.MASK_WALL:
+				continue
+			var below := cell + world.width if y + 1 < world.height else -1
+			var base := cell * CellWorld.SLOTS
+			for s in range(held):
+				var i := base + s
+				if world.owner[i] != CellWorld.OWNER_POWDER or world.solvent[i] != -1 or world.amount[i] <= 0:
+					continue
+				_cnt("fall_speed_calls")
+				var f := _speed_factor(world, props, cell, s, below)
+				if f > 0:
+					_cnt("fall_speed_nonzero")
+					_advance(world, props, sleep, cell, s, below, f)
+					if world.amount[i] == 0:
+						world.compact(cell)
+					break
+
+
+func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) -> void:
+	if not counting:
+		super(world, props, sleep, x0)
+		return
+	var left_cx := x0 / CellWorld.CHUNK
+	var right_cx := (x0 + 1) / CellWorld.CHUNK
+	for cy in range(sleep.chunks_y - 1, -1, -1):
+		var chunk_row := cy * sleep.chunks_x
+		var left_awake := sleep.active[chunk_row + left_cx] == 1 and _holds[chunk_row + left_cx] == 1
+		var right_awake := sleep.active[chunk_row + right_cx] == 1 and _holds[chunk_row + right_cx] == 1
+		if not left_awake and not right_awake:
+			continue
+		roll_walks += 1
+		var y1 := mini((cy + 1) * CellWorld.CHUNK, world.height)
+		for y in range(y1 - 1, cy * CellWorld.CHUNK - 1, -1):
+			for side in range(2):
+				if (side == 0 and not left_awake) or (side == 1 and not right_awake):
+					continue
+				var x := x0 if side == 0 else x0 + 1
+				var partner_x := x0 + 1 if side == 0 else x0
+				var cell := y * world.width + x
+				_cnt("roll_cells_walked")
+				var held := world.count[cell]
+				if held == 0 or world.mask[cell] == CellWorld.MASK_WALL or _fed[cell] == 1:
+					continue
+				var below := -1
+				var target := -1
+				if y + 1 < world.height:
+					below = cell + world.width
+					target = (y + 1) * world.width + partner_x
+				var base := cell * CellWorld.SLOTS
+				for s in range(held):
+					var i := base + s
+					if world.owner[i] != CellWorld.OWNER_POWDER or world.solvent[i] != -1 or world.amount[i] <= 0:
+						continue
+					var dst := below
+					_cnt("roll_speed_calls")
+					var f := _speed_factor(world, props, cell, s, below)
+					if f == 0:
+						dst = target
+						_cnt("roll_speed_calls")
+						f = _speed_factor(world, props, cell, s, target)
+					if f > 0:
+						_cnt("roll_speed_nonzero")
+						_advance(world, props, sleep, cell, s, dst, f)
+						if world.amount[i] == 0:
+							world.compact(cell)
+						break
+
+
+func _settle(world: CellWorld, sleep: ChunkSleep) -> void:
+	if counting:
+		for c in range(sleep.chunk_count):
+			if sleep.active[c] == 0 or _holds[c] == 0:
+				continue
+			_cnt("settle_cells", CellWorld.CHUNK * CellWorld.CHUNK)
+	super(world, sleep)

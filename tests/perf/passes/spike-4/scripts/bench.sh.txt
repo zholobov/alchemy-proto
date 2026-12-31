@@ -1,0 +1,9 @@
+#!/bin/bash
+# Sand marks spike: one in-process A/B bench (scripts/bench_ab.gd) in a tree,
+# one Godot process with a time limit. Usage: bench.sh <tree> <tag> [args...]
+S=/private/tmp/claude-501/s/920716249564/scratchpad/sand-marks-spike
+T=$1; TAG=$2; shift 2
+cd "$S/$T" || exit 1
+L="$S/logs/bench-$TAG.log"
+{ date '+%H:%M:%S'; uptime; timeout 900 godot --path . --headless --script "$S/scripts/bench_ab.gd" -- "$@" < /dev/null; echo "status $?"; date '+%H:%M:%S'; uptime; } > "$L" 2>&1
+echo "$TAG: $(grep -h 'state hashes equal' "$L") $(grep -h '^status' "$L")"

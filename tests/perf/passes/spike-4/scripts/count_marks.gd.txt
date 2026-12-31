@@ -1,0 +1,30 @@
+extends SceneTree
+## Sand marks spike (scratch): the cells marked by mark_cell a tick
+## (ChunkSleep.cell_marks, read and cleared after every tick) in the bridge
+## probe's moving scene (LaidPools), 20 ticks of warm-up then 99 counted.
+## In the split form only the writers of room-taking words set them; in the
+## first form every writer does. Run without -d.
+
+
+func _init() -> void:
+	if EngineDebugger.is_active() and OS.get_environment("GODOT_SAFE") != "1":
+		print("REFUSED: run this through tests/godot_safe.sh")
+		quit(2)
+		return
+	var layered := OS.get_cmdline_user_args().has("--layered")
+	var t := LaidPools.new_tick()
+	var laid := LaidPools.moving(t, layered)
+	(t.solver as StubLiquidSolver).laid = [laid["first"], laid["second"]]
+	var sum := 0
+	var most := 0
+	for n in range(119):
+		t.run_tick()
+		var marks: PackedByteArray = t.sleep.get("cell_marks")
+		var k := marks.count(1)
+		marks.fill(0)
+		if n >= 20:
+			sum += k
+			most = maxi(most, k)
+	print("COUNT %s: cells marked by mark_cell a tick, mean %.1f, max %d over 99 ticks; state hash %d" % [
+		"layered_moving" if layered else "moving", float(sum) / 99.0, most, t.state_hash()])
+	quit(0)
