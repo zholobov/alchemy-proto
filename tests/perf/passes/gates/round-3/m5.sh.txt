@@ -1,0 +1,32 @@
+#!/bin/bash
+# Round 3, gate M5 (design 2026-12-28, section 16.10; the plan's "The timing
+# gates"): the paint probe's stroke scene (--only=stroke) on start (0a534e6)
+# and head, no -d. A take is one process of the probe on one tree. The two
+# trees' order alternates: round r runs "start head" rotated left by r % 2,
+# so odd rounds take head first and even rounds start first. One Godot run
+# at a time, each with a time limit and < /dev/null; every log headed by its
+# tree, the tree's commit, the round, the round's order, the date and
+# uptime, with uptime again behind the take. The figures are the line
+# "forms, after ticks:", its total mean and its powder mean
+# (summarize.py.txt).
+# Usage: bash m5.sh.txt <trees folder> <logs folder> <first round> <last round> [dry]
+#   <trees folder> holds the imported trees "start" and "head", each with its
+#   commit in a file TREE_COMMIT (README.md, "The trees");
+#   dry: print each round's order and run nothing. The gate's rounds: 1 to 6.
+P=$1
+L=$2
+if [ -z "$P" ] || [ -z "$L" ] || [ -z "$3" ] || [ -z "$4" ] || [ ! -d "$L" ]; then
+  echo "usage: bash m5.sh.txt <trees folder> <logs folder> <first round> <last round> [dry]"
+  exit 2
+fi
+commit() { cat "$P/$1/TREE_COMMIT" 2>/dev/null || echo unknown; }
+order() { if [ $(( $1 % 2 )) -eq 1 ]; then echo head start; else echo start head; fi; }
+for r in $(seq "$3" "$4"); do
+  if [ "${5:-}" = dry ]; then echo "round $r: $(order "$r")"; continue; fi
+  for t in $(order "$r"); do
+    cd "$P/$t" || exit 1
+    n="m5-r$r-$t.log"
+    { echo "tree $t ($P/$t, commit $(commit "$t")), round $r, order $(order "$r"), $(date)"; uptime; timeout 900 godot --path . --headless --script tests/perf/passes/paint_probe.gd -- --only=stroke < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+    echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+  done
+done

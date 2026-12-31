@@ -1,0 +1,2 @@
+diff round-2/logs/e4-gas-base.norm.txt e4-gas-head.norm.txt (head 2821b2e89768b60c6bc7d54327b6cc546fd56ed1), Thu Dec 31 11:05:23 PST 2026
+diff exit 0

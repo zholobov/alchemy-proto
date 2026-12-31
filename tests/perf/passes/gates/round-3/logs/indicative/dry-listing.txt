@@ -1,0 +1,41 @@
+the timing scripts' dry listings, Thu Dec 31 11:05:51 PST 2026
+m1.sh.txt 1 6 dry:
+round 1: start head base
+round 2: head base start
+round 3: base start head
+round 4: start head base
+round 5: head base start
+round 6: base start head
+m5.sh.txt 1 6 dry:
+round 1: head start
+round 2: start head
+round 3: head start
+round 4: start head
+round 5: head start
+round 6: start head
+m2.sh.txt 1 12 dry:
+round 1: head start
+round 2: start head
+round 3: head start
+round 4: start head
+round 5: head start
+round 6: start head
+round 7: head start
+round 8: start head
+round 9: head start
+round 10: start head
+round 11: head start
+round 12: start head
+m4.sh.txt 1 12 dry:
+round 1: head start
+round 2: start head
+round 3: head start
+round 4: start head
+round 5: head start
+round 6: start head
+round 7: head start
+round 8: start head
+round 9: head start
+round 10: start head
+round 11: head start
+round 12: start head

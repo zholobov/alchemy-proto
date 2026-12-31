@@ -1,0 +1,229 @@
+"""Round 3, the timing gates M1, M2, M4 and M5 (design 2026-12-28, section
+16.10; the plan's "The timing gates"): reads the logs that m1.sh.txt,
+m2.sh.txt, m4.sh.txt and m5.sh.txt wrote into a logs' folder and prints, a
+gate a block, each figure the gate reads: every take's figure with its
+round, the round's order, the tree's commit, the load before and after the
+take (uptime's 1-minute figure) and the probe's exit status; the medians of
+each tree over the rounds (with the least and the greatest take); the ratio
+(the median of the head's figure over the median of the start's, and in M1
+the head's over the base's too); and the bound. Round 2's
+round-2/summarize.py.txt with the round's gates and figures.
+
+The figures (a figure is the mean the probe prints):
+  M1  m1-r<r>-<tree>.log: in each of the scenes moving and layered_moving
+      the line "the whole tick on the main thread: mean X ms" of the scene's
+      block (head line "--- <scene>:"). Head over start at most 0.92 in both;
+      head over base with no bound.
+  M2  m2-gas-r<r>-<tree>.log: the gas probe's pour and puff, the line
+      "tick 1: ... total X ms" of each scene's block (as round 2 read them);
+      m2-idle-r<r>-<tree>.log: the idle probe's row marked every tick ("---
+      the pool's chunks marked changed before every tick (the plan's
+      probe)"), its line "the whole tick: mean X ms". Each at most 1.10.
+  M4  m4-rest-r<r>-<tree>.log: the bridge probe's rest scene, "the whole
+      tick on the main thread: mean X ms", at most 0.35;
+      m4-idle-r<r>-<tree>.log: the idle probe's row with no chunk marked
+      ("--- the same pool with no chunk marked"), "the whole tick: mean X
+      ms", at most 0.30.
+  M5  m5-r<r>-<tree>.log: the paint probe's stroke scene, the line "forms,
+      after ticks:", its "total mean X ms" (at most 0.83) and its "powder
+      mean X ms" (at most 0.67).
+
+A take whose figure is missing (the probe stopped, its line not printed) is
+named in its row and left out of the medians. No take is left out for its
+load. Below the gate's own number of rounds (six for M1 and M5, twelve for M2
+and M4) the block says the figure is indicative and of how many rounds, and
+reads no ratio against its bound; at the gate's rounds or more it prints
+whether the ratio is within the bound, the record's reading being the
+controller's.
+
+Usage: python3 -B summarize.py.txt <logs folder> [m1|m2|m4|m5|all]"""
+import glob
+import os
+import re
+import statistics
+import sys
+
+L = sys.argv[1]
+WHAT = sys.argv[2] if len(sys.argv) > 2 else "all"
+
+
+def loads(text):
+    return re.findall(r"load averages: ([0-9.]+)", text)
+
+
+def exit_line(text):
+    m = re.search(r"^exit (\d+)$", text, re.M)
+    return m.group(1) if m else "none"
+
+
+def order_of(text):
+    m = re.search(r"order ([a-z ]+), ", text.split("\n", 1)[0])
+    return m.group(1) if m else "-"
+
+
+def commit_of(text):
+    m = re.search(r"commit ([0-9a-f]+|unknown)\)", text.split("\n", 1)[0])
+    return m.group(1)[:8] if m else "-"
+
+
+def block(text, head):
+    """The lines of the probe's block whose head line begins with `head`,
+    up to the next line that begins "--- " or "=== "."""
+    at = text.find("\n" + head)
+    if at < 0:
+        return ""
+    rest = text[at + 1:]
+    m = re.search(r"\n(--- |=== )", rest)
+    return rest[:m.start()] if m else rest
+
+
+def mean_ms(text, label):
+    m = re.search(re.escape(label) + r" mean ([0-9.]+) ms", text)
+    return float(m.group(1)) if m else None
+
+
+def bridge_tick(scene):
+    def f(text):
+        b = block(text, "--- %s:" % scene)
+        h = re.search(r"its state hash after the last tick (-?\d+)", b)
+        return mean_ms(b, "the whole tick on the main thread:"), (h.group(1) if h else None)
+    return f
+
+
+def idle_row(head):
+    def f(text):
+        b = block(text, head)
+        h = re.search(r"the world's state hash after the last tick (-?\d+)", b)
+        return mean_ms(b, "the whole tick:"), (h.group(1) if h else None)
+    return f
+
+
+def gas_first(scene):
+    def f(text):
+        m = re.search(r"--- %s:.*?\ntick +1: [^\n]*total +([0-9.]+) ms" % scene, text, re.S)
+        return (float(m.group(1)) if m else None), None
+    return f
+
+
+def paint_after(span):
+    def f(text):
+        b = block(text, "--- stroke:")
+        m = re.search(r"^ *forms, after ticks: total mean [^\n]*", b, re.M)
+        v = re.search(r"%s mean ([0-9.]+) ms" % span, m.group(0)) if m else None
+        h = re.search(r"state hash behind the last tick: forms (-?\d+)", b)
+        eq = "the two state hashes are equal" in b
+        return (float(v.group(1)) if v else None), ((h.group(1) + ("" if eq else " (the takes' equality line missing)")) if h else None)
+    return f
+
+
+# Each gate: its designed rounds, its trees, and its figures: (name, the
+# logs' kind, the reader, what is read, the bound of head over start).
+GATES = {
+    "m1": (6, ["base", "start", "head"], [
+        ("moving", "m1", bridge_tick("moving"), "the bridge probe's moving, the whole tick on the main thread, mean", 0.92),
+        ("layered_moving", "m1", bridge_tick("layered_moving"), "the bridge probe's layered_moving, the whole tick on the main thread, mean", 0.92),
+    ]),
+    "m2": (12, ["start", "head"], [
+        ("pour", "m2-gas", gas_first("pour"), "the gas probe's pour, tick 1, total", 1.10),
+        ("puff", "m2-gas", gas_first("puff"), "the gas probe's puff, tick 1, total", 1.10),
+        ("idle marked", "m2-idle", idle_row("--- the pool's chunks marked changed before every tick (the plan's probe)"),
+         "the idle probe's row marked every tick, the whole tick, mean", 1.10),
+    ]),
+    "m4": (12, ["start", "head"], [
+        ("rest", "m4-rest", bridge_tick("rest"), "the bridge probe's rest, the whole tick on the main thread, mean", 0.35),
+        ("idle unmarked", "m4-idle", idle_row("--- the same pool with no chunk marked"),
+         "the idle probe's row with no chunk marked, the whole tick, mean", 0.30),
+    ]),
+    "m5": (6, ["start", "head"], [
+        ("stroke total", "m5", paint_after("total"), "the paint probe's stroke, forms, after ticks, total mean", 0.83),
+        ("stroke powder", "m5", paint_after("powder"), "the paint probe's stroke, forms, after ticks, powder mean", 0.67),
+    ]),
+}
+
+
+def rounds_of(kind):
+    rs = set()
+    for p in glob.glob(os.path.join(L, "%s-r*-*.log" % kind)):
+        m = re.match(r"%s-r(\d+)-[a-z]+\.log$" % re.escape(kind), os.path.basename(p))
+        if m:
+            rs.add(int(m.group(1)))
+    return sorted(rs)
+
+
+def med(vals):
+    if not vals:
+        return "no take"
+    return "%.3f (%.3f to %.3f, %d take%s)" % (statistics.median(vals), min(vals), max(vals), len(vals), "" if len(vals) == 1 else "s")
+
+
+def figure(gate, designed, trees, name, kind, reader, what, bound):
+    print("%s %s: %s, ms (logs %s-r<round>-<tree>.log)" % (gate.upper(), name, what, kind))
+    rounds = rounds_of(kind)
+    if not rounds:
+        print("  no log of this kind in %s" % L)
+        print()
+        return
+    vals = {t: [] for t in trees}
+    hashes = {}
+    commits = {t: set() for t in trees}
+    every = []
+    print("  | round | order | tree | commit | load before | load after | exit | figure |")
+    print("  |---|---|---|---|---|---|---|---|")
+    for r in rounds:
+        for t in trees:
+            p = os.path.join(L, "%s-r%d-%s.log" % (kind, r, t))
+            if not os.path.exists(p):
+                print("  | %d | - | %s | - | - | - | - | NO LOG |" % (r, t))
+                continue
+            text = open(p, errors="replace").read()
+            v, h = reader(text)
+            ld = loads(text)
+            every.extend(float(x) for x in ld)
+            commits[t].add(commit_of(text))
+            if v is not None:
+                vals[t].append(v)
+            if h is not None:
+                hashes.setdefault(h, []).append("r%d %s" % (r, t))
+            print("  | %d | %s | %s | %s | %s | %s | %s | %s |" % (
+                r, order_of(text), t, commit_of(text), ld[0] if ld else "-", ld[-1] if ld else "-", exit_line(text),
+                "%.3f" % v if v is not None else "MISSING: left out of the medians"))
+    print("  the trees' commits read from the logs' headers: %s" % "; ".join("%s %s" % (t, ",".join(sorted(commits[t])) or "-") for t in trees))
+    if every:
+        print("  load over every take of this figure (before and after): %.2f to %.2f" % (min(every), max(every)))
+    for t in trees:
+        print("  median %-5s %s" % (t, med(vals[t])))
+    n = len(rounds)
+    if vals["head"] and vals["start"]:
+        mh = statistics.median(vals["head"])
+        ms = statistics.median(vals["start"])
+        ratio = mh / ms
+        print("  ratio head/start of the medians: %.3f / %.3f = %.4f (bound: at most %.2f)" % (mh, ms, ratio, bound))
+        if "base" in trees and vals["base"]:
+            mb = statistics.median(vals["base"])
+            print("  ratio head/base of the medians: %.3f / %.3f = %.4f (recorded, no bound)" % (mh, mb, mh / mb))
+            print("  (for reference, start/base: %.4f)" % (ms / mb))
+        if n < designed:
+            print("  INDICATIVE: %s of the gate's %d; no reading against the bound" % (
+                "the figure is of one round" if n == 1 else "the figures are of %d rounds" % n, designed))
+        else:
+            print("  %d rounds (the gate's %d): the ratio is %s the bound" % (n, designed, "within" if ratio <= bound else "ABOVE"))
+    else:
+        print("  no ratio: a tree has no figure")
+    if hashes:
+        if len(hashes) == 1:
+            print("  state hash in every take that prints one: %s" % next(iter(hashes)))
+        else:
+            print("  STATE HASHES DIFFER between takes: %s" % "; ".join("%s in %s" % (h, ", ".join(w)) for h, w in hashes.items()))
+    print()
+
+
+def gate(g):
+    designed, trees, figures = GATES[g]
+    for name, kind, reader, what, bound in figures:
+        figure(g, designed, trees, name, kind, reader, what, bound)
+    print("  (%s) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, \"How a figure is read\")" % g.upper())
+    print()
+
+
+for g in (["m1", "m2", "m4", "m5"] if WHAT == "all" else [WHAT]):
+    gate(g)

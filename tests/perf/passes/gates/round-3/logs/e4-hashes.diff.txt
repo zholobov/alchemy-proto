@@ -1,0 +1,3 @@
+diff spike-1/hashes/h_base.txt e4-hashes-head.txt (head 2821b2e89768b60c6bc7d54327b6cc546fd56ed1), Thu Dec 31 11:05:23 PST 2026
+diff exit 0
+lines: 16

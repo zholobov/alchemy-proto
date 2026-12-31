@@ -1,0 +1,38 @@
+#!/bin/bash
+# Round 3, gate M2 (design 2026-12-28, section 16.10; the plan's "The timing
+# gates"): in every round the gas probe (its pour and puff, tick 1) and the
+# idle probe (its row marked every tick), each on start (0a534e6) and head,
+# no --parts. A take is one process of one probe on one tree. The two trees'
+# order alternates: round r runs "start head" rotated left by r % 2, so odd
+# rounds take head first and even rounds start first; within a round the
+# gas probe's two takes come first, then the idle probe's. One Godot run at
+# a time, each with a time limit, no -d and < /dev/null; every log headed by
+# its tree, the tree's commit, the round, the round's order, the date and
+# uptime, with uptime again behind the take. The figures are read by
+# summarize.py.txt. Round 2's round-2/m2.sh.txt with the round's probes (its
+# rest scene is gate M4's here, m4.sh.txt) and the trees' and the logs'
+# folders as arguments.
+# Usage: bash m2.sh.txt <trees folder> <logs folder> <first round> <last round> [dry]
+#   <trees folder> holds the imported trees "start" and "head", each with its
+#   commit in a file TREE_COMMIT (README.md, "The trees");
+#   dry: print each round's order and run nothing. The gate's rounds: 1 to 12.
+P=$1
+L=$2
+if [ -z "$P" ] || [ -z "$L" ] || [ -z "$3" ] || [ -z "$4" ] || [ ! -d "$L" ]; then
+  echo "usage: bash m2.sh.txt <trees folder> <logs folder> <first round> <last round> [dry]"
+  exit 2
+fi
+commit() { cat "$P/$1/TREE_COMMIT" 2>/dev/null || echo unknown; }
+order() { if [ $(( $1 % 2 )) -eq 1 ]; then echo head start; else echo start head; fi; }
+take() { # <round> <tree> <name> <probe and its arguments...>
+  local r=$1 t=$2 k=$3; shift 3
+  cd "$P/$t" || exit 1
+  local n="m2-$k-r$r-$t.log"
+  { echo "tree $t ($P/$t, commit $(commit "$t")), round $r, order $(order "$r"), $(date)"; uptime; timeout 900 godot --path . --headless --script "$@" < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+  echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+}
+for r in $(seq "$3" "$4"); do
+  if [ "${5:-}" = dry ]; then echo "round $r: $(order "$r")"; continue; fi
+  for t in $(order "$r"); do take "$r" "$t" gas tests/perf/gas_probe.gd; done
+  for t in $(order "$r"); do take "$r" "$t" idle tests/perf/liquids/idle_probe.gd; done
+done

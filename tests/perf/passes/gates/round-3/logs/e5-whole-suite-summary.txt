@@ -1,0 +1,14 @@
+Round 3, Task 8, Step 2 (E5): the whole unit suite in the worktree, through tests/godot_safe.sh.
+The full log (751810 bytes) is in the plan's working folder, to be archived under docs/superpowers/sdd-records/2026-12-31-pass-speed-round-3/: logs/task-8/e5-whole-suite-head.log. When this summary was written the folder stood at .superpowers/sdd/2026-12-31-pass-speed-round-3/.
+Command: GODOT_SAFE_TIMEOUT=3000 tests/godot_safe.sh --path . --headless -d --script tests/unit/run_unit_tests.gd < /dev/null (behind timeout 3300)
+Commit: worktree 2821b2e8, its only change the untracked folder tests/perf/passes/gates/round-3 (this task's scripts; nothing under src or tests/unit)
+Log's head line: tree worktree (/Users/zholobov/src/gd-alchemy-proto/.worktrees/round-3, 2821b2e8, status: 1 changed paths), E5 unit suite, start Thu Dec 31 10:56:18 PST 2026
+End line: end Thu Dec 31 11:02:34 PST 2026, seconds 376
+Loads (uptime before; after): 8.87 7.32 7.89;10.75 8.85 8.38;
+Totals line (the runner's own): Total: 1173  Passed: 1173  Failed: 0
+[FAIL] lines: 0
+WARNING lines: 0
+SCRIPT ERROR lines: 0
+PARTIAL RUN lines: 0
+The wrapper's last line: godot_safe: no script error (Godot's exit status 0).
+Exit status of the wrapper: wrapper exit 0

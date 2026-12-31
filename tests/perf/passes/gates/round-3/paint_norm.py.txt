@@ -1,0 +1,32 @@
+"""Round 3, Task 8, Step 5 (E4): normalises a paint probe log
+(tests/perf/passes/paint_probe.gd) for the comparison of the start's and the
+head's lines. Takes out: the log's own header line ("tree ...") and the
+uptime lines (those holding "load averages"), the probe's environment line
+(the line ProbeLines.environment prints: it begins "Godot " and holds
+" | load "), the "=== done" line, every "<number> ms" and "<number> us"
+(each made "X ms", "X us"), every figure of a line holding "RATIO" (each
+made "X"), and makes every run of spaces one. Everything else is kept as the
+probe printed it: the state hashes, the lines on the takes' equality, the
+counts of what the powder pass walked, the displacement's blobs, cells and
+pairs, the exit status. Times and ratios alone are taken out: a count that a
+rule changed is a finding, not a line to normalise away.
+Usage: python3 -B paint_norm.py.txt <log> <normalised file to write>"""
+import re
+import sys
+
+out = []
+for line in open(sys.argv[1], errors="replace"):
+    line = line.rstrip("\n")
+    if line.startswith("tree ") or "load averages" in line:
+        continue
+    if line.startswith("Godot ") and " | load " in line:
+        continue
+    if line.startswith("=== done"):
+        continue
+    if "RATIO" in line:
+        line = re.sub(r"[0-9]+(\.[0-9]+)?", "X", line)
+    line = re.sub(r"(?<![0-9.])[0-9]+(\.[0-9]+)? (ms|us)(?![a-z])", r"X \2", line)
+    line = re.sub(r" +", " ", line)
+    out.append(line)
+open(sys.argv[2], "w").write("\n".join(out) + "\n")
+print("%s: %d lines normalised into %s" % (sys.argv[1], len(out), sys.argv[2]))

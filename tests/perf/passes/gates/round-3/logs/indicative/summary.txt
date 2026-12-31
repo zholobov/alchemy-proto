@@ -1,0 +1,131 @@
+M1 moving: the bridge probe's moving, the whole tick on the main thread, mean, ms (logs m1-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | start head base | base | 40d9f59a | 12.17 | 14.95 | 0 | 123.766 |
+  | 1 | start head base | start | 0a534e6c | 10.50 | 11.40 | 0 | 36.570 |
+  | 1 | start head base | head | 2821b2e8 | 11.40 | 12.17 | 0 | 28.305 |
+  the trees' commits read from the logs' headers: base 40d9f59a; start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 10.50 to 14.95
+  median base  123.766 (123.766 to 123.766, 1 take)
+  median start 36.570 (36.570 to 36.570, 1 take)
+  median head  28.305 (28.305 to 28.305, 1 take)
+  ratio head/start of the medians: 28.305 / 36.570 = 0.7740 (bound: at most 0.92)
+  ratio head/base of the medians: 28.305 / 123.766 = 0.2287 (recorded, no bound)
+  (for reference, start/base: 0.2955)
+  INDICATIVE: the figure is of one round of the gate's 6; no reading against the bound
+  state hash in every take that prints one: 3357900841158740455
+
+M1 layered_moving: the bridge probe's layered_moving, the whole tick on the main thread, mean, ms (logs m1-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | start head base | base | 40d9f59a | 12.17 | 14.95 | 0 | 121.887 |
+  | 1 | start head base | start | 0a534e6c | 10.50 | 11.40 | 0 | 32.773 |
+  | 1 | start head base | head | 2821b2e8 | 11.40 | 12.17 | 0 | 29.149 |
+  the trees' commits read from the logs' headers: base 40d9f59a; start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 10.50 to 14.95
+  median base  121.887 (121.887 to 121.887, 1 take)
+  median start 32.773 (32.773 to 32.773, 1 take)
+  median head  29.149 (29.149 to 29.149, 1 take)
+  ratio head/start of the medians: 29.149 / 32.773 = 0.8894 (bound: at most 0.92)
+  ratio head/base of the medians: 29.149 / 121.887 = 0.2391 (recorded, no bound)
+  (for reference, start/base: 0.2689)
+  INDICATIVE: the figure is of one round of the gate's 6; no reading against the bound
+  state hash in every take that prints one: 974940593262287895
+
+  (M1) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, "How a figure is read")
+
+M2 pour: the gas probe's pour, tick 1, total, ms (logs m2-gas-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 12.63 | 12.63 | 0 | 15.514 |
+  | 1 | head start | head | 2821b2e8 | 12.63 | 12.63 | 0 | 11.869 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 12.63 to 12.63
+  median start 15.514 (15.514 to 15.514, 1 take)
+  median head  11.869 (11.869 to 11.869, 1 take)
+  ratio head/start of the medians: 11.869 / 15.514 = 0.7651 (bound: at most 1.10)
+  INDICATIVE: the figure is of one round of the gate's 12; no reading against the bound
+
+M2 puff: the gas probe's puff, tick 1, total, ms (logs m2-gas-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 12.63 | 12.63 | 0 | 12.035 |
+  | 1 | head start | head | 2821b2e8 | 12.63 | 12.63 | 0 | 9.915 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 12.63 to 12.63
+  median start 12.035 (12.035 to 12.035, 1 take)
+  median head  9.915 (9.915 to 9.915, 1 take)
+  ratio head/start of the medians: 9.915 / 12.035 = 0.8238 (bound: at most 1.10)
+  INDICATIVE: the figure is of one round of the gate's 12; no reading against the bound
+
+M2 idle marked: the idle probe's row marked every tick, the whole tick, mean, ms (logs m2-idle-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 12.50 | 12.50 | 0 | 6.750 |
+  | 1 | head start | head | 2821b2e8 | 12.63 | 12.50 | 0 | 5.978 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 12.50 to 12.63
+  median start 6.750 (6.750 to 6.750, 1 take)
+  median head  5.978 (5.978 to 5.978, 1 take)
+  ratio head/start of the medians: 5.978 / 6.750 = 0.8856 (bound: at most 1.10)
+  INDICATIVE: the figure is of one round of the gate's 12; no reading against the bound
+  state hash in every take that prints one: -2122350584984973696
+
+  (M2) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, "How a figure is read")
+
+M4 rest: the bridge probe's rest, the whole tick on the main thread, mean, ms (logs m4-rest-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 14.95 | 14.95 | 0 | 0.782 |
+  | 1 | head start | head | 2821b2e8 | 14.95 | 14.95 | 0 | 0.110 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 14.95 to 14.95
+  median start 0.782 (0.782 to 0.782, 1 take)
+  median head  0.110 (0.110 to 0.110, 1 take)
+  ratio head/start of the medians: 0.110 / 0.782 = 0.1407 (bound: at most 0.35)
+  INDICATIVE: the figure is of one round of the gate's 12; no reading against the bound
+  state hash in every take that prints one: -5445726393865922208
+
+M4 idle unmarked: the idle probe's row with no chunk marked, the whole tick, mean, ms (logs m4-idle-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 14.72 | 14.72 | 0 | 0.683 |
+  | 1 | head start | head | 2821b2e8 | 14.95 | 14.72 | 0 | 0.066 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 14.72 to 14.95
+  median start 0.683 (0.683 to 0.683, 1 take)
+  median head  0.066 (0.066 to 0.066, 1 take)
+  ratio head/start of the medians: 0.066 / 0.683 = 0.0966 (bound: at most 0.30)
+  INDICATIVE: the figure is of one round of the gate's 12; no reading against the bound
+  state hash in every take that prints one: -2122350584984973696
+
+  (M4) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, "How a figure is read")
+
+M5 stroke total: the paint probe's stroke, forms, after ticks, total mean, ms (logs m5-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 13.30 | 12.63 | 0 | 22.878 |
+  | 1 | head start | head | 2821b2e8 | 14.72 | 13.30 | 0 | 17.357 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 12.63 to 14.72
+  median start 22.878 (22.878 to 22.878, 1 take)
+  median head  17.357 (17.357 to 17.357, 1 take)
+  ratio head/start of the medians: 17.357 / 22.878 = 0.7587 (bound: at most 0.83)
+  INDICATIVE: the figure is of one round of the gate's 6; no reading against the bound
+  state hash in every take that prints one: -1100131243989461843
+
+M5 stroke powder: the paint probe's stroke, forms, after ticks, powder mean, ms (logs m5-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 13.30 | 12.63 | 0 | 8.206 |
+  | 1 | head start | head | 2821b2e8 | 14.72 | 13.30 | 0 | 4.556 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 2821b2e8
+  load over every take of this figure (before and after): 12.63 to 14.72
+  median start 8.206 (8.206 to 8.206, 1 take)
+  median head  4.556 (4.556 to 4.556, 1 take)
+  ratio head/start of the medians: 4.556 / 8.206 = 0.5552 (bound: at most 0.67)
+  INDICATIVE: the figure is of one round of the gate's 6; no reading against the bound
+  state hash in every take that prints one: -1100131243989461843
+
+  (M5) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, "How a figure is read")
+

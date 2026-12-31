@@ -1,0 +1,57 @@
+#!/bin/bash
+# Round 3, Task 8, Steps 3 to 5 (E4, the equality gate; design 2026-12-28,
+# section 16.10): on the head's tree the bridge probe and the idle probe with
+# --parts (the 16 hash lines) and the gas probe; then the paint probe on the
+# start's tree and on the head's. One Godot run at a time, each with a time
+# limit, no -d and < /dev/null; every log headed by its tree, the tree's
+# commit, the date and uptime, with uptime again behind the run. Then the
+# checks, each written to a file of the logs' folder:
+#   e4-hashes-head.txt  the 16 lines of the Global Constraints' hash check;
+#   e4-hashes.diff.txt  their diff against spike-1/hashes/h_base.txt;
+#   e4-gas-head.norm.txt, e4-gas.diff.txt  the gas log normalised by
+#       ../gas_norm.py.txt and its diff against round 2's base
+#       (../round-2/logs/e4-gas-base.norm.txt);
+#   e4-paint-start.norm.txt, e4-paint-head.norm.txt, e4-paint.diff.txt  the
+#       two paint logs normalised by paint_norm.py.txt and their diff;
+#   e4-paint-hashes.txt  the paint probe's state hash lines of both trees.
+# Round 2's round-2/e4.sh.txt with the round's probes and the trees' and the
+# logs' folders as arguments. The files it reads beside it are found from the
+# script's own place (tests/perf/passes/gates/round-3/).
+# Usage: bash e4.sh.txt <trees folder> <logs folder>
+#   <trees folder> holds the imported trees "start" and "head", each with its
+#   commit in a file TREE_COMMIT (README.md, "The trees").
+P=$1
+L=$2
+if [ -z "$P" ] || [ -z "$L" ] || [ ! -d "$P/start" ] || [ ! -d "$P/head" ] || [ ! -d "$L" ]; then
+  echo "usage: bash e4.sh.txt <trees folder with start and head> <logs folder>"
+  exit 2
+fi
+D=$(cd "$(dirname "$0")" && pwd)
+G=$(cd "$D/.." && pwd)
+commit() { cat "$P/$1/TREE_COMMIT" 2>/dev/null || echo unknown; }
+run() { # <tree> <log name> <probe and its arguments...>
+  local t=$1 n=$2; shift 2
+  cd "$P/$t" || exit 1
+  { echo "tree $t ($P/$t, commit $(commit "$t")), $(date)"; uptime; timeout 900 godot --path . --headless --script "$@" < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+  echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+}
+run head e4-bridge-parts-head.log tests/perf/liquids/bridge_probe.gd -- --parts
+run head e4-idle-parts-head.log tests/perf/liquids/idle_probe.gd -- --parts
+run head e4-gas-head.log tests/perf/gas_probe.gd
+run start e4-paint-start.log tests/perf/passes/paint_probe.gd
+run head e4-paint-head.log tests/perf/passes/paint_probe.gd
+
+grep -ah "hash after the last tick" "$L/e4-bridge-parts-head.log" "$L/e4-idle-parts-head.log" | grep -o "tick -\?[0-9]*" > "$L/e4-hashes-head.txt"
+{ echo "diff spike-1/hashes/h_base.txt e4-hashes-head.txt (head $(commit head)), $(date)"; diff "$G/../spike-1/hashes/h_base.txt" "$L/e4-hashes-head.txt"; echo "diff exit $?"; echo "lines: $(wc -l < "$L/e4-hashes-head.txt" | tr -d ' ')"; } > "$L/e4-hashes.diff.txt" 2>&1
+echo "hashes: $(grep -a '^diff exit' "$L/e4-hashes.diff.txt")"
+
+python3 -B "$G/gas_norm.py.txt" "$L/e4-gas-head.log" "$L/e4-gas-head.norm.txt"
+{ echo "diff round-2/logs/e4-gas-base.norm.txt e4-gas-head.norm.txt (head $(commit head)), $(date)"; diff "$G/round-2/logs/e4-gas-base.norm.txt" "$L/e4-gas-head.norm.txt"; echo "diff exit $?"; } > "$L/e4-gas.diff.txt" 2>&1
+echo "gas: $(grep -a '^diff exit' "$L/e4-gas.diff.txt")"
+
+python3 -B "$D/paint_norm.py.txt" "$L/e4-paint-start.log" "$L/e4-paint-start.norm.txt"
+python3 -B "$D/paint_norm.py.txt" "$L/e4-paint-head.log" "$L/e4-paint-head.norm.txt"
+{ echo "diff e4-paint-start.norm.txt e4-paint-head.norm.txt (start $(commit start), head $(commit head)), $(date)"; diff "$L/e4-paint-start.norm.txt" "$L/e4-paint-head.norm.txt"; echo "diff exit $?"; } > "$L/e4-paint.diff.txt" 2>&1
+echo "paint: $(grep -a '^diff exit' "$L/e4-paint.diff.txt")"
+{ echo "the paint probe's state hash lines (the record's: stroke -1100131243989461843, pour 2650561245057032214), $(date)"; for t in start head; do echo "$t ($(commit "$t")):"; grep -a -e "^--- " -e "state hash behind the last tick" -e "state hashes are equal" -e "DIFFER" "$L/e4-paint-$t.log"; done; } > "$L/e4-paint-hashes.txt" 2>&1
+echo "paint hashes: $L/e4-paint-hashes.txt"
