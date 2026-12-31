@@ -104,6 +104,9 @@ static func run_tests() -> Array:
 		_test_no_search_at_rest(),
 		_test_powder_walks_are_the_reference_walks(),
 		_test_powder_walks_count(),
+		_test_substeps_count(),
+		_test_head_return_exact(),
+		_test_skip_unheld_exact(),
 		_test_constants(),
 	]
 
@@ -3034,6 +3037,356 @@ static func _test_powder_walks_count() -> Dictionary:
 		+ "off, the grain at (0,15)) "
 		+ "and %s for the reference; got %s and %s") % [str(want), str(want_ref), str(got), str(ref)]
 	return H.result("powder_walks_count", ok, msg)
+
+
+static func _air_world(p: CellProps, wd: int = 24, ht: int = 16) -> CellWorld:
+	## A wd by ht world of air ONE at ambient in every cell.
+	var w := CellWorld.new(wd, ht)
+	H.fill_air(w, p)
+	return w
+
+
+static func _substeps_case(p: CellProps, sand: bool, awake: bool, head: bool, skip: bool,
+		by_empty: bool) -> Array:
+	## One run (tick index 0) of a new PowderPass and, beside it on its own
+	## copy of the world and sleeper, of a new TimedPowderPass, both with
+	## head_return head, skip_unheld skip and pass_by_empty by_empty, over a
+	## 24x16 world of air (with sand, _rest_scene's grain at (0, 15)) under
+	## a sleeper of every chunk awake (H.awake) or of every chunk asleep
+	## (_slept). Returns [the pass's [substeps_begun, substeps_walked], the
+	## double's, 1 when the two worlds' hashes are equal behind the runs
+	## else 0, the sleeper's active_count() before the run].
+	var got := []
+	var hashes := PackedInt64Array()
+	var active := -1
+	for pp: PowderPass in [PowderPass.new(), TimedPowderPass.new()]:
+		pp.head_return = head
+		pp.skip_unheld = skip
+		pp.pass_by_empty = by_empty
+		var w := _rest_scene(p) if sand else _air_world(p)
+		var s := H.awake(w) if awake else _slept(w, false)
+		active = s.active_count()
+		pp.run(w, p, s, 0)
+		got.append(PackedInt32Array([pp.substeps_begun, pp.substeps_walked]))
+		hashes.append(w.state_hash())
+	return [got[0], got[1], 1 if hashes[0] == hashes[1] else 0, active]
+
+
+static func _test_substeps_count() -> Dictionary:
+	## The counts of rules W6 and W7 (design 2026-12-28, section 16.4):
+	## substeps_begun, the substeps a run began (0 on rule W6's head
+	## return, else FALL_SUBSTEPS = 3), and substeps_walked, those whose
+	## fall, roll and rest walks were made (rule W7 passes the others by).
+	## A 24x16 world of air ONE at ambient, (24 + 7) / 8 = 3 by (16 + 7) /
+	## 8 = 2 = 6 chunks; seven runs, each of a new pass, tick index 0
+	## (_substeps_case). (1) Every chunk active (H.awake: active_count() 6),
+	## the switches as made: some chunk is active, so W6 does not return
+	## and the three substeps begin: 3; at each substep's head _find_holders
+	## searches (pass_by_empty true, a chunk active) and finds no
+	## powder-owned slot and every fall carry 0, so no flag is 1 and W7
+	## passes each substep's walks by: 0. [3, 0]. (2) The same with
+	## skip_unheld false: every substep walked, [3, 3]. (3) The same with
+	## pass_by_empty false: _find_holders fills every flag with 1, so no
+	## substep is passed by: [3, 3]. (4) Sand ONE at (0, 15) (_rest_scene),
+	## every chunk active: its chunk (15 / 8) * 3 + 0 / 8 = 3 is flagged by
+	## its powder-owned slot at each substep's head (the grain has no exit
+	## and stays): [3, 3]. (5) Air, no chunk active (_slept, asserted:
+	## active_count() 0): W6 returns at the run's head, behind the counts'
+	## reset: [0, 0]. (6) The same with head_return false: the three
+	## substeps begin; _find_holders fills the flags with 0 and makes no
+	## search with no chunk active, so W7 passes all three by: [3, 0]. (7)
+	## The same with both false: [3, 3]. Each run is made beside a
+	## TimedPowderPass with the same switches on a copy of the world, which
+	## calls the pass's _returns_at_head and _begin_substep and must read
+	## the same pairs (Review Focus 4), and the two worlds' hashes are equal
+	## behind each run.
+	## Break: _begin_substep always true (run 1 reads [3, 3]).
+	var p := H.make_props()
+	var cases := [
+		[false, true, true, true, true], [false, true, true, false, true], [false, true, true, true, false],
+		[true, true, true, true, true], [false, false, true, true, true], [false, false, false, true, true],
+		[false, false, false, false, true],
+	]
+	var got := []
+	var timed := []
+	var hashes := PackedInt32Array()
+	var actives := PackedInt32Array()
+	for c: Array in cases:
+		var r := _substeps_case(p, c[0], c[1], c[2], c[3], c[4])
+		got.append(r[0])
+		timed.append(r[1])
+		hashes.append(r[2])
+		actives.append(r[3])
+	var want := [PackedInt32Array([3, 0]), PackedInt32Array([3, 3]), PackedInt32Array([3, 3]),
+		PackedInt32Array([3, 3]), PackedInt32Array([0, 0]), PackedInt32Array([3, 0]), PackedInt32Array([3, 3])]
+	var want_active := PackedInt32Array([6, 6, 6, 6, 0, 0, 0])
+	var ok := (got == want and timed == want and hashes == PackedInt32Array([1, 1, 1, 1, 1, 1, 1])
+		and actives == want_active)
+	var msg := ("expected [substeps_begun, substeps_walked] %s over the seven runs, the timed double's the same, "
+		+ "the hashes equal [1, 1, 1, 1, 1, 1, 1] and active_count() before the runs %s; got %s, the double %s, "
+		+ "hashes %s, active %s") % [str(want), str(want_active), str(got), str(timed), str(hashes), str(actives)]
+	return H.result("powder_substeps_count", ok, msg)
+
+
+static func _blob_world(p: CellProps) -> CellWorld:
+	## A 24x16 world of air ONE at ambient with a 3 by 3 blob of sand ONE at
+	## x 10 to 12, y 1 to 3, every cell at ambient (H.fill_air).
+	var w := CellWorld.new(24, 16)
+	for y in range(1, 4):
+		for x in range(10, 13):
+			_sand(w, x, y)
+	H.fill_air(w, p)
+	return w
+
+
+static func _pair_differs(wa: CellWorld, wb: CellWorld, sa: ChunkSleep, sb: ChunkSleep) -> String:
+	## "" when the two worlds' hashes, the two sleepers' flags
+	## (PassSpeedHelpers.sleepers_differ) and the two spawn request lists
+	## are equal, else the first that differs.
+	if wa.state_hash() != wb.state_hash():
+		return "state_hash %d against %d" % [wa.state_hash(), wb.state_hash()]
+	var flags := P.sleepers_differ(sa, sb)
+	if flags != "":
+		return flags
+	if _requests(wa) != _requests(wb):
+		return "requests %s against %s" % [_requests(wa), _requests(wb)]
+	return ""
+
+
+static func _seven_counts(pp: PowderPass) -> PackedInt32Array:
+	## The pass's counts of its last run: substeps_begun, substeps_walked,
+	## walked_chunks, holder_searches, fall_walks, roll_walks, settle_walks.
+	return PackedInt32Array([pp.substeps_begun, pp.substeps_walked, pp.walked_chunks, pp.holder_searches,
+		pp.fall_walks, pp.roll_walks, pp.settle_walks])
+
+
+static func _test_head_return_exact() -> Dictionary:
+	## Rule W6 changes no result (design 2026-12-28, section 16.5): with no
+	## chunk active every walk of the pass (the fall, the roll, the rest
+	## rule, the settling) reads sleep.active and passes the chunk by, and
+	## nothing inside a run writes active, so a run returning at its head
+	## changes nothing but its counts and the requests' order, which it
+	## sorts as every run ends. Witnesses (each 1 when it holds):
+	## equal: the blob of _blob_world, a pass as made beside one with
+	## head_return false, each on its own world and sleeper (ChunkSleep.new,
+	## every chunk marked), each tick w.begin_tick, sleep.begin_tick and the
+	## run, until a tick whose begin_tick left active_count() 0 (the blob at
+	## rest), five ticks more, then sand ONE painted at (4, 0) with its
+	## energy at ambient and its mark on both (before the tick's
+	## begin_tick), on until a tick whose begin_tick left active_count() 0
+	## again, at most 300 ticks in all: the worlds' hashes, the sleepers'
+	## flags and the request lists equal behind every tick, and the end
+	## reached. slept: the five ticks were reached. returned: in each of the
+	## five no chunk is active (a tick at rest marks nothing), so the first
+	## pass reads substeps_begun 0 and the second 3. woke: the tick behind
+	## the paint has the painted chunk (0) and its neighbours active, so both
+	## read 3. sorted: a 24x16 world of air with no chunk active (_slept),
+	## two sediment requests laid by hand, cell 40 before cell 30 (out of
+	## the canonical order, cell first): behind the run (substeps_begun 0,
+	## the head return) the list equals the one sort_spawn_requests leaves
+	## on a copy, cell 30 first. second_world (Review Focus 6: the return
+	## leaves the scratch unsized): the first pass of equal, which ran on
+	## the 24x16 world, is handed a 40x24 world of air with sand ONE at
+	## (20, 2), first with no chunk active (_slept: its counts [0, 0, 0, 0,
+	## 0, 0, 0], the world unchanged), then under a new sleeper with every
+	## chunk awake (H.awake: the substeps begin, the scratch is sized to the
+	## 960 cells and _holds to the 5 by 3 = 15 chunks): after each run the
+	## world, the sleeper's flags and the seven counts (_seven_counts) equal
+	## those of a new pass on its own copy.
+	## Break: the head return without world.sort_spawn_requests() (sorted
+	## is 0).
+	var p := H.make_props()
+	var on := PowderPass.new()
+	var off := PowderPass.new()
+	off.head_return = false
+	var w_on := _blob_world(p)
+	var w_off := _blob_world(p)
+	var s_on := ChunkSleep.new(24, 16)
+	var s_off := ChunkSleep.new(24, 16)
+	var e_sand := w_on.e_ambient(w_on.thermal_mass_of(ONE, H.SAND, p))
+	var diff := ""
+	var phase := 0
+	var rest_ticks := 0
+	var returned := 1
+	var woke := PackedInt32Array()
+	var ticks := 0
+	while ticks < 300 and diff == "" and phase < 4:
+		if phase == 2:
+			for pair: Array in [[w_on, s_on], [w_off, s_off]]:
+				var pw: CellWorld = pair[0]
+				var ps: ChunkSleep = pair[1]
+				pw.add_with_energy(pw.idx(4, 0), H.SAND, ONE, POWDER, e_sand)
+				ps.mark_cell(pw.idx(4, 0))
+		w_on.begin_tick()
+		w_off.begin_tick()
+		s_on.begin_tick()
+		s_off.begin_tick()
+		var idle := s_on.active_count() == 0
+		on.run(w_on, p, s_on, ticks)
+		off.run(w_off, p, s_off, ticks)
+		diff = _pair_differs(w_on, w_off, s_on, s_off)
+		if phase == 0:
+			if idle:
+				phase = 1
+		elif phase == 1:
+			if not (idle and on.substeps_begun == 0 and off.substeps_begun == 3):
+				returned = 0
+			rest_ticks += 1
+			if rest_ticks == 5:
+				phase = 2
+		elif phase == 2:
+			woke = PackedInt32Array([on.substeps_begun, off.substeps_begun])
+			phase = 3
+		elif idle:
+			phase = 4
+		ticks += 1
+	var equal := 1 if diff == "" and phase == 4 else 0
+	var slept := 1 if rest_ticks == 5 else 0
+	if slept == 0:
+		returned = 0
+	var woke_ok := 1 if woke == PackedInt32Array([3, 3]) else 0
+	var w_sort := _air_world(p)
+	var w_copy := _air_world(p)
+	for wr: CellWorld in [w_sort, w_copy]:
+		for cell: int in [40, 30]:
+			wr.spawn_requests.append({
+				"cell": cell, "substance": H.SAND, "kind": CellWorld.KIND_SEDIMENT, "amount": ONE, "energy": 7,
+			})
+	var laid := _requests(w_sort)
+	var pp_sort := PowderPass.new()
+	pp_sort.run(w_sort, p, _slept(w_sort, false), 0)
+	w_copy.sort_spawn_requests()
+	var sorted := 1 if (pp_sort.substeps_begun == 0 and _requests(w_sort) == _requests(w_copy)
+		and _requests(w_copy) != laid) else 0
+	var second := []
+	var w_used := _air_world(p, 40, 24)
+	_sand(w_used, 20, 2)
+	var w_new := _air_world(p, 40, 24)
+	_sand(w_new, 20, 2)
+	var fresh := PowderPass.new()
+	var s_used := _slept(w_used, false)
+	var s_new := _slept(w_new, false)
+	var before := w_used.state_hash()
+	on.run(w_used, p, s_used, 0)
+	fresh.run(w_new, p, s_new, 0)
+	second.append([_seven_counts(on), _seven_counts(fresh), w_used.state_hash() == before,
+		_pair_differs(w_used, w_new, s_used, s_new)])
+	s_used = H.awake(w_used)
+	s_new = H.awake(w_new)
+	on.run(w_used, p, s_used, 1)
+	fresh.run(w_new, p, s_new, 1)
+	second.append([_seven_counts(on), _seven_counts(fresh), w_used.state_hash() != before,
+		_pair_differs(w_used, w_new, s_used, s_new)])
+	var second_ok := 1 if (second[0][0] == PackedInt32Array([0, 0, 0, 0, 0, 0, 0]) and second[0][0] == second[0][1]
+		and second[0][2] and second[0][3] == "" and second[1][0][0] == 3 and second[1][0] == second[1][1]
+		and second[1][2] and second[1][3] == "") else 0
+	var got := PackedInt32Array([equal, slept, returned, woke_ok, sorted, second_ok])
+	var ok := got == PackedInt32Array([1, 1, 1, 1, 1, 1])
+	var msg := ("expected [equal, slept, returned, woke, sorted, second_world] [1, 1, 1, 1, 1, 1]; got %s (equal: "
+		+ "%s after %d ticks, phase %d; rest ticks %d; woke %s; sorted %s from %s, the copy %s; second world %s)") % [
+			str(got), "no difference" if diff == "" else diff, ticks, phase, rest_ticks, str(woke),
+			_requests(w_sort), laid, _requests(w_copy), str(second)]
+	return H.result("powder_head_return_exact", ok, msg)
+
+
+static func _test_skip_unheld_exact() -> Dictionary:
+	## Rule W7 changes no result (design 2026-12-28, section 16.5): each of
+	## the fall, the roll and the rest rule passes by every chunk whose flag
+	## of _holds is 0, and a flag is set within a substep only by a grain's
+	## move, which only a walk makes; so a substep with no flag 1 behind its
+	## search for holders writes nothing in its walks. A fall carry that is
+	## not 0 sets its chunk's flag, so a stale carry is still met by the
+	## rest rule; with pass_by_empty off every flag is 1. The test reads
+	## this substep's flags, found by its own search. Witnesses (each 1 when
+	## it holds): stale_carry: the scene of
+	## powder_stale_carry_in_empty_chunk_cleared (16x8 air, fall_carry 1234
+	## at (10, 3) in chunk 1, no powder, every chunk awake), a pass as made
+	## beside one with skip_unheld false: substep 0's search flags chunk 1
+	## by the carry, the rest rule clears it (no powder, no exit); substeps
+	## 1 and 2 find no powder and every carry 0, so the first pass passes
+	## their walks by: [3, 1], the second [3, 3]; the worlds' hashes and
+	## carries equal, the carry 0. painted_between: a 24x16 world of air,
+	## every chunk awake (H.awake), a run (tick 0) reads [3, 0] (no flag
+	## found); sand ONE painted at (4, 2) with its energy at ambient and its
+	## mark, sleep.begin_tick (chunk 0 and its neighbours active), a second
+	## run (tick 1): its first substep's own search finds the sand's chunk
+	## (0; the grain falls through air within chunk 0's rows, at most row 5
+	## by the third substep), so every substep is walked: [3, 3]; the world
+	## and the sleeper's flags equal those of a pass with skip_unheld false
+	## run alike. pour_equal: the blob of _blob_world under ChunkSleep.new,
+	## 40 ticks (w.begin_tick, sleep.begin_tick, the run), a pass as made
+	## beside one with skip_unheld false: hashes, sleepers' flags and
+	## requests equal behind every tick. flags_off: pass_by_empty false,
+	## skip_unheld true, 24x16 air awake: every flag 1, [3, 3].
+	## Break: the skip tested before the search for holders (painted_between
+	## is 0: the second run reads the first run's flags, all 0, and walks
+	## nothing).
+	var p := H.make_props()
+	var pairs := []
+	var carries := []
+	var hashes := PackedInt64Array()
+	for skip: bool in [true, false]:
+		var w := _air_world(p, 16, 8)
+		w.fall_carry[w.idx(10, 3)] = 1234
+		var pp := PowderPass.new()
+		pp.skip_unheld = skip
+		pp.run(w, p, H.awake(w), 0)
+		pairs.append(PackedInt32Array([pp.substeps_begun, pp.substeps_walked]))
+		carries.append(w.fall_carry)
+		hashes.append(w.state_hash())
+	var stale := 1 if (pairs[0] == PackedInt32Array([3, 1]) and pairs[1] == PackedInt32Array([3, 3])
+		and hashes[0] == hashes[1] and carries[0] == carries[1] and carries[0][10 + 3 * 16] == 0) else 0
+	var painted_reads := []
+	var painted_worlds := []
+	var painted_sleeps := []
+	for skip: bool in [true, false]:
+		var w := _air_world(p)
+		var s := H.awake(w)
+		var pp := PowderPass.new()
+		pp.skip_unheld = skip
+		pp.run(w, p, s, 0)
+		painted_reads.append(PackedInt32Array([pp.substeps_begun, pp.substeps_walked]))
+		var e_sand := w.e_ambient(w.thermal_mass_of(ONE, H.SAND, p))
+		w.add_with_energy(w.idx(4, 2), H.SAND, ONE, POWDER, e_sand)
+		s.mark_cell(w.idx(4, 2))
+		s.begin_tick()
+		pp.run(w, p, s, 1)
+		painted_reads.append(PackedInt32Array([pp.substeps_begun, pp.substeps_walked]))
+		painted_worlds.append(w)
+		painted_sleeps.append(s)
+	var painted := 1 if (painted_reads[0] == PackedInt32Array([3, 0]) and painted_reads[1] == PackedInt32Array([3, 3])
+		and _pair_differs(painted_worlds[0], painted_worlds[1], painted_sleeps[0], painted_sleeps[1]) == "") else 0
+	var a := PowderPass.new()
+	var b := PowderPass.new()
+	b.skip_unheld = false
+	var w_a := _blob_world(p)
+	var w_b := _blob_world(p)
+	var s_a := ChunkSleep.new(24, 16)
+	var s_b := ChunkSleep.new(24, 16)
+	var pour_diff := ""
+	var t := 0
+	while t < 40 and pour_diff == "":
+		w_a.begin_tick()
+		w_b.begin_tick()
+		s_a.begin_tick()
+		s_b.begin_tick()
+		a.run(w_a, p, s_a, t)
+		b.run(w_b, p, s_b, t)
+		pour_diff = _pair_differs(w_a, w_b, s_a, s_b)
+		t += 1
+	var pour := 1 if pour_diff == "" and t == 40 else 0
+	var w_off := _air_world(p)
+	var pp_off := PowderPass.new()
+	pp_off.pass_by_empty = false
+	pp_off.run(w_off, p, H.awake(w_off), 0)
+	var flags_off := 1 if pp_off.substeps_begun == 3 and pp_off.substeps_walked == 3 else 0
+	var got := PackedInt32Array([stale, painted, pour, flags_off])
+	var ok := got == PackedInt32Array([1, 1, 1, 1])
+	var msg := ("expected [stale_carry, painted_between, pour_equal, flags_off] [1, 1, 1, 1]; got %s (stale carry "
+		+ "%s; painted between %s; pour %s after %d ticks; flags off [%d, %d])") % [str(got), str(pairs),
+			str(painted_reads), "no difference" if pour_diff == "" else pour_diff, t, pp_off.substeps_begun,
+			pp_off.substeps_walked]
+	return H.result("powder_skip_unheld_exact", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

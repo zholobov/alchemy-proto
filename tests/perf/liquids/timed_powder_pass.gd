@@ -17,7 +17,12 @@ extends PowderPass
 ## (_fall_column), with rule W1's flags found before it (_find_holders);
 ## "roll", the diagonal phase over the substep's pairs (_roll_pair);
 ## "rest", the rest rule (_rest); then, once a run, "settle" (_settle)
-## and "sort" (the spawn requests' order). The
+## and "sort" (the spawn requests' order). Rule W6: a run that returns at
+## its head (PowderPass._returns_at_head) sorts the requests and notes
+## every span, each 0, so a probe's lines keep their form and their count
+## of ticks. Rule W7: a substep whose walks are passed by
+## (PowderPass._begin_substep false) adds its head's time to "fall" and
+## nothing to "roll" and "rest". The
 ## counts, taken by census() behind a run, outside every clock: "chunks",
 ## the chunks that were active in the run (whose cells each phase
 ## walks), and "powder_cells", the cells of those chunks that hold
@@ -69,13 +74,21 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	fall_walks = 0
 	roll_walks = 0
 	settle_walks = 0
+	substeps_begun = 0
+	substeps_walked = 0
+	if _returns_at_head(sleep):
+		world.sort_spawn_requests()
+		for span: String in ["fall", "roll", "rest", "settle", "sort"]:
+			_note(span, 0)
+		return
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
 		var t0 := Time.get_ticks_usec()
+		if not _begin_substep(world, sleep):
+			fall += Time.get_ticks_usec() - t0
+			continue
 		var g := tick_index * FALL_SUBSTEPS + k
-		_fed.fill(0)
-		_find_holders(world, sleep)
 		for u in range(world.width):
 			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
 		var t1 := Time.get_ticks_usec()

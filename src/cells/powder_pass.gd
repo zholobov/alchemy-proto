@@ -47,7 +47,10 @@ extends RefCounted
 ## and no fall carry at a substep's head, and that no grain has entered
 ## since, is passed by as a sleeping one is: walking it would write nothing.
 ## The flags are found at each substep's head while some chunk is active;
-## with none active no walk reads them, and no search is made.
+## with none active no walk reads them, and no search is made. Rule W6
+## (head_return): a run with no chunk active returns at its head, behind
+## its counts' reset and the requests' sort. Rule W7 (skip_unheld): a
+## substep in which no chunk is flagged passes its three walks by.
 
 ## Substeps per tick: 30 cells per second over TICK_HZ 10, one cell per
 ## substep at full speed (core design 6.1's FALL_SPEED).
@@ -72,6 +75,24 @@ var reverse_units := false
 ## passes it by in the settling (_holds). false walks every active chunk,
 ## as before the rule.
 var pass_by_empty := true
+## Rule W6: a run in which no chunk is active returns at its head
+## (_returns_at_head), behind its counts' reset and with the spawn
+## requests' sort every run ends with. false walks the substeps, as before
+## the rule.
+var head_return := true
+## Rule W7: a substep in which no chunk holds powder or a fall carry at its
+## head (no flag of _holds 1, behind _find_holders) passes its fall, roll
+## and rest walks by (_begin_substep). false walks every substep, as
+## before the rule.
+var skip_unheld := true
+## Rule W6's count: the substeps the last run began (each through
+## _begin_substep): 0 on a head return, else FALL_SUBSTEPS; set to 0 at
+## the head of every run, before the head return.
+var substeps_begun := 0
+## Rule W7's count: the substeps of the last run whose walks were made (with
+## skip_unheld false, substeps_begun); set to 0 at the head of every run,
+## before the head return.
+var substeps_walked := 0
 ## The chunks the rest rule walked over the last run's FALL_SUBSTEPS
 ## substeps (with pass_by_empty false, FALL_SUBSTEPS times the active
 ## chunks); set to 0 at the head of every run.
@@ -122,18 +143,28 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	## order so it does not depend on the order of units. Rule W1's flags
 	## are found at each substep's head while some chunk is active
 	## (_find_holders). The counts of the walks (walked_chunks,
-	## holder_searches, fall_walks, roll_walks, settle_walks) start at 0.
+	## holder_searches, fall_walks, roll_walks, settle_walks) and of the
+	## substeps (substeps_begun, substeps_walked) start at 0. Rule W6: with
+	## no chunk active the run returns behind that reset, with the requests'
+	## sort (_returns_at_head). Rule W7: a substep with no chunk holding
+	## powder or a carry at its head passes its three walks by
+	## (_begin_substep).
 	walked_chunks = 0
 	holder_searches = 0
 	fall_walks = 0
 	roll_walks = 0
 	settle_walks = 0
+	substeps_begun = 0
+	substeps_walked = 0
+	if _returns_at_head(sleep):
+		world.sort_spawn_requests()
+		return
 	_size_scratch(world.cell_count)
 	_moved.fill(0)
 	for k in range(FALL_SUBSTEPS):
+		if not _begin_substep(world, sleep):
+			continue
 		var g := tick_index * FALL_SUBSTEPS + k
-		_fed.fill(0)
-		_find_holders(world, sleep)
 		for u in range(world.width):
 			_fall_column(world, props, sleep, (world.width - 1 - u) if reverse_units else u)
 		var parity := g & 1
@@ -144,6 +175,41 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 		_rest(world, props, sleep)
 	_settle(world, sleep)
 	world.sort_spawn_requests()
+
+
+func _returns_at_head(sleep: ChunkSleep) -> bool:
+	## Rule W6's test: true when head_return is on and no chunk is active,
+	## and run then returns behind its counts' reset and the requests' sort.
+	## Why nothing moves: every walk of the pass (the fall, the roll, the
+	## rest rule, the settling) reads sleep.active and passes a chunk that
+	## is not active by, and nothing inside a run writes active, so such a
+	## run would change nothing but its counts and the requests' order. It
+	## leans on that alone; the scratch is not sized on a return, and the
+	## next run that walks sizes it (_size_scratch, _find_holders).
+	return head_return and not sleep.active.has(1)
+
+
+func _begin_substep(world: CellWorld, sleep: ChunkSleep) -> bool:
+	## A substep's head: the fed flags cleared, rule W1's flags found by
+	## this substep's own search (_find_holders), the substep counted in
+	## substeps_begun. Rule W7: false, the substep's fall, roll and rest
+	## walks to be passed by, when skip_unheld is on and no flag of _holds
+	## is 1; else the substep is counted in substeps_walked and true. Why
+	## nothing moves: each of the three walks passes by every chunk whose
+	## flag is 0, and a flag is set within a substep only by a grain's move
+	## (_mark), which only a walk makes, so with no flag 1 the walks write
+	## nothing. It leans on _find_holders: a fall carry that is not 0 sets
+	## its chunk's flag (a stale carry is still met by the rest rule), with
+	## pass_by_empty off every flag is 1, and the flags read are this
+	## substep's, found before the test (powder painted between two runs is
+	## met by the next run's first substep).
+	_fed.fill(0)
+	_find_holders(world, sleep)
+	substeps_begun += 1
+	if skip_unheld and not _holds.has(1):
+		return false
+	substeps_walked += 1
+	return true
 
 
 func _size_scratch(cell_count: int) -> void:

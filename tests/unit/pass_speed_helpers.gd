@@ -1,28 +1,48 @@
 class_name PassSpeedHelpers
 extends RefCounted
 ## The pass-speed plan's differential soak (gate E1; Task 6), its helpers.
-## Not a suite: no test_ prefix. set_rules writes the plan's four switches
-## on a tick's own pass objects (W1 PowderPass.pass_by_empty, W2
+## Not a suite: no test_ prefix. set_rules writes the plan's rules'
+## switches on a tick's own pass objects (W1 PowderPass.pass_by_empty, W2
 ## GasPass.pass_by_dead, which the gas pass hands its advection at every
-## run, W3 GasPass.sole_first, W4 HeatPass.by_marks); vessel_tick is the
-## sandbox's starting world at a size; fields_differ compares two gas
-## fields array by array; run_pair runs two ticks in step, every rule on
-## against every rule off, and stops at the first difference. Round 2
+## run, W3 GasPass.sole_first, W4 HeatPass.by_marks, and round 3's);
+## vessel_tick is the sandbox's starting world at a size; fields_differ
+## compares two gas fields array by array; run_pair runs two ticks in
+## step, every rule on against every rule off, and stops at the first
+## difference. Round 2
 ## (the forms F1 to F9, design 2026-12-28, section 15) adds
 ## set_references, which puts the reference of every form into a tick in
 ## its pass's place (the tick the round started from), fast_counts, the
 ## forms' counts of a tick, worlds_differ, the comparison of a form's
 ## differential test, and run_pair's third tick, the references' tick
-## stepped with the pair and held to its rules-on member.
+## stepped with the pair and held to its rules-on member. Round 3 (the
+## rules W6 to W10, design 2026-12-28, section 16; plan R3-L6) adds
+## PASSED_KEYS and no_passed, the keys of run_pair's passed and their sum
+## at 0, which each rule of the round extends by its key.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+## The keys of run_pair's passed, one a rule that passes work by: w1 to w4
+## of round 1, then w6 (rule W6) and w7 (rule W7).
+const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7"]
+
+
+static func no_passed() -> Dictionary:
+	## Every key of PASSED_KEYS at 0: run_pair's passed before its first
+	## tick, and the start of a sum over pairs.
+	var passed := {}
+	for key in PASSED_KEYS:
+		passed[key] = 0
+	return passed
 
 
 static func set_rules(t: CellTick, on: bool) -> void:
-	## The four switches of the plan's rules, all on or all off, on the
-	## tick's own passes. The advection's own switch is not written: the gas
-	## pass writes it from pass_by_dead before every advection run.
+	## The switches of the plan's rules, all on or all off, on the tick's
+	## own passes: round 1's four, then round 3's (W6
+	## PowderPass.head_return, W7 PowderPass.skip_unheld). The advection's
+	## own switch is not written: the gas pass writes it from pass_by_dead
+	## before every advection run.
 	t.powder.pass_by_empty = on
+	t.powder.head_return = on
+	t.powder.skip_unheld = on
 	t.gas.pass_by_dead = on
 	t.gas.sole_first = on
 	t.heat.by_marks = on
@@ -44,8 +64,9 @@ static func set_references(t: CellTick) -> void:
 	## pass's place, each carrying over the public settings of the object it
 	## replaces (R2-L3): the heat pass by ReferenceHeatPass (burner_on,
 	## burner_temperature_q, substeps, by_marks), the powder pass by
-	## ReferencePowderPass (reverse_units, pass_by_empty) and the gas pass
-	## by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
+	## ReferencePowderPass (reverse_units, pass_by_empty, head_return,
+	## skip_unheld: its run is the product's, rules W6 and W7 included) and
+	## the gas pass by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
 	## ReferenceGasField, a ReferenceGasAdvection and a ReferenceGasPooling,
 	## and the gas pass writes its advection's pass_by_dead before every
 	## advection run; its links and diffusion are the round's-start walks)
@@ -70,6 +91,8 @@ static func set_references(t: CellTick) -> void:
 	var powder := ReferencePowderPass.new()
 	powder.reverse_units = t.powder.reverse_units
 	powder.pass_by_empty = t.powder.pass_by_empty
+	powder.head_return = t.powder.head_return
+	powder.skip_unheld = t.powder.skip_unheld
 	t.powder = powder
 	var gas := ReferenceGasPass.new()
 	gas.sole_first = t.gas.sole_first
@@ -239,10 +262,16 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## flags, in this order) and stops at the first difference; it stops as
 	## well when the off run's gas.same_sole_pairs is not 0 or, once its gas
 	## pass has made its advection, its gas.advection.passed_segments is not
-	## 0: an off run whose rules are on would make the comparison empty
-	## (PS-R12). With `was` (round 2's third tick, R2-L6: the scene built a
-	## third time, set_references, every rule on: the tick the round
-	## started from), `was` is stepped with the pair and, behind the pair's
+	## 0, or its powder.substeps_walked differs from its
+	## powder.substeps_begun (rule W7 passed a substep by): an off run whose
+	## rules are on would make the comparison empty (PS-R12). An off run made
+	## by set_rules(t, false) never reaches the last of these: its
+	## pass_by_empty is false too, so _find_holders flags every chunk and W7
+	## passes nothing by whatever skip_unheld holds; the stop holds an off
+	## run whose W1 is on. With `was`
+	## (round 2's third tick, R2-L6: the scene built a third time,
+	## set_references, every rule on: the tick the round started from),
+	## `was` is stepped with the pair and, behind the pair's
 	## own checks, compared with `on` by ticks_differ after every tick; the
 	## run stops at a difference there, or when a count of fast_counts(was)
 	## is not 0 ("the reference tick's count <name> is not 0": a third tick
@@ -254,21 +283,29 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## the gas pass returns before its advection when no chunk is active,
 	## and the count then still holds an earlier run's figure); w3
 	## on.gas.same_sole_pairs; w4 off.heat.visited_chunks -
-	## on.heat.visited_chunks. On every tick it adds fast_counts(on) into
+	## on.heat.visited_chunks; w7 on.powder.substeps_begun -
+	## on.powder.substeps_walked (the on run's substeps whose walks rule W7
+	## passed by). On every tick, the world changed or not, it adds to
+	## passed w6 off.powder.substeps_begun - on.powder.substeps_begun (rule
+	## W6 acts in a tick with no chunk active, where nothing changes: the
+	## substeps the on run did not begin; an off run whose W6 is on reads 0
+	## there, and the scene's assertion of w6 above 0 fails, so no stop is
+	## needed). On every tick it adds fast_counts(on) into
 	## fast and, with `was`, fast_counts(was) into was_fast (a count holds
 	## its last run's figure through a tick in which its pass returned
 	## early, so a sum is read only as 0 or above 0). Returns {diff_tick
 	## (the index of the tick behind which the first difference of the pair
 	## was seen, -1 when none), what ("" when none), ticks (the ticks run),
-	## asleep_tick (-1 when it never slept), passed {w1, w2, w3, w4},
-	## was_diff_tick (the same for `was`, -1 when none or no `was`),
+	## asleep_tick (-1 when it never slept), passed (no_passed(), by the
+	## keys of PASSED_KEYS), was_diff_tick (the same for `was`, -1 when
+	## none or no `was`),
 	## was_what, fast, was_fast (each by the names of fast_counts, 0 when
 	## no tick added to it)}. With `substeps` each tick it steps (on, off
 	## and `was`) runs its solver's substeps (CellTick.run_substeps) before
 	## every run_tick but its first (tick_index above 0), as a loop runs a
 	## tick's substeps behind its hash point and before the next boundary;
 	## without it no substep runs (a stub's substeps change nothing).
-	var passed := {"w1": 0, "w2": 0, "w3": 0, "w4": 0}
+	var passed := no_passed()
 	var fast: Dictionary[String, int] = {}
 	var was_fast: Dictionary[String, int] = {}
 	for count_name: String in fast_counts(on):
@@ -293,6 +330,9 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 			what = "the off run's gas.same_sole_pairs is %d, not 0" % off.gas.same_sole_pairs
 		if what == "" and off.gas.advection != null and off.gas.advection.passed_segments != 0:
 			what = "the off run's gas.advection.passed_segments is %d, not 0" % off.gas.advection.passed_segments
+		if what == "" and off.powder.substeps_walked != off.powder.substeps_begun:
+			what = "the off run's powder.substeps_walked is %d, not %d" % [off.powder.substeps_walked,
+				off.powder.substeps_begun]
 		if what != "":
 			out["diff_tick"] = tick
 			out["what"] = what
@@ -311,6 +351,7 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 		var on_counts := fast_counts(on)
 		for count_name: String in on_counts:
 			fast[count_name] += on_counts[count_name]
+		passed["w6"] += off.powder.substeps_begun - on.powder.substeps_begun
 		var hw_on := on.world.state_hash()
 		if hw_on != before:
 			passed["w1"] += off.powder.walked_chunks - on.powder.walked_chunks
@@ -318,6 +359,7 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 				passed["w2"] += on.gas.advection.passed_segments
 			passed["w3"] += on.gas.same_sole_pairs
 			passed["w4"] += off.heat.visited_chunks - on.heat.visited_chunks
+			passed["w7"] += on.powder.substeps_begun - on.powder.substeps_walked
 		before = hw_on
 		if until_asleep and on.sleep.active_count() == 0:
 			out["asleep_tick"] = tick
@@ -329,8 +371,10 @@ static func said(r: Dictionary) -> String:
 	## A pair's result as one line for a test's message, with the third
 	## tick's difference and the forms' counts when the result holds them.
 	var p: Dictionary = r["passed"]
-	var line := "diff_tick %d (%s), %d ticks, asleep_tick %d, passed w1 %d w2 %d w3 %d w4 %d" % [
-		r["diff_tick"], r["what"], r["ticks"], r["asleep_tick"], p["w1"], p["w2"], p["w3"], p["w4"]]
+	var line := "diff_tick %d (%s), %d ticks, asleep_tick %d, passed" % [
+		r["diff_tick"], r["what"], r["ticks"], r["asleep_tick"]]
+	for key in PASSED_KEYS:
+		line += " %s %d" % [key, p[key]]
 	if r.has("was_diff_tick"):
 		line += "; was_diff_tick %d (%s), fast %s, was_fast %s" % [
 			r["was_diff_tick"], r["was_what"], str(r["fast"]), str(r["was_fast"])]

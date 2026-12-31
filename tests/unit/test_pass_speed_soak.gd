@@ -192,10 +192,12 @@ static func _above(r: Dictionary, rules: PackedStringArray) -> bool:
 
 
 static func _add_passed(into: Dictionary, r: Dictionary) -> void:
-	## Adds a pair's passed counts into a running sum.
+	## Adds a pair's passed counts into a running sum, by the keys of
+	## PassSpeedHelpers.PASSED_KEYS (a key the sum does not hold yet starts
+	## at 0).
 	var p: Dictionary = r["passed"]
-	for rule: String in ["w1", "w2", "w3", "w4"]:
-		into[rule] = int(into[rule]) + int(p[rule])
+	for rule in P.PASSED_KEYS:
+		into[rule] = int(into.get(rule, 0)) + int(p[rule])
 
 
 static func _test_soak_powder_across_chunks() -> Dictionary:
@@ -248,11 +250,13 @@ static func _test_soak_powder_across_chunks() -> Dictionary:
 static func _test_soak_pool_moving() -> Dictionary:
 	## Scene: LaidPools.new_tick(), the 96x72 vessel full of air, with
 	## LaidPools.moving(t, false)'s two readbacks laid on its stub and handed
-	## in turn; 60 ticks. Asserts: no difference, and w1 to w4 above 0. Why
-	## each rule passes work by: the bridge's build writes four cells of
-	## five of the pool at every tick, so every chunk of the pool and its
+	## in turn; 60 ticks. Asserts: no difference, and w1 to w4 and w7 above
+	## 0. Why each rule passes work by: the bridge's build writes four cells
+	## of five of the pool at every tick, so every chunk of the pool and its
 	## ring is active; W1, none of them holds powder, and the rest rule
-	## passes them by; W2, in the air above the pool and in the pool's
+	## passes them by; W7, no chunk of the world holds powder or a fall
+	## carry, so every substep's search flags none and its walks are passed
+	## by (3 a tick); W2, in the air above the pool and in the pool's
 	## closed cells most column segments hold no cell that can feed an
 	## exchange; W3, the air above the pool stands in pairs of the same one
 	## gas; W4, the chunks of the air above the pool are woken by the pool's
@@ -322,17 +326,18 @@ static func _test_soak_pool_moving() -> Dictionary:
 	var deliveries: int = r["fast"]["fast_deliveries"]
 	var shares: int = r["fast"]["shares_in_place"]
 	var tested: int = r["fast"]["blob_tested"]
-	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4"])) and _was_clean(r)
-		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0 and _entered(r))
-	return H.result("soak_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0; got %s" % P.said(r))
+	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4", "w7"]))
+		and _was_clean(r) and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0
+		and _entered(r))
+	return H.result("soak_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 and w7 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_layered_pool_moving() -> Dictionary:
 	## Scene: as soak_pool_moving with LaidPools.moving(t, true): mercury
 	## from row 55 down, water above it, both in row 54; 60 ticks. Asserts
-	## and why each rule passes work by: as there, the layered pool adding
-	## two merge slots a cell in its row 54 and a second liquid under the
-	## same air; fast["unwalked_origins"] above 0 as there, the pattern of
+	## and why each rule passes work by: as there (w7 above 0 included), the
+	## layered pool adding two merge slots a cell in its row 54 and a second
+	## liquid under the same air; fast["unwalked_origins"] above 0 as there, the pattern of
 	## the pairs being the same, and fast["fast_deliveries"],
 	## fast["flood_cells"], fast["shares_in_place"] and fast["blob_tested"]
 	## above 0 as there, and the build's three counts above 0 as there
@@ -354,9 +359,10 @@ static func _test_soak_layered_pool_moving() -> Dictionary:
 	var deliveries: int = r["fast"]["fast_deliveries"]
 	var shares: int = r["fast"]["shares_in_place"]
 	var tested: int = r["fast"]["blob_tested"]
-	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4"])) and _was_clean(r)
-		and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0 and _entered(r))
-	return H.result("soak_layered_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0; got %s" % P.said(r))
+	var ok: bool = (r["diff_tick"] == -1 and _above(r, PackedStringArray(["w1", "w2", "w3", "w4", "w7"]))
+		and _was_clean(r) and unwalked > 0 and deliveries > 0 and _flooded(r) and shares > 0 and tested > 0
+		and _entered(r))
+	return H.result("soak_layered_pool_moving", ok, "expected no difference, none in the third tick, every form's count 0 there, w1 to w4 and w7 above 0 and fast[\"unwalked_origins\"], fast[\"fast_deliveries\"], fast[\"flood_cells\"], fast[\"shares_in_place\"], fast[\"blob_tested\"], fast[\"entered_alone\"], fast[\"entered_open\"] and fast[\"dropped_in_place\"] above 0; got %s" % P.said(r))
 
 
 static func _test_soak_powder_into_pool() -> Dictionary:
@@ -594,33 +600,38 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	## the blobs) queued on both for the next tick, which falls into the
 	## cells the slab's settling left empty, and the pair run until asleep
 	## again or for 60 ticks. Asserts: no difference in either part, the
-	## first part asleep (asleep_tick at 0 or above), and w1 above 0 over
-	## both. Why W1 passes work by: the slab lies in the vessel's bottom
+	## first part asleep (asleep_tick at 0 or above), and w1 and w6 above 0
+	## over both. Why W1 passes work by: the slab lies in the vessel's bottom
 	## chunk rows; the chunks above and beside it that its marks wake hold
-	## no powder, and the rest rule passes them by. fast["flood_cells"]
+	## no powder, and the rest rule passes them by. Why W6 does: the first
+	## part ends behind the first tick whose passes find no chunk active
+	## (asleep_tick), in which the on run's powder pass returns at its head
+	## (substeps_begun 0) and the off run's begins its 3 substeps. fast["flood_cells"]
 	## above 0 in the first part (_flooded; the gas pass's first run, which
 	## makes its field, is the first part's).
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
 	## old predicate (heat-active or active): the first part parts at tick 1
 	## by state_hash; or set_rules not writing gas.pass_by_dead: the second
-	## part stops at tick 15, the off run's gas.advection.passed_segments 50.
+	## part stops at tick 15, the off run's gas.advection.passed_segments 50;
+	## or set_rules not writing powder.head_return: w6 reads 0 over both
+	## parts.
 	var on := _thin_pour()
 	var off := _off(_thin_pour())
 	var was := _was(_thin_pour())
 	var r1 := P.run_pair(on, off, MAX_TICKS, true, was)
-	var r2 := {"diff_tick": -1, "what": "not run", "ticks": 0, "asleep_tick": -1, "passed": {"w1": 0, "w2": 0, "w3": 0, "w4": 0},
+	var r2 := {"diff_tick": -1, "what": "not run", "ticks": 0, "asleep_tick": -1, "passed": P.no_passed(),
 		"was_diff_tick": -1, "was_what": "not run", "fast": {}, "was_fast": {}}
 	if r1["diff_tick"] == -1 and r1["was_diff_tick"] == -1:
 		for t: CellTick in [on, off, was]:
 			t.apply_inputs(_thin_pour_events(t, t.tick_index))
 		r2 = P.run_pair(on, off, SOAK_TICKS, true, was)
-	var sum := {"w1": 0, "w2": 0, "w3": 0, "w4": 0}
+	var sum := P.no_passed()
 	_add_passed(sum, r1)
 	_add_passed(sum, r2)
 	var ok: bool = (r1["diff_tick"] == -1 and r2["diff_tick"] == -1 and r1["asleep_tick"] >= 0 and int(sum["w1"]) > 0
-		and _was_clean(r1) and _was_clean(r2) and _flooded(r1))
-	var msg := "expected no difference in either part or its third tick, every form's count 0 in the third, the first asleep, w1 above 0 over both and flood_cells above 0 in the first; got first %s; second %s; w1 over both %d" % [
-		P.said(r1), P.said(r2), sum["w1"]]
+		and int(sum["w6"]) > 0 and _was_clean(r1) and _was_clean(r2) and _flooded(r1))
+	var msg := "expected no difference in either part or its third tick, every form's count 0 in the third, the first asleep, w1 and w6 above 0 over both and flood_cells above 0 in the first; got first %s; second %s; w1 over both %d, w6 %d" % [
+		P.said(r1), P.said(r2), sum["w1"], sum["w6"]]
 	return H.result("soak_sleeps_and_wakes", ok, msg)
 
 
@@ -763,6 +774,9 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## powder.fall_walks, powder.roll_walks and powder.settle_walks (form
 	## F9's counts over rule W1's walks) and gas.advection.unwalked_origins
 	## (form F2's count; TimedGasPass calls advection.run as a unit) and
+	## powder.substeps_begun and powder.substeps_walked (the counts of
+	## rules W6 and W7; TimedPowderPass.run calls the pass's
+	## _returns_at_head and _begin_substep) and
 	## gas.link_calls and gas.diffusion_calls (the counts of form F4's
 	## links and of form F8, which TimedGasPass.run resets as GasPass.run
 	## does) and gas.pooling.fast_deliveries (the count of form F4's
@@ -788,8 +802,9 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## ticks, beside the same scene whose powder pass is TimedPowderPass and
 	## whose gas pass is TimedGasPass, asserting after every tick equal
 	## state hashes and equal walked_chunks, holder_searches, fall_walks,
-	## roll_walks, settle_walks, link_calls, diffusion_calls, flood_cells
-	## and list_refreshed, and each of
+	## roll_walks, settle_walks, substeps_begun, substeps_walked,
+	## link_calls, diffusion_calls, flood_cells and list_refreshed, and
+	## each of
 	## fall_walks, roll_walks, settle_walks and link_calls above 0 behind
 	## every tick of the plain run (zero_tick -1) and summed over its ticks
 	## above 0 (the sand's cells are piles, each calling _list_link toward
@@ -908,6 +923,11 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 			diff = "powder.roll_walks %d against %d" % [plain.powder.roll_walks, timed.powder.roll_walks]
 		elif plain.powder.settle_walks != timed.powder.settle_walks:
 			diff = "powder.settle_walks %d against %d" % [plain.powder.settle_walks, timed.powder.settle_walks]
+		elif plain.powder.substeps_begun != timed.powder.substeps_begun:
+			diff = "powder.substeps_begun %d against %d" % [plain.powder.substeps_begun, timed.powder.substeps_begun]
+		elif plain.powder.substeps_walked != timed.powder.substeps_walked:
+			diff = "powder.substeps_walked %d against %d" % [plain.powder.substeps_walked,
+				timed.powder.substeps_walked]
 		elif unwalked_plain != unwalked_timed:
 			diff = "gas.advection.unwalked_origins %d against %d" % [unwalked_plain, unwalked_timed]
 		elif plain.gas.link_calls != timed.gas.link_calls:
@@ -954,13 +974,13 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 				or pour_plain.gas.link_calls == 0):
 			zero_tick = pour_tick
 		var ca := [pour_plain.state_hash(), a.walked_chunks, a.holder_searches, a.fall_walks, a.roll_walks,
-			a.settle_walks, pour_plain.gas.link_calls, pour_plain.gas.diffusion_calls,
-			pour_plain.gas.field.flood_cells, pour_plain.gas.field.list_refreshed]
+			a.settle_walks, a.substeps_begun, a.substeps_walked, pour_plain.gas.link_calls,
+			pour_plain.gas.diffusion_calls, pour_plain.gas.field.flood_cells, pour_plain.gas.field.list_refreshed]
 		var cb := [pour_timed.state_hash(), b.walked_chunks, b.holder_searches, b.fall_walks, b.roll_walks,
-			b.settle_walks, pour_timed.gas.link_calls, pour_timed.gas.diffusion_calls,
-			pour_timed.gas.field.flood_cells, pour_timed.gas.field.list_refreshed]
+			b.settle_walks, b.substeps_begun, b.substeps_walked, pour_timed.gas.link_calls,
+			pour_timed.gas.diffusion_calls, pour_timed.gas.field.flood_cells, pour_timed.gas.field.list_refreshed]
 		if ca != cb:
-			pour_diff = "tick %d: [state_hash, powder.walked_chunks, holder_searches, fall_walks, roll_walks, settle_walks, gas.link_calls, gas.diffusion_calls, gas.field.flood_cells, gas.field.list_refreshed] %s against %s" % [
+			pour_diff = "tick %d: [state_hash, powder.walked_chunks, holder_searches, fall_walks, roll_walks, settle_walks, substeps_begun, substeps_walked, gas.link_calls, gas.diffusion_calls, gas.field.flood_cells, gas.field.list_refreshed] %s against %s" % [
 				pour_tick, str(ca), str(cb)]
 		pour_tick += 1
 	var ok: bool = (diff == "" and tick == 10 and unwalked_zero_tick == -1 and diffusion_zero_tick == -1
