@@ -528,6 +528,7 @@ static func run_tests() -> Array:
 		_test_liquids_hold_no_static_state(),
 		_test_props_columns_written_by_cell_props_alone(),
 		_test_in_place_copies_listed(),
+		_test_in_place_no_near_miss(),
 	]
 
 
@@ -2043,6 +2044,10 @@ static func in_place_lines(text: String, label: String) -> PackedStringArray:
 	## IN_PLACE_PREFIX, its text taken from there on. A comment that names
 	## the words "In place" inside a sentence, a doc comment, a comment
 	## behind code and a comment "# In place of ..." are not marker lines.
+	## A doc line `## In place:` and a marker behind code, which it does not
+	## take, are refused by the guard guard_in_place_no_near_miss
+	## (in_place_near_misses), with every other line that looks like a
+	## marker and is not one (`#In place:`, `# in place:`, `# In-place:`).
 	## A line's end is stripped as its head is (strip_edges on both sides):
 	## the text is split at "\n" alone, so on a checkout whose lines end in
 	## a carriage return every marker line would end in "\r", and a marker
@@ -2053,6 +2058,32 @@ static func in_place_lines(text: String, label: String) -> PackedStringArray:
 		var marker := line.strip_edges(true, true)
 		if marker.begins_with(IN_PLACE_PREFIX):
 			lines.append(label + ": " + marker)
+	return lines
+
+
+static func in_place_near_misses(text: String, label: String) -> PackedStringArray:
+	## The lines of a script's text that look like a marker line and are
+	## not one, as `label: <line number>: <the line, its edges stripped>`,
+	## in the text's order, the first line numbered 1. Such a line holds a
+	## comment (the line from its first # on) whose text, behind its leading
+	## # characters and blanks, begins, case not regarded, with "in", then
+	## nothing or one blank, "_" or "-", then "place", then blanks or none,
+	## then ":"; and it is not a line in_place_lines takes (the whole line,
+	## its edges stripped, beginning with IN_PLACE_PREFIX). A doc line
+	## `## In place:`, `#In place:`, `# in place:`, `# In-place:` and a
+	## marker behind code are such lines; a comment "# In place of ..." and
+	## a sentence that holds the words "in place:" further on are not.
+	var head := RegEx.create_from_string("(?i)^#[#\\t ]*In[\\t _-]?place[\\t ]*:")
+	var lines := PackedStringArray()
+	var number := 0
+	for line in text.split("\n"):
+		number += 1
+		var stripped := line.strip_edges(true, true)
+		var comment_at := line.find("#")
+		if comment_at < 0 or stripped.begins_with(IN_PLACE_PREFIX):
+			continue
+		if head.search(line.substr(comment_at)) != null:
+			lines.append("%s: %d: %s" % [label, number, stripped])
 	return lines
 
 
@@ -2204,6 +2235,50 @@ static func _test_in_place_copies_listed() -> Dictionary:
 			IN_PLACE_COPIES.size(), str(fixture_found), str(fixture_scanned), scanned.size(),
 			"no difference" if difference == "" else "the first difference " + difference]
 	return H.result("guard_in_place_copies_listed", ok, msg)
+
+
+static func _test_in_place_no_near_miss() -> Dictionary:
+	## A line that looks like a marker and is not one (the hygiene plan's
+	## Task 3). The markers' guard takes a line only when the whole line,
+	## its edges stripped, begins with IN_PLACE_PREFIX, so a marker mistyped
+	## would be passed by in silence and the copy it marks left unlisted;
+	## in_place_near_misses finds each such line. On a fixture of ten lines
+	## it finds lines 2 to 8, each as "fixture.gd: <n>: <the line
+	## stripped>", exactly: a `## In place:` doc line, `#In place:` with no
+	## blank, `# in place:` in lower case, `# In Place :` with a blank
+	## before the colon, `# Inplace:`, `# In-place:` and a marker behind
+	## code; it passes by line 1, a marker, line 9, a comment "# In place of
+	## ...", and line 10, a doc line whose sentence holds the words "in
+	## place:". Over every script of src/cells and of the directories under
+	## it (in_place_texts(IN_PLACE_DIR), more than 20 read) it finds none,
+	## the message listing each found as "<path under src/cells>: <n>:
+	## <the line>". Break: the test of the case dropped (line 4 not found,
+	## and line 5), or comments behind code not read (line 8 not found).
+	var fixture := ("\t# In place: CellWorld.mass_of\n"            # a marker: not a near miss
+		+ "\t## In place: CellWorld.room\n"                          # 2: a doc line
+		+ "\t#In place: CellWorld.room\n"                            # 3: no blank
+		+ "\t# in place: CellWorld.room\n"                           # 4: the case
+		+ "\t# In Place : CellWorld.room\n"                          # 5: the case and a blank before the colon
+		+ "\t# Inplace: CellWorld.room\n\t# In-place: CellWorld.room\n"  # 6, 7
+		+ "\tvar k := 1  # In place: CellWorld.idx\n"                # 8: behind code
+		+ "\t# In place of the call, the loop\n"                     # prose: not one
+		+ "\t## holds across a merge. Otherwise the slot is re-owned in place: the\n")  # prose: not one
+	var fixture_want := PackedStringArray(["fixture.gd: 2: ## In place: CellWorld.room",
+		"fixture.gd: 3: #In place: CellWorld.room", "fixture.gd: 4: # in place: CellWorld.room",
+		"fixture.gd: 5: # In Place : CellWorld.room", "fixture.gd: 6: # Inplace: CellWorld.room",
+		"fixture.gd: 7: # In-place: CellWorld.room", "fixture.gd: 8: var k := 1  # In place: CellWorld.idx"])
+	var fixture_found := in_place_near_misses(fixture, "fixture.gd")
+	var texts := in_place_texts(IN_PLACE_DIR)
+	var paths: Array = texts.keys()
+	paths.sort()
+	var found := PackedStringArray()
+	for path: String in paths:
+		found.append_array(in_place_near_misses(texts[path], path.trim_prefix(IN_PLACE_DIR)))
+	var ok := fixture_found == fixture_want and found.is_empty() and texts.size() > 20
+	var msg := ("expected the fixture's near misses %s and none in the %d scripts read under %s; got the fixture's %s "
+		+ "and %d in the scripts: [%s]") % [str(fixture_want), texts.size(), IN_PLACE_DIR, str(fixture_found),
+			found.size(), "; ".join(found)]
+	return H.result("guard_in_place_no_near_miss", ok, msg)
 
 
 static func in_place_texts(dir_path: String) -> Dictionary:
