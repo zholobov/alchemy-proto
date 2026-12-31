@@ -1,4 +1,4 @@
-the paint probe's state hash lines (the record's: stroke -1100131243989461843, pour 2650561245057032214), Thu Dec 31 11:05:23 PST 2026
+the paint probe's state hash lines (the record's: stroke -1100131243989461843, pour 2650561245057032214), Thu Dec 31 14:24:53 PST 2026
 start (0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1):
 --- stroke: the lowest 12 rows of open cells (499 cells) painted with sand ONE, two 3x3 blobs a tick from the floor up, in 34 ticks; 200 ticks in all ---
   state hash behind the last tick: forms -1100131243989461843, references -1100131243989461843 (warm-up takes: forms -1100131243989461843, references -1100131243989461843)
@@ -6,7 +6,7 @@ start (0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1):
 --- pour: a 3x3 blob of sand ONE painted at (48, 30) in each of the first 80 ticks; 120 ticks in all ---
   state hash behind the last tick: forms 2650561245057032214, references 2650561245057032214 (warm-up takes: forms 2650561245057032214, references 2650561245057032214)
   the two state hashes are equal: the four takes left equal states (the kept pair alike by PassSpeedHelpers.ticks_differ)
-head (2821b2e89768b60c6bc7d54327b6cc546fd56ed1):
+head (3e352c141147fc6607e87c7e23ea593524f0447f):
 --- stroke: the lowest 12 rows of open cells (499 cells) painted with sand ONE, two 3x3 blobs a tick from the floor up, in 34 ticks; 200 ticks in all ---
   state hash behind the last tick: forms -1100131243989461843, references -1100131243989461843 (warm-up takes: forms -1100131243989461843, references -1100131243989461843)
   the two state hashes are equal: the four takes left equal states (the kept pair alike by PassSpeedHelpers.ticks_differ)
