@@ -1,0 +1,7 @@
+pack of .superpowers/sdd/2026-12-30-entry-condition-beside-sky at head 8a0971b1
+files in the folder: 38 (2759603 bytes)
+already in the tree by their bytes, not packed: 0 (0 bytes)
+compiled Python, left out: 0
+packed: 38 (2759603 bytes) and _MANIFEST.tsv
+archive: 2026-12-30-entry-condition-beside-sky.tar.xz, 162880 bytes, sha256 d3ea0ad2ddbeca8cac1960d1065b867a64dd76ef18171eff5d52c70b157c3ace
+expected 38, unpacked 38: missing 0, unexpected 0, differing 0; the manifest unpacked equal: True
