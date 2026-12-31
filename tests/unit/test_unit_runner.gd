@@ -16,6 +16,8 @@ static func run_tests() -> Array:
 		_test_unit_runner_wanted(),
 		_test_unit_runner_checked_result(),
 		_test_unit_runner_results_of_a_script(),
+		_test_unit_runner_unlisted_tests(),
+		_test_unit_runner_every_suite_lists_its_tests(),
 	]
 
 
@@ -96,12 +98,21 @@ static func _test_unit_runner_results_of_a_script() -> Dictionary:
 	## true, "msg": "m"}, {}]: each through checked, so two results, the
 	## first the well-formed Dictionary itself and the second what checked
 	## gives for {}, which lacks all three keys: pass false, name
-	## "test_x.gd". Each case is an exact equality on the Array returned.
-	## Break: results_of returning an empty Array for null (mutation-12-1,
-	## (a) got []), for a script with no run_tests, the hole itself
-	## (mutation-12-2, (b) got []), or for a run_tests that returns no Array
-	## (mutation-12-3, (c) got []): each one-suite run of test_unit_runner
-	## lists this test [FAIL] and reads "Total: 4  Passed: 3  Failed: 1".
+	## "test_x.gd". (e) a run_tests returning []: one result, {"name":
+	## "test_x.gd", "pass": false, "msg": "run_tests() returned an empty
+	## Array: the suite lists no test"}. (f) a run_tests returning
+	## [_test_a()], _test_a giving {"name": "a", "pass": true, "msg": "m"},
+	## beside a _test_b it does not list: that result, then {"name":
+	## "test_x.gd", "pass": false, "msg": "_test_b is defined and not
+	## listed in run_tests()"}. Each case is an exact equality on the Array
+	## returned. Break: results_of returning an empty Array for null
+	## (mutation-12-1, (a) got []), for a script with no run_tests, the hole
+	## itself (mutation-12-2, (b) got []), for a run_tests that returns no
+	## Array (mutation-12-3, (c) got []), or for a run_tests that returns []
+	## ((e) got []): each one-suite run of test_unit_runner lists this test
+	## [FAIL] and reads "Total: 6  Passed: 5  Failed: 1"; or unlisted_tests
+	## giving an empty list ((f) got the one result): this test and
+	## unit_runner_unlisted_tests [FAIL], "Total: 6  Passed: 4  Failed: 2".
 	var no_suite := GDScript.new()
 	no_suite.source_code = "extends RefCounted\n"
 	var no_suite_err := no_suite.reload()
@@ -111,17 +122,100 @@ static func _test_unit_runner_results_of_a_script() -> Dictionary:
 	var two := GDScript.new()
 	two.source_code = "extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn [{\"name\": \"a\", \"pass\": true, \"msg\": \"m\"}, {}]\n"
 	var two_err := two.reload()
+	var empty := GDScript.new()
+	empty.source_code = "extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn []\n"
+	var empty_err := empty.reload()
+	var unlisted := GDScript.new()
+	unlisted.source_code = ("extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn [_test_a()]\n\n\n"
+		+ "static func _test_a() -> Dictionary:\n\treturn {\"name\": \"a\", \"pass\": true, \"msg\": \"m\"}\n\n\n"
+		+ "static func _test_b() -> Dictionary:\n\treturn {}\n")
+	var unlisted_err := unlisted.reload()
 
 	var got_a := RUNNER.results_of(null, "test_x.gd")
 	var got_b := RUNNER.results_of(no_suite, "test_x.gd")
 	var got_c := RUNNER.results_of(seven, "test_x.gd")
 	var got_d := RUNNER.results_of(two, "test_x.gd")
+	var got_e := RUNNER.results_of(empty, "test_x.gd")
+	var got_f := RUNNER.results_of(unlisted, "test_x.gd")
 	var want_a: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "the file did not load (read the console)"}]
 	var want_b: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "the script has no run_tests() (a parse error? read the console)"}]
 	var want_c: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "run_tests() returned no Array (half-compiled suite? read the console for the parse error)"}]
-	var ok := no_suite_err == OK and seven_err == OK and two_err == OK
+	var want_e: Array[Dictionary] = [{"name": "test_x.gd", "pass": false, "msg": "run_tests() returned an empty Array: the suite lists no test"}]
+	var want_f: Array[Dictionary] = [
+		{"name": "a", "pass": true, "msg": "m"},
+		{"name": "test_x.gd", "pass": false, "msg": "_test_b is defined and not listed in run_tests()"},
+	]
+	var ok := no_suite_err == OK and seven_err == OK and two_err == OK and empty_err == OK and unlisted_err == OK
 	ok = ok and got_a == want_a and got_b == want_b and got_c == want_c
 	ok = ok and got_d.size() == 2 and got_d[0] == {"name": "a", "pass": true, "msg": "m"}
 	ok = ok and got_d.size() == 2 and got_d[1]["pass"] == false and got_d[1]["name"] == "test_x.gd"
-	return H.result("unit_runner_results_of_a_script", ok, "expected (a) %s, (b) %s, (c) %s and (d) the good result then a failure named test_x.gd; reload gave %d, %d, %d; got %s, %s, %s and %s" % [
-		str(want_a), str(want_b), str(want_c), no_suite_err, seven_err, two_err, str(got_a), str(got_b), str(got_c), str(got_d)])
+	ok = ok and got_e == want_e and got_f == want_f
+	return H.result("unit_runner_results_of_a_script", ok, "expected (a) %s, (b) %s, (c) %s, (d) the good result then a failure named test_x.gd, (e) %s and (f) %s; reload gave %d, %d, %d, %d, %d; got %s, %s, %s, %s, %s and %s" % [
+		str(want_a), str(want_b), str(want_c), str(want_e), str(want_f), no_suite_err, seven_err, two_err, empty_err, unlisted_err,
+		str(got_a), str(got_b), str(got_c), str(got_d), str(got_e), str(got_f)])
+
+
+static func _test_unit_runner_unlisted_tests() -> Dictionary:
+	## unlisted_tests gives, in the text's order, the _test_ functions a
+	## text defines at a line's head that the body of its run_tests does
+	## not call. Five texts, each an exact equality on the list returned.
+	## t1: run_tests calls _test_a and holds _test_b behind a "#":
+	## ["_test_b", "_test_c"] (a call in a comment is no call, a func that is
+	## not static is a test too, _helper_test_d is no test's name). t2, no
+	## run_tests: ["_test_a"]. t3: _test_a called from another function, not
+	## from run_tests: ["_test_a"]. t4: two calls on one line, one with an
+	## argument: []. t5: run_tests calls not_test_a and _test_ab, neither a
+	## call of _test_a: ["_test_a"]. Break: the comment not taken off a line
+	## (t1 gives ["_test_c"]), the body read to the text's end (t3 gives
+	## []), or the test before the name's head dropped (t5 gives []).
+	var t1 := ("extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn [\n\t\t_test_a(),\n\t\t# _test_b(),\n\t]\n\n\n"
+		+ "static func _test_a() -> Dictionary:\n\treturn {}\n\n\nstatic func _test_b() -> Dictionary:\n\treturn {}\n\n\n"
+		+ "func _test_c() -> Dictionary:\n\treturn {}\n\n\nstatic func _helper_test_d() -> int:\n\treturn 0\n")
+	var t2 := "extends RefCounted\n\n\nstatic func _test_a() -> Dictionary:\n\treturn {}\n"
+	var t3 := ("extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn []\n\n\n"
+		+ "static func other() -> Dictionary:\n\treturn _test_a()\n\n\nstatic func _test_a() -> Dictionary:\n\treturn {}\n")
+	var t4 := ("extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\tvar figures := {}\n\treturn [_test_a(figures), _test_b()]\n\n\n"
+		+ "static func _test_a(_f: Dictionary) -> Dictionary:\n\treturn {}\n\n\nstatic func _test_b() -> Dictionary:\n\treturn {}\n")
+	var t5 := ("extends RefCounted\n\n\nstatic func run_tests() -> Array:\n\treturn [not_test_a(), _test_ab()]\n\n\n"
+		+ "static func _test_a() -> Dictionary:\n\treturn {}\n\n\nstatic func _test_ab() -> Dictionary:\n\treturn {}\n\n\n"
+		+ "static func not_test_a() -> Dictionary:\n\treturn {}\n")
+	var got := [
+		RUNNER.unlisted_tests(t1),
+		RUNNER.unlisted_tests(t2),
+		RUNNER.unlisted_tests(t3),
+		RUNNER.unlisted_tests(t4),
+		RUNNER.unlisted_tests(t5),
+	]
+	var want := [
+		PackedStringArray(["_test_b", "_test_c"]),
+		PackedStringArray(["_test_a"]),
+		PackedStringArray(["_test_a"]),
+		PackedStringArray(),
+		PackedStringArray(["_test_a"]),
+	]
+	return H.result("unit_runner_unlisted_tests", got == want, "expected %s; got %s" % [str(want), str(got)])
+
+
+static func _test_unit_runner_every_suite_lists_its_tests() -> Dictionary:
+	## Every file test_*.gd of res://tests/unit/, its text read from disk,
+	## holds a run_tests (a line that begins "func run_tests(" or "static
+	## func run_tests(") and unlisted_tests gives it an empty list; more
+	## than 70 files are read. A helper that is not a test is not named
+	## _test_..., so a function of that name left out of run_tests is a test
+	## that never runs. Break: define a _test_ function in a suite and leave
+	## it out of that suite's run_tests (the file and the name are listed).
+	var found := PackedStringArray()
+	var read := 0
+	for file_name in DirAccess.get_files_at("res://tests/unit/"):
+		if not (file_name.begins_with("test_") and file_name.ends_with(".gd")):
+			continue
+		var text := FileAccess.get_file_as_string("res://tests/unit/" + file_name)
+		read += 1
+		if not (text.begins_with("func run_tests(") or text.begins_with("static func run_tests(")
+				or text.contains("\nfunc run_tests(") or text.contains("\nstatic func run_tests(")):
+			found.append("%s: no run_tests" % file_name)
+		for test_name in RUNNER.unlisted_tests(text):
+			found.append("%s: %s" % [file_name, test_name])
+	var ok := read > 70 and found.is_empty()
+	return H.result("unit_runner_every_suite_lists_its_tests", ok, "expected more than 70 files read, each with a run_tests and no test left out of it; read %d, found %s" % [
+		read, str(found)])

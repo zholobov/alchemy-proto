@@ -73,8 +73,12 @@ static func results_of(script: Variant, file_name: String) -> Array[Dictionary]:
 	## (a file that does not parse loads as such a script, its parse error
 	## in the console) each give one failing result named after the file,
 	## so the file counts in the totals; a run_tests that returns no Array
-	## gives _null_result's failure; each result it returns goes through
-	## checked.
+	## gives _null_result's failure; a run_tests that returns an empty Array
+	## gives one failing result named after the file (the suite lists no
+	## test); each result it returns goes through checked; behind those, each
+	## name unlisted_tests finds in the script's text (a _test_ function the
+	## suite defines and does not list, which would never run) gives one
+	## failing result named after the file.
 	var listed: Array[Dictionary] = []
 	if not script is Object:
 		listed.append({"name": file_name, "pass": false, "msg": "the file did not load (read the console)"})
@@ -86,9 +90,43 @@ static func results_of(script: Variant, file_name: String) -> Array[Dictionary]:
 	if not suite_results is Array:
 		listed.append(_null_result(file_name, "run_tests() returned no Array"))
 		return listed
+	if (suite_results as Array).is_empty():
+		listed.append({"name": file_name, "pass": false, "msg": "run_tests() returned an empty Array: the suite lists no test"})
+		return listed
 	for r in suite_results:
 		listed.append(checked(r, file_name))
+	for test_name in unlisted_tests((script as Script).source_code):
+		listed.append({"name": file_name, "pass": false, "msg": "%s is defined and not listed in run_tests()" % test_name})
 	return listed
+
+
+static func unlisted_tests(source: String) -> PackedStringArray:
+	## The names, in the text's order, of the functions `source` defines at
+	## a line's head as `func _test_<name>(` or `static func _test_<name>(`
+	## that the body of run_tests does not call. The body runs from the line
+	## that begins `func run_tests(` or `static func run_tests(` to the next
+	## line that begins `func ` or `static func `, or the text's end; a call
+	## is `_test_<name>(` in a line of the body, what stands behind the
+	## line's first `#` taken off, with no letter, digit or `_` before it.
+	## A text with no run_tests gives every _test_ function it defines.
+	var defined := PackedStringArray()
+	var body := PackedStringArray()
+	var in_body := false
+	for line in source.split("\n"):
+		var head := line.trim_prefix("static ")
+		if head.begins_with("func "):
+			in_body = head.begins_with("func run_tests(")
+			var test_name := head.substr("func ".length()).get_slice("(", 0)
+			if test_name.begins_with("_test_") and head.contains("("):
+				defined.append(test_name)
+		if in_body:
+			body.append(line.get_slice("#", 0))
+	var calls := "\n".join(body)
+	var unlisted := PackedStringArray()
+	for test_name in defined:
+		if RegEx.create_from_string("(?<![A-Za-z0-9_])" + test_name + "\\(").search(calls) == null:
+			unlisted.append(test_name)
+	return unlisted
 
 
 static func _null_result(suite: String, why: String) -> Dictionary:
