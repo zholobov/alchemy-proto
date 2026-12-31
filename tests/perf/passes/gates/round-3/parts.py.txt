@@ -1,0 +1,240 @@
+"""Round 3, the record's "each part" (ruling PS3-R18 of the round's ledger;
+design 2026-12-28, section 16.10): reads the logs that parts.sh.txt wrote
+into a logs' folder (parts-bridge-r<round>-<tree>.log and
+parts-idle-r<round>-<tree>.log, trees start and head) and prints, a scene a
+block, every line the probes print by its label:
+
+  the bridge probe's scenes moving, layered_moving and rest, each in two
+  blocks: the plain pass's ("--- <scene>:") and the timed pass's ("---
+  <scene>, the passes timed by their parts:"). In each, the whole tick on
+  the main thread, the readback taken, the bridge's build, its apply, the
+  handoffs, heat, powder, gas and the sleep flags; in the timed block
+  besides, heat by its parts (the pairs' walk, the fluxes applied, the
+  burner, the boundary), powder by its parts (the vertical phase, the
+  diagonal phase, the rest rule, settle, the requests' sort) and gas by its
+  steps (the snapshot, links, advection, diffusion, the trap, the touched
+  cells' refresh, pooling, the sky, the requests' sort);
+  the idle probe's rows: the row marked every tick ("--- the pool's chunks
+  marked changed before every tick (the plan's probe)"), with its timed row
+  ("--- the pool's chunks marked changed, the passes timed by their parts")
+  and that row's parts as above; and the row with no chunk marked ("--- the
+  same pool with no chunk marked"). Each row's whole tick, heat, powder,
+  gas and sleep flags.
+
+For each line: each tree's median over the takes read, with its least and
+greatest take; head less start of the medians; and the line's share of the
+same block's whole tick on each tree (a plain line of the plain pass's whole
+tick, a timed line of the timed pass's). Then "what is left": the head's
+medians of the scene as a table, a line a part.
+
+A take is read only when its log's "exit" line is "exit 0"; a take that
+exited otherwise, or left no exit line, is named and left out, and so is a
+log missing for a round that has another log of its kind. A line is found by
+its label as the probe prints it, inside the line that holds it (the line's
+own head: "the handoffs:", "heat by its parts:" and so on); a label not
+found in a take read is printed "NO LINE" (with the takes that lack it),
+never 0, and that tree has no median for the line. Each block prints the
+count of takes read a tree and the least and the greatest load before a take
+(uptime's 1-minute figure), and INDICATIVE with its reasons where the takes
+read a tree, the least over the trees, are fewer than the rounds with a log,
+or where a take's load before it was above 3 (the same words as
+summarize.py.txt). Parts are not gates: no bound is read against them.
+
+Usage: python3 -B parts.py.txt <logs folder> [scene]
+  scene: moving, layered_moving, rest, idle-marked or idle-unmarked; all of
+  them when it is left out."""
+import glob
+import os
+import re
+import statistics
+import sys
+
+L = sys.argv[1]
+WHAT = sys.argv[2] if len(sys.argv) > 2 else "all"
+TREES = ["start", "head"]
+# The load before a take above which a figure is indicative (the plan).
+QUIET = 3.0
+
+# A line: (its name, the head of the printed line that holds it, the label
+# of its figure inside that line). The figure is the first "mean X ms" behind
+# the label with no ";" between.
+BRIDGE_PLAIN = [
+    ("the whole tick", "the whole tick on the main thread:", "the whole tick on the main thread:"),
+    ("the readback taken", "the readback taken", "the readback taken"),
+    ("the bridge's build", "the bridge's build alone", "the bridge's build alone"),
+    ("the bridge's apply", "the bridge's apply", "the bridge's apply"),
+    ("the handoffs", "the handoffs:", "the handoffs:"),
+    ("heat", "the handoffs:", "; heat"),
+    ("powder", "the handoffs:", "; powder"),
+    ("gas", "the handoffs:", "; gas"),
+    ("the sleep flags", "the handoffs:", "; the sleep flags"),
+]
+PARTS = [
+    ("heat: the pairs' walk", "heat by its parts:", "the pairs' walk"),
+    ("heat: the fluxes applied", "heat by its parts:", "; the fluxes applied"),
+    ("heat: the burner", "heat by its parts:", "; the burner"),
+    ("heat: the boundary", "heat by its parts:", "; the boundary"),
+    ("powder: the vertical phase", "powder by its parts:", "the vertical phase"),
+    ("powder: the diagonal phase", "powder by its parts:", "; the diagonal phase"),
+    ("powder: the rest rule", "powder by its parts:", "; the rest rule"),
+    ("powder: settle", "powder by its parts:", "; settle"),
+    ("powder: the requests' sort", "powder by its parts:", "; the requests' sort"),
+    ("gas: the snapshot", "gas by its steps:", "the snapshot"),
+    ("gas: links", "gas by its steps:", "; links"),
+    ("gas: advection", "gas by its steps:", "; advection"),
+    ("gas: diffusion", "gas by its steps:", "; diffusion"),
+    ("gas: the trap", "gas by its steps:", "; the trap"),
+    ("gas: the touched cells' refresh", "gas by its steps:", "; the touched cells' refresh"),
+    ("gas: pooling", "gas by its steps:", "; pooling"),
+    ("gas: the sky", "gas by its steps:", "; the sky"),
+    ("gas: the requests' sort", "gas by its steps:", "; the requests' sort"),
+]
+IDLE_PLAIN = [
+    ("the whole tick", "the whole tick:", "the whole tick:"),
+    ("heat", "the whole tick:", "; heat"),
+    ("powder", "the whole tick:", "; powder"),
+    ("gas", "the whole tick:", "; gas"),
+    ("sleep flags", "the whole tick:", "; sleep flags"),
+]
+MARKED = "--- the pool's chunks marked changed before every tick (the plan's probe)"
+MARKED_TIMED = "--- the pool's chunks marked changed, the passes timed by their parts"
+UNMARKED = "--- the same pool with no chunk marked"
+
+# Each scene: its logs' kind, and its blocks: (the block's name, the head of
+# the probe's block, its lines).
+SCENES = [
+    ("moving", "bridge", [("plain", "--- moving:", BRIDGE_PLAIN),
+                          ("timed", "--- moving, the passes timed by their parts:", BRIDGE_PLAIN + PARTS)]),
+    ("layered_moving", "bridge", [("plain", "--- layered_moving:", BRIDGE_PLAIN),
+                                  ("timed", "--- layered_moving, the passes timed by their parts:", BRIDGE_PLAIN + PARTS)]),
+    ("rest", "bridge", [("plain", "--- rest:", BRIDGE_PLAIN),
+                        ("timed", "--- rest, the passes timed by their parts:", BRIDGE_PLAIN + PARTS)]),
+    ("idle-marked", "idle", [("plain", MARKED, IDLE_PLAIN), ("timed", MARKED_TIMED, IDLE_PLAIN + PARTS)]),
+    ("idle-unmarked", "idle", [("plain", UNMARKED, IDLE_PLAIN)]),
+]
+
+
+def loads(text):
+    return re.findall(r"load averages: ([0-9.]+)", text)
+
+
+def exit_line(text):
+    m = re.search(r"^exit (\d+)$", text, re.M)
+    return m.group(1) if m else "none"
+
+
+def block(text, head):
+    """The lines of the probe's block whose head line begins with `head`, up
+    to the next line that begins "--- ", "=== " or "GATE "."""
+    at = text.find("\n" + head)
+    if at < 0:
+        return None
+    rest = text[at + 1:]
+    m = re.search(r"\n(--- |=== |GATE )", rest)
+    return rest[:m.start()] if m else rest
+
+
+def figure(blk, head, label):
+    """The figure of label in the first line of blk whose text begins with
+    head, or None when there is no such line or label."""
+    if blk is None:
+        return None
+    for line in blk.split("\n"):
+        if line.strip().startswith(head):
+            m = re.search(re.escape(label) + r"[^;]*?mean ([0-9.]+) ms", line)
+            return float(m.group(1)) if m else None
+    return None
+
+
+def rounds_of(kind):
+    rs = set()
+    for p in glob.glob(os.path.join(L, "parts-%s-r*-*.log" % kind)):
+        m = re.match(r"parts-%s-r(\d+)-[a-z]+\.log$" % kind, os.path.basename(p))
+        if m:
+            rs.add(int(m.group(1)))
+    return sorted(rs)
+
+
+def cell(vals, tick):
+    """A tree's median with its least and greatest take, and its share of
+    the block's whole tick; NO LINE where a take read lacks the line."""
+    missing = [r for r, v in vals if v is None]
+    if not vals:
+        return "no take", "-", None
+    if missing:
+        return "NO LINE (in r%s)" % ", r".join(str(r) for r in missing), "-", None
+    xs = [v for _, v in vals]
+    md = statistics.median(xs)
+    share = "-" if not tick else "%.1f %%" % (100.0 * md / tick)
+    return "%.3f (%.3f to %.3f)" % (md, min(xs), max(xs)), share, md
+
+
+def scene(name, kind, blocks):
+    print("scene %s (logs parts-%s-r<round>-<tree>.log), ms" % (name, kind))
+    rounds = rounds_of(kind)
+    if not rounds:
+        print("  no log of this kind in %s" % L)
+        print()
+        return
+    texts = {t: [] for t in TREES}
+    before = []
+    for r in rounds:
+        for t in TREES:
+            p = os.path.join(L, "parts-%s-r%d-%s.log" % (kind, r, t))
+            if not os.path.exists(p):
+                print("  r%d %s: NO LOG" % (r, t))
+                continue
+            text = open(p, errors="replace").read()
+            ld = loads(text)
+            if ld:
+                before.append(float(ld[0]))
+            status = exit_line(text)
+            if status != "0":
+                print("  r%d %s: EXIT %s: left out" % (r, t, status))
+                continue
+            texts[t].append((r, text))
+    print("  takes read: %s, from %d round%s with a log" % (
+        ", ".join("%s %d" % (t, len(texts[t])) for t in TREES), len(rounds), "" if len(rounds) == 1 else "s"))
+    if before:
+        print("  load before a take: least %.2f, greatest %.2f" % (min(before), max(before)))
+    n = min(len(texts[t]) for t in TREES)
+    why = []
+    if n < len(rounds):
+        why.append("%d take%s a tree read, the least over the trees, from %d round%s with a log" % (
+            n, "" if n == 1 else "s", len(rounds), "" if len(rounds) == 1 else "s"))
+    if any(b > QUIET for b in before):
+        why.append("load above 3 before a take")
+    if why:
+        print("  INDICATIVE (%s)" % "; ".join(why))
+    left = []
+    for bname, head, lines in blocks:
+        print("  block %s: \"%s\"" % (bname, head))
+        print("  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |")
+        print("  |---|---|---|---|---|---|")
+        got = {}
+        for lname, lhead, label in lines:
+            for t in TREES:
+                got[(t, lname)] = [(r, figure(block(text, head), lhead, label)) for r, text in texts[t]]
+        ticks = {}
+        for t in TREES:
+            _, _, ticks[t] = cell(got[(t, lines[0][0])], None)
+        for lname, _, _ in lines:
+            row = []
+            mds = {}
+            for t in TREES:
+                shown, share, mds[t] = cell(got[(t, lname)], ticks[t])
+                row.extend([shown, share])
+            diff = "%+.3f" % (mds["head"] - mds["start"]) if mds["head"] is not None and mds["start"] is not None else "-"
+            print("  | %s | %s | %s | %s | %s | %s |" % (lname, row[0], row[1], row[2], row[3], diff))
+            left.append(("%s, %s" % (bname, lname), mds["head"], got[("head", lname)]))
+    print("  what is left on the head (the head's medians, ms):")
+    print("  | block, line | head median |")
+    print("  |---|---|")
+    for lname, md, vals in left:
+        print("  | %s | %s |" % (lname, cell(vals, None)[0] if md is None else "%.3f" % md))
+    print()
+
+
+for s in SCENES:
+    if WHAT == "all" or WHAT == s[0]:
+        scene(*s)

@@ -1,0 +1,349 @@
+scene moving (logs parts-bridge-r<round>-<tree>.log), ms
+  takes read: start 1, head 1, from 1 round with a log
+  load before a take: least 13.33, greatest 13.39
+  INDICATIVE (load above 3 before a take)
+  block plain: "--- moving:"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 33.096 (33.096 to 33.096) | 100.0 % | 30.257 (30.257 to 30.257) | 100.0 % | -2.839 |
+  | the readback taken | 0.002 (0.002 to 0.002) | 0.0 % | 0.002 (0.002 to 0.002) | 0.0 % | +0.000 |
+  | the bridge's build | 8.121 (8.121 to 8.121) | 24.5 % | 8.389 (8.389 to 8.389) | 27.7 % | +0.268 |
+  | the bridge's apply | 1.743 (1.743 to 1.743) | 5.3 % | 1.826 (1.826 to 1.826) | 6.0 % | +0.083 |
+  | the handoffs | 0.701 (0.701 to 0.701) | 2.1 % | 0.724 (0.724 to 0.724) | 2.4 % | +0.023 |
+  | heat | 4.448 (4.448 to 4.448) | 13.4 % | 3.833 (3.833 to 3.833) | 12.7 % | -0.615 |
+  | powder | 0.537 (0.537 to 0.537) | 1.6 % | 0.059 (0.059 to 0.059) | 0.2 % | -0.478 |
+  | gas | 17.433 (17.433 to 17.433) | 52.7 % | 15.312 (15.312 to 15.312) | 50.6 % | -2.121 |
+  | the sleep flags | 0.099 (0.099 to 0.099) | 0.3 % | 0.102 (0.102 to 0.102) | 0.3 % | +0.003 |
+  block timed: "--- moving, the passes timed by their parts:"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 36.012 (36.012 to 36.012) | 100.0 % | 31.414 (31.414 to 31.414) | 100.0 % | -4.598 |
+  | the readback taken | 0.003 (0.003 to 0.003) | 0.0 % | 0.003 (0.003 to 0.003) | 0.0 % | +0.000 |
+  | the bridge's build | 8.824 (8.824 to 8.824) | 24.5 % | 8.735 (8.735 to 8.735) | 27.8 % | -0.089 |
+  | the bridge's apply | 1.924 (1.924 to 1.924) | 5.3 % | 1.888 (1.888 to 1.888) | 6.0 % | -0.036 |
+  | the handoffs | 0.756 (0.756 to 0.756) | 2.1 % | 0.743 (0.743 to 0.743) | 2.4 % | -0.013 |
+  | heat | 4.819 (4.819 to 4.819) | 13.4 % | 3.991 (3.991 to 3.991) | 12.7 % | -0.828 |
+  | powder | 0.566 (0.566 to 0.566) | 1.6 % | 0.066 (0.066 to 0.066) | 0.2 % | -0.500 |
+  | gas | 19.002 (19.002 to 19.002) | 52.8 % | 15.871 (15.871 to 15.871) | 50.5 % | -3.131 |
+  | the sleep flags | 0.106 (0.106 to 0.106) | 0.3 % | 0.106 (0.106 to 0.106) | 0.3 % | +0.000 |
+  | heat: the pairs' walk | 4.309 (4.309 to 4.309) | 12.0 % | 3.440 (3.440 to 3.440) | 11.0 % | -0.869 |
+  | heat: the fluxes applied | 0.332 (0.332 to 0.332) | 0.9 % | 0.325 (0.325 to 0.325) | 1.0 % | -0.007 |
+  | heat: the burner | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | heat: the boundary | 0.164 (0.164 to 0.164) | 0.5 % | 0.212 (0.212 to 0.212) | 0.7 % | +0.048 |
+  | powder: the vertical phase | 0.313 (0.313 to 0.313) | 0.9 % | 0.048 (0.048 to 0.048) | 0.2 % | -0.265 |
+  | powder: the diagonal phase | 0.216 (0.216 to 0.216) | 0.6 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.216 |
+  | powder: the rest rule | 0.021 (0.021 to 0.021) | 0.1 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.021 |
+  | powder: settle | 0.007 (0.007 to 0.007) | 0.0 % | 0.007 (0.007 to 0.007) | 0.0 % | +0.000 |
+  | powder: the requests' sort | 0.003 (0.003 to 0.003) | 0.0 % | 0.003 (0.003 to 0.003) | 0.0 % | +0.000 |
+  | gas: the snapshot | 6.019 (6.019 to 6.019) | 16.7 % | 4.934 (4.934 to 4.934) | 15.7 % | -1.085 |
+  | gas: links | 0.746 (0.746 to 0.746) | 2.1 % | 0.731 (0.731 to 0.731) | 2.3 % | -0.015 |
+  | gas: advection | 6.023 (6.023 to 6.023) | 16.7 % | 4.152 (4.152 to 4.152) | 13.2 % | -1.871 |
+  | gas: diffusion | 1.465 (1.465 to 1.465) | 4.1 % | 1.440 (1.440 to 1.440) | 4.6 % | -0.025 |
+  | gas: the trap | 0.545 (0.545 to 0.545) | 1.5 % | 0.527 (0.527 to 0.527) | 1.7 % | -0.018 |
+  | gas: the touched cells' refresh | 0.902 (0.902 to 0.902) | 2.5 % | 0.876 (0.876 to 0.876) | 2.8 % | -0.026 |
+  | gas: pooling | 3.095 (3.095 to 3.095) | 8.6 % | 3.031 (3.031 to 3.031) | 9.6 % | -0.064 |
+  | gas: the sky | 0.172 (0.172 to 0.172) | 0.5 % | 0.164 (0.164 to 0.164) | 0.5 % | -0.008 |
+  | gas: the requests' sort | 0.001 (0.001 to 0.001) | 0.0 % | 0.001 (0.001 to 0.001) | 0.0 % | +0.000 |
+  what is left on the head (the head's medians, ms):
+  | block, line | head median |
+  |---|---|
+  | plain, the whole tick | 30.257 |
+  | plain, the readback taken | 0.002 |
+  | plain, the bridge's build | 8.389 |
+  | plain, the bridge's apply | 1.826 |
+  | plain, the handoffs | 0.724 |
+  | plain, heat | 3.833 |
+  | plain, powder | 0.059 |
+  | plain, gas | 15.312 |
+  | plain, the sleep flags | 0.102 |
+  | timed, the whole tick | 31.414 |
+  | timed, the readback taken | 0.003 |
+  | timed, the bridge's build | 8.735 |
+  | timed, the bridge's apply | 1.888 |
+  | timed, the handoffs | 0.743 |
+  | timed, heat | 3.991 |
+  | timed, powder | 0.066 |
+  | timed, gas | 15.871 |
+  | timed, the sleep flags | 0.106 |
+  | timed, heat: the pairs' walk | 3.440 |
+  | timed, heat: the fluxes applied | 0.325 |
+  | timed, heat: the burner | 0.000 |
+  | timed, heat: the boundary | 0.212 |
+  | timed, powder: the vertical phase | 0.048 |
+  | timed, powder: the diagonal phase | 0.000 |
+  | timed, powder: the rest rule | 0.000 |
+  | timed, powder: settle | 0.007 |
+  | timed, powder: the requests' sort | 0.003 |
+  | timed, gas: the snapshot | 4.934 |
+  | timed, gas: links | 0.731 |
+  | timed, gas: advection | 4.152 |
+  | timed, gas: diffusion | 1.440 |
+  | timed, gas: the trap | 0.527 |
+  | timed, gas: the touched cells' refresh | 0.876 |
+  | timed, gas: pooling | 3.031 |
+  | timed, gas: the sky | 0.164 |
+  | timed, gas: the requests' sort | 0.001 |
+
+scene layered_moving (logs parts-bridge-r<round>-<tree>.log), ms
+  takes read: start 1, head 1, from 1 round with a log
+  load before a take: least 13.33, greatest 13.39
+  INDICATIVE (load above 3 before a take)
+  block plain: "--- layered_moving:"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 37.753 (37.753 to 37.753) | 100.0 % | 31.318 (31.318 to 31.318) | 100.0 % | -6.435 |
+  | the readback taken | 0.002 (0.002 to 0.002) | 0.0 % | 0.002 (0.002 to 0.002) | 0.0 % | +0.000 |
+  | the bridge's build | 9.274 (9.274 to 9.274) | 24.6 % | 8.684 (8.684 to 8.684) | 27.7 % | -0.590 |
+  | the bridge's apply | 2.027 (2.027 to 2.027) | 5.4 % | 1.900 (1.900 to 1.900) | 6.1 % | -0.127 |
+  | the handoffs | 0.788 (0.788 to 0.788) | 2.1 % | 0.741 (0.741 to 0.741) | 2.4 % | -0.047 |
+  | heat | 5.124 (5.124 to 5.124) | 13.6 % | 3.996 (3.996 to 3.996) | 12.8 % | -1.128 |
+  | powder | 0.591 (0.591 to 0.591) | 1.6 % | 0.062 (0.062 to 0.062) | 0.2 % | -0.529 |
+  | gas | 19.824 (19.824 to 19.824) | 52.5 % | 15.817 (15.817 to 15.817) | 50.5 % | -4.007 |
+  | the sleep flags | 0.110 (0.110 to 0.110) | 0.3 % | 0.104 (0.104 to 0.104) | 0.3 % | -0.006 |
+  block timed: "--- layered_moving, the passes timed by their parts:"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 42.026 (42.026 to 42.026) | 100.0 % | 30.043 (30.043 to 30.043) | 100.0 % | -11.983 |
+  | the readback taken | 0.003 (0.003 to 0.003) | 0.0 % | 0.003 (0.003 to 0.003) | 0.0 % | +0.000 |
+  | the bridge's build | 10.595 (10.595 to 10.595) | 25.2 % | 8.349 (8.349 to 8.349) | 27.8 % | -2.246 |
+  | the bridge's apply | 2.294 (2.294 to 2.294) | 5.5 % | 1.808 (1.808 to 1.808) | 6.0 % | -0.486 |
+  | the handoffs | 0.879 (0.879 to 0.879) | 2.1 % | 0.711 (0.711 to 0.711) | 2.4 % | -0.168 |
+  | heat | 5.494 (5.494 to 5.494) | 13.1 % | 3.861 (3.861 to 3.861) | 12.9 % | -1.633 |
+  | powder | 0.752 (0.752 to 0.752) | 1.8 % | 0.065 (0.065 to 0.065) | 0.2 % | -0.687 |
+  | gas | 21.877 (21.877 to 21.877) | 52.1 % | 15.134 (15.134 to 15.134) | 50.4 % | -6.743 |
+  | the sleep flags | 0.117 (0.117 to 0.117) | 0.3 % | 0.101 (0.101 to 0.101) | 0.3 % | -0.016 |
+  | heat: the pairs' walk | 4.913 (4.913 to 4.913) | 11.7 % | 3.334 (3.334 to 3.334) | 11.1 % | -1.579 |
+  | heat: the fluxes applied | 0.384 (0.384 to 0.384) | 0.9 % | 0.311 (0.311 to 0.311) | 1.0 % | -0.073 |
+  | heat: the burner | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | heat: the boundary | 0.174 (0.174 to 0.174) | 0.4 % | 0.202 (0.202 to 0.202) | 0.7 % | +0.028 |
+  | powder: the vertical phase | 0.383 (0.383 to 0.383) | 0.9 % | 0.048 (0.048 to 0.048) | 0.2 % | -0.335 |
+  | powder: the diagonal phase | 0.329 (0.329 to 0.329) | 0.8 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.329 |
+  | powder: the rest rule | 0.022 (0.022 to 0.022) | 0.1 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.022 |
+  | powder: settle | 0.007 (0.007 to 0.007) | 0.0 % | 0.007 (0.007 to 0.007) | 0.0 % | +0.000 |
+  | powder: the requests' sort | 0.004 (0.004 to 0.004) | 0.0 % | 0.003 (0.003 to 0.003) | 0.0 % | -0.001 |
+  | gas: the snapshot | 6.751 (6.751 to 6.751) | 16.1 % | 4.727 (4.727 to 4.727) | 15.7 % | -2.024 |
+  | gas: links | 0.833 (0.833 to 0.833) | 2.0 % | 0.690 (0.690 to 0.690) | 2.3 % | -0.143 |
+  | gas: advection | 7.328 (7.328 to 7.328) | 17.4 % | 3.941 (3.941 to 3.941) | 13.1 % | -3.387 |
+  | gas: diffusion | 1.593 (1.593 to 1.593) | 3.8 % | 1.371 (1.371 to 1.371) | 4.6 % | -0.222 |
+  | gas: the trap | 0.585 (0.585 to 0.585) | 1.4 % | 0.502 (0.502 to 0.502) | 1.7 % | -0.083 |
+  | gas: the touched cells' refresh | 1.008 (1.008 to 1.008) | 2.4 % | 0.843 (0.843 to 0.843) | 2.8 % | -0.165 |
+  | gas: pooling | 3.559 (3.559 to 3.559) | 8.5 % | 2.888 (2.888 to 2.888) | 9.6 % | -0.671 |
+  | gas: the sky | 0.180 (0.180 to 0.180) | 0.4 % | 0.159 (0.159 to 0.159) | 0.5 % | -0.021 |
+  | gas: the requests' sort | 0.001 (0.001 to 0.001) | 0.0 % | 0.001 (0.001 to 0.001) | 0.0 % | +0.000 |
+  what is left on the head (the head's medians, ms):
+  | block, line | head median |
+  |---|---|
+  | plain, the whole tick | 31.318 |
+  | plain, the readback taken | 0.002 |
+  | plain, the bridge's build | 8.684 |
+  | plain, the bridge's apply | 1.900 |
+  | plain, the handoffs | 0.741 |
+  | plain, heat | 3.996 |
+  | plain, powder | 0.062 |
+  | plain, gas | 15.817 |
+  | plain, the sleep flags | 0.104 |
+  | timed, the whole tick | 30.043 |
+  | timed, the readback taken | 0.003 |
+  | timed, the bridge's build | 8.349 |
+  | timed, the bridge's apply | 1.808 |
+  | timed, the handoffs | 0.711 |
+  | timed, heat | 3.861 |
+  | timed, powder | 0.065 |
+  | timed, gas | 15.134 |
+  | timed, the sleep flags | 0.101 |
+  | timed, heat: the pairs' walk | 3.334 |
+  | timed, heat: the fluxes applied | 0.311 |
+  | timed, heat: the burner | 0.000 |
+  | timed, heat: the boundary | 0.202 |
+  | timed, powder: the vertical phase | 0.048 |
+  | timed, powder: the diagonal phase | 0.000 |
+  | timed, powder: the rest rule | 0.000 |
+  | timed, powder: settle | 0.007 |
+  | timed, powder: the requests' sort | 0.003 |
+  | timed, gas: the snapshot | 4.727 |
+  | timed, gas: links | 0.690 |
+  | timed, gas: advection | 3.941 |
+  | timed, gas: diffusion | 1.371 |
+  | timed, gas: the trap | 0.502 |
+  | timed, gas: the touched cells' refresh | 0.843 |
+  | timed, gas: pooling | 2.888 |
+  | timed, gas: the sky | 0.159 |
+  | timed, gas: the requests' sort | 0.001 |
+
+scene rest (logs parts-bridge-r<round>-<tree>.log), ms
+  takes read: start 1, head 1, from 1 round with a log
+  load before a take: least 13.33, greatest 13.39
+  INDICATIVE (load above 3 before a take)
+  block plain: "--- rest:"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 0.748 (0.748 to 0.748) | 100.0 % | 0.121 (0.121 to 0.121) | 100.0 % | -0.627 |
+  | the readback taken | 0.001 (0.001 to 0.001) | 0.1 % | 0.001 (0.001 to 0.001) | 0.8 % | +0.000 |
+  | the bridge's build | 0.011 (0.011 to 0.011) | 1.5 % | 0.011 (0.011 to 0.011) | 9.1 % | +0.000 |
+  | the bridge's apply | 0.021 (0.021 to 0.021) | 2.8 % | 0.021 (0.021 to 0.021) | 17.4 % | +0.000 |
+  | the handoffs | 0.013 (0.013 to 0.013) | 1.7 % | 0.013 (0.013 to 0.013) | 10.7 % | +0.000 |
+  | heat | 0.173 (0.173 to 0.173) | 23.1 % | 0.068 (0.068 to 0.068) | 56.2 % | -0.105 |
+  | powder | 0.430 (0.430 to 0.430) | 57.5 % | 0.001 (0.001 to 0.001) | 0.8 % | -0.429 |
+  | gas | 0.003 (0.003 to 0.003) | 0.4 % | 0.003 (0.003 to 0.003) | 2.5 % | +0.000 |
+  | the sleep flags | 0.092 (0.092 to 0.092) | 12.3 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.092 |
+  block timed: "--- rest, the passes timed by their parts:"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 0.745 (0.745 to 0.745) | 100.0 % | 0.134 (0.134 to 0.134) | 100.0 % | -0.611 |
+  | the readback taken | 0.001 (0.001 to 0.001) | 0.1 % | 0.001 (0.001 to 0.001) | 0.7 % | +0.000 |
+  | the bridge's build | 0.011 (0.011 to 0.011) | 1.5 % | 0.012 (0.012 to 0.012) | 9.0 % | +0.001 |
+  | the bridge's apply | 0.021 (0.021 to 0.021) | 2.8 % | 0.022 (0.022 to 0.022) | 16.4 % | +0.001 |
+  | the handoffs | 0.013 (0.013 to 0.013) | 1.7 % | 0.013 (0.013 to 0.013) | 9.7 % | +0.000 |
+  | heat | 0.171 (0.171 to 0.171) | 23.0 % | 0.074 (0.074 to 0.074) | 55.2 % | -0.097 |
+  | powder | 0.426 (0.426 to 0.426) | 57.2 % | 0.002 (0.002 to 0.002) | 1.5 % | -0.424 |
+  | gas | 0.006 (0.006 to 0.006) | 0.8 % | 0.006 (0.006 to 0.006) | 4.5 % | +0.000 |
+  | the sleep flags | 0.091 (0.091 to 0.091) | 12.2 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.091 |
+  | heat: the pairs' walk | 0.016 (0.016 to 0.016) | 2.1 % | 0.016 (0.016 to 0.016) | 11.9 % | +0.000 |
+  | heat: the fluxes applied | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | heat: the burner | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | heat: the boundary | 0.147 (0.147 to 0.147) | 19.7 % | 0.050 (0.050 to 0.050) | 37.3 % | -0.097 |
+  | powder: the vertical phase | 0.231 (0.231 to 0.231) | 31.0 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.231 |
+  | powder: the diagonal phase | 0.169 (0.169 to 0.169) | 22.7 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.169 |
+  | powder: the rest rule | 0.016 (0.016 to 0.016) | 2.1 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.016 |
+  | powder: settle | 0.005 (0.005 to 0.005) | 0.7 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.005 |
+  | powder: the requests' sort | 0.002 (0.002 to 0.002) | 0.3 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.002 |
+  | gas: the snapshot | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: links | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: advection | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: diffusion | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: the trap | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: the touched cells' refresh | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: pooling | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: the sky | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | gas: the requests' sort | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  what is left on the head (the head's medians, ms):
+  | block, line | head median |
+  |---|---|
+  | plain, the whole tick | 0.121 |
+  | plain, the readback taken | 0.001 |
+  | plain, the bridge's build | 0.011 |
+  | plain, the bridge's apply | 0.021 |
+  | plain, the handoffs | 0.013 |
+  | plain, heat | 0.068 |
+  | plain, powder | 0.001 |
+  | plain, gas | 0.003 |
+  | plain, the sleep flags | 0.000 |
+  | timed, the whole tick | 0.134 |
+  | timed, the readback taken | 0.001 |
+  | timed, the bridge's build | 0.012 |
+  | timed, the bridge's apply | 0.022 |
+  | timed, the handoffs | 0.013 |
+  | timed, heat | 0.074 |
+  | timed, powder | 0.002 |
+  | timed, gas | 0.006 |
+  | timed, the sleep flags | 0.000 |
+  | timed, heat: the pairs' walk | 0.016 |
+  | timed, heat: the fluxes applied | 0.000 |
+  | timed, heat: the burner | 0.000 |
+  | timed, heat: the boundary | 0.050 |
+  | timed, powder: the vertical phase | 0.000 |
+  | timed, powder: the diagonal phase | 0.000 |
+  | timed, powder: the rest rule | 0.000 |
+  | timed, powder: settle | 0.000 |
+  | timed, powder: the requests' sort | 0.000 |
+  | timed, gas: the snapshot | 0.000 |
+  | timed, gas: links | 0.000 |
+  | timed, gas: advection | 0.000 |
+  | timed, gas: diffusion | 0.000 |
+  | timed, gas: the trap | 0.000 |
+  | timed, gas: the touched cells' refresh | 0.000 |
+  | timed, gas: pooling | 0.000 |
+  | timed, gas: the sky | 0.000 |
+  | timed, gas: the requests' sort | 0.000 |
+
+scene idle-marked (logs parts-idle-r<round>-<tree>.log), ms
+  takes read: start 1, head 1, from 1 round with a log
+  load before a take: least 15.29, greatest 16.07
+  INDICATIVE (load above 3 before a take)
+  block plain: "--- the pool's chunks marked changed before every tick (the plan's probe)"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 8.894 (8.894 to 8.894) | 100.0 % | 7.673 (7.673 to 7.673) | 100.0 % | -1.221 |
+  | heat | 2.290 (2.290 to 2.290) | 25.7 % | 2.350 (2.350 to 2.350) | 30.6 % | +0.060 |
+  | powder | 0.635 (0.635 to 0.635) | 7.1 % | 0.076 (0.076 to 0.076) | 1.0 % | -0.559 |
+  | gas | 5.821 (5.821 to 5.821) | 65.4 % | 5.093 (5.093 to 5.093) | 66.4 % | -0.728 |
+  | sleep flags | 0.147 (0.147 to 0.147) | 1.7 % | 0.154 (0.154 to 0.154) | 2.0 % | +0.007 |
+  block timed: "--- the pool's chunks marked changed, the passes timed by their parts"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 9.505 (9.505 to 9.505) | 100.0 % | 7.700 (7.700 to 7.700) | 100.0 % | -1.805 |
+  | heat | 2.619 (2.619 to 2.619) | 27.6 % | 2.272 (2.272 to 2.272) | 29.5 % | -0.347 |
+  | powder | 0.617 (0.617 to 0.617) | 6.5 % | 0.066 (0.066 to 0.066) | 0.9 % | -0.551 |
+  | gas | 6.141 (6.141 to 6.141) | 64.6 % | 5.253 (5.253 to 5.253) | 68.2 % | -0.888 |
+  | sleep flags | 0.128 (0.128 to 0.128) | 1.3 % | 0.109 (0.109 to 0.109) | 1.4 % | -0.019 |
+  | heat: the pairs' walk | 2.318 (2.318 to 2.318) | 24.4 % | 2.022 (2.022 to 2.022) | 26.3 % | -0.296 |
+  | heat: the fluxes applied | 0.116 (0.116 to 0.116) | 1.2 % | 0.083 (0.083 to 0.083) | 1.1 % | -0.033 |
+  | heat: the burner | 0.000 (0.000 to 0.000) | 0.0 % | 0.000 (0.000 to 0.000) | 0.0 % | +0.000 |
+  | heat: the boundary | 0.173 (0.173 to 0.173) | 1.8 % | 0.155 (0.155 to 0.155) | 2.0 % | -0.018 |
+  | powder: the vertical phase | 0.357 (0.357 to 0.357) | 3.8 % | 0.050 (0.050 to 0.050) | 0.6 % | -0.307 |
+  | powder: the diagonal phase | 0.223 (0.223 to 0.223) | 2.3 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.223 |
+  | powder: the rest rule | 0.020 (0.020 to 0.020) | 0.2 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.020 |
+  | powder: settle | 0.007 (0.007 to 0.007) | 0.1 % | 0.007 (0.007 to 0.007) | 0.1 % | +0.000 |
+  | powder: the requests' sort | 0.003 (0.003 to 0.003) | 0.0 % | 0.003 (0.003 to 0.003) | 0.0 % | +0.000 |
+  | gas: the snapshot | 2.638 (2.638 to 2.638) | 27.8 % | 1.757 (1.757 to 1.757) | 22.8 % | -0.881 |
+  | gas: links | 0.283 (0.283 to 0.283) | 3.0 % | 0.287 (0.287 to 0.287) | 3.7 % | +0.004 |
+  | gas: advection | 0.545 (0.545 to 0.545) | 5.7 % | 0.515 (0.515 to 0.515) | 6.7 % | -0.030 |
+  | gas: diffusion | 0.408 (0.408 to 0.408) | 4.3 % | 0.547 (0.547 to 0.547) | 7.1 % | +0.139 |
+  | gas: the trap | 0.907 (0.907 to 0.907) | 9.5 % | 0.865 (0.865 to 0.865) | 11.2 % | -0.042 |
+  | gas: the touched cells' refresh | 0.005 (0.005 to 0.005) | 0.1 % | 0.003 (0.003 to 0.003) | 0.0 % | -0.002 |
+  | gas: pooling | 1.121 (1.121 to 1.121) | 11.8 % | 1.097 (1.097 to 1.097) | 14.2 % | -0.024 |
+  | gas: the sky | 0.171 (0.171 to 0.171) | 1.8 % | 0.170 (0.170 to 0.170) | 2.2 % | -0.001 |
+  | gas: the requests' sort | 0.001 (0.001 to 0.001) | 0.0 % | 0.001 (0.001 to 0.001) | 0.0 % | +0.000 |
+  what is left on the head (the head's medians, ms):
+  | block, line | head median |
+  |---|---|
+  | plain, the whole tick | 7.673 |
+  | plain, heat | 2.350 |
+  | plain, powder | 0.076 |
+  | plain, gas | 5.093 |
+  | plain, sleep flags | 0.154 |
+  | timed, the whole tick | 7.700 |
+  | timed, heat | 2.272 |
+  | timed, powder | 0.066 |
+  | timed, gas | 5.253 |
+  | timed, sleep flags | 0.109 |
+  | timed, heat: the pairs' walk | 2.022 |
+  | timed, heat: the fluxes applied | 0.083 |
+  | timed, heat: the burner | 0.000 |
+  | timed, heat: the boundary | 0.155 |
+  | timed, powder: the vertical phase | 0.050 |
+  | timed, powder: the diagonal phase | 0.000 |
+  | timed, powder: the rest rule | 0.000 |
+  | timed, powder: settle | 0.007 |
+  | timed, powder: the requests' sort | 0.003 |
+  | timed, gas: the snapshot | 1.757 |
+  | timed, gas: links | 0.287 |
+  | timed, gas: advection | 0.515 |
+  | timed, gas: diffusion | 0.547 |
+  | timed, gas: the trap | 0.865 |
+  | timed, gas: the touched cells' refresh | 0.003 |
+  | timed, gas: pooling | 1.097 |
+  | timed, gas: the sky | 0.170 |
+  | timed, gas: the requests' sort | 0.001 |
+
+scene idle-unmarked (logs parts-idle-r<round>-<tree>.log), ms
+  takes read: start 1, head 1, from 1 round with a log
+  load before a take: least 15.29, greatest 16.07
+  INDICATIVE (load above 3 before a take)
+  block plain: "--- the same pool with no chunk marked"
+  | line | start median (least to greatest) | start share | head median (least to greatest) | head share | head - start |
+  |---|---|---|---|---|---|
+  | the whole tick | 1.434 (1.434 to 1.434) | 100.0 % | 0.078 (0.078 to 0.078) | 100.0 % | -1.356 |
+  | heat | 0.272 (0.272 to 0.272) | 19.0 % | 0.074 (0.074 to 0.074) | 94.9 % | -0.198 |
+  | powder | 1.054 (1.054 to 1.054) | 73.5 % | 0.001 (0.001 to 0.001) | 1.3 % | -1.053 |
+  | gas | 0.003 (0.003 to 0.003) | 0.2 % | 0.003 (0.003 to 0.003) | 3.8 % | +0.000 |
+  | sleep flags | 0.105 (0.105 to 0.105) | 7.3 % | 0.000 (0.000 to 0.000) | 0.0 % | -0.105 |
+  what is left on the head (the head's medians, ms):
+  | block, line | head median |
+  |---|---|
+  | plain, the whole tick | 0.078 |
+  | plain, heat | 0.074 |
+  | plain, powder | 0.001 |
+  | plain, gas | 0.003 |
+  | plain, sleep flags | 0.000 |
+

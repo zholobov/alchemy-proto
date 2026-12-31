@@ -2887,13 +2887,14 @@ static func _test_snap_by_marks_guard() -> Dictionary:
 	## the written cell as the pass with snap_by_marks false does. Each is a
 	## new pair (_snap_pair, run twice, the last look at ticks 2) and ends
 	## with the two fields equal, each equal to a new field's refresh_all of
-	## its world, the two worlds hashing equal and, but for load, snap_passed
-	## 0 in both. The write is steam ONE added to a cell, as in
+	## its world, the two worlds hashing equal and snap_passed 0 in both, but
+	## for load (64 against 0). The write is steam ONE added to a cell, as in
 	## gas_snap_by_marks_marked_write_exact.
 	## two_begin_ticks: the write to (12, 3) marked, begin_tick (ticks 3:
 	## the mark spent with no look behind it), cell 0 marked, begin_tick
-	## (ticks 4, active [1, 1, 0], neighbour_woken [0, 1, 0]), the snapshot:
-	## ticks 4 against the record's 2.
+	## (ticks 4, active [1, 1, 0], neighbour_woken [0, 1, 0]: asserted, so
+	## that chunk 1 stays woken by a neighbour alone), the snapshot: ticks 4
+	## against the record's 2.
 	## other_sleeper: the write to (12, 3) marked on each pair's sleeper;
 	## the snapshot is handed a second sleeper of the same size, made (every
 	## chunk marked), stepped by two begin_ticks (nothing active), cell 0
@@ -2924,22 +2925,33 @@ static func _test_snap_by_marks_guard() -> Dictionary:
 	## construction marks spent by a begin_tick, cell 0 marked, a second
 	## begin_tick (active [1, 1, 0], neighbour_woken [0, 1, 0]), a whole
 	## run: the new pass refreshes its new field whole, so its chain starts
-	## on current words, and its first snapshot may pass chunk 1 by.
+	## on current words, and its first snapshot passes chunk 1 by. The run
+	## refreshes the field whole at the sleeper's ticks 2 and starts the
+	## chain there; the run's snapshot looks at ticks 2, equal to the
+	## record's, so the chain stands; chunk 1 is active, woken by chunk 0's
+	## mark alone, and not marked since: its 64 cells are passed by. The
+	## other pass, its switch false, passes nothing by: 64 against 0.
 	## Break: the look without its sleeper clause: other_sleeper's chunk 1
 	## is passed by, and the rule's field differs from the other's by tau.
+	## Break: two_begin_ticks staged with cell 8 marked in place of cell 0:
+	## chunk 1 is active by its own mark and refreshed whatever the chain
+	## says, so the witness holds nothing; neighbour_woken reads [1, 0, 1]
+	## and the test fails on the staged flags.
 	var p := H.make_props()
 	var found := PackedStringArray()
 	var pair := _snap_pair(p, 24)
 	_steam(pair, 12, 3, true)
 	_begin(pair, -1)
 	_begin(pair, 0)
+	var begun: Array[ChunkSleep] = pair["sleeps"]
+	var staged := (begun[0].ticks == 4 and begun[0].active == PackedInt32Array([1, 1, 0])
+		and begun[0].neighbour_woken == PackedInt32Array([0, 1, 0]))
 	_snap(p, pair)
 	found.append(_snap_said("two_begin_ticks", p, pair["worlds"], pair["passes"], 0))
 	pair = _snap_pair(p, 24)
 	_steam(pair, 12, 3, true)
 	var worlds: Array[CellWorld] = pair["worlds"]
 	var passes: Array[GasPass] = pair["passes"]
-	var staged := true
 	for i in range(2):
 		var s2 := ChunkSleep.new(24, 8)
 		s2.begin_tick()
@@ -2989,15 +3001,15 @@ static func _test_snap_by_marks_guard() -> Dictionary:
 		staged = staged and s3.neighbour_woken == PackedInt32Array([0, 1, 0])
 		gp.run(worlds[i], p, NO_SKY, s3)
 		loaded.append(gp)
-	found.append(_snap_said("load", p, worlds, loaded, -1))
+	found.append(_snap_said("load", p, worlds, loaded, 64))
 	var said := ""
 	for line in found:
 		if line != "":
 			said += line + "; "
 	var ok := said == "" and staged
 	var msg := ("expected each of two_begin_ticks, other_sleeper, missed_begin_tick (by the snapshot and by runs), "
-		+ "second_world_twice and load to give equal fields, each equal to a fresh one, equal hashes and, but for "
-		+ "load, snap_passed 0 / 0, the flags staged as derived; got %s, staged %s") % [
+		+ "second_world_twice and load to give equal fields, each equal to a fresh one, equal hashes and "
+		+ "snap_passed 0 / 0 (load 64 / 0), the flags staged as derived; got %s, staged %s") % [
 			"all of them" if said == "" else said, str(staged)]
 	return H.result("gas_snap_by_marks_guard", ok, msg)
 

@@ -264,14 +264,16 @@ func _conduct_chunk(world: CellWorld, props: CellProps, sleep: ChunkSleep, chunk
 	## 0 <= min(k, clamp) <= clamp, so it is 0 wherever (clamp * diff) >> 22
 	## is; the bound leans on a rate that is not negative, as the law's own
 	## chain asks (every conductivity_q at 0 or above, which the test
-	## substance_data_conductivities_not_negative holds for the data). Where
-	## the clamp binds the test's product is the flux's own, and the same
-	## capacities and temperatures with a rate above the clamp are a state
-	## the law bounds, so the product stays in 64 bits as the law's does.
-	## For a pair let through, the conductivity of each of the two that has
-	## none this substep is formed (conductivity_of's statements in place;
-	## the walk writes nothing a conductivity reads, so formed late it is
-	## the snapshot's), counted in conductivities_formed, and the flux (5.3)
+	## substance_data_conductivities_not_negative holds for the data). The
+	## test's product stays in 64 bits, by the walk's own statements:
+	## clamp = cap[h] * cap[c] / (4 * (cap[h] + cap[c])) <= cap[h] / 4,
+	## and diff <= temp[h] = (energy[h] << 22) / cap[h] (temp[c] is not
+	## negative), so clamp * diff <= (energy[h] << 22) / 4, below the
+	## energy[h] << 22 the walk already forms for temp[h]. For a pair let
+	## through, the conductivity of each of the two that has none this
+	## substep is formed (conductivity_of's statements in place; the walk
+	## writes nothing a conductivity reads, so formed late it is the
+	## snapshot's), counted in conductivities_formed, and the flux (5.3)
 	## reads the clamp already formed:
 	##   diff  = temp[h] - temp[c]                                 TEMP, > 0
 	##   k     = min(cond[h], cond[c]) / (TICK_HZ * substeps)      FRAC per substep, floor

@@ -41,6 +41,7 @@ static func run_tests() -> Array:
 		_test_rebuild_is_the_reference_rebuild(),
 		_test_refresh_touched_is_the_reference(),
 		_test_form_counts(),
+		_test_refresh_reads_its_own_cell_alone(),
 	]
 
 
@@ -1100,3 +1101,109 @@ static func _test_form_counts() -> Dictionary:
 	var msg := ("expected the product's flood_cells 24 and 23 and list_refreshed 3, 1 and 0, the reference's five reads "
 		+ "0; got %s and %s") % [str(got), str(ref_got)]
 	return H.result("gas_field_form_counts", ok, msg)
+
+
+static func _own_cell_world(p: CellProps) -> CellWorld:
+	## The scene of gas_field_refresh_reads_its_own_cell_alone: 5 by 3, row
+	## 0 an iron wall holding nothing (0,0), air ONE as gas (1,0), water ONE
+	## as liquid (2,0), sand ONE as powder (3,0) and an iron body slot ONE
+	## (4,0); rows 1 and 2 air ONE as gas; every cell at ambient.
+	var w := CellWorld.new(5, 3)
+	w.mask[0] = CellWorld.MASK_WALL
+	w.wall_substance[0] = H.IRON
+	_add(w, 1, 0, H.AIR, ONE, GAS)
+	_add(w, 2, 0, H.WATER, ONE, LIQUID)
+	_add(w, 3, 0, H.SAND, ONE, POWDER)
+	_add(w, 4, 0, H.IRON, ONE, BODY)
+	for y in range(1, 3):
+		for x in range(5):
+			_add(w, x, y, H.AIR, ONE, GAS)
+	w.reset_energy_ambient(p)
+	return w
+
+
+static func _write_own_cell(w: CellWorld, cell: int) -> void:
+	## The writes of gas_field_refresh_reads_its_own_cell_alone to one cell,
+	## one to each kind of word a refresh reads: steam ONE / 4 added as gas
+	## with 1000 of energy (add_with_energy: a slot and the energy), sand
+	## ONE / 8 added as powder (add_portion), the mask turned (open to wall,
+	## wall to open) and the wall substance set to sand. The world has no
+	## writer for the mask and the wall substance: they are written into
+	## their arrays, as this suite's other tests write them.
+	w.add_with_energy(cell, H.STEAM, ONE / 4, GAS, 1000)
+	w.add_portion(cell, H.SAND, ONE / 8, POWDER)
+	w.mask[cell] = CellWorld.MASK_WALL if w.mask[cell] == CellWorld.MASK_OPEN else CellWorld.MASK_OPEN
+	w.wall_substance[cell] = H.SAND
+
+
+static func _seven_words(f: GasField, cell: int) -> Array:
+	## [kind, tau, capacity, quantity, density, perm, sole] of cell in f.
+	return [f.kind[cell], f.tau[cell], f.capacity[cell], f.quantity[cell], f.density[cell], f.perm[cell],
+		f.sole[cell]]
+
+
+static func _test_refresh_reads_its_own_cell_alone() -> Dictionary:
+	## The premise that rule W10 (GasPass._snapshot, pass-speed design 16.5)
+	## and refresh_touched (since round 1: it refreshes its list after the
+	## writes, not beside each) lean on: a refresh reads and writes its own
+	## cell alone. refresh_cell reads the cell's slots (count[cell] of them
+	## from cell * SLOTS), its mask, its energy, its wall substance (through
+	## thermal_mass) and its own cached kind, with the table; refresh_list
+	## reads the same words through its locals. So no write to another cell
+	## can move the cell's seven words (kind, tau, capacity, quantity,
+	## density, perm, sole). The scene is _own_cell_world: the kinds of its
+	## checked cells (0,0), (1,0), (2,0), (3,0), (4,0) and (2,1) are wall,
+	## free, closed (water ONE: room 0, liquid ONE >= LIQ_MIN_Q), pile
+	## (sand ONE >= POWDER_SOLID_Q), pile (the body's coverage ONE) and
+	## free: [3, 0, 2, 1, 1, 0]. For each checked cell, on a world of its
+	## own: a new field refreshes the cell (refresh_cell) and its seven
+	## words are kept; every other cell of the world is written by
+	## _write_own_cell (a slot and the energy, a powder slot, the mask, the
+	## wall substance); the cell is refreshed again by refresh_cell in the
+	## same field and by refresh_list ([cell], 1) in a new field: both give
+	## the kept words.
+	## The converse, that the scene is not empty: the cell itself then
+	## written by _write_own_cell and refreshed the two ways gives words
+	## other than the kept ones (its quantity grows by the steam's ONE / 4,
+	## and its mask turns).
+	## Break: refresh_cell and refresh_list's copy each writing quantity as
+	## q plus the next cell's slot count (count[(cell + 1) % cell_count]):
+	## every checked cell's next cell gains one or two slots from the
+	## writes, so every checked cell's quantity moves, and the test fails
+	## on the clause that compares the seven words; the converse still
+	## holds.
+	var p := H.make_props()
+	var checked := PackedInt32Array([0, 1, 2, 3, 4, 7])
+	var expected_kind := PackedInt32Array([GasField.KIND_WALL, GasField.KIND_FREE, GasField.KIND_CLOSED,
+		GasField.KIND_PILE, GasField.KIND_PILE, GasField.KIND_FREE])
+	var kinds := PackedInt32Array()
+	var moved := PackedStringArray()
+	var unmoved_by_self := PackedInt32Array()
+	for c in checked:
+		var w := _own_cell_world(p)
+		var f := GasField.new(w)
+		f.refresh_cell(w, p, c)
+		var kept := _seven_words(f, c)
+		kinds.append(f.kind[c])
+		for other in range(w.cell_count):
+			if other != c:
+				_write_own_cell(w, other)
+		f.refresh_cell(w, p, c)
+		var by_cell := _seven_words(f, c)
+		var g := GasField.new(w)
+		g.refresh_list(w, p, PackedInt32Array([c]), 1)
+		var by_list := _seven_words(g, c)
+		if by_cell != kept or by_list != kept:
+			moved.append("cell %d kept %s, by refresh_cell %s, by refresh_list %s" % [c, str(kept), str(by_cell),
+				str(by_list)])
+		_write_own_cell(w, c)
+		f.refresh_cell(w, p, c)
+		g.refresh_list(w, p, PackedInt32Array([c]), 1)
+		if _seven_words(f, c) == kept or _seven_words(g, c) == kept:
+			unmoved_by_self.append(c)
+	var ok := kinds == expected_kind and moved.is_empty() and unmoved_by_self.is_empty()
+	var msg := ("expected the checked cells' kinds %s, each cell's seven words unchanged by the writes to every other "
+		+ "cell (by refresh_cell and by refresh_list) and changed by a write to the cell itself; got kinds %s, "
+		+ "words moved by other cells' writes: %s; cells unmoved by their own write: %s") % [str(expected_kind),
+			str(kinds), "none" if moved.is_empty() else "; ".join(moved), str(unmoved_by_self)]
+	return H.result("gas_field_refresh_reads_its_own_cell_alone", ok, msg)

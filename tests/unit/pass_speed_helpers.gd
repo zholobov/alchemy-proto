@@ -220,7 +220,13 @@ static func sleepers_differ(a: ChunkSleep, b: ChunkSleep) -> String:
 	## "" when the two sleepers hold the same flags, else the first that
 	## differs, with its two values: changed, active, heat_active,
 	## neighbour_woken, heat_cycles, heat_ticks (ledger ruling PS-R18: the
-	## tick's hash holds none of them).
+	## tick's hash holds none of them). It compares every array
+	## ChunkSleep.begin_tick's walk writes (changed, active and
+	## neighbour_woken; the walk's counts, ticks and quiet_begin, are
+	## compared by the W8 test itself), and a new array the walk comes to
+	## write is added here in the same change: W8's test
+	## (chunk_sleep_quiet_fill_is_the_walk) compares no array of the two
+	## sleepers but through this function.
 	if a.changed != b.changed:
 		return "sleep.changed %s against %s" % [str(a.changed), str(b.changed)]
 	if a.active != b.active:

@@ -2159,10 +2159,10 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## arithmetic written out carries no line either: mul_div(a, b, c)
 	## written as the product and the quotient a * b / c in
 	## GasField.refresh_list (the tau, the density and the permeability),
-	## HeatPass._conduct_chunk (the conductivity), GasPooling._remove_surplus
-	## (a slot's share of the surplus) and GasPooling._deliver_fast (a
-	## portion's share of the give), so the list does not tell of those
-	## places. The gas field's
+	## HeatPass._conduct_chunk (the conductivity and the pair's clamp),
+	## GasPooling._remove_surplus (a slot's share of the surplus) and
+	## GasPooling._deliver_fast (a portion's share of the give), so the list
+	## does not tell of those places. The gas field's
 	## two refresh walks (round 1's rule W5): GasField.refresh_cell writes in
 	## place the sums of gas_quantity, density_index_of, _sole_gas,
 	## body_coverage, room with is_room_taking, powder_amount with

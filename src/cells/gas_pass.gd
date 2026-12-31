@@ -274,6 +274,11 @@ func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 			# (tests/unit/test_static_guards.gd) holds. Code that breaks either
 			# lean calls ChunkSleep.mark_all() after its writes: every chunk
 			# is then marked, and the next snapshot refreshes every cell.
+			# Last, the rule leans on a refresh reading and writing its own
+			# cell alone (GasField.refresh_cell and refresh_list read no word
+			# of a neighbour), as refresh_touched has leaned since round 1;
+			# gas_field_refresh_reads_its_own_cell_alone
+			# (tests/unit/test_gas_field.gd) holds it.
 			if by_marks_now and woken[c] == 1 and sleep.changed[c] == 0:
 				for x in range(cx * CellWorld.CHUNK, x_end):
 					_active_cells[_active_n] = row + x

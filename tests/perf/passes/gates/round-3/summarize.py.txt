@@ -31,21 +31,25 @@ The figures (a figure is the mean the probe prints):
 A take is read only when its log's "exit" line is "exit 0" (the probes exit
 0 whatever their own GATE lines say): a take whose probe exited otherwise, or
 left no exit line, is named in its row ("EXIT <status>: left out of the
-medians"), and a take whose figure is missing (its line not printed) is
-named "MISSING"; both are left out of the medians. No take is left out for
-its load. A take of a reader that reads a state hash and finds none is
-named "NO HASH". The trees' commits, read from the logs' head lines, are
-checked: start must begin with 0a534e6, base with 40d9f59, and each tree
-(head included) must have one commit over all its takes; a tree that does
-not is flagged "COMMIT CHECK".
+medians and the hash comparison"), and a take whose figure is missing (its
+line not printed) is named "MISSING"; both are left out of the medians. No
+take is left out for its load. The state hashes are compared over the takes
+read (exit 0) alone: where they are not one hash the block prints "STATE
+HASHES DIFFER" with each take's, and a take read of a reader that reads a
+state hash and finds none is named on a "NO HASH" line. The trees' commits,
+read from the logs' head lines, are checked: start must begin with 0a534e6,
+base with 40d9f59, and each tree (head included) must have one commit over
+all its takes; a tree that does not is flagged "COMMIT CHECK".
 
 The verdict: the count of a figure's takes is the least, over its trees, of
 the takes read. Below the gate's own number (six for M1 and M5, twelve for M2
 and M4), or where a take's load before it was above 3 (README.md, "How a
-figure is read"), or where the commit check flagged a tree, the block says
-INDICATIVE with its reasons and reads no ratio against its bound; else it
-prints whether the ratio is within the bound, the record's reading being the
-controller's.
+figure is read"), or where the commit check flagged a tree, or where the
+state hashes of the takes read differ, or where a take read printed no hash,
+the block says INDICATIVE with its reasons and reads no ratio against its
+bound; else it prints whether the ratio is within the bound, the record's
+reading being the controller's. So a figure whose takes did not all end in
+one state never reads "within the bound".
 
 Usage: python3 -B summarize.py.txt <logs folder> [m1|m2|m4|m5|all]"""
 import glob
@@ -208,15 +212,16 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
             commits[t].add(commit_of(text))
             status = exit_line(text)
             if status != "0":
-                shown = "EXIT %s: left out of the medians" % status
+                shown = "EXIT %s: left out of the medians and the hash comparison" % status
             elif v is None:
                 shown = "MISSING: left out of the medians"
             else:
                 shown = "%.3f" % v
                 vals[t].append(v)
-            if h is not None:
+            # A take that did not exit 0 is out of the hash comparison too.
+            if status == "0" and h is not None:
                 hashes.setdefault(h, []).append("r%d %s" % (r, t))
-            elif hashed(reader):
+            elif status == "0" and hashed(reader):
                 no_hash.append("r%d %s" % (r, t))
             print("  | %d | %s | %s | %s | %s | %s | %s | %s |" % (
                 r, order_of(text), t, commit_of(text), ld[0] if ld else "-", ld[-1] if ld else "-", status, shown))
@@ -237,6 +242,14 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
     for t in trees:
         print("  median %-5s %s" % (t, med(vals[t])))
     n = min(len(vals[t]) for t in trees)
+    # The hash reading, formed before the verdict's reasons: takes read that
+    # ended in different states, or a take read with no hash, make the
+    # figure indicative, so the verdict never reads green over them.
+    hash_why = []
+    if len(hashes) > 1:
+        hash_why.append("state hashes differ between takes")
+    if no_hash:
+        hash_why.append("a take printed no hash")
     if vals["head"] and vals["start"]:
         mh = statistics.median(vals["head"])
         ms = statistics.median(vals["start"])
@@ -254,6 +267,7 @@ def figure(gate, designed, trees, name, kind, reader, what, bound):
             why.append("load above 3 before a take")
         if flags:
             why.append("the commit check flagged a tree")
+        why.extend(hash_why)
         if why:
             print("  INDICATIVE (%s): no reading against the bound" % "; ".join(why))
         else:
