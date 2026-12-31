@@ -2167,17 +2167,24 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## the general functions act in a cell the condition hands to a direct
 	## entry, and the rest suite's differentials against
 	## ReferenceLiquidBridge (whose own copies of the general functions the
-	## change is made in too) hold the condition for the three changes tried:
-	## rest_crowd_of_laid_readbacks_three_ways for _take's test (an open
-	## cell under a sky cell taken for a sky cell) and for _enter_overflow's
-	## (an overflow entry entered in the cell before its own when that
-	## cell's merge names a key), rest_gas_painted_into_a_resting_cell for
-	## _enter_escaped's (an escaped entry entered in the cell before its
-	## own); ReferenceBridgeWalks makes the condition's tests in its own
-	## _enter_alone, so the differential against it holds none of them. A
-	## change that acts in a cell no scene of the rest suite lays fails no
-	## test of that suite while the condition is left (_take's test widened
-	## to the cell left of a sky cell: 42 of 42 passed, the hygiene plan's
+	## change is made in too) hold the condition for the changes tried:
+	## rest_direct_entries_beside_a_sky_cell_three_ways for _take's test
+	## widened to an open cell on any one of the four sides of a sky cell
+	## (left of, right of, below or above it; each side's cells take both
+	## direct entries there, and the side's two cells part in the was run:
+	## logs/task-1/mutation-<side>.log of the plan
+	## 2026-12-30-entry-condition-beside-sky, <side> left, right, below and
+	## above), rest_crowd_of_laid_readbacks_three_ways for _take's test
+	## widened below a sky cell too (an open cell under a sky cell taken for
+	## a sky cell) and for _enter_overflow's (an overflow entry entered in
+	## the cell before its own when that cell's merge names a key),
+	## rest_gas_painted_into_a_resting_cell for _enter_escaped's (an escaped
+	## entry entered in the cell before its own); ReferenceBridgeWalks makes
+	## the condition's tests in its own _enter_alone, so the differential
+	## against it holds none of them. A change that acts only in a cell no
+	## scene of the rest suite lays fails no test of that suite while the
+	## condition is left (as _take's test widened to the cell left of a sky
+	## cell did before the four sides had their scene: the hygiene plan's
 	## logs/task-2/mutation-14-condition-take.log), so there the marker
 	## alone tells of the copy. A marker has one of
 	## two forms (the round's rulings PS2-R6 and PS2-R19): `# In place:
