@@ -17,7 +17,9 @@ extends RefCounted
 ## field, and each tick ends with the touched cells refreshed, so no stale
 ## cache survives into the next tick, and with the spawn requests in their
 ## canonical order. The scratch lists are members with fill counts, grown
-## only upward (ruling R28).
+## only upward (ruling R28). Under rule W10 (snap_by_marks) the snapshot
+## does not refresh a chunk that only a neighbour's mark woke, while the
+## pass's chain of looks stands (_look).
 
 ## Diffusion moves a fiftieth of the smaller quantity of a pair per unit of
 ## mole fraction difference each tick: 0.2 per second over TICK_HZ (design
@@ -65,9 +67,32 @@ var diffusion_calls := 0
 ## (GasAdvection.pass_by_dead): a substep passes by a column segment with no
 ## live cell. false walks every segment, as before the rule.
 var pass_by_dead := true
+## Rule W10 (pass-speed design 2026-12-28, 16.5): the snapshot does not
+## refresh the cells of a chunk that only a neighbour's mark woke
+## (ChunkSleep.neighbour_woken 1 and changed 0) while the pass's chain of
+## looks stands (_look says what the chain is, _snapshot what the rule
+## leans on); it still lists them for the tick's sweeps. false refreshes
+## every active or changed chunk, as before the rule. Every result is the
+## same either way. Not state: nothing hashes or saves it.
+var snap_by_marks := true
+## Rule W10's count: the cells of the chunks the last snapshot passed by;
+## set to 0 at the head of every _snapshot, so a run that returns before
+## its snapshot (no chunk active) leaves the last snapshot's figure. Not
+## state: nothing hashes or saves it.
+var snap_passed := 0
 ## The world the field, advection and pooling were built for, told apart by
 ## identity, not size: a run on another world builds all three again.
 var _world: CellWorld = null
+## Rule W10's chain of looks (_look): whether no begin_tick has gone by
+## unseen since run last refreshed the field whole, and the record of the
+## last look, the world, the sleeper and the sleeper's ticks it was handed.
+## false when the pass is made; _start_chain alone sets it true, a look out
+## of sequence sets it false, and it then stays false until run next
+## refreshes a field whole. Kept with snap_by_marks on and off.
+var _chain_stands := false
+var _look_world: CellWorld = null
+var _look_sleep: ChunkSleep = null
+var _look_ticks := -1
 
 ## Cells of the active chunks, rows top-down and x ascending, listed by the
 ## snapshot for the tick's sweeps; _active_n filled.
@@ -102,8 +127,9 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 	## One gas tick (design 4.5): the ledger, same_sole_pairs, link_calls
 	## and diffusion_calls are cleared; a new world (another object than
 	## the last run's, whatever its size) gets a field refreshed whole, with
-	## a fresh advection and pooling; nothing happens while no chunk is
-	## active. Then the snapshot of the
+	## a fresh advection and pooling, and rule W10's chain of looks starts
+	## there (_start_chain); nothing happens while no chunk is active, but
+	## the chain's look (_look). Then the snapshot of the
 	## active and changed chunks, the pile links, advection, diffusion,
 	## trapping, a refresh of the touched cells, pooling, the sky reset, a
 	## last refresh and the canonical sort of the spawn requests (the trap
@@ -118,6 +144,7 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 		pooling = GasPooling.new()
 		field.refresh_all(world, props)
 		_world = world
+		_start_chain(world, sleep)
 	if _active_cells.size() < world.cell_count:
 		_active_cells.resize(world.cell_count)
 	if _tab_sub.size() < 2 * CellWorld.SLOTS:
@@ -126,6 +153,7 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 		_tab_solv.resize(2 * CellWorld.SLOTS)
 		_union.resize(2 * CellWorld.SLOTS)
 	if sleep.active_count() == 0:
+		_look(world, sleep)
 		return
 	_snapshot(world, props, sleep)
 	_links(world, props, sleep)
@@ -140,6 +168,54 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 	world.sort_spawn_requests()
 
 
+func _start_chain(world: CellWorld, sleep: ChunkSleep) -> void:
+	## Rule W10's chain of looks starts: run has just refreshed the field
+	## whole for a new world, so every cell's seven words are current. Sets
+	## the flag and writes the record as a look would (this world, this
+	## run's sleeper, its ticks), before the run's own look. Nothing else
+	## sets the flag. The timed double's run calls this where run does.
+	_chain_stands = true
+	_look_world = world
+	_look_sleep = sleep
+	_look_ticks = sleep.ticks
+
+
+func _look(world: CellWorld, sleep: ChunkSleep) -> void:
+	## A look of rule W10's chain: the head of every _snapshot, and run's
+	## return with no chunk active (the timed double's run calls this where
+	## run does); made with snap_by_marks on and off. A look that is not on
+	## the recorded world and the recorded sleeper, at the sleeper's ticks
+	## equal to the record's (a second look within one tick, or the first
+	## behind _start_chain) or one more, sets the flag false; then the
+	## record is written. Nothing here sets the flag true: a chain once
+	## broken stays broken until run next refreshes a field whole.
+	# What the chain keeps: while the flag stands, behind every look each
+	# cell's seven words in the field are current unless its chunk has been
+	# marked since the last begin_tick. Behind the whole refresh every word
+	# is current. From one look to the next in sequence, every write marks
+	# its cell's chunk: a mark the begin_tick between the two spent made
+	# that chunk active by its own mark, and the later look is then a
+	# snapshot, which refreshes it (a return with no chunk active says that
+	# begin_tick spent no mark); a mark that still stands is the exception
+	# named, and a snapshot refreshes that chunk as well. A cell of any
+	# other chunk has not been written since the earlier look, where its
+	# words were current, and the field's words are written by refreshes
+	# alone, each from the world as it then is.
+	# Why each clause: a begin_tick with no look behind it (ticks above the
+	# record's by more than one) may have spent a mark no snapshot saw, and
+	# the snapshot behind it refreshes the active and changed chunks alone,
+	# so it does not put right a chunk that sleeps then; ticks below the
+	# record's are no sequence; another sleeper's flags say nothing of the
+	# writes this one's marks told of; another world's cells are not the
+	# cells the words were read from.
+	if (_look_world != world or _look_sleep != sleep
+			or (sleep.ticks != _look_ticks and sleep.ticks != _look_ticks + 1)):
+		_chain_stands = false
+	_look_world = world
+	_look_sleep = sleep
+	_look_ticks = sleep.ticks
+
+
 func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## Step 1 of the tick (design 4.1): refreshes every cell of every chunk
 	## that is active (marked last tick, the sandbox's paint included) or
@@ -148,12 +224,21 @@ func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 	## bodies when a refresh changed a kind. The cells to refresh are listed
 	## in the same walk and refreshed by one GasField.refresh_list (rule W5:
 	## a refresh reads the world alone and writes its own cell, so refreshing
-	## after the walk gives what a refresh in the walk gave).
+	## after the walk gives what a refresh in the walk gave). The call is a
+	## look of rule W10's chain (_look). Under rule W10 (snap_by_marks;
+	## pass-speed design 2026-12-28, 16.5), while the chain stands behind
+	## that look, the cells of a chunk that only a neighbour's mark woke are
+	## listed for the sweeps and not refreshed; snap_passed counts them, from
+	## 0 at every call.
 	field.begin_tick()
 	_active_n = 0
 	_refresh_n = 0
 	if _refresh_cells.size() < world.cell_count:
 		_refresh_cells.resize(world.cell_count)
+	_look(world, sleep)
+	var by_marks_now := snap_by_marks and _chain_stands
+	snap_passed = 0
+	var woken := sleep.neighbour_woken
 	var w := world.width
 	for y in range(world.height):
 		var row := y * w
@@ -164,6 +249,37 @@ func _snapshot(world: CellWorld, props: CellProps, sleep: ChunkSleep) -> void:
 			if not active and sleep.changed[c] == 0:
 				continue
 			var x_end := mini((cx + 1) * CellWorld.CHUNK, w)
+			# Rule W10, why the words stand current: begin_tick gave the
+			# chunk neighbour_woken 1, so the chunk itself was not marked
+			# between the begin_tick before the last and the last; its
+			# changed is 0, so it has not been marked since. The chain stands
+			# behind this call's look, so the look before it was at this tick
+			# or at the one before, and by what the chain keeps (_look) every
+			# cell of the chunk had its seven words current behind that look,
+			# the chunk not being marked then, and has not been written
+			# since: a refresh would write the words again as they stand. The
+			# chunk is active (one neither active nor changed went by above),
+			# so its cells are listed for the sweeps as the walk below lists
+			# them. A chunk this tick's heat or powder marked is refreshed, as
+			# before the rule. The rule leans on every writer marking the
+			# chunk of each cell it writes, as exact sleeping does, and reads
+			# it more strictly: a write without its mark keeps the cell's
+			# seven words as they stood at its last refresh while its chunk is
+			# woken by a neighbour alone, where until this rule a mark next
+			# door had the cell refreshed. It leans as well on the props
+			# columns a refresh reads (density_q, heat_capacity_q,
+			# permeability_q, phase) not being written under a live sleeper,
+			# which the static guard
+			# guard_props_columns_written_by_cell_props_alone
+			# (tests/unit/test_static_guards.gd) holds. Code that breaks either
+			# lean calls ChunkSleep.mark_all() after its writes: every chunk
+			# is then marked, and the next snapshot refreshes every cell.
+			if by_marks_now and woken[c] == 1 and sleep.changed[c] == 0:
+				for x in range(cx * CellWorld.CHUNK, x_end):
+					_active_cells[_active_n] = row + x
+					_active_n += 1
+				snap_passed += x_end - cx * CellWorld.CHUNK
+				continue
 			for x in range(cx * CellWorld.CHUNK, x_end):
 				var cell := row + x
 				_refresh_cells[_refresh_n] = cell

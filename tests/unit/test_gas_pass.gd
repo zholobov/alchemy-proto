@@ -24,6 +24,7 @@ extends RefCounted
 ## moves 20_971 each way.
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
+const P := preload("res://tests/unit/pass_speed_helpers.gd")
 const ONE := FixedMath.FRAC_ONE
 const TEMP := FixedMath.TEMP_ONE
 const GAS := CellWorld.OWNER_GAS
@@ -100,6 +101,10 @@ static func run_tests() -> Array:
 		_test_link_calls_count(),
 		_test_diffusion_calls_count(),
 		_test_diffusion_one_way_pair(),
+		_test_snap_passed_count(),
+		_test_snap_by_marks_marked_write_exact(),
+		_test_snap_by_marks_guard(),
+		_test_snap_by_marks_under_heat_exact(),
 	]
 
 
@@ -2571,3 +2576,539 @@ static func _test_diffusion_calls_count() -> Dictionary:
 		+ "the rule on, same_sole_pairs [0, 0, 19, 0], the reference 0 behind every run; got %s, %s, reference %s") % [
 			str(got), str(passed), str(ref)]
 	return H.result("gas_diffusion_calls_count", ok, msg)
+
+
+static func _air_world(width: int, p: CellProps) -> CellWorld:
+	## width by 8 of air ONE at ambient: width / 8 chunks in a row, 64 cells
+	## each, no wall and no sky cell.
+	var w := CellWorld.new(width, 8)
+	H.fill_air(w, p)
+	return w
+
+
+static func _fresh_field(w: CellWorld, p: CellProps) -> GasField:
+	## A new field of w refreshed whole: what a pass's field equals when
+	## every word of it is current.
+	var f := GasField.new(w)
+	f.refresh_all(w, p)
+	return f
+
+
+static func _test_snap_passed_count() -> Dictionary:
+	## Rule W10's count (pass-speed design 16.5, its guard as ruled on
+	## 2026-12-31, PS3-R10): snap_passed is the cells of the chunks the last
+	## snapshot passed by, set to 0 at the head of every _snapshot. 24 by 8
+	## of air at ambient is three chunks in a row (x 0 to 7, 8 to 15, 16 to
+	## 23), 64 cells each, no sky cell; every cell holds air ONE at pressure
+	## ONE, so no run moves or marks anything (asserted: the sleeper's
+	## changed flags are the same behind each run as before it). Three
+	## passes, each on its own world and sleeper: a GasPass, a GasPass with
+	## snap_by_marks false from the start until run 8, and a TimedGasPass
+	## (the probes' double, whose run repeats GasPass.run and calls the
+	## pass's _start_chain, _look and _snapshot). The rule is on while the
+	## pass's chain of looks stands: it starts where run refreshes the field
+	## whole (run 1), and every later run here looks at the sleeper's ticks
+	## one more than the look before it.
+	## Run 1: mark_all, begin_tick (ticks 1, every chunk active by its own
+	## mark, none woken by a neighbour), run: 0; 192 cells refreshed.
+	## Run 2: cell 0 marked (chunk 0), begin_tick (active [1, 1, 0],
+	## neighbour_woken [0, 1, 0]), run: chunk 1 passed by, 64; chunk 0
+	## refreshed, 64.
+	## Run 3: begin_tick with nothing marked (no chunk active), run: it
+	## returns before its snapshot and the count holds run 2's 64; the
+	## double notes 0 cells refreshed.
+	## Run 4: cell 8 marked ((8, 0), chunk 1), begin_tick (active [1, 1, 1],
+	## neighbour_woken [1, 0, 1]), run: the look of run 3's return kept the
+	## chain, so chunks 0 and 2 are passed by, 128 (a fresh figure, not the
+	## 64 held); chunk 1 refreshed, 64.
+	## Run 5: cell 0 marked, begin_tick (active [1, 1, 0], neighbour_woken
+	## [0, 1, 0]), then cell 8 marked (chunk 1: woken by a neighbour and
+	## marked since), run: 0; chunks 0 and 1 refreshed, 128.
+	## Run 6: cell 0 marked, begin_tick (it spends run 5's mark of chunk 1
+	## as well: active [1, 1, 1], neighbour_woken [0, 0, 1]), run: chunk 2
+	## passed by, 64; 128 refreshed.
+	## Run 7: snap_by_marks false, cell 0 marked, begin_tick (active [1, 1,
+	## 0], neighbour_woken [0, 1, 0]), run: 0; 128 refreshed.
+	## Run 8: snap_by_marks true on all three passes, cell 0 marked,
+	## begin_tick (the same flags), run: the looks made with the switch
+	## false kept each chain (seven looks in sequence for the second pass,
+	## one for the others), so chunk 1 is passed by, 64, by the second pass
+	## as well; chunk 0 refreshed, 64.
+	## Expected [0, 64, 64, 128, 0, 64, 0, 64] for the pass and for the
+	## double, [0, 0, 0, 0, 0, 0, 0, 64] for the pass whose switch is false
+	## until run 8, the double's "refreshed" [192, 64, 0, 64, 128, 128, 128,
+	## 64] (the snapshot's own count of its refresh list), and behind every
+	## run the three fields equal (fields_differ).
+	## Break: GasPass.run's return with no chunk active making no look: run
+	## 4's look finds the sleeper's ticks 4 against the record's 2 and the
+	## chain is broken for good: runs 4, 6 and 8 read 0.
+	var p := H.make_props()
+	var passes: Array[GasPass] = [GasPass.new(), GasPass.new(), TimedGasPass.new()]
+	passes[1].snap_by_marks = false
+	var worlds: Array[CellWorld] = []
+	var sleeps: Array[ChunkSleep] = []
+	for _i in range(3):
+		worlds.append(_air_world(24, p))
+		sleeps.append(ChunkSleep.new(24, 8))
+	var all := -1
+	var none := -2
+	var before := PackedInt32Array([all, 0, none, 8, 0, 0, 0, 0])
+	var since := PackedInt32Array([none, none, none, none, 8, none, none, none])
+	var counts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array(), PackedInt32Array()]
+	var marking := 0
+	var parted := 0
+	for r in range(8):
+		for i in range(3):
+			var s := sleeps[i]
+			if r == 6:
+				passes[i].snap_by_marks = false
+			elif r == 7:
+				passes[i].snap_by_marks = true
+			if before[r] == all:
+				s.mark_all()
+			elif before[r] != none:
+				s.mark_cell(before[r])
+			s.begin_tick()
+			if since[r] != none:
+				s.mark_cell(since[r])
+			var flags := s.changed.duplicate()
+			passes[i].run(worlds[i], p, NO_SKY, s)
+			counts[i].append(passes[i].snap_passed)
+			if s.changed != flags:
+				marking += 1
+			if i > 0 and P.fields_differ(passes[0].field, passes[i].field) != "":
+				parted += 1
+	var refreshed: PackedInt64Array = (passes[2] as TimedGasPass).take()["refreshed"]
+	var expected := PackedInt32Array([0, 64, 64, 128, 0, 64, 0, 64])
+	var ok := (counts[0] == expected and counts[1] == PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 64])
+		and counts[2] == expected and refreshed == PackedInt64Array([192, 64, 0, 64, 128, 128, 128, 64])
+		and marking == 0 and parted == 0)
+	var msg := ("expected snap_passed [0, 64, 64, 128, 0, 64, 0, 64] for the pass and for its double, [0, 0, 0, 0, "
+		+ "0, 0, 0, 64] with the switch false until run 8, the double's refreshed [192, 64, 0, 64, 128, 128, 128, "
+		+ "64], no run marking and no field parting from the first pass's; got %s, %s and %s, refreshed %s, %d "
+		+ "runs marking, %d fields parted") % [str(counts[0]), str(counts[1]), str(counts[2]), str(refreshed),
+			marking, parted]
+	return H.result("gas_snap_passed_count", ok, msg)
+
+
+static func _snap_pair(p: CellProps, width: int) -> Dictionary:
+	## Two gas passes, the first with snap_by_marks true and the second with
+	## it false, each on its own world of _air_world(width, p) and its own
+	## sleeper, both run as runs 1 and 2 of gas_snap_passed_count (mark_all,
+	## begin_tick, run; cell 0 marked, begin_tick, run). Behind them each
+	## pass's chain of looks stands, its last look at the sleeper's ticks 2,
+	## and no chunk is marked (air at ambient: no run moves anything).
+	## Returns {"worlds", "sleeps", "passes"}, the rule's side first.
+	var worlds: Array[CellWorld] = []
+	var sleeps: Array[ChunkSleep] = []
+	var passes: Array[GasPass] = []
+	for i in range(2):
+		var w := _air_world(width, p)
+		var s := ChunkSleep.new(width, 8)
+		var gp := GasPass.new()
+		gp.snap_by_marks = i == 0
+		s.mark_all()
+		s.begin_tick()
+		gp.run(w, p, NO_SKY, s)
+		s.mark_cell(0)
+		s.begin_tick()
+		gp.run(w, p, NO_SKY, s)
+		worlds.append(w)
+		sleeps.append(s)
+		passes.append(gp)
+	return {"worlds": worlds, "sleeps": sleeps, "passes": passes}
+
+
+static func _steam(pair: Dictionary, x: int, y: int, mark: bool) -> int:
+	## The write of the rule's tests: steam ONE added as gas to (x, y) in
+	## both worlds of the pair, the cell's energy left as it stands; with
+	## mark, the cell marked on each world's sleeper. Returns the cell.
+	var worlds: Array[CellWorld] = pair["worlds"]
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	var c := worlds[0].idx(x, y)
+	for i in range(2):
+		worlds[i].add_portion(c, H.STEAM, ONE, GAS)
+		if mark:
+			sleeps[i].mark_cell(c)
+	return c
+
+
+static func _begin(pair: Dictionary, cell: int) -> void:
+	## begin_tick on both sleepers of the pair, cell marked on each first
+	## when it is 0 or above.
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	for s in sleeps:
+		if cell >= 0:
+			s.mark_cell(cell)
+		s.begin_tick()
+
+
+static func _snap(p: CellProps, pair: Dictionary, by_run: bool = false) -> void:
+	## _snapshot called directly on each pass of the pair with its own world
+	## and sleeper; with by_run, a whole run in its place (no sky cell).
+	var worlds: Array[CellWorld] = pair["worlds"]
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	var passes: Array[GasPass] = pair["passes"]
+	for i in range(2):
+		if by_run:
+			passes[i].run(worlds[i], p, NO_SKY, sleeps[i])
+		else:
+			passes[i]._snapshot(worlds[i], p, sleeps[i])
+
+
+static func _snap_said(witness: String, p: CellProps, worlds: Array[CellWorld], passes: Array[GasPass],
+		passed: int) -> String:
+	## "" when the two passes' fields are equal (fields_differ), each equals
+	## a new field's refresh_all of its world, the two worlds hash equal and,
+	## with passed 0 or above, the first pass's snap_passed is passed and
+	## the second's 0; else the witness's name and what it found.
+	var pair_said := P.fields_differ(passes[0].field, passes[1].field)
+	var on_said := P.fields_differ(passes[0].field, _fresh_field(worlds[0], p))
+	var off_said := P.fields_differ(passes[1].field, _fresh_field(worlds[1], p))
+	var hashes := worlds[0].state_hash() == worlds[1].state_hash()
+	var counted := passed < 0 or (passes[0].snap_passed == passed and passes[1].snap_passed == 0)
+	if pair_said == "" and on_said == "" and off_said == "" and hashes and counted:
+		return ""
+	return "%s: the rule's field against the other's '%s', against a fresh one '%s', the other's against a fresh one '%s', hashes equal %s, snap_passed %d / %d" % [
+		witness, pair_said, on_said, off_said, str(hashes), passes[0].snap_passed, passes[1].snap_passed]
+
+
+static func _stale_cells(f: GasField, fresh: GasField) -> PackedInt32Array:
+	## The cells in which one of the seven words of f (kind, tau, capacity,
+	## quantity, density, perm, sole) is not fresh's, ascending.
+	var cells := PackedInt32Array()
+	for cell in range(f.cell_count):
+		if (f.kind[cell] != fresh.kind[cell] or f.tau[cell] != fresh.tau[cell]
+				or f.capacity[cell] != fresh.capacity[cell] or f.quantity[cell] != fresh.quantity[cell]
+				or f.density[cell] != fresh.density[cell] or f.perm[cell] != fresh.perm[cell]
+				or f.sole[cell] != fresh.sole[cell]):
+			cells.append(cell)
+	return cells
+
+
+static func _seven_words(f: GasField, cell: int) -> Array:
+	## [kind, tau, capacity, quantity, density, perm, sole] of cell in f.
+	return [f.kind[cell], f.tau[cell], f.capacity[cell], f.quantity[cell], f.density[cell], f.perm[cell],
+		f.sole[cell]]
+
+
+static func _test_snap_by_marks_marked_write_exact() -> Dictionary:
+	## A write with its mark is refreshed as with rule W10 off (pass-speed
+	## design 16.7), and one without it is passed by. Each witness is a new
+	## pair (_snap_pair: 24 by 8 of air at ambient, three chunks in a row,
+	## the rule's pass and a pass with snap_by_marks false, each with its
+	## own world and sleeper, both run twice: the first pass's chain stands,
+	## its last look at ticks 2, nothing marked). The write is steam ONE
+	## added as gas to (12, 3), a cell of chunk 1, its energy left at 1378.
+	## The snapshot is then called directly, so that nothing moves the
+	## steam before the fields are read.
+	## The cell's seven words before the write: kind free, tau ONE, capacity
+	## ONE (room ONE: gas takes none), quantity ONE, density 1258 (air's
+	## mass 1258 over ONE, at tau ONE), perm ONE, sole air. Behind a refresh
+	## of the written cell: thermal mass 301 + 314 = 615, e_ambient(615) =
+	## (615 * 293 * 65536) >> 22 = 2815, tau = 2815 * ONE / 1378 =
+	## 2_142_047 (1378 * 2_142_047 = 2_951_740_766, 674 short of 2815 *
+	## ONE); capacity (ONE * 2_142_047) >> 20 = 2_142_047; quantity 2 ONE;
+	## density: mass 1258 + 629 = 1887, mean 1887 * ONE / (2 ONE) = 943,
+	## (943 * 2_142_047) >> 20 = 1926; sole -1 (two gas portions); kind and
+	## perm as before (a write of gas moves neither).
+	## marked_before: the write marked, then cell 0 marked, begin_tick
+	## (ticks 3, active [1, 1, 1], neighbour_woken [0, 0, 1]), the
+	## snapshot: chunk 1 is active by its own mark and is refreshed (the
+	## rule passes chunk 2 by, which nothing wrote). The two fields are
+	## equal and each equals a new field's refresh_all of its world.
+	## marked_since: cell 0 marked, begin_tick (ticks 3, active [1, 1, 0],
+	## neighbour_woken [0, 1, 0]), then the write with its mark (changed
+	## [0, 1, 0]), the snapshot: chunk 1 is woken by a neighbour and marked
+	## since, so it is refreshed. The same equalities.
+	## unmarked_is_passed_by: cell 0 marked, begin_tick, the write with no
+	## mark, the snapshot: chunk 1 is woken by a neighbour alone and not
+	## marked, so the rule's pass passes its 64 cells by and keeps the
+	## cell's words as they stood, while the second pass refreshes them: the
+	## second's field equals a fresh one, and the first's differs from a
+	## fresh one in (12, 3) and in no other cell, by tau, capacity,
+	## quantity, density and sole. This witness shows the scene reaches a
+	## cell the rule passes by, and is the test that tells of a writer that
+	## does not mark.
+	## Break: the rule's test reading neighbour_woken alone (not changed):
+	## marked_since's chunk 1 is passed by, and the rule's field differs
+	## from the other's by tau.
+	var p := H.make_props()
+	var found := PackedStringArray()
+	var before := _snap_pair(p, 24)
+	_steam(before, 12, 3, true)
+	_begin(before, 0)
+	_snap(p, before)
+	found.append(_snap_said("marked_before", p, before["worlds"], before["passes"], -1))
+	var since := _snap_pair(p, 24)
+	_begin(since, 0)
+	_steam(since, 12, 3, true)
+	_snap(p, since)
+	found.append(_snap_said("marked_since", p, since["worlds"], since["passes"], -1))
+	var unmarked := _snap_pair(p, 24)
+	_begin(unmarked, 0)
+	var c := _steam(unmarked, 12, 3, false)
+	_snap(p, unmarked)
+	var uw: Array[CellWorld] = unmarked["worlds"]
+	var up: Array[GasPass] = unmarked["passes"]
+	var fresh := _fresh_field(uw[0], p)
+	var stale := _stale_cells(up[0].field, fresh)
+	var kept := _seven_words(up[0].field, c)
+	var current := _seven_words(fresh, c)
+	var off_said := P.fields_differ(up[1].field, _fresh_field(uw[1], p))
+	var unmarked_ok := (stale == PackedInt32Array([c]) and off_said == ""
+		and kept == [GasField.KIND_FREE, ONE, ONE, ONE, 1258, ONE, H.AIR]
+		and current == [GasField.KIND_FREE, 2_142_047, 2_142_047, 2 * ONE, 1926, ONE, -1]
+		and up[0].snap_passed == 64 and up[1].snap_passed == 0)
+	var said := ""
+	for line in found:
+		if line != "":
+			said += line + "; "
+	var ok := said == "" and unmarked_ok
+	var msg := ("expected marked_before and marked_since to give equal fields, each equal to a fresh one; "
+		+ "unmarked_is_passed_by: the rule's field stale in cell %d alone, its words [0, ONE, ONE, ONE, 1258, ONE, "
+		+ "1] against a fresh [0, 2142047, 2142047, 2 ONE, 1926, ONE, -1], the other's field equal to a fresh one, "
+		+ "snap_passed 64 / 0; got %s; unmarked_is_passed_by stale cells %s, words %s against %s, the other's "
+		+ "against a fresh one '%s', snap_passed %d / %d") % [c, "the first two as expected" if said == "" else said,
+			str(stale), str(kept), str(current), off_said, up[0].snap_passed, up[1].snap_passed]
+	return H.result("gas_snap_by_marks_marked_write_exact", ok, msg)
+
+
+static func _test_snap_by_marks_guard() -> Dictionary:
+	## Rule W10's chain of looks, clause by clause (pass-speed design 16.5,
+	## its guard as ruled on 2026-12-31, PS3-R10): the rule is on while
+	## every begin_tick of the sleeper since run refreshed the field whole
+	## has had a look of the pass behind it (a snapshot, or a run's return
+	## with no chunk active) on that world and that sleeper. Each witness
+	## breaks the chain one way, with a write whose mark is no longer in
+	## the flags the snapshot reads and whose chunk is then woken by a
+	## neighbour alone: the rule must be off, so the rule's pass refreshes
+	## the written cell as the pass with snap_by_marks false does. Each is a
+	## new pair (_snap_pair, run twice, the last look at ticks 2) and ends
+	## with the two fields equal, each equal to a new field's refresh_all of
+	## its world, the two worlds hashing equal and, but for load, snap_passed
+	## 0 in both. The write is steam ONE added to a cell, as in
+	## gas_snap_by_marks_marked_write_exact.
+	## two_begin_ticks: the write to (12, 3) marked, begin_tick (ticks 3:
+	## the mark spent with no look behind it), cell 0 marked, begin_tick
+	## (ticks 4, active [1, 1, 0], neighbour_woken [0, 1, 0]), the snapshot:
+	## ticks 4 against the record's 2.
+	## other_sleeper: the write to (12, 3) marked on each pair's sleeper;
+	## the snapshot is handed a second sleeper of the same size, made (every
+	## chunk marked), stepped by two begin_ticks (nothing active), cell 0
+	## marked and a third begin_tick: ticks 3, one more than the record's,
+	## neighbour_woken [0, 1, 0] (asserted).
+	## missed_begin_tick, twice, by the snapshot and by whole runs: 32 by 8,
+	## four chunks in a row. The write to (3, 3), chunk 0, marked;
+	## begin_tick (ticks 3, the mark spent with no look); cell 24 marked
+	## (chunk 3), begin_tick (ticks 4, active [0, 0, 1, 1]), a look: the
+	## chain breaks (4 against 2), and chunk 0 sleeps, so neither pass
+	## refreshes it; cell 8 marked (chunk 1), begin_tick (ticks 5, active
+	## [1, 1, 1, 0], neighbour_woken [1, 0, 1, 0]), a look, one tick behind
+	## the last: the chain stays broken, so chunk 0 is refreshed. A rule
+	## that looked one look back alone would pass chunk 0 by here and keep
+	## its stale words. By whole runs the steam, once seen, diffuses and is
+	## pooled in both worlds alike: the hashes are equal.
+	## second_world_twice: a second world for each pass, air at ambient with
+	## steam ONE in (20, 3), chunk 2, never marked. Cell 0 marked,
+	## begin_tick (ticks 3, active [1, 1, 0]), the snapshot handed the
+	## second world: the chain breaks (another world), chunks 0 and 1 are
+	## refreshed from it and chunk 2 keeps the first world's words; cell 8
+	## marked, begin_tick (ticks 4, active [1, 1, 1], neighbour_woken [1,
+	## 0, 1]), the snapshot handed the second world again, in sequence with
+	## the last look: the chain stays broken, chunk 2 is refreshed, and the
+	## field equals a fresh one of the second world.
+	## load: the write to (12, 3) marked; a new pass (snap_by_marks as
+	## before) and a new sleeper on the same world, the sleeper's
+	## construction marks spent by a begin_tick, cell 0 marked, a second
+	## begin_tick (active [1, 1, 0], neighbour_woken [0, 1, 0]), a whole
+	## run: the new pass refreshes its new field whole, so its chain starts
+	## on current words, and its first snapshot may pass chunk 1 by.
+	## Break: the look without its sleeper clause: other_sleeper's chunk 1
+	## is passed by, and the rule's field differs from the other's by tau.
+	var p := H.make_props()
+	var found := PackedStringArray()
+	var pair := _snap_pair(p, 24)
+	_steam(pair, 12, 3, true)
+	_begin(pair, -1)
+	_begin(pair, 0)
+	_snap(p, pair)
+	found.append(_snap_said("two_begin_ticks", p, pair["worlds"], pair["passes"], 0))
+	pair = _snap_pair(p, 24)
+	_steam(pair, 12, 3, true)
+	var worlds: Array[CellWorld] = pair["worlds"]
+	var passes: Array[GasPass] = pair["passes"]
+	var staged := true
+	for i in range(2):
+		var s2 := ChunkSleep.new(24, 8)
+		s2.begin_tick()
+		s2.begin_tick()
+		s2.mark_cell(0)
+		s2.begin_tick()
+		staged = staged and s2.ticks == 3 and s2.neighbour_woken == PackedInt32Array([0, 1, 0])
+		passes[i]._snapshot(worlds[i], p, s2)
+	found.append(_snap_said("other_sleeper", p, worlds, passes, 0))
+	for by_run: bool in [false, true]:
+		pair = _snap_pair(p, 32)
+		_steam(pair, 3, 3, true)
+		_begin(pair, -1)
+		_begin(pair, 24)
+		_snap(p, pair, by_run)
+		_begin(pair, 8)
+		var sleeps: Array[ChunkSleep] = pair["sleeps"]
+		staged = staged and sleeps[0].neighbour_woken == PackedInt32Array([1, 0, 1, 0])
+		_snap(p, pair, by_run)
+		found.append(_snap_said("missed_begin_tick by %s" % ("runs" if by_run else "the snapshot"), p,
+			pair["worlds"], pair["passes"], 0))
+	pair = _snap_pair(p, 24)
+	passes = pair["passes"]
+	var firsts: Array[ChunkSleep] = pair["sleeps"]
+	var seconds: Array[CellWorld] = []
+	for _i in range(2):
+		var second := _air_world(24, p)
+		second.add_portion(second.idx(20, 3), H.STEAM, ONE, GAS)
+		seconds.append(second)
+	for mark: int in [0, 8]:
+		_begin(pair, mark)
+		for i in range(2):
+			passes[i]._snapshot(seconds[i], p, firsts[i])
+	staged = staged and firsts[0].neighbour_woken == PackedInt32Array([1, 0, 1])
+	found.append(_snap_said("second_world_twice", p, seconds, passes, 0))
+	pair = _snap_pair(p, 24)
+	_steam(pair, 12, 3, true)
+	worlds = pair["worlds"]
+	var loaded: Array[GasPass] = []
+	for i in range(2):
+		var gp := GasPass.new()
+		gp.snap_by_marks = i == 0
+		var s3 := ChunkSleep.new(24, 8)
+		s3.begin_tick()
+		s3.mark_cell(0)
+		s3.begin_tick()
+		staged = staged and s3.neighbour_woken == PackedInt32Array([0, 1, 0])
+		gp.run(worlds[i], p, NO_SKY, s3)
+		loaded.append(gp)
+	found.append(_snap_said("load", p, worlds, loaded, -1))
+	var said := ""
+	for line in found:
+		if line != "":
+			said += line + "; "
+	var ok := said == "" and staged
+	var msg := ("expected each of two_begin_ticks, other_sleeper, missed_begin_tick (by the snapshot and by runs), "
+		+ "second_world_twice and load to give equal fields, each equal to a fresh one, equal hashes and, but for "
+		+ "load, snap_passed 0 / 0, the flags staged as derived; got %s, staged %s") % [
+			"all of them" if said == "" else said, str(staged)]
+	return H.result("gas_snap_by_marks_guard", ok, msg)
+
+
+static func _test_snap_by_marks_under_heat_exact() -> Dictionary:
+	## Rule W10 against its off road under a real writer (pass-speed design
+	## 16.7): the heat pass's own _apply writes cells of a chunk that a
+	## neighbour's mark wakes in every tick. Two sides, the second's gas
+	## pass with snap_by_marks false, each its own world, sleeper, heat pass
+	## and gas pass: 24 by 8 of air at ambient (three chunks in a row) with
+	## a 3 by 3 block of iron wall centred on (20, 4), in chunk 2, at
+	## ambient but for its centre, raised to 800 degrees (E_IRON 800 =
+	## (907_749 * 800 * 65536) >> 22 = 11_346_862) with its mark. Forty
+	## ticks, each: cell 8 marked ((8, 0), chunk 1), begin_tick, the heat
+	## pass's run (no burner cell, no boundary cell), the gas pass's run (no
+	## sky cell). Behind the first tick steam ONE is put into cell 8 and the
+	## cell set to ambient for what it holds (e_ambient(301 + 314) = 2815):
+	## the write whose mark is the next tick's own mark of cell 8. Asserts:
+	## behind every tick the two fields equal (fields_differ) and the two
+	## worlds' hashes equal; behind the last tick each field equal to a new
+	## field's refresh_all of its world; and the first gas pass's
+	## snap_passed 0 behind tick 1 and 64 behind tick 2.
+	## Tick 1: every chunk is active by the sleeper's construction marks and
+	## none is woken by a neighbour: 0. The heat run moves energy from the
+	## centre to its four iron neighbours and nothing else (iron beside
+	## iron: rate = clamp = 907_749 / 8 = 113_468, the difference about 507
+	## degrees; every other pair is a tie, or iron beside air at ambient,
+	## (75 * 216) >> 22 = 0), and _apply marks chunk 2. The gas run finds
+	## air ONE at ambient in every open cell and marks nothing.
+	## Tick 2: begin_tick finds chunk 1 (cell 8) and chunk 2 (the apply)
+	## marked: every chunk active, neighbour_woken [1, 0, 0]. The heat run
+	## writes cells of chunk 2 alone (the block's iron and now the air
+	## beside it; the steam's cell at ambient beside air at ambient gives
+	## nothing: temperatures (2815 << 22) / 615 = 19_198_318 and
+	## 19_201_830, clamp 301 * 615 / (4 * 916) = 50, (50 * 3512) >> 22 = 0),
+	## so at the snapshot chunk 0 is woken by a neighbour alone and not
+	## marked: its 64 cells are passed by. Chunk 2 is active by its own mark
+	## and marked again, and is refreshed.
+	## The steam is what gives a cell of the chunk passed by work in the
+	## tick's sweeps (the scene without it has no pile, no mixed pair and no
+	## closed cell, and the sweeps then read nothing of the list of active
+	## cells that moves anything): in tick 2 the diffusion forms the pair
+	## (7, 0)-(8, 0) from (7, 0), a cell of chunk 0, by its right side (from
+	## (8, 0) the left pair is formed only when chunk 0 sleeps); scale =
+	## ((ONE * ONE) >> 20) / 50 = 20_971, the steam's mole fractions 0 and
+	## ONE / 2, so (20_971 * 524_288) >> 20 = 10_485 of steam goes left and
+	## as much air right. A snapshot that left the cells of a chunk it
+	## passes by off the list would not form that pair, and the two worlds
+	## would part behind tick 2.
+	## Why the mutation shows: with _apply marking nothing, tick 1 leaves
+	## chunk 2 unmarked, so in tick 2 it is woken by chunk 1's mark alone
+	## (neighbour_woken [1, 0, 1]) and still unmarked at the snapshot, while
+	## heat_active has the heat pass visit it: the iron beside the centre,
+	## some 63 degrees above ambient, gives the air beside the block
+	## (75 * about 4_150_000) >> 22 = 74 quanta a pair, with no mark. The
+	## first side's snapshot passes chunk 2 by and keeps those cells' tau;
+	## the second side's refreshes it.
+	## Break: HeatPass._apply without its sleep.mark_cell(cell): behind tick
+	## 2 the two fields differ by tau.
+	var p := H.make_props()
+	var worlds: Array[CellWorld] = []
+	var sleeps: Array[ChunkSleep] = []
+	var heats: Array[HeatPass] = []
+	var gases: Array[GasPass] = []
+	for i in range(2):
+		var w := CellWorld.new(24, 8)
+		for y in range(3, 6):
+			for x in range(19, 22):
+				var cell := w.idx(x, y)
+				w.mask[cell] = CellWorld.MASK_WALL
+				w.wall_substance[cell] = H.IRON
+		H.fill_air(w, p)
+		var s := ChunkSleep.new(24, 8)
+		var hot := w.idx(20, 4)
+		w.energy[hot] = w.energy_at(w.thermal_mass(hot, p), 800 * TEMP)
+		s.mark_cell(hot)
+		var gp := GasPass.new()
+		gp.snap_by_marks = i == 0
+		worlds.append(w)
+		sleeps.append(s)
+		heats.append(HeatPass.new())
+		gases.append(gp)
+	var centre := worlds[0].energy[worlds[0].idx(20, 4)]
+	var steam_energy := 0
+	var diff := ""
+	var passed := PackedInt32Array()
+	var tick := 0
+	while diff == "" and tick < 40:
+		for i in range(2):
+			sleeps[i].mark_cell(8)
+			sleeps[i].begin_tick()
+			heats[i].run(worlds[i], p, NO_SKY, NO_SKY, sleeps[i])
+			gases[i].run(worlds[i], p, NO_SKY, sleeps[i])
+		tick += 1
+		passed.append(gases[0].snap_passed)
+		var field := P.fields_differ(gases[0].field, gases[1].field)
+		var hashes := worlds[0].state_hash() == worlds[1].state_hash()
+		if field != "" or not hashes:
+			diff = "tick %d: the fields %s, the hashes %s" % [tick,
+				"equal" if field == "" else "differ by " + field, "equal" if hashes else "differ"]
+		if tick == 1:
+			for i in range(2):
+				worlds[i].add_portion(8, H.STEAM, ONE, GAS)
+				worlds[i].set_ambient(8, p)
+			steam_energy = worlds[0].energy[8]
+	var on_fresh := P.fields_differ(gases[0].field, _fresh_field(worlds[0], p))
+	var off_fresh := P.fields_differ(gases[1].field, _fresh_field(worlds[1], p))
+	var ok := (diff == "" and tick == 40 and centre == 11_346_862 and steam_energy == 2815
+		and passed.slice(0, 2) == PackedInt32Array([0, 64]) and on_fresh == "" and off_fresh == "")
+	var msg := ("expected the centre at 11346862, the steam's cell at 2815, the two sides equal behind each of 40 "
+		+ "ticks, each field equal to a fresh one behind the last, the rule's snap_passed 0 behind tick 1 and 64 "
+		+ "behind tick 2; got the centre at %d, the steam's cell at %d, %s after %d ticks, against a fresh one "
+		+ "'%s' and '%s', snap_passed %s") % [centre, steam_energy,
+			"no difference" if diff == "" else diff, tick, on_fresh, off_fresh, str(passed)]
+	return H.result("gas_snap_by_marks_under_heat_exact", ok, msg)

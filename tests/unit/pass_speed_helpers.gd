@@ -21,9 +21,9 @@ extends RefCounted
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 ## The keys of run_pair's passed, one a rule that passes work by: w1 to w4
-## of round 1, then w6 (rule W6), w7 (rule W7), w8 (rule W8) and w9 (rule
-## W9).
-const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7", "w8", "w9"]
+## of round 1, then w6 (rule W6), w7 (rule W7), w8 (rule W8), w9 (rule W9)
+## and w10 (rule W10).
+const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7", "w8", "w9", "w10"]
 
 
 static func no_passed() -> Dictionary:
@@ -40,9 +40,9 @@ static func set_rules(t: CellTick, on: bool) -> void:
 	## own passes and its sleeper: round 1's four, then round 3's (W6
 	## PowderPass.head_return, W7 PowderPass.skip_unheld, W8
 	## ChunkSleep.quiet_fill, on the tick's sleeper: a loaded tick has a new
-	## sleeper, so the call is made again on it; W9 HeatPass.relax_by_marks).
-	## The advection's own switch
-	## is not written: the gas pass writes it from pass_by_dead before every
+	## sleeper, so the call is made again on it; W9 HeatPass.relax_by_marks;
+	## W10 GasPass.snap_by_marks). The advection's own switch is not
+	## written: the gas pass writes it from pass_by_dead before every
 	## advection run.
 	t.powder.pass_by_empty = on
 	t.powder.head_return = on
@@ -50,6 +50,7 @@ static func set_rules(t: CellTick, on: bool) -> void:
 	t.sleep.quiet_fill = on
 	t.gas.pass_by_dead = on
 	t.gas.sole_first = on
+	t.gas.snap_by_marks = on
 	t.heat.by_marks = on
 	t.heat.relax_by_marks = on
 
@@ -73,10 +74,14 @@ static func set_references(t: CellTick) -> void:
 	## relaxation is the product's, rule W9 included), the powder pass by
 	## ReferencePowderPass (reverse_units, pass_by_empty, head_return,
 	## skip_unheld: its run is the product's, rules W6 and W7 included) and
-	## the gas pass by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
-	## ReferenceGasField, a ReferenceGasAdvection and a ReferenceGasPooling,
-	## and the gas pass writes its advection's pass_by_dead before every
-	## advection run; its links and diffusion are the round's-start walks)
+	## the gas pass by ReferenceGasPass (sole_first, pass_by_dead,
+	## snap_by_marks; its first run makes a ReferenceGasField, a
+	## ReferenceGasAdvection and a ReferenceGasPooling, and the gas pass
+	## writes its advection's pass_by_dead before every advection run; its
+	## links and diffusion are the round's-start walks; its snapshot is the
+	## product's, but its run makes its field before GasPass.run's test of
+	## the world, so GasPass._start_chain is never called in it and rule
+	## W10 passes nothing by in a reference, whatever the switch holds)
 	## and, when the tick has a solver, the bridge by ReferenceBridgeWalks
 	## made on the tick's world and props (its apply's two walks and its
 	## build's blob the round's-start walks, the blob's displacement law
@@ -105,6 +110,7 @@ static func set_references(t: CellTick) -> void:
 	var gas := ReferenceGasPass.new()
 	gas.sole_first = t.gas.sole_first
 	gas.pass_by_dead = t.gas.pass_by_dead
+	gas.snap_by_marks = t.gas.snap_by_marks
 	t.gas = gas
 	if t.solver != null:
 		t.bridge = ReferenceBridgeWalks.new(t.world, t.props)
@@ -277,8 +283,9 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## pass_by_empty is false too, so _find_holders flags every chunk and W7
 	## passes nothing by whatever skip_unheld holds; the stop holds an off
 	## run whose W1 is on. It stops too when the off run's
-	## sleep.quiet_begin is not 0 (rule W8 filled the off run's flags). With
-	## `was`
+	## sleep.quiet_begin is not 0 (rule W8 filled the off run's flags), or
+	## its gas.snap_passed is not 0 (rule W10 passed a chunk by in the off
+	## run's snapshot). With `was`
 	## (round 2's third tick, R2-L6: the scene built a third time,
 	## set_references, every rule on: the tick the round started from),
 	## `was` is stepped with the pair and, behind the pair's
@@ -295,7 +302,11 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## on.gas.same_sole_pairs; w4 off.heat.visited_chunks -
 	## on.heat.visited_chunks; w7 on.powder.substeps_begun -
 	## on.powder.substeps_walked (the on run's substeps whose walks rule W7
-	## passed by). On every tick, the world changed or not, it adds to
+	## passed by); w10 on.gas.snap_passed, only when some chunk was active
+	## this tick (the tick's gas pass made its snapshot: it returns before
+	## the snapshot when no chunk is active, and the count then still holds
+	## an earlier snapshot's figure). On every tick, the world changed or
+	## not, it adds to
 	## passed w6 off.powder.substeps_begun - on.powder.substeps_begun (rule
 	## W6 acts in a tick with no chunk active, where nothing changes: the
 	## substeps the on run did not begin; an off run whose W6 is on reads 0
@@ -353,6 +364,8 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 				off.powder.substeps_begun]
 		if what == "" and off.sleep.quiet_begin != 0:
 			what = "the off run's sleep.quiet_begin is %d, not 0" % off.sleep.quiet_begin
+		if what == "" and off.gas.snap_passed != 0:
+			what = "the off run's gas.snap_passed is %d, not 0" % off.gas.snap_passed
 		if what != "":
 			out["diff_tick"] = tick
 			out["what"] = what
@@ -382,6 +395,8 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 			passed["w3"] += on.gas.same_sole_pairs
 			passed["w4"] += off.heat.visited_chunks - on.heat.visited_chunks
 			passed["w7"] += on.powder.substeps_begun - on.powder.substeps_walked
+			if on.sleep.active_count() > 0:
+				passed["w10"] += on.gas.snap_passed
 		before = hw_on
 		if until_asleep and on.sleep.active_count() == 0:
 			out["asleep_tick"] = tick

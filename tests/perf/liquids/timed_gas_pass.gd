@@ -6,11 +6,14 @@ extends GasPass
 ## tests/perf/liquids/bridge_probe.gd and idle_probe.gd, not a test and
 ## not a pass of its own. run is GasPass.run statement for statement,
 ## with the microsecond clock read between its steps; every step is the
-## base class's method, unchanged, and beside the clock the run reads
-## two things only, the chunks the snapshot is about to refresh and
-## whether it changed a kind (a walk of the chunks' flags and a copy of
-## the kinds, a few microseconds), so that the tick's own figure for the
-## pass stays the pass's. The probes hold the copy to the original: a
+## base class's method, unchanged (the start of rule W10's chain of
+## looks and the look of a run that returns with no chunk active among
+## them: _start_chain and _look, called where GasPass.run calls them),
+## and beside the clock the run reads two things only, the count of the
+## cells the snapshot refreshed (the pass's own _refresh_n behind it) and
+## whether it changed a kind (a copy of the kinds, a few microseconds),
+## so that the tick's own figure for the pass stays the pass's. The
+## probes hold the copy to the original: a
 ## scene run with the timed passes ends at the state hash of the same
 ## scene run with the passes themselves. Display code: the probes divide
 ## the integers for printing.
@@ -23,10 +26,12 @@ extends GasPass
 ## (GasPooling.run), "sky" (_reset_sky) and "sort". The counts a run:
 ## "active_cells", the cells the snapshot listed for the sweeps;
 ## "refreshed", the cells it refreshed (those of the active and of the
-## changed chunks); "rebuilt", 1 when a refresh of it changed a cell's
-## kind, so that it rebuilt the bodies; and, taken by count() behind a
-## run, outside every clock, "closed", the listed cells of kind closed
-## as the run left them, each of which the trap reads.
+## changed chunks, less those of the chunks rule W10 passed by: the
+## snapshot's own count of its refresh list); "rebuilt", 1 when a refresh
+## of it changed a cell's kind, so that it rebuilt the bodies; and, taken
+## by count() behind a run, outside every clock, "closed", the listed
+## cells of kind closed as the run left them, each of which the trap
+## reads.
 
 ## The spans and counts of every run since the last take, by name.
 var spans: Dictionary[String, PackedInt64Array] = {}
@@ -48,19 +53,6 @@ func _note(span: String, value: int) -> void:
 	spans[span] = held
 
 
-func _refreshed(world: CellWorld, sleep: ChunkSleep) -> int:
-	## The cells the snapshot is about to refresh: those of the chunks
-	## that are active or changed.
-	var cells := 0
-	for c in range(sleep.chunk_count):
-		if sleep.active[c] == 0 and sleep.changed[c] == 0:
-			continue
-		var x0 := (c % sleep.chunks_x) * CellWorld.CHUNK
-		var y0 := (c / sleep.chunks_x) * CellWorld.CHUNK
-		cells += (mini(x0 + CellWorld.CHUNK, world.width) - x0) * (mini(y0 + CellWorld.CHUNK, world.height) - y0)
-	return cells
-
-
 func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep: ChunkSleep) -> void:
 	ledger.clear()
 	same_sole_pairs = 0
@@ -72,6 +64,7 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 		pooling = GasPooling.new()
 		field.refresh_all(world, props)
 		_world = world
+		_start_chain(world, sleep)
 	if _active_cells.size() < world.cell_count:
 		_active_cells.resize(world.cell_count)
 	if _tab_sub.size() < 2 * CellWorld.SLOTS:
@@ -84,13 +77,14 @@ func run(world: CellWorld, props: CellProps, sky_cells: PackedInt32Array, sleep:
 				"refreshed", "rebuilt"]:
 			_note(span, 0)
 		_swept = false
+		_look(world, sleep)
 		return
 	_swept = true
-	var refreshed := _refreshed(world, sleep)
 	var kinds := field.kind.duplicate()
 	var t0 := Time.get_ticks_usec()
 	_snapshot(world, props, sleep)
 	var t1 := Time.get_ticks_usec()
+	var refreshed := _refresh_n
 	var rebuilt := 0 if field.kind == kinds else 1
 	var t2 := Time.get_ticks_usec()
 	_links(world, props, sleep)
