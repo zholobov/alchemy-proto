@@ -1,0 +1,7 @@
+pack of .superpowers/sdd/2026-12-31-entry-terms-hygiene at head 51cb34be
+files in the folder: 137 (6585469 bytes)
+already in the tree by their bytes, not packed: 7 (98125 bytes)
+compiled Python, left out: 0
+packed: 130 (6487344 bytes) and _MANIFEST.tsv
+archive: 2026-12-31-entry-terms-hygiene.tar.xz, 209496 bytes, sha256 a6d849cc090f3d064e732fb30782eefd7d3317f05c63d814affcf7fcbc90d1e1
+expected 130, unpacked 130: missing 0, unexpected 0, differing 0; the manifest unpacked equal: True
