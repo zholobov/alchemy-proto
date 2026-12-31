@@ -76,6 +76,8 @@ static func run_tests() -> Array:
 		_test_soak_twin_pour(),
 		_test_soak_timed_doubles_in_step(),
 		_test_soak_reference_tick_is_the_references(),
+		_test_soak_set_rules_writes_every_switch(),
+		_test_soak_set_references_carries_every_switch(),
 	]
 
 
@@ -1168,3 +1170,108 @@ static func _test_soak_reference_tick_is_the_references() -> Dictionary:
 			str(bridges), str(carried), str(adv_ref), str(pooling_ref), str(field_ref), str(same), str(ref_counts), clamped,
 			P.said(r)]
 	return H.result("soak_reference_tick_is_the_references", ok, msg)
+
+
+## The switches of the rules W1 to W4 and W6 to W10 as "<member of the
+## tick>.<switch>", in set_rules' order: W1 PowderPass.pass_by_empty, W6
+## PowderPass.head_return, W7 PowderPass.skip_unheld, W8
+## ChunkSleep.quiet_fill, W2 GasPass.pass_by_dead, W3 GasPass.sole_first,
+## W10 GasPass.snap_by_marks, W4 HeatPass.by_marks, W9
+## HeatPass.relax_by_marks.
+const SWITCHES: PackedStringArray = ["powder.pass_by_empty", "powder.head_return", "powder.skip_unheld",
+	"sleep.quiet_fill", "gas.pass_by_dead", "gas.sole_first", "gas.snap_by_marks", "heat.by_marks",
+	"heat.relax_by_marks"]
+
+
+static func _switch_holder(t: CellTick, member: String) -> Object:
+	## The member of the tick a switch of SWITCHES stands on.
+	if member == "powder":
+		return t.powder
+	if member == "sleep":
+		return t.sleep
+	if member == "gas":
+		return t.gas
+	return t.heat
+
+
+static func _switches(t: CellTick) -> PackedInt32Array:
+	## Each switch of SWITCHES as the tick holds it, 1 for true, 0 else.
+	var read := PackedInt32Array()
+	for entry in SWITCHES:
+		var parts := entry.split(".")
+		read.append(1 if _switch_holder(t, parts[0]).get(parts[1]) == true else 0)
+	return read
+
+
+static func _test_soak_set_rules_writes_every_switch() -> Dictionary:
+	## The harness's set_rules (plan R3-L6; ruling PS3-R6 as amended; the
+	## round's coverage audit, Task 9) writes every switch of the rules W1
+	## to W4 and W6 to W10 (SWITCHES) on the tick's own passes and its
+	## sleeper. Every off run of the soak's pairs is made by set_rules(t,
+	## false), and a switch it left out could hide there: rule W7's switch
+	## acts only with W1's on, so an off run whose skip_unheld stood on
+	## behaves as one with it off, and no scene parts (Task 1, mutation 6,
+	## `logs/task-1/mut-6-set-rules-without-skip-unheld.log`: 12 of 12). A
+	## tick of P.vessel_tick(24, 16): each switch is true when its object is
+	## made, so the new tick reads [1, 1, 1, 1, 1, 1, 1, 1, 1]; behind
+	## set_rules(t, false) every switch reads 0, [0, 0, 0, 0, 0, 0, 0, 0,
+	## 0]; behind set_rules(t, true) on the same tick every one reads 1
+	## again, so each is written with the value handed and not a constant.
+	## Break: set_rules not writing powder.skip_unheld (the off reading [0,
+	## 0, 1, 0, 0, 0, 0, 0, 0]).
+	var t := P.vessel_tick(24, 16)
+	var made := _switches(t)
+	P.set_rules(t, false)
+	var off := _switches(t)
+	P.set_rules(t, true)
+	var on := _switches(t)
+	var all_on := PackedInt32Array([1, 1, 1, 1, 1, 1, 1, 1, 1])
+	var ok := made == all_on and off == PackedInt32Array([0, 0, 0, 0, 0, 0, 0, 0, 0]) and on == all_on
+	var msg := ("expected the switches %s at [1, 1, 1, 1, 1, 1, 1, 1, 1] as made, [0, 0, 0, 0, 0, 0, 0, 0, 0] behind "
+		+ "set_rules(t, false) and [1, 1, 1, 1, 1, 1, 1, 1, 1] behind set_rules(t, true); got %s, %s and %s") % [
+			str(SWITCHES), str(made), str(off), str(on)]
+	return H.result("soak_set_rules_writes_every_switch", ok, msg)
+
+
+static func _test_soak_set_references_carries_every_switch() -> Dictionary:
+	## The harness's set_references (plan R3-L6; the round's coverage audit,
+	## Task 9) carries every switch of the rules W1 to W4 and W6 to W10 on
+	## a pass to the reference it puts in that pass's place, each from its
+	## own member. No soak scene reads a carried switch: the third tick of
+	## every pair is made by set_references followed by set_rules(t, true),
+	## and soak_reference_tick_is_the_references reads pass_by_empty,
+	## sole_first and pass_by_dead alone. For each switch of SWITCHES in
+	## turn, a new tick of P.vessel_tick(24, 16) (no solver; every switch
+	## true as made) with that switch alone set false, then
+	## set_references(t): the tick's heat, powder and gas passes are now a
+	## ReferenceHeatPass, a ReferencePowderPass and a ReferenceGasPass, each
+	## made with every switch true and handed the replaced pass's switches,
+	## and the sleeper is the tick's own (set_references makes no sleeper,
+	## so quiet_fill keeps what it held). Each reading is 1 but at that
+	## switch, 0 there: nine rows, each as derived (a switch not carried
+	## reads 1 in its own row; one carried from another member reads that
+	## member's 1 in its own row and 0 in the other's).
+	## Break: set_references not carrying heat.relax_by_marks (the ninth
+	## row reads [1, 1, 1, 1, 1, 1, 1, 1, 1]).
+	var good := 0
+	var first_bad := ""
+	var refs := 0
+	for k in range(SWITCHES.size()):
+		var t := P.vessel_tick(24, 16)
+		var parts := SWITCHES[k].split(".")
+		_switch_holder(t, parts[0]).set(parts[1], false)
+		P.set_references(t)
+		if t.heat is ReferenceHeatPass and t.powder is ReferencePowderPass and t.gas is ReferenceGasPass:
+			refs += 1
+		var want := PackedInt32Array([1, 1, 1, 1, 1, 1, 1, 1, 1])
+		want[k] = 0
+		var read := _switches(t)
+		if read == want:
+			good += 1
+		elif first_bad == "":
+			first_bad = "%s false: %s" % [SWITCHES[k], str(read)]
+	var ok := good == 9 and refs == 9
+	var msg := ("expected the nine rows each 1 but at its own switch (%s), the passes the references in all nine; "
+		+ "got %d rows as derived, the first other %s, the references in %d") % [str(SWITCHES), good,
+			"none" if first_bad == "" else first_bad, refs]
+	return H.result("soak_set_references_carries_every_switch", ok, msg)

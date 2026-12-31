@@ -110,6 +110,8 @@ static func run_tests() -> Array:
 		_test_heat_relax_by_marks_hot_boundary_exact(),
 		_test_heat_clamped_pairs_count(),
 		_test_heat_clamped_pairs_are_the_reference_pairs(),
+		_test_heat_clamped_cell_let_through_is_the_reference(),
+		_test_heat_relaxed_cells_second_run_in_a_tick(),
 	]
 
 
@@ -2419,6 +2421,48 @@ static func _test_heat_relaxed_cells_count() -> Dictionary:
 	return H.result("heat_relaxed_cells_count", ok, msg)
 
 
+static func _test_heat_relaxed_cells_second_run_in_a_tick() -> Dictionary:
+	## Rule W9's guard, its ticks clause on the side heat_relax_by_marks_guard
+	## does not lay (the round's coverage audit, Task 9): the record's ticks
+	## must be exactly one less than the sleeper's, so a second relaxation
+	## within one tick, which finds the ticks equal, has the rule off and
+	## weighs every listed cell (HeatPass._relax's comment: "a second call
+	## within one tick finds the ticks equal and the rule off"). The scene of
+	## heat_relaxed_cells_count: 24 by 8 of air at ambient, three chunks in a
+	## row, the bottom row's 24 cells listed, one pass with relax_by_marks
+	## true (as made) and one sleeper; no run moves or marks anything. Run 1:
+	## mark_all, begin_tick (ticks 1), run: no record, 24. Run 2: begin_tick
+	## (ticks 2, nothing active or marked), run: the record at ticks 1 = 2 -
+	## 1, the rule on, every chunk passed by: 0. Run 3: no begin_tick, run:
+	## the record at ticks 2, the sleeper at 2, not one less: the rule off,
+	## 24. Run 4: begin_tick (ticks 3), run: the record run 3 wrote at ticks
+	## 2 = 3 - 1, the rule on: 0. Expected [24, 0, 24, 0].
+	## Break: the ticks clause taking the record at the sleeper's ticks as
+	## well as one less: run 3 finds the rule on and reads 0.
+	var p := H.make_props()
+	var w := _air_world(24, 8, p)
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPass.new()
+	var bottom := _row(w, 7)
+	var counts := PackedInt32Array()
+	s.mark_all()
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	var ok := counts == PackedInt32Array([24, 0, 24, 0]) and s.ticks == 3
+	var msg := "expected relaxed_cells [24, 0, 24, 0] and the sleeper's ticks 3; got %s and %d" % [str(counts),
+		s.ticks]
+	return H.result("heat_relaxed_cells_second_run_in_a_tick", ok, msg)
+
+
 static func _relax_scene(p: CellProps, iron: bool) -> CellWorld:
 	## 24 by 8 of air at ambient, three chunks in a row; with iron, (20, 7)
 	## an iron wall in place of its air, at ambient (cap 907_749, energy
@@ -3054,3 +3098,80 @@ static func _test_heat_clamped_pairs_are_the_reference_pairs() -> Dictionary:
 		+ "14] and [2, 32], and the witnesses [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]; got differences %s, counts %s, "
 		+ "witnesses %s, laws %s") % [str(diffs), str(counts), str(seen), str(laws)]
 	return H.result("heat_clamped_pairs_are_the_reference_pairs", ok, msg)
+
+
+static func _clamped_then_through(hp: HeatPass) -> Array:
+	## The scene of heat_clamped_cell_let_through_is_the_reference: 4 by 4
+	## (one chunk), an iron wall at (0, 1) at ambient (E_IRON_293), air ONE
+	## at (1, 1) at ambient (E_AIR_293) and air ONE at (2, 1) at E_AIR_373,
+	## every other cell empty (thermal mass 0). One run of hp on a new
+	## sleeper with every chunk active and heat-active. Returns [the world,
+	## the sleeper, [clamped_pairs, conductivities_formed] behind the run].
+	var p := H.make_props()
+	var w := CellWorld.new(4, 4)
+	_wall(w, w.idx(0, 1), H.IRON, E_IRON_293)
+	_lay(w, Vector2i(1, 1), H.AIR, ONE, CellWorld.OWNER_GAS, E_AIR_293)
+	_lay(w, Vector2i(2, 1), H.AIR, ONE, CellWorld.OWNER_GAS, E_AIR_373)
+	var s := H.all_active(w)
+	hp.run(w, p, NONE, NONE, s)
+	return [w, s, PackedInt32Array([hp.clamped_pairs, hp.conductivities_formed])]
+
+
+static func _test_heat_clamped_cell_let_through_is_the_reference() -> Dictionary:
+	## Form F10 (pass-speed design 2026-12-28, 16.6) on the path its other
+	## scenes do not lay (the task review of Task 5, Minor 2; the round's
+	## coverage audit, Task 9): a cell that stands in a pair the clamp's
+	## test puts out and then, later in the same substep, in a pair it lets
+	## through. The pair put out forms no conductivity and sets no
+	## conductivity stamp, so the later pair forms the cell's conductivity
+	## itself. A new HeatPass and a new ReferenceHeatPass, each on its own
+	## copy of _clamped_then_through's scene, one run of one cycle. The
+	## walk takes the chunk's cells row by row, x ascending, and lists each
+	## cell's right pair, then its down pair (one chunk: no pair crosses in
+	## from a chunk the pass does not visit); a pair with an empty cell is
+	## out at the thermal-mass test and counted nowhere, which settles row
+	## 0 and every pair below row 1. At (0, 1) its right pair (0, 1)-(1, 1)
+	## comes first: the wall, thermal mass (8_252_293 * 115_343) >> 20 =
+	## 907_749, at temperature (4_155_788 << 22) / 907_749 = 19_202_046,
+	## against air at (1378 << 22) / 301 = 19_201_830, difference 216; the
+	## clamp 907_749 * 301 / (4 * 908_050) = 273_232_449 / 3_632_200 = 75,
+	## and (75 * 216) >> 22 = 16_200 >> 22 = 0: put out, clamped_pairs 1, no
+	## conductivity formed. At (1, 1) its right pair (1, 1)-(2, 1): (2, 1)
+	## at (1754 << 22) / 301 = 24_441_226, difference 5_239_396, the clamp
+	## 301 * 301 / (4 * 602) = 90_601 / 2408 = 37, and (37 * 5_239_396) >>
+	## 22 = 193_857_652 >> 22 = 46: let through; the conductivity of (2, 1),
+	## then of (1, 1), each ((ONE * 20_971) >> 20) * ONE / ONE = 20_971 for
+	## air ONE, conductivities_formed 2; k = 20_971 / 10 = 2097 above the
+	## clamp, so q = 46. (2, 1)'s own pairs hold an empty cell. Behind the
+	## run: the wall 4_155_788, (1, 1) 1378 + 46 = 1424, (2, 1) 1754 - 46 =
+	## 1708; the product's [clamped_pairs, conductivities_formed] [1, 2],
+	## the reference's [0, 0] (its walk counts neither); the two worlds and
+	## sleepers alike (PassSpeedHelpers.worlds_differ: energies, the hash
+	## and the flags). The passes are new because a pass that formed the
+	## cell's conductivity in an earlier substep holds the same value while
+	## the cell's slots stand: only a new scratch, whose conductivities are
+	## 0, or a changed cell shows a stamp set where none was formed.
+	## Break: a pair put out setting both its cells' conductivity stamps
+	## without forming their conductivities: at (1, 1)-(2, 1) the stamp of
+	## (1, 1) stands, its conductivity is the new scratch's 0, so k =
+	## min(20_971, 0) / 10 = 0 and nothing moves: (1, 1) 1378 and (2, 1)
+	## 1754 in the product against 1424 and 1708 in the reference, and
+	## conductivities_formed reads 1.
+	var got := _clamped_then_through(HeatPass.new())
+	var ref := _clamped_then_through(ReferenceHeatPass.new())
+	var wa: CellWorld = got[0]
+	var wb: CellWorld = ref[0]
+	var diff := P.worlds_differ(wa, wb, got[1], ref[1])
+	var energies := PackedInt64Array([wa.energy[wa.idx(0, 1)], wa.energy[wa.idx(1, 1)], wa.energy[wa.idx(2, 1)]])
+	var ref_energies := PackedInt64Array([wb.energy[wb.idx(0, 1)], wb.energy[wb.idx(1, 1)],
+		wb.energy[wb.idx(2, 1)]])
+	var counts: PackedInt32Array = got[2]
+	var ref_counts: PackedInt32Array = ref[2]
+	var want := PackedInt64Array([4_155_788, 1424, 1708])
+	var ok := (diff == "" and energies == want and ref_energies == want and counts == PackedInt32Array([1, 2])
+		and ref_counts == PackedInt32Array([0, 0]))
+	var msg := ("expected the worlds alike, the wall, (1, 1) and (2, 1) at [4155788, 1424, 1708] in both, the "
+		+ "product's [clamped_pairs, conductivities_formed] [1, 2] and the reference's [0, 0]; got %s, %s and %s, "
+		+ "counts %s and %s") % ["alike" if diff == "" else diff, str(energies), str(ref_energies), str(counts),
+			str(ref_counts)]
+	return H.result("heat_clamped_cell_let_through_is_the_reference", ok, msg)

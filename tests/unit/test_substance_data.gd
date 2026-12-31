@@ -18,6 +18,7 @@ static func run_tests() -> Array:
 		_test_viscosity_loaded(),
 		_test_share_pace_is_mercury(),
 		_test_conductivities_not_negative(),
+		_test_densities_not_negative(),
 	]
 
 
@@ -490,3 +491,50 @@ static func _test_conductivities_not_negative() -> Dictionary:
 		+ "conductivity_q below 0; got %d loaded, %d rows, below 0: %s") % [paths.size(), paths.size() + 1, loaded,
 			p.size(), str(below)]
 	return {"name": "substance_data_conductivities_not_negative", "pass": ok, "msg": msg}
+
+
+static func _test_densities_not_negative() -> Dictionary:
+	## A guard of data (pass-speed design 2026-12-28, 16.6; the round's
+	## coverage audit, Task 9): two proofs of the round that a mutation can
+	## be shown by no state lean on a density that is not negative. Form
+	## F11 (GasAdvection._rise_column): the copy's test "no gas above"
+	## (density[u] <= 0) dropped fails no test, because a field's density
+	## and a parcel's weight are each a sum or a shift of density_q times a
+	## figure not below 0, so with density[u] at 0 every weight is at least
+	## 0 and every slot is skipped (Task 6, mutation 5); a row below 0 makes
+	## a weight below 0 against a density of 0, which the mutation would
+	## hand to mul_div as its divisor. Form F12 (PowderPass._speed_walk):
+	## the full test `mass >= rho` made `>` fails no test, because at mass
+	## equal to rho the verdict's quotient is 0 (Task 7, mutation 24a, as
+	## the controller's correction to its record words it); a row below 0
+	## lets a portion of density 0 meet a full target that holds a powder of
+	## that row, so lighter, and room-taking matter whose floored masses sum
+	## to exactly 0, where the mutation divides by 0. The registry as a
+	## substance table, built as the autoload builds it
+	## (CellProps.from_substances over SUBSTANCE_PATHS, as
+	## substance_data_conductivities_not_negative builds it): every listed
+	## resource loads, the table has a row for each and the empty row 0,
+	## and no row of density_q is below 0 (the rows below 0, by name, are
+	## none).
+	## Break: a row with a negative density (a substance authored at
+	## -1_000_000 ppm of density added to the table: its name is listed).
+	var registry := load("res://src/substance/substance_registry.gd")
+	var paths: Array = registry.SUBSTANCE_PATHS
+	var defs: Array = [null]
+	var loaded := 0
+	for path in paths:
+		var d := load(path) as SubstanceDef
+		if d != null:
+			loaded += 1
+		defs.append(d)
+	var p := CellProps.from_substances(defs)
+	var below := PackedStringArray()
+	for id in range(p.size()):
+		if p.density_q[id] < 0:
+			below.append(p.names[id])
+	var ok := (paths.size() > 0 and loaded == paths.size() and p.size() == paths.size() + 1
+		and p.density_q.size() == p.size() and below == PackedStringArray())
+	var msg := ("expected every one of the %d listed resources loaded, a table of %d rows and no row of "
+		+ "density_q below 0; got %d loaded, %d rows, below 0: %s") % [paths.size(), paths.size() + 1, loaded,
+			p.size(), str(below)]
+	return {"name": "substance_data_densities_not_negative", "pass": ok, "msg": msg}

@@ -105,6 +105,7 @@ static func run_tests() -> Array:
 		_test_snap_by_marks_marked_write_exact(),
 		_test_snap_by_marks_guard(),
 		_test_snap_by_marks_under_heat_exact(),
+		_test_snap_reference_never_starts_chain(),
 	]
 
 
@@ -3112,3 +3113,59 @@ static func _test_snap_by_marks_under_heat_exact() -> Dictionary:
 		+ "'%s' and '%s', snap_passed %s") % [centre, steam_energy,
 			"no difference" if diff == "" else diff, tick, on_fresh, off_fresh, str(passed)]
 	return H.result("gas_snap_by_marks_under_heat_exact", ok, msg)
+
+
+static func _test_snap_reference_never_starts_chain() -> Dictionary:
+	## Rule W10 in a reference (pass-speed design 16.5, its guard as ruled on
+	## 2026-12-31, PS3-R10; the round's coverage audit, Task 9): only run's
+	## whole refresh of a new world starts the chain of looks, and
+	## ReferenceGasPass.run makes its field and takes the world as its own
+	## before GasPass.run's test of the world, so the chain never starts in a
+	## reference and the rule passes nothing by there, whatever its switch
+	## holds: the soak's third tick is the round's start for this rule. A
+	## GasPass and a ReferenceGasPass, each with snap_by_marks true (as
+	## made), each on its own world of _air_world(24, p) (three chunks in a
+	## row, 64 cells each, air ONE at ambient: no run moves or marks
+	## anything) and its own sleeper, run as runs 1 and 2 of
+	## gas_snap_passed_count. Run 1: mark_all, begin_tick (ticks 1, every
+	## chunk active by its own mark, none woken by a neighbour), run: the
+	## GasPass refreshes its field whole, starts its chain (the record at
+	## ticks 1) and looks at ticks 1, in sequence; the reference makes its
+	## field whole in its own run, GasPass.run finds the world its own and
+	## starts no chain, and the snapshot's look finds no record and leaves
+	## the flag false, as made; no chunk is woken: 0 for both. Run 2: cell 0
+	## marked (chunk 0), begin_tick (ticks 2, active [1, 1, 0],
+	## neighbour_woken [0, 1, 0]), run: the GasPass's look at ticks 2, one
+	## more than the record's, on the recorded world and sleeper: its chain
+	## stands and chunk 1 is passed by, 64; the reference's flag is false and
+	## chunk 1 is refreshed, 0. Behind each run the two fields are equal
+	## (fields_differ). Expected snap_passed [0, 64] and [0, 0].
+	## Break: a look that finds no record starting the chain (the
+	## reference's first snapshot makes such a look): the reference reads
+	## [0, 64].
+	var p := H.make_props()
+	var passes: Array[GasPass] = [GasPass.new(), ReferenceGasPass.new()]
+	var worlds: Array[CellWorld] = []
+	var sleeps: Array[ChunkSleep] = []
+	for _i in range(2):
+		worlds.append(_air_world(24, p))
+		sleeps.append(ChunkSleep.new(24, 8))
+	var counts: Array[PackedInt32Array] = [PackedInt32Array(), PackedInt32Array()]
+	var parted := PackedStringArray()
+	for r in range(2):
+		for i in range(2):
+			if r == 0:
+				sleeps[i].mark_all()
+			else:
+				sleeps[i].mark_cell(0)
+			sleeps[i].begin_tick()
+			passes[i].run(worlds[i], p, NO_SKY, sleeps[i])
+			counts[i].append(passes[i].snap_passed)
+		parted.append(P.fields_differ(passes[0].field, passes[1].field))
+	var is_ref := passes[1] is ReferenceGasPass and passes[1].field is ReferenceGasField
+	var ok := (is_ref and counts[0] == PackedInt32Array([0, 64]) and counts[1] == PackedInt32Array([0, 0])
+		and parted == PackedStringArray(["", ""]))
+	var msg := ("expected snap_passed [0, 64] for the GasPass and [0, 0] for the ReferenceGasPass, its field a "
+		+ "ReferenceGasField, the two fields equal behind both runs; got %s and %s, the reference's %s, fields %s") % [
+			str(counts[0]), str(counts[1]), str(is_ref), str(parted)]
+	return H.result("gas_snap_reference_never_starts_chain", ok, msg)
