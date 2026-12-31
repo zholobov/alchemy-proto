@@ -600,7 +600,7 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	## the blobs) queued on both for the next tick, which falls into the
 	## cells the slab's settling left empty, and the pair run until asleep
 	## again or for 60 ticks. Asserts: no difference in either part, the
-	## first part asleep (asleep_tick at 0 or above), and w1, w6 and w8
+	## first part asleep (asleep_tick at 0 or above), and w1, w6, w8 and w9
 	## above 0 over both. Why W1 passes work by: the slab lies in the
 	## vessel's bottom chunk rows; the chunks above and beside it that its
 	## marks wake hold no powder, and the rest rule passes them by. Why W6 does: the first
@@ -610,7 +610,15 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	## does: the tick whose passes find no chunk active is a tick whose
 	## begin_tick found no chunk marked (a marked chunk is active by its own
 	## mark, and nothing inside a tick writes active), so the on run's
-	## sleeper filled there (quiet_begin 1). fast["flood_cells"]
+	## sleeper filled there (quiet_begin 1). Why W9 does: from the pair's
+	## second tick on, each tick's heat run follows the one of the tick
+	## before on the same world, sleeper and list (the vessel's boundary
+	## cells, its edge walls and sky cells, which ring the vessel), so the
+	## on run's guard holds; a boundary cell whose chunk is neither active
+	## nor marked when the relaxation runs (in the tick whose passes find no
+	## chunk active, every one whose chunk the heat run's own conduction did
+	## not mark) is passed by there and weighed by the off run.
+	## fast["flood_cells"]
 	## above 0 in the first part (_flooded; the gas pass's first run, which
 	## makes its field, is the first part's).
 	## Break: left_sleeps and up_sleeps of HeatPass._conduct_chunk on the
@@ -620,7 +628,8 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	## or set_rules not writing powder.head_return: w6 reads 0 over both
 	## parts; or set_rules not writing sleep.quiet_fill: the first part
 	## stops at the tick it falls asleep, the off run's sleep.quiet_begin
-	## 1.
+	## 1; or set_rules not writing heat.relax_by_marks: w9 reads 0 over both
+	## parts.
 	var on := _thin_pour()
 	var off := _off(_thin_pour())
 	var was := _was(_thin_pour())
@@ -635,9 +644,10 @@ static func _test_soak_sleeps_and_wakes() -> Dictionary:
 	_add_passed(sum, r1)
 	_add_passed(sum, r2)
 	var ok: bool = (r1["diff_tick"] == -1 and r2["diff_tick"] == -1 and r1["asleep_tick"] >= 0 and int(sum["w1"]) > 0
-		and int(sum["w6"]) > 0 and int(sum["w8"]) > 0 and _was_clean(r1) and _was_clean(r2) and _flooded(r1))
-	var msg := "expected no difference in either part or its third tick, every form's count 0 in the third, the first asleep, w1, w6 and w8 above 0 over both and flood_cells above 0 in the first; got first %s; second %s; w1 over both %d, w6 %d, w8 %d" % [
-		P.said(r1), P.said(r2), sum["w1"], sum["w6"], sum["w8"]]
+		and int(sum["w6"]) > 0 and int(sum["w8"]) > 0 and int(sum["w9"]) > 0 and _was_clean(r1) and _was_clean(r2)
+		and _flooded(r1))
+	var msg := "expected no difference in either part or its third tick, every form's count 0 in the third, the first asleep, w1, w6, w8 and w9 above 0 over both and flood_cells above 0 in the first; got first %s; second %s; w1 over both %d, w6 %d, w8 %d, w9 %d" % [
+		P.said(r1), P.said(r2), sum["w1"], sum["w6"], sum["w8"], sum["w9"]]
 	return H.result("soak_sleeps_and_wakes", ok, msg)
 
 
@@ -782,7 +792,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 	## (form F2's count; TimedGasPass calls advection.run as a unit) and
 	## powder.substeps_begun and powder.substeps_walked (the counts of
 	## rules W6 and W7; TimedPowderPass.run calls the pass's
-	## _returns_at_head and _begin_substep) and
+	## _returns_at_head and _begin_substep) and heat.relaxed_cells (the count
+	## of rule W9; TimedHeatPass.run calls _relax as a unit) and
 	## gas.link_calls and gas.diffusion_calls (the counts of form F4's
 	## links and of form F8, which TimedGasPass.run resets as GasPass.run
 	## does) and gas.pooling.fast_deliveries (the count of form F4's
@@ -923,6 +934,8 @@ static func _test_soak_timed_doubles_in_step() -> Dictionary:
 		elif plain.heat.conductivities_formed != timed.heat.conductivities_formed:
 			diff = "heat.conductivities_formed %d against %d" % [plain.heat.conductivities_formed,
 				timed.heat.conductivities_formed]
+		elif plain.heat.relaxed_cells != timed.heat.relaxed_cells:
+			diff = "heat.relaxed_cells %d against %d" % [plain.heat.relaxed_cells, timed.heat.relaxed_cells]
 		elif plain.powder.fall_walks != timed.powder.fall_walks:
 			diff = "powder.fall_walks %d against %d" % [plain.powder.fall_walks, timed.powder.fall_walks]
 		elif plain.powder.roll_walks != timed.powder.roll_walks:

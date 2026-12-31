@@ -40,6 +40,8 @@ const E_WATER_303 := 4_964_352
 const E_IRON_273 := 3_872_116
 ## floor(907_749 * 293 / 64) = floor(265_970_457 / 64).
 const E_IRON_293 := 4_155_788
+## floor(907_749 * 323 / 64) = floor(293_202_927 / 64).
+const E_IRON_323 := 4_581_295
 ## floor(907_749 * 373 / 64) = floor(338_590_377 / 64).
 const E_IRON_373 := 5_290_474
 ## floor(907_749 * 400 / 64) = floor(5_673_431.25).
@@ -102,6 +104,10 @@ static func run_tests() -> Array:
 		_test_heat_walk_is_the_reference_walk(),
 		_test_heat_conductivities_formed_count(),
 		_test_heat_by_marks_on_a_ragged_world(),
+		_test_heat_relaxed_cells_count(),
+		_test_heat_relax_by_marks_marked_write_exact(),
+		_test_heat_relax_by_marks_guard(),
+		_test_heat_relax_by_marks_hot_boundary_exact(),
 	]
 
 
@@ -2309,3 +2315,457 @@ static func _test_heat_by_marks_on_a_ragged_world() -> Dictionary:
 			off["visited"], on["gained"], off["gained"], str(on["heat"]), str(off["heat"]),
 			str(on["hash"] == off["hash"])]
 	return H.result("heat_by_marks_on_a_ragged_world", ok, msg)
+
+
+static func _row(w: CellWorld, y: int, without: int = -1) -> PackedInt32Array:
+	## The cells of row y from x 0 to the last, the cell `without` left out
+	## (-1: none).
+	var cells := PackedInt32Array()
+	for x in range(w.width):
+		var cell := w.idx(x, y)
+		if cell != without:
+			cells.append(cell)
+	return cells
+
+
+static func _relaxed_sequence(p: CellProps, on: bool) -> Array:
+	## heat_relaxed_cells_count's eight runs on one pass (relax_by_marks as
+	## given) and one sleeper over 24 by 8 of air at ambient. Returns
+	## [relaxed_cells behind each run, whether run 1 left no chunk marked].
+	var w := _air_world(24, 8, p)
+	var s := ChunkSleep.new(w.width, w.height)
+	var hp := HeatPass.new()
+	hp.relax_by_marks = on
+	var bottom := _row(w, 7)
+	var top := _row(w, 0)
+	var counts := PackedInt32Array()
+	s.mark_all()
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	var quiet := s.changed.count(1) == 0
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	s.mark_cell(w.idx(0, 7))
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	s.mark_cell(w.idx(23, 7))
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	s.begin_tick()
+	hp.run(w, p, NONE, bottom, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	hp.run(w, p, NONE, top, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	hp.run(w, p, NONE, top, s)
+	counts.append(hp.relaxed_cells)
+	s.begin_tick()
+	hp.relax_by_marks = false
+	hp.run(w, p, NONE, top, s)
+	counts.append(hp.relaxed_cells)
+	return [counts, quiet]
+
+
+static func _test_heat_relaxed_cells_count() -> Dictionary:
+	## Rule W9's count (pass-speed design 16.5): relaxed_cells is the
+	## boundary cells the last relaxation did not pass by. 24 by 8 of air at
+	## ambient is three chunks in a row (x 0 to 7, 8 to 15, 16 to 23), every
+	## pair a tie and every cell at its target e_ambient(301) = 1378, so no
+	## run moves or marks anything (asserted behind run 1: the construction's
+	## marks are spent by begin_tick and no chunk is marked behind the run).
+	## The list is the 24 cells of the bottom row (y 7), three chunks' worth,
+	## 8 a chunk; one pass, one sleeper. The guard holds when the last
+	## relaxation was this pass's on the same world, sleeper and list, at the
+	## sleeper's ticks one less than now.
+	## Run 1: mark_all, begin_tick (ticks 1, every chunk active), run: no
+	## relaxation before it, 24.
+	## Run 2: begin_tick (ticks 2, nothing marked: active [0, 0, 0]), run:
+	## the guard holds (ticks 1 = 2 - 1), no chunk active or marked: 0.
+	## Run 3: (0, 7) marked (chunk 0), begin_tick (ticks 3, active [1, 1, 0]),
+	## run: the guard holds, chunks 0 and 1 active, chunk 2 passed by: 16.
+	## Run 4: begin_tick (ticks 4, active [0, 0, 0]), then (23, 7) marked
+	## (chunk 2, marked since begin_tick), run: the guard holds, chunk 2
+	## marked: 8.
+	## Run 5: begin_tick (ticks 5, chunk 2's mark spent), begin_tick (ticks
+	## 6), run: the last relaxation was at ticks 4, not 5: the rule is off,
+	## 24.
+	## Run 6: begin_tick (ticks 7), run with the 24 cells of the top row
+	## (y 0): another list, the rule off, 24.
+	## Run 7: begin_tick (ticks 8), run with the top row: the guard holds, no
+	## chunk active or marked, 0.
+	## Run 8: begin_tick (ticks 9), relax_by_marks false, run: 24.
+	## Expected [24, 0, 16, 8, 24, 24, 0, 24]; a second pass with
+	## relax_by_marks false from the start, on its own world and sleeper,
+	## reads 24 eight times.
+	## Break: the record's ticks written only when the rule is on: run 1 has
+	## no record and writes none, so no later run finds the ticks one less
+	## and the rule is never on: runs 2, 3, 4 and 7 read 24.
+	var p := H.make_props()
+	var on := _relaxed_sequence(p, true)
+	var off := _relaxed_sequence(p, false)
+	var ok: bool = (on[0] == PackedInt32Array([24, 0, 16, 8, 24, 24, 0, 24]) and on[1] == true
+		and off[0] == PackedInt32Array([24, 24, 24, 24, 24, 24, 24, 24]) and off[1] == true)
+	var msg := ("expected relaxed_cells [24, 0, 16, 8, 24, 24, 0, 24] with the rule on and 24 eight times with it "
+		+ "off, nothing marked behind run 1 in either; got %s and %s, nothing marked %s and %s") % [str(on[0]),
+			str(off[0]), str(on[1]), str(off[1])]
+	return H.result("heat_relaxed_cells_count", ok, msg)
+
+
+static func _relax_scene(p: CellProps, iron: bool) -> CellWorld:
+	## 24 by 8 of air at ambient, three chunks in a row; with iron, (20, 7)
+	## an iron wall in place of its air, at ambient (cap 907_749, energy
+	## E_IRON_293).
+	var w := CellWorld.new(24, 8)
+	if iron:
+		var c := w.idx(20, 7)
+		w.mask[c] = CellWorld.MASK_WALL
+		w.wall_substance[c] = H.IRON
+	H.fill_air(w, p)
+	return w
+
+
+static func _relax_pair(p: CellProps, worlds: Array[CellWorld], list: PackedInt32Array) -> Dictionary:
+	## Two heat passes over the two worlds given, the first with
+	## relax_by_marks true, the second with it false, each with a new
+	## sleeper of its own; both run twice (begin_tick, run) with the list
+	## given, so the first has its rule on from its second run. Returns
+	## {"worlds", "sleeps", "passes"}, the rule's side first.
+	var sleeps: Array[ChunkSleep] = []
+	var passes: Array[HeatPass] = []
+	for i in range(2):
+		sleeps.append(ChunkSleep.new(worlds[i].width, worlds[i].height))
+		var hp := HeatPass.new()
+		hp.relax_by_marks = i == 0
+		passes.append(hp)
+	var pair := {"worlds": worlds, "sleeps": sleeps, "passes": passes}
+	_relax_step(p, pair, list, true)
+	_relax_step(p, pair, list, true)
+	return pair
+
+
+static func _scene_pair(p: CellProps, iron: bool, list: PackedInt32Array) -> Dictionary:
+	## _relax_pair on two worlds of _relax_scene.
+	var worlds: Array[CellWorld] = [_relax_scene(p, iron), _relax_scene(p, iron)]
+	return _relax_pair(p, worlds, list)
+
+
+static func _relax_step(p: CellProps, pair: Dictionary, list: PackedInt32Array, begin: bool) -> void:
+	## One run of each pass of the pair on its world and sleeper, with no
+	## burner cells and the list given; with begin, its sleeper's begin_tick
+	## first.
+	var worlds: Array[CellWorld] = pair["worlds"]
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	var passes: Array[HeatPass] = pair["passes"]
+	for i in range(2):
+		if begin:
+			sleeps[i].begin_tick()
+		passes[i].run(worlds[i], p, NONE, list, sleeps[i])
+
+
+static func _raise(pair: Dictionary, mark: bool) -> int:
+	## Raises the energy of (20, 7) by 1 000 quanta in both worlds of the
+	## pair, with its mark on each world's sleeper when mark is true.
+	## Returns the cell.
+	var worlds: Array[CellWorld] = pair["worlds"]
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	var c := worlds[0].idx(20, 7)
+	for i in range(2):
+		worlds[i].energy[c] += 1000
+		if mark:
+			sleeps[i].mark_cell(c)
+	return c
+
+
+static func _test_heat_relax_by_marks_marked_write_exact() -> Dictionary:
+	## A write with its mark is relaxed as with rule W9 off (pass-speed design
+	## 16.7), and one without it is passed by. Each witness is a new pair
+	## (_scene_pair: 24 by 8 of air at ambient, the bottom row the list, the
+	## rule's pass and a pass with relax_by_marks false, each with its own
+	## world and sleeper, both run twice: the second run has the first
+	## pass's guard holding, and no chunk active or marked at ticks 2). The
+	## write raises the energy of (20, 7), chunk 2, from its target 1378 to
+	## 2378.
+	## marked_before: the write marked, begin_tick (ticks 3, active [0, 1,
+	## 1]), run. Chunk 2 is active by its own mark, so the pass visits it
+	## (rule W4 passes chunk 1 by, woken by a neighbour alone) and the rule
+	## weighs its cells: in both, each of the three pairs of (20, 7) ((19,
+	## 7), (21, 7), (20, 6); none below the bottom row) moves q = (min(k,
+	## clamp) * diff) >> 22 with k = 20_971 / 10 = 2097, clamp = 301 * 301 /
+	## (4 * 602) = 37 and diff = (2378 << 22) / 301 - 19_201_830 =
+	## 33_136_394 - 19_201_830 = 13_934_564: (37 * 13_934_564) >> 22 = 122;
+	## (20, 7) holds 2378 - 366 = 2012, (19, 7) and (21, 7) 1500. The
+	## relaxation then takes (2012 - 1378) / 10 = 63 and 122 / 10 = 12
+	## twice: boundary_energy_out 87 in both, every cell's energy equal.
+	## marked_since: begin_tick first (ticks 3, nothing marked, active
+	## [0, 0, 0]), then the write and its mark, run: no chunk is active or
+	## heat-active, so no pair is weighed; chunk 2 is marked, so the rule
+	## weighs its cells: (20, 7) gives (2378 - 1378) / 10 = 100 in both,
+	## boundary_energy_out 100, every cell equal.
+	## unmarked_is_passed_by: begin_tick, the same write with no mark, run:
+	## the chunk is asleep, so no pair of it is weighed; the rule's pass
+	## passes every listed cell by and leaves (20, 7) at 2378, as written;
+	## the second pass relaxes it by 100 (a tenth of 1 000, the cell at its
+	## target before the write) to 2278; no other cell differs (each other
+	## listed cell is at its target, a step of 0). The third witness shows
+	## the scene reaches a cell the rule passes by, and is the test that
+	## tells of a writer that does not mark.
+	## Break: the rule's test reading active alone (not changed):
+	## marked_since's (20, 7) is passed by and reads 2378 against 2278.
+	var p := H.make_props()
+	var bottom := _row(CellWorld.new(24, 8), 7)
+	var before := _scene_pair(p, false, bottom)
+	_raise(before, true)
+	_relax_step(p, before, bottom, true)
+	var bw: Array[CellWorld] = before["worlds"]
+	var bp: Array[HeatPass] = before["passes"]
+	var before_ok := (bw[0].energy == bw[1].energy and bp[0].boundary_energy_out == 87
+		and bp[1].boundary_energy_out == 87)
+	var since := _scene_pair(p, false, bottom)
+	var ss: Array[ChunkSleep] = since["sleeps"]
+	for s in ss:
+		s.begin_tick()
+	var c := _raise(since, true)
+	_relax_step(p, since, bottom, false)
+	var sw: Array[CellWorld] = since["worlds"]
+	var sp: Array[HeatPass] = since["passes"]
+	var since_ok := (sw[0].energy == sw[1].energy and sw[0].energy[c] == 2278
+		and sp[0].boundary_energy_out == 100 and sp[1].boundary_energy_out == 100)
+	var unmarked := _scene_pair(p, false, bottom)
+	var us: Array[ChunkSleep] = unmarked["sleeps"]
+	for s in us:
+		s.begin_tick()
+	_raise(unmarked, false)
+	_relax_step(p, unmarked, bottom, false)
+	var uw: Array[CellWorld] = unmarked["worlds"]
+	var others := 0
+	for cell in range(uw[0].cell_count):
+		if cell != c and uw[0].energy[cell] != uw[1].energy[cell]:
+			others += 1
+	var unmarked_ok := uw[0].energy[c] == E_AIR_293 + 1000 and uw[1].energy[c] == E_AIR_293 + 900 and others == 0
+	var ok := before_ok and since_ok and unmarked_ok
+	var msg := ("expected marked_before: energies equal, boundary_energy_out 87 / 87; marked_since: energies equal, "
+		+ "(20,7) 2278, out 100 / 100; unmarked_is_passed_by: (20,7) 2378 / 2278, no other cell differing; got "
+		+ "marked_before equal %s, out %d / %d; marked_since equal %s, (20,7) %d / %d, out %d / %d; "
+		+ "unmarked_is_passed_by (20,7) %d / %d, %d other cells differing") % [str(bw[0].energy == bw[1].energy),
+			bp[0].boundary_energy_out, bp[1].boundary_energy_out, str(sw[0].energy == sw[1].energy),
+			sw[0].energy[c], sw[1].energy[c], sp[0].boundary_energy_out, sp[1].boundary_energy_out,
+			uw[0].energy[c], uw[1].energy[c], others]
+	return H.result("heat_relax_by_marks_marked_write_exact", ok, msg)
+
+
+static func _guard_said(witness: String, worlds: Array[CellWorld], sleeps: Array[ChunkSleep]) -> String:
+	## "" when the two worlds hold the same energies, (20, 7) holds
+	## E_IRON_293 + 900 in both (relaxed by 100 from its write) and the two
+	## sleepers the run was handed hold the same flags; else the witness's
+	## name and what it found.
+	var c := worlds[0].idx(20, 7)
+	var flags := P.sleepers_differ(sleeps[0], sleeps[1])
+	if worlds[0].energy == worlds[1].energy and worlds[0].energy[c] == E_IRON_293 + 900 and flags == "":
+		return ""
+	return "%s: (20,7) %d / %d, energies equal %s, flags %s" % [witness, worlds[0].energy[c],
+		worlds[1].energy[c], str(worlds[0].energy == worlds[1].energy), "equal" if flags == "" else flags]
+
+
+static func _test_heat_relax_by_marks_guard() -> Dictionary:
+	## Rule W9's guard, clause by clause (pass-speed design 16.5): each
+	## witness has a write whose mark is no longer in the flags the run
+	## reads, and the guard turns the rule off, so the rule's pass relaxes
+	## the written cell as the pass with relax_by_marks false does. Each is a
+	## new pair as in heat_relax_by_marks_marked_write_exact (_scene_pair,
+	## run twice), with (20, 7) an iron wall (cap 907_749) in place of its
+	## air: a boundary cell as the vessel's edge walls are, heavy enough that
+	## its write moves no quantum by conduction, so its chunk can be quiet a
+	## tick after the write while the cell stands off its target (an air
+	## cell's write of 1 000 moves 122 to each neighbour, marks its chunk
+	## and keeps it active, and no clause would then be needed). The iron at
+	## ambient holds E_IRON_293 = 4_155_788, temperature (4_155_788 << 22) /
+	## 907_749 = 19_202_046 against air's 19_201_830; a pair of it and air
+	## has k = min(83_886_080, 20_971) / 10 = 2097 and clamp = 907_749 * 301
+	## / (4 * 908_050) = 75, so at ambient (75 * 216) >> 22 = 0 and with the
+	## write of 1 000 ((4_156_788 << 22) / 907_749 = 19_206_666, a difference
+	## of 4836) (75 * 4836) >> 22 = 0: no pair moves. The write raises (20,
+	## 7) by 1 000 to 4_156_788; relaxed, it loses 1 000 / 10 = 100 and
+	## holds 4_156_688. Each witness asserts the two worlds' energies equal,
+	## (20, 7) at 4_156_688 in both and the sleepers the run was handed
+	## equal.
+	## two_begin_ticks: the write marked, then two begin_ticks (ticks 4,
+	## the mark spent by the first with no heat run behind it), run: the last
+	## relaxation was at ticks 2, not 3.
+	## other_sleeper: the write marked on each pair's sleeper; the run handed
+	## a second sleeper of the same size, made (every chunk marked) and
+	## stepped by three begin_ticks: ticks 3, one more than the last run's,
+	## and nothing active (its heat_active, all 1 from construction, has the
+	## pass visit every chunk, where no pair moves).
+	## other_world: a second world of the scene, (20, 7) raised by 1 000 and
+	## never marked, handed with the same sleeper and list one begin_tick on
+	## (ticks 3, nothing active or heat-active).
+	## other_list: the pair run twice with the bottom row without (20, 7);
+	## the write marked, begin_tick (ticks 3, chunk 2 active), a run with
+	## that list (no pair moves; its cells of chunk 2 at their targets);
+	## begin_tick (ticks 4, nothing active), a run with the whole bottom row,
+	## which holds (20, 7) where the last list did not.
+	## list_grown_in_place: the same, the list one array object handed to
+	## both passes; behind the run that spends the write's mark, (20, 7) is
+	## appended to that object in place, and the next run is handed it:
+	## the record holds a copy, which lacks (20, 7).
+	## load: the write marked; a new pass (relax_by_marks as before) and a
+	## new sleeper on the same world, the sleeper's construction marks spent
+	## by a begin_tick and a second begin_tick with nothing marked (ticks 2,
+	## nothing active): the new pass has no relaxation behind it, and its
+	## first weighs all.
+	## Break: the guard without its sleeper clause: other_sleeper's (20, 7)
+	## is passed by and reads 4_156_788 against 4_156_688.
+	var p := H.make_props()
+	var c := CellWorld.new(24, 8).idx(20, 7)
+	var bottom := _row(CellWorld.new(24, 8), 7)
+	var found := PackedStringArray()
+	var pair := _scene_pair(p, true, bottom)
+	_raise(pair, true)
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	for s in sleeps:
+		s.begin_tick()
+	_relax_step(p, pair, bottom, true)
+	found.append(_guard_said("two_begin_ticks", pair["worlds"], sleeps))
+	pair = _scene_pair(p, true, bottom)
+	_raise(pair, true)
+	var worlds: Array[CellWorld] = pair["worlds"]
+	var passes: Array[HeatPass] = pair["passes"]
+	var seconds: Array[ChunkSleep] = []
+	for i in range(2):
+		var s2 := ChunkSleep.new(24, 8)
+		for _n in range(3):
+			s2.begin_tick()
+		passes[i].run(worlds[i], p, NONE, bottom, s2)
+		seconds.append(s2)
+	found.append(_guard_said("other_sleeper", worlds, seconds))
+	pair = _scene_pair(p, true, bottom)
+	sleeps = pair["sleeps"]
+	passes = pair["passes"]
+	var others: Array[CellWorld] = []
+	for i in range(2):
+		var w2 := _relax_scene(p, true)
+		w2.energy[c] += 1000
+		sleeps[i].begin_tick()
+		passes[i].run(w2, p, NONE, bottom, sleeps[i])
+		others.append(w2)
+	found.append(_guard_said("other_world", others, sleeps))
+	var old := _row(CellWorld.new(24, 8), 7, c)
+	pair = _scene_pair(p, true, old)
+	_raise(pair, true)
+	_relax_step(p, pair, old, true)
+	_relax_step(p, pair, bottom, true)
+	found.append(_guard_said("other_list", pair["worlds"], pair["sleeps"]))
+	var grown := _row(CellWorld.new(24, 8), 7, c)
+	pair = _scene_pair(p, true, grown)
+	_raise(pair, true)
+	_relax_step(p, pair, grown, true)
+	grown.append(c)
+	_relax_step(p, pair, grown, true)
+	found.append(_guard_said("list_grown_in_place", pair["worlds"], pair["sleeps"]))
+	pair = _scene_pair(p, true, bottom)
+	_raise(pair, true)
+	worlds = pair["worlds"]
+	var fresh: Array[ChunkSleep] = []
+	for i in range(2):
+		var hp := HeatPass.new()
+		hp.relax_by_marks = i == 0
+		var s3 := ChunkSleep.new(24, 8)
+		s3.begin_tick()
+		s3.begin_tick()
+		hp.run(worlds[i], p, NONE, bottom, s3)
+		fresh.append(s3)
+	found.append(_guard_said("load", worlds, fresh))
+	var said := ""
+	for line in found:
+		if line != "":
+			said += line + "; "
+	var ok := said == ""
+	var msg := ("expected each of two_begin_ticks, other_sleeper, other_world, other_list, list_grown_in_place and "
+		+ "load to give equal energies, (20,7) at 4156688 in both and equal flags; got %s") % [
+			"all of them" if ok else said]
+	return H.result("heat_relax_by_marks_guard", ok, msg)
+
+
+static func _test_heat_relax_by_marks_hot_boundary_exact() -> Dictionary:
+	## Rule W9 against its off road under a real writer (pass-speed design
+	## 16.7): the cells the heat pass's own _apply writes reach a boundary
+	## cell through chunks that sleep. Two passes, the second with
+	## relax_by_marks false, each on its own world and sleeper: 40 by 8 of
+	## air at ambient (five chunks in a row, x 0 to 7 ... 32 to 39) with a
+	## strip of iron wall in rows 6 and 7 from x 28 to x 35 (chunk 3 holds
+	## x 28 to 31, chunk 4 x 32 to 35), at ambient; the list is the strip's
+	## four cells of row 7 in the last chunk, (32, 7) to (35, 7). Both
+	## passes run twice (_relax_pair; iron and air at ambient are at rest,
+	## (75 * 216) >> 22 = 0, and iron beside iron is a tie), so the first
+	## has its rule on. Then the iron of (30, 6), in chunk 3, is raised by
+	## 30 degrees by hand, to E_IRON_323 = 4_581_295, with its mark; then
+	## begin_tick and run a tick on each until both sleepers show no chunk
+	## active and no chunk heat-active behind five ticks in a row, at most
+	## 3 000 ticks. Asserts: every cell's energy and the sleepers' flags
+	## (sleepers_differ) equal behind every tick, the end reached, and the
+	## first pass's relaxed_cells 0 in each of the five (no chunk active or
+	## marked, the guard holding).
+	## Why the mutation shows: tick 1 visits chunk 3 alone (rule W4 passes
+	## chunks 2 and 4 by, woken by its mark alone) and moves heat from (30,
+	## 6) into (29, 6), (31, 6) and (30, 7), iron pairs at clamp 113_468; tick
+	## 2 moves it on into (31, 7) and across the border into (32, 6) (a pair
+	## into a chunk the pass does not visit is weighed from chunk 3's side);
+	## tick 3 into (32, 7), from (31, 7) and (32, 6). With _apply marking,
+	## chunk 3's own marks keep it active and tick 2's apply marks chunk 4,
+	## active in tick 3, so the rule weighs (32, 7). With _apply marking
+	## nothing, no chunk is active or marked from tick 2 on (heat_active
+	## alone has the pass visit chunks 3 and 4), so in tick 3 the first pass
+	## passes (32, 7) by and the second relaxes it.
+	## Break: HeatPass._apply without its sleep.mark_cell(cell): the two
+	## part by the third tick.
+	var p := H.make_props()
+	var worlds: Array[CellWorld] = []
+	for _i in range(2):
+		var w := CellWorld.new(40, 8)
+		for y in [6, 7]:
+			for x in range(28, 36):
+				var cell := w.idx(x, y)
+				w.mask[cell] = CellWorld.MASK_WALL
+				w.wall_substance[cell] = H.IRON
+		H.fill_air(w, p)
+		worlds.append(w)
+	var list := PackedInt32Array()
+	for x in range(32, 36):
+		list.append(worlds[0].idx(x, 7))
+	var pair := _relax_pair(p, worlds, list)
+	var sleeps: Array[ChunkSleep] = pair["sleeps"]
+	var passes: Array[HeatPass] = pair["passes"]
+	var hot := worlds[0].idx(30, 6)
+	for i in range(2):
+		worlds[i].energy[hot] = E_IRON_323
+		sleeps[i].mark_cell(hot)
+	var ticks := 0
+	var quiet := 0
+	var relaxed := PackedInt32Array()
+	var diff := ""
+	while diff == "" and quiet < 5 and ticks < 3000:
+		_relax_step(p, pair, list, true)
+		ticks += 1
+		var flags := P.sleepers_differ(sleeps[0], sleeps[1])
+		if worlds[0].energy != worlds[1].energy:
+			diff = "tick %d: the energies differ, (32,7) %d / %d" % [ticks, worlds[0].energy[list[0]],
+				worlds[1].energy[list[0]]]
+		elif flags != "":
+			diff = "tick %d: %s" % [ticks, flags]
+		elif sleeps[0].active_count() == 0 and sleeps[0].heat_active.count(1) == 0:
+			quiet += 1
+			relaxed.append(passes[0].relaxed_cells)
+		else:
+			quiet = 0
+			relaxed.clear()
+	var ok := diff == "" and quiet == 5 and relaxed == PackedInt32Array([0, 0, 0, 0, 0])
+	var msg := ("expected the two equal behind every tick, five quiet ticks in a row reached within 3000 and the "
+		+ "rule's relaxed_cells 0 in each; got %s after %d ticks, %d quiet in a row, relaxed_cells %s") % [
+			"no difference" if diff == "" else diff, ticks, quiet, str(relaxed)]
+	return H.result("heat_relax_by_marks_hot_boundary_exact", ok, msg)

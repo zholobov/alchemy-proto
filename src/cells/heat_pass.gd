@@ -10,7 +10,9 @@ extends RefCounted
 ## in its function's comment. Visits the chunks that are heat-active or that
 ## transport changed last tick, plus the pairs that cross into chunks it does
 ## not visit; under rule W4 (by_marks) a run of one cycle passes by a chunk
-## that is active only because a neighbour was marked.
+## that is active only because a neighbour was marked, and under rule W9
+## (relax_by_marks) the boundary's relaxation passes by a cell whose chunk
+## is neither active nor marked.
 
 ## The boundary moves one tenth of a cell's distance from ambient per tick
 ## (1.0 per second over TICK_HZ 10) as a floored quantum count (R4).
@@ -40,6 +42,16 @@ var burner_on := false
 ## writers' marks and the props columns the pass reads) and the remedy for
 ## code that breaks either lean, ChunkSleep.mark_all().
 var by_marks := true
+## Rule W9 (pass-speed design 2026-12-28, 16.5): the boundary's relaxation
+## passes by a boundary cell whose chunk is neither active nor marked, in a
+## call of _relax whose guard holds (_relax says what the guard is and what
+## the rule leans on). Off, every listed cell is weighed. Every result is
+## the same either way. Not state: nothing hashes or saves it.
+var relax_by_marks := true
+## Rule W9's count: the boundary cells the last relaxation did not pass by,
+## counted before the test of a cell's thermal mass; written once by every
+## _relax. Not state: nothing hashes or saves it.
+var relaxed_cells := 0
 ## The chunks the last run's conduction visited, summed over its cycles
 ## (design E3).
 var visited_chunks := 0
@@ -86,6 +98,13 @@ var _next_active := PackedInt32Array()
 ## Whether rule W4 holds for the run under way; _enter sets it once, at the
 ## run's head, and _visits reads it.
 var _rule_on := false
+## Rule W9's guard's record, written by every call of _relax: the world,
+## the sleeper and the sleeper's ticks it was handed, and a copy of its
+## list of boundary cells.
+var _relax_world: CellWorld = null
+var _relax_sleep: ChunkSleep = null
+var _relax_ticks := -1
+var _relax_list := PackedInt32Array()
 
 
 func run(world: CellWorld, props: CellProps, burner_cells: PackedInt32Array,
@@ -431,9 +450,58 @@ func _relax(world: CellWorld, props: CellProps, boundary_cells: PackedInt32Array
 	## from the larger side so the division sees a non-negative operand (D1):
 	## above the target d = (energy - target) / BOUNDARY_DIVISOR leaves as
 	## boundary_energy_out; otherwise d = (target - energy) / BOUNDARY_DIVISOR
-	## arrives as boundary_energy_in. Runs over the whole list every tick
-	## whatever the chunk flags; a changed cell is marked.
+	## arrives as boundary_energy_in; a changed cell is marked. Under rule
+	## W9 (relax_by_marks; pass-speed design 2026-12-28, 16.5) a cell whose
+	## chunk is neither active nor marked is passed by when the guard holds;
+	## otherwise every listed cell is weighed, whatever the chunk flags.
+	## relaxed_cells counts the cells not passed by.
+	# Rule W9's guard: the switch is on and the last call of this pass's
+	# _relax was handed the same world object, the same sleeper object and
+	# a list equal to this one cell for cell, at the sleeper's ticks one
+	# less than now: that relaxation ran exactly one begin_tick ago on the
+	# very cells now listed. Another world or sleeper says nothing of this
+	# one; a begin_tick with no relaxation behind it may have spent a mark
+	# the relaxation never saw; a second call within one tick finds the
+	# ticks equal and the rule off. The record is written by every call, the
+	# rule on or off, and holds a copy of the list, since a caller may grow
+	# its own array in place.
+	var by_marks_now := (relax_by_marks and _relax_world == world and _relax_sleep == sleep
+		and _relax_ticks == sleep.ticks - 1 and _relax_list == boundary_cells)
+	_relax_world = world
+	_relax_sleep = sleep
+	_relax_ticks = sleep.ticks
+	if _relax_list != boundary_cells:
+		_relax_list = boundary_cells.duplicate()
+	var active := sleep.active
+	var changed := sleep.changed
+	var weighed := 0
 	for cell in boundary_cells:
+		# Rule W9, why nothing moves: the cell's chunk is not active, so no
+		# cell of it or of a neighbouring chunk was marked between the
+		# begin_tick before the last and the last; it is not marked, so none
+		# of it has been marked since. Every write marks its chunk, so the
+		# cell's slots, energy and mask stand as the relaxation of one tick
+		# ago left them, and that relaxation wrote nothing to it (a write of
+		# its own would have marked the chunk and made it active now): it
+		# found a step of 0 on this very state, and so would this one, its
+		# target being the cell's thermal mass at ambient and the props
+		# columns it reads not changing under a live sleeper. A cell marked
+		# since begin_tick, as this run's conduction and burner mark the
+		# cells they change, is weighed. The rule leans on every writer
+		# marking the chunk of each cell it writes, as exact sleeping does,
+		# and reads it more strictly: a write without its mark is not relaxed
+		# toward ambient while its chunk stays neither active nor marked. It
+		# leans as well on the props columns the pass reads not being written
+		# under a live sleeper, which the static guard
+		# guard_props_columns_written_by_cell_props_alone
+		# (tests/unit/test_static_guards.gd) holds. Code that breaks either
+		# lean calls ChunkSleep.mark_all() after its writes: every chunk is
+		# then marked, and the next relaxation passes nothing by.
+		if by_marks_now:
+			var ch := sleep.chunk_of(cell)
+			if active[ch] == 0 and changed[ch] == 0:
+				continue
+		weighed += 1
 		var cap := world.thermal_mass(cell, props)
 		if cap == 0:
 			continue
@@ -450,3 +518,4 @@ func _relax(world: CellWorld, props: CellProps, boundary_cells: PackedInt32Array
 			boundary_energy_in += d
 		if d != 0:
 			sleep.mark_cell(cell)
+	relaxed_cells = weighed

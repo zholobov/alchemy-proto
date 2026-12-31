@@ -21,8 +21,9 @@ extends RefCounted
 
 const H := preload("res://tests/unit/cell_test_helpers.gd")
 ## The keys of run_pair's passed, one a rule that passes work by: w1 to w4
-## of round 1, then w6 (rule W6), w7 (rule W7) and w8 (rule W8).
-const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7", "w8"]
+## of round 1, then w6 (rule W6), w7 (rule W7), w8 (rule W8) and w9 (rule
+## W9).
+const PASSED_KEYS: PackedStringArray = ["w1", "w2", "w3", "w4", "w6", "w7", "w8", "w9"]
 
 
 static func no_passed() -> Dictionary:
@@ -39,7 +40,8 @@ static func set_rules(t: CellTick, on: bool) -> void:
 	## own passes and its sleeper: round 1's four, then round 3's (W6
 	## PowderPass.head_return, W7 PowderPass.skip_unheld, W8
 	## ChunkSleep.quiet_fill, on the tick's sleeper: a loaded tick has a new
-	## sleeper, so the call is made again on it). The advection's own switch
+	## sleeper, so the call is made again on it; W9 HeatPass.relax_by_marks).
+	## The advection's own switch
 	## is not written: the gas pass writes it from pass_by_dead before every
 	## advection run.
 	t.powder.pass_by_empty = on
@@ -49,6 +51,7 @@ static func set_rules(t: CellTick, on: bool) -> void:
 	t.gas.pass_by_dead = on
 	t.gas.sole_first = on
 	t.heat.by_marks = on
+	t.heat.relax_by_marks = on
 
 
 static func vessel_tick(width: int, height: int) -> CellTick:
@@ -66,7 +69,8 @@ static func set_references(t: CellTick) -> void:
 	## Puts the reference of each form of round 2 into the tick in its
 	## pass's place, each carrying over the public settings of the object it
 	## replaces (R2-L3): the heat pass by ReferenceHeatPass (burner_on,
-	## burner_temperature_q, substeps, by_marks), the powder pass by
+	## burner_temperature_q, substeps, by_marks, relax_by_marks: its
+	## relaxation is the product's, rule W9 included), the powder pass by
 	## ReferencePowderPass (reverse_units, pass_by_empty, head_return,
 	## skip_unheld: its run is the product's, rules W6 and W7 included) and
 	## the gas pass by ReferenceGasPass (sole_first, pass_by_dead; its first run makes a
@@ -90,6 +94,7 @@ static func set_references(t: CellTick) -> void:
 	heat.burner_temperature_q = t.heat.burner_temperature_q
 	heat.substeps = t.heat.substeps
 	heat.by_marks = t.heat.by_marks
+	heat.relax_by_marks = t.heat.relax_by_marks
 	t.heat = heat
 	var powder := ReferencePowderPass.new()
 	powder.reverse_units = t.powder.reverse_units
@@ -297,7 +302,12 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 	## there, and the scene's assertion of w6 above 0 fails, so no stop is
 	## needed) and w8 on.sleep.quiet_begin (rule W8 acts in a begin_tick
 	## that finds no chunk marked, where nothing was written since the
-	## begin_tick before: 1 when the on run's sleeper filled). On every tick
+	## begin_tick before: 1 when the on run's sleeper filled) and w9
+	## off.heat.relaxed_cells - on.heat.relaxed_cells (rule W9 acts on the
+	## boundary cells of chunks neither active nor marked, where nothing
+	## changes: the cells the on run's relaxation passed by; an off run whose
+	## W9 is on reads 0 there, and the scene's assertion of w9 above 0
+	## fails, so no stop is needed, as for w6). On every tick
 	## it adds fast_counts(on) into
 	## fast and, with `was`, fast_counts(was) into was_fast (a count holds
 	## its last run's figure through a tick in which its pass returned
@@ -363,6 +373,7 @@ static func run_pair(on: CellTick, off: CellTick, ticks: int, until_asleep: bool
 			fast[count_name] += on_counts[count_name]
 		passed["w6"] += off.powder.substeps_begun - on.powder.substeps_begun
 		passed["w8"] += on.sleep.quiet_begin
+		passed["w9"] += off.heat.relaxed_cells - on.heat.relaxed_cells
 		var hw_on := on.world.state_hash()
 		if hw_on != before:
 			passed["w1"] += off.powder.walked_chunks - on.powder.walked_chunks
