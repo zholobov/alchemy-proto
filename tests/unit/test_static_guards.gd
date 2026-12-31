@@ -518,6 +518,22 @@ const IN_PLACE_COPIES: PackedStringArray = [
 	# powder_pass.gd: form F9, the fall and the roll
 	"powder_pass.gd: # In place: CellWorld.is_powder",
 	"powder_pass.gd: # In place: CellWorld.is_powder",
+	# powder_pass.gd: form F12, the speed factor in one walk of the target
+	"powder_pass.gd: # In place: PowderPass._speed_factor",
+	"powder_pass.gd: # In place: CellWorld.body_coverage",
+	"powder_pass.gd: # In place: CellWorld.room",
+	"powder_pass.gd: # In place: CellWorld.room_taking_density",
+	"powder_pass.gd: # In place: CellWorld.is_room_taking",
+	"powder_pass.gd: # In place: CellWorld.mass_of",
+	"powder_pass.gd: # In place: CellWorld.carrier_amount",
+	"powder_pass.gd: # In place: CellWorld.carrier_mass",
+	"powder_pass.gd: # In place: PowderPass._lightest_powder_slot",
+	"powder_pass.gd: # In place: CellWorld.is_powder",
+	"powder_pass.gd: # In place: PowderPass._speed_factor",
+	"powder_pass.gd: # In place: PowderPass._sinks",
+	"powder_pass.gd: # In place: CellWorld.liquid_density",
+	"powder_pass.gd: # In place: CellWorld.room",
+	"powder_pass.gd: # In place: PowderPass._speed_factor",
 ]
 
 
@@ -2136,7 +2152,7 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## changed; for the condition of the build's direct entries, only for
 	## the changes named below), and the list below is where the copies are
 	## found. Each of
-	## the forms F1 to F11 is written once in src/cells, held by its
+	## the forms F1 to F12 is written once in src/cells, held by its
 	## differential test. Four places outside the forms are marked too,
 	## each with its holder, and a marked place names every law function
 	## written in there (a function it calls gets no line). FixedMath's
@@ -2228,11 +2244,11 @@ static func _test_in_place_copies_listed() -> Dictionary:
 	## src/liquids or a directory whose name begins with "cells") is not this
 	## guard's: its file is neither scanned nor listed. Break: a marker
 	## removed from heat_pass.gd (its `# In place:
-	## CellWorld.conductivity_of`: 156 marker lines against the 157 pinned,
+	## CellWorld.conductivity_of`: 171 marker lines against the 172 pinned,
 	## the first difference at 99, the pinned "heat_pass.gd: # In place:
 	## CellWorld.conductivity_of" against the tree's "liquid_bridge.gd: # In
-	## place: LiquidBridge._take"); or a marker added (158 against
-	## 157), one reworded or two exchanged (157 lines, the first difference
+	## place: LiquidBridge._take"); or a marker added (173 against
+	## 172), one reworded or two exchanged (172 lines, the first difference
 	## at the place); or the scanner's file loop one short (24 of the 25
 	## scripts read scanned, the lines alike); or the scanner stripping a
 	## line's head alone (strip_edges(true, false)): the fixture's two lines

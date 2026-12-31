@@ -74,6 +74,7 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	fall_walks = 0
 	roll_walks = 0
 	settle_walks = 0
+	speed_walks = 0
 	substeps_begun = 0
 	substeps_walked = 0
 	if _returns_at_head(sleep):

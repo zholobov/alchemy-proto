@@ -107,6 +107,8 @@ static func run_tests() -> Array:
 		_test_substeps_count(),
 		_test_head_return_exact(),
 		_test_skip_unheld_exact(),
+		_test_speed_walk_is_the_speed_factor(),
+		_test_speed_walks_count(),
 		_test_constants(),
 	]
 
@@ -3387,6 +3389,155 @@ static func _test_skip_unheld_exact() -> Dictionary:
 			str(painted_reads), "no difference" if pour_diff == "" else pour_diff, t, pp_off.substeps_begun,
 			pp_off.substeps_walked]
 	return H.result("powder_skip_unheld_exact", ok, msg)
+
+
+static func _test_speed_walk_is_the_speed_factor() -> Dictionary:
+	## Form F12 held to its law (design 2026-12-28, section 16.6):
+	## PowderPass._speed_walk, one walk of the target's slots, gives what
+	## PowderPass._speed_factor gives through its calls, on the bench of
+	## tests/unit/powder_speed_walks.gd (PowderSpeedWalks, whose header lays
+	## out the world, derives every case's factor from the law's rules and
+	## says which states no tick makes: they are laid by hand, design
+	## section 15, "States outside the design"). Nothing is run. The
+	## bench's table is the fixture's and one liquid as dense as sand
+	## (Syrup, the id PowderSpeedWalks.SYRUP); its powders are sand, ash and
+	## gravel, 3, each ONE / 2 as slot 1 of its source cell (n, 0) behind
+	## air (sources: the powders found there at slot 1, 3). The bench has
+	## 32 cases (its header's list: off the grid, cell 0, two walls, five
+	## of body coverage, six of a carrier at and one under LIQ_MIN_Q, two
+	## of two liquids, sediment, a bubble, a liquid in a body, two
+	## dissolved slots, gas, an empty cell, three of the room, two of a
+	## full cell's powder, two of a lighter powder that is none, and the
+	## floors: 1 + 1 + 2 + 5 + 6 + 2 + 1 + 1 + 1 + 2 + 1 + 1 + 3 + 2 + 2 +
+	## 1). Every powder is weighed against every case's target by both
+	## functions: 3 * 32 = 96 comparisons (compared), 96 equal (equal), and
+	## the law's factor is the one the bench derives in all 96
+	## (as_derived), so each case is the state its header says. Of the 96
+	## factors the header's wants give: ONE in the six cases of room for
+	## all three powders (first_cell, body_under_solid, dissolved_sand,
+	## gas_alone, empty, one_quantum_of_room), 6 * 3 = 18, and for sand and
+	## gravel in water_at_min and mercury_then_water, 2 * 2 = 4: 22; a
+	## value strictly between for sand and gravel in over_full, full_ash
+	## and floors_differ, 3 * 2 = 6; and 0 in the other 96 - 22 - 6 = 68.
+	## Break: the walk's lighter-powder test without its amount (a > 0):
+	## lighter_of_no_amount differs for sand (the walk 419_430 =
+	## floor((2_621_440 - 1_572_864) * 2^20 / 2_621_440 = 419_430.4)
+	## against the law's 0) and for gravel (333_637 = floor(734_003 * 2^20
+	## / 2_306_867 = 333_637.7) against 0): 94 equal.
+	var p := PowderSpeedWalks.props()
+	var w := PowderSpeedWalks.bench(p)
+	var cases := PowderSpeedWalks.cases(w)
+	var sources := 0
+	var compared := 0
+	var equal := 0
+	var as_derived := 0
+	var verdicts := PackedInt32Array([0, 0, 0])
+	var differing := PackedStringArray()
+	var n := 0
+	for sub in range(p.size()):
+		if p.phase[sub] != SubstanceDef.Phase.POWDER:
+			continue
+		var cur := w.idx(n, 0)
+		var s := w.find_portion(cur, sub, POWDER)
+		if s == 1:
+			sources += 1
+			for c: Dictionary in cases:
+				var dst: int = c["cell"]
+				var want: PackedInt32Array = c["want"]
+				var law := PowderPass._speed_factor(w, p, cur, s, dst)
+				var walk := PowderPass._speed_walk(w.count, w.mask, w.owner, w.solvent, w.amount, w.substance,
+					p.density_q, p.phase, sub, dst)
+				compared += 1
+				if walk == law:
+					equal += 1
+				if n < want.size() and law == want[n]:
+					as_derived += 1
+				if walk != law or n >= want.size() or law != want[n]:
+					differing.append("%s for %s: the walk %d, the law %d, derived %s" % [c["name"], p.names[sub], walk,
+						law, str(want[n]) if n < want.size() else "none"])
+				verdicts[0 if law == 0 else (1 if law == ONE else 2)] += 1
+		n += 1
+	var ok := (p.id_of("Syrup") == PowderSpeedWalks.SYRUP and cases.size() == 32 and sources == 3 and compared == 96
+		and equal == 96 and as_derived == 96 and verdicts == PackedInt32Array([68, 22, 6]))
+	var msg := ("expected Syrup at id %d, 32 cases, 3 sources, 96 comparisons, 96 equal, 96 as the bench derives, and "
+		+ "the law's factors [0, ONE, between] [68, 22, 6]; got id %d, %d cases, %d sources, %d compared, %d equal, "
+		+ "%d as derived, %s; differing: [%s]") % [PowderSpeedWalks.SYRUP, p.id_of("Syrup"), cases.size(), sources,
+			compared, equal, as_derived, str(verdicts), "; ".join(differing)]
+	return H.result("powder_speed_walk_is_the_speed_factor", ok, msg)
+
+
+static func _carried_scene(p: CellProps) -> CellWorld:
+	## A 24x16 world of air ONE at ambient with walls at (0, 15) and (1, 15)
+	## and sand ONE at (0, 14), over them, its cell's fall carry laid at 1
+	## by hand (a stale carry, as powder_stale_carry_in_empty_chunk_cleared
+	## lays one): a grain at rest above the bottom row that the rest rule
+	## weighs once.
+	var w := CellWorld.new(24, 16)
+	_wall(w, 0, 15)
+	_wall(w, 1, 15)
+	_sand(w, 0, 14)
+	H.fill_air(w, p)
+	w.fall_carry[w.idx(0, 14)] = 1
+	return w
+
+
+static func _speed_walks_of(pp: PowderPass, w: CellWorld, p: CellProps) -> int:
+	## speed_walks behind one run of pp over w, tick index 0, under a new
+	## sleeper of every chunk awake (H.awake).
+	pp.run(w, p, H.awake(w), 0)
+	return pp.speed_walks
+
+
+static func _test_speed_walks_count() -> Dictionary:
+	## Form F12's count (design 2026-12-28, section 16.4; plan R3-L3):
+	## speed_walks, the calls of _speed_walk the last run's _fall_column and
+	## _roll_pair made, set to 0 at the run's head. Four readings, each one
+	## run of tick index 0 over a 24x16 world, (24 + 7) / 8 = 3 by (16 + 7)
+	## / 8 = 2 = 6 chunks, every chunk awake (H.awake); the substeps'
+	## global indices 0, 1, 2 have parities 0, 1, 0, so the roll pairs
+	## columns (0, 1) in substeps 0 and 2 and leaves column 0 unpaired in
+	## substep 1 (its pairs start at x0 1).
+	## (1) Sand ONE at (0, 15) in air (_rest_scene), slot 0 of its cell,
+	## the air slot 1; the one powder slot of the world, and it never
+	## moves (its targets are off the grid), so chunk 3 is flagged at each
+	## substep's head and walked. The fall weighs the slot against the
+	## cell below, -1 on the bottom row: 1 call a substep, 3. The roll of
+	## substeps 0 and 2 meets the cell unfed (a factor of 0 feeds nothing),
+	## weighs the slot straight down (-1: 0) and then toward the partner's
+	## cell one row down (-1: 0): 2 calls each, 4; in substep 1 the cell's
+	## column is in no pair: 0. The air slot is no powder and no other
+	## cell holds powder: 3 + 4 = 7. The rest rule weighs nothing: the
+	## cell's carry is 0.
+	## (2) Air alone (_air_world): no chunk is flagged, the walks are
+	## passed by (rule W7), and no slot is powder: 0.
+	## (3) A ReferencePowderPass on (1)'s scene: its two walks are the
+	## overridden ones, which call _speed_factor and count nothing: 0.
+	## (4) The grain above the bottom row with a carry (_carried_scene):
+	## sand ONE at (0, 14) over walls at (0, 15) and (1, 15), fall carry 1.
+	## The fall weighs the slot against the wall below: 1 call a substep,
+	## 3. The roll of substeps 0 and 2 weighs it against the wall below
+	## and then against the partner's cell one row down, (1, 15), a wall:
+	## 2 calls each, 4; substep 1: 0. 7 again. Here the rest rule of
+	## substep 0 does weigh the slot: the carry is not 0, so _has_exit asks
+	## _speed_factor toward (0, 15), a wall, toward the cell down-left, off
+	## the grid, and toward (1, 15), a wall; all 0, so the carry is cleared
+	## and the later substeps' rest rule passes the cell by. Those three
+	## weighings are _speed_factor's own and are not counted.
+	## [7, 0, 0, 7].
+	## Break: the rest rule adding to speed_walks each cell it hands to
+	## _has_exit: (4) reads 8, the others as they do ((1)'s grain holds no
+	## carry and (2) and (3) add nothing); or the roll counting a slot it
+	## weighs once, not each call: (1) and (4) read 3 + 2 = 5.
+	var p := H.make_props()
+	var got := PackedInt32Array([_speed_walks_of(PowderPass.new(), _rest_scene(p), p),
+		_speed_walks_of(PowderPass.new(), _air_world(p), p),
+		_speed_walks_of(ReferencePowderPass.new(), _rest_scene(p), p),
+		_speed_walks_of(PowderPass.new(), _carried_scene(p), p)])
+	var want := PackedInt32Array([7, 0, 0, 7])
+	var ok := got == want
+	var msg := ("expected speed_walks %s behind one run (the grain at (0,15), air, a ReferencePowderPass on the grain, "
+		+ "the grain with a carry over walls); got %s") % [str(want), str(got)]
+	return H.result("powder_speed_walks_count", ok, msg)
 
 
 static func _test_constants() -> Dictionary:

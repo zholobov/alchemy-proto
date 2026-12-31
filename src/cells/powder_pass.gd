@@ -115,6 +115,13 @@ var roll_walks := 0
 ## The same over the settling: the chunks the last run's _settle walked;
 ## set to 0 at the head of every run.
 var settle_walks := 0
+## Form F12's count: the calls of _speed_walk the last run's _fall_column
+## and _roll_pair made, one for each weighing of a powder slot against one
+## target (one a slot in the fall; in the roll one, and a second where the
+## first gave 0), each walk's calls counted in a local and added once. The
+## rest rule's weighings are _speed_factor's own and are not counted. Set
+## to 0 at the head of every run.
+var speed_walks := 0
 
 ## Per-cell scratch sized once (S5): 1 where a portion moved in or out this
 ## tick (such a cell is not settled).
@@ -122,16 +129,21 @@ var _moved := PackedInt32Array()
 ## 1 where a portion took this substep's increment or arrived by a move (the
 ## diagonal phase adds nothing to such a cell; see _advance).
 var _fed := PackedInt32Array()
-## Rule W1's flags per chunk, sized to the tracker's chunk_count where each
-## substep begins (_find_holders). With pass_by_empty false every flag is
-## 1. With it true, while no chunk is active every flag is 0: no search is
-## made, and no walk reads a flag. Otherwise a flag is 1 where the chunk
-## holds a powder-owned slot or a cell whose fall carry is not 0 at the
-## substep's head, or where a step's destination lies (_mark), and 0
-## elsewhere; an active chunk at 0 is passed by: none of its cells holds
-## powder or a carry, so walking it would write nothing. It is sized
-## inside run alone: a caller of _move or _mark outside a run sizes it
-## first (_find_holders).
+## Rule W1's flags per chunk, sized to the tracker's chunk_count and found
+## at the head of each substep a run begins (_find_holders, called by
+## _begin_substep). A run that returns at its head (rule W6) begins no
+## substep and leaves them as they were: behind it the flags and their
+## size are those of the last run that began a substep, and no walk reads
+## them before the next substep's search. In a substep begun with
+## pass_by_empty false every flag is 1. With it true, in a substep begun
+## while no chunk is active every flag is 0: no search is made, and no
+## walk reads a flag. Otherwise a flag is 1 where the chunk holds a
+## powder-owned slot or a cell whose fall carry is not 0 at the substep's
+## head, or where a step's destination lies (_mark), and 0 elsewhere; an
+## active chunk at 0 is passed by: none of its cells holds powder or a
+## carry, so walking it would write nothing. _find_holders alone sizes
+## it, and a run calls that only where a substep begins: a caller of
+## _move or _mark outside a run sizes it first (_find_holders).
 var _holds := PackedInt32Array()
 
 
@@ -143,17 +155,18 @@ func run(world: CellWorld, props: CellProps, sleep: ChunkSleep, tick_index: int)
 	## order so it does not depend on the order of units. Rule W1's flags
 	## are found at each substep's head while some chunk is active
 	## (_find_holders). The counts of the walks (walked_chunks,
-	## holder_searches, fall_walks, roll_walks, settle_walks) and of the
-	## substeps (substeps_begun, substeps_walked) start at 0. Rule W6: with
-	## no chunk active the run returns behind that reset, with the requests'
-	## sort (_returns_at_head). Rule W7: a substep with no chunk holding
-	## powder or a carry at its head passes its three walks by
-	## (_begin_substep).
+	## holder_searches, fall_walks, roll_walks, settle_walks, speed_walks)
+	## and of the substeps (substeps_begun, substeps_walked) start at 0.
+	## Rule W6: with no chunk active the run returns behind that reset, with
+	## the requests' sort (_returns_at_head). Rule W7: a substep with no
+	## chunk holding powder or a carry at its head passes its three walks
+	## by (_begin_substep).
 	walked_chunks = 0
 	holder_searches = 0
 	fall_walks = 0
 	roll_walks = 0
 	settle_walks = 0
+	speed_walks = 0
 	substeps_begun = 0
 	substeps_walked = 0
 	if _returns_at_head(sleep):
@@ -268,7 +281,12 @@ func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int)
 	## stepped in this phase. The cell is compacted when the portion left it
 	## entirely. The world's arrays and the pass's flags are read through
 	## locals that are the arrays themselves, so a write by _advance is read
-	## where the loop reads it next (the amount behind the move).
+	## where the loop reads it next (the amount behind the move). Form F12:
+	## f is _speed_factor's value, formed by _speed_walk in one walk of the
+	## target's slots from the portion's substance (the slot's word, read
+	## where the law reads it) and the same arrays, with the table's
+	## density and phase columns; each call counts in speed_walks, through
+	## a local added once.
 	var cx := x / CellWorld.CHUNK
 	var width := world.width
 	var height := world.height
@@ -280,6 +298,10 @@ func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int)
 	var own_a := world.owner
 	var solv_a := world.solvent
 	var amt_a := world.amount
+	var sub_a := world.substance
+	var dens := props.density_q
+	var phase := props.phase
+	var walks := 0
 	for cy in range(sleep.chunks_y - 1, -1, -1):
 		var c := cy * chunks_x + cx
 		if active[c] == 0 or holds[c] == 0:
@@ -298,12 +320,14 @@ func _fall_column(world: CellWorld, props: CellProps, sleep: ChunkSleep, x: int)
 				# In place: CellWorld.is_powder
 				if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
 					continue
-				var f := _speed_factor(world, props, cell, s, below)
+				walks += 1
+				var f := _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub_a[i], below)
 				if f > 0:
 					_advance(world, props, sleep, cell, s, below, f)
 					if amt_a[i] == 0:
 						world.compact(cell)
 					break
+	speed_walks += walks
 
 
 func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) -> void:
@@ -331,7 +355,10 @@ func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) 
 	## pair's own column, so the unit still reads and writes only its two
 	## columns. The cell is compacted when the portion left it entirely. The
 	## world's arrays and the pass's flags are read through locals that are
-	## the arrays themselves, as in _fall_column.
+	## the arrays themselves, as in _fall_column. Form F12: each f is
+	## _speed_factor's value, formed by _speed_walk as in _fall_column, the
+	## one toward the partner's cell only where the one straight down is 0;
+	## each call counts in speed_walks, through a local added once.
 	var left_cx := x0 / CellWorld.CHUNK
 	var right_cx := (x0 + 1) / CellWorld.CHUNK
 	var width := world.width
@@ -345,6 +372,10 @@ func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) 
 	var own_a := world.owner
 	var solv_a := world.solvent
 	var amt_a := world.amount
+	var sub_a := world.substance
+	var dens := props.density_q
+	var phase := props.phase
+	var walks := 0
 	for cy in range(sleep.chunks_y - 1, -1, -1):
 		var chunk_row := cy * chunks_x
 		var left_awake := active[chunk_row + left_cx] == 1 and holds[chunk_row + left_cx] == 1
@@ -375,15 +406,19 @@ func _roll_pair(world: CellWorld, props: CellProps, sleep: ChunkSleep, x0: int) 
 					if own_a[i] != CellWorld.OWNER_POWDER or solv_a[i] != -1 or amt_a[i] <= 0:
 						continue
 					var dst := below
-					var f := _speed_factor(world, props, cell, s, below)
+					var sub := sub_a[i]
+					walks += 1
+					var f := _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub, below)
 					if f == 0:
 						dst = target
-						f = _speed_factor(world, props, cell, s, target)
+						walks += 1
+						f = _speed_walk(count_a, mask_a, own_a, solv_a, amt_a, sub_a, dens, phase, sub, target)
 					if f > 0:
 						_advance(world, props, sleep, cell, s, dst, f)
 						if amt_a[i] == 0:
 							world.compact(cell)
 						break
+	speed_walks += walks
 
 
 func _advance(world: CellWorld, props: CellProps, sleep: ChunkSleep, cell: int, s: int,
@@ -465,6 +500,94 @@ static func _speed_factor(world: CellWorld, props: CellProps, cur: int, s: int, 
 	if d >= rho or _lightest_powder_slot(world, props, dst, rho) < 0:
 		return 0
 	return clampi(FixedMath.mul_div(rho - d, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
+
+
+static func _speed_walk(count_a: PackedInt32Array, mask_a: PackedInt32Array, own_a: PackedInt32Array,
+		solv_a: PackedInt32Array, amt_a: PackedInt64Array, sub_a: PackedInt32Array, dens: PackedInt64Array,
+		phase: PackedInt32Array, sub: int, dst: int) -> int:
+	## Form F12: _speed_factor's value for a powder portion of substance sub
+	## toward dst (below 0 when off the grid), by one walk of dst's slots in
+	## the place of the law's calls, each of which walks them again
+	## (CellWorld.body_coverage, carrier_amount and carrier_mass through
+	## _sinks and liquid_density, room, room_taking_density,
+	## _lightest_powder_slot). The arrays are the world's count, mask, owner,
+	## solvent, amount and substance and the table's density_q and phase,
+	## handed in by the fall and the roll, which hold them in locals. The
+	## walk sums what the law's rules read: the body-owned amounts whatever
+	## their solvent word (body); the room-taking amounts (taken) and their
+	## masses, each product floored a slot (mass); the carrier's amount and
+	## its raw mass, over the room-taking liquid-owned slots of liquid-phase
+	## substances (carrier, carrier_mass); and whether a powder-owned
+	## room-taking slot with an amount holds a substance lighter than sub
+	## (lighter: _lightest_powder_slot's answer is read only for being at or
+	## above 0). One test, which passes a gas-owned or dissolved slot by,
+	## stands for is_room_taking in the room and in the density and for the
+	## solvent test of the carrier and of is_powder, whose owners are not
+	## gas. Behind the walk the law's rules follow in the law's order: body
+	## coverage at or above BODY_SOLID_Q, 0; a carrier at or above LIQ_MIN_Q
+	## that sub is denser than, ONE (the quotient is formed behind that gate
+	## alone, and LIQ_MIN_Q is above 0, so liquid_density's answer for a
+	## cell with no carrier is never asked for); room above 0, ONE (max(0,
+	## ONE - taken) > 0 is ONE - taken > 0, and a wall's room is the head's
+	## test); else the full cell's rule. The walk reads every slot of dst,
+	## and of the table the density of sub and of every room-taking slot's
+	## substance, before the first rule, where the law reads each only
+	## under the rule that asks for it: nothing is written, and every id a
+	## slot holds is a row of the table, so no value depends on it.
+	## powder_speed_walk_is_the_speed_factor holds the walk to the law value
+	## for value; a change to a law function marked below is made in the
+	## function and here.
+	# In place: PowderPass._speed_factor
+	if dst < 0 or mask_a[dst] == CellWorld.MASK_WALL:
+		return 0
+	var rho := dens[sub]
+	var body := 0
+	var taken := 0
+	var mass := 0
+	var carrier := 0
+	var carrier_mass := 0
+	var lighter := false
+	var base := dst * CellWorld.SLOTS
+	for t in range(count_a[dst]):
+		var j := base + t
+		var own := own_a[j]
+		var a := amt_a[j]
+		# In place: CellWorld.body_coverage
+		if own >= CellWorld.OWNER_BODY_BASE:
+			body += a
+		# In place: CellWorld.room
+		# In place: CellWorld.room_taking_density
+		# In place: CellWorld.is_room_taking
+		if own == CellWorld.OWNER_GAS or solv_a[j] != -1:
+			continue
+		taken += a
+		var u := sub_a[j]
+		var d := dens[u]
+		# In place: CellWorld.mass_of
+		mass += (a * d) >> FixedMath.FRAC_SHIFT
+		# In place: CellWorld.carrier_amount
+		# In place: CellWorld.carrier_mass
+		if own == CellWorld.OWNER_LIQUID and phase[u] == SubstanceDef.Phase.LIQUID:
+			carrier += a
+			carrier_mass += a * d
+		# In place: PowderPass._lightest_powder_slot
+		# In place: CellWorld.is_powder
+		if own == CellWorld.OWNER_POWDER and a > 0 and d < rho:
+			lighter = true
+	# In place: PowderPass._speed_factor
+	if body >= BODY_SOLID_Q:
+		return 0
+	# In place: PowderPass._sinks
+	# In place: CellWorld.liquid_density
+	if carrier >= CellWorld.LIQ_MIN_Q and rho > carrier_mass / carrier:
+		return FixedMath.FRAC_ONE
+	# In place: CellWorld.room
+	if FixedMath.FRAC_ONE - taken > 0:
+		return FixedMath.FRAC_ONE
+	# In place: PowderPass._speed_factor
+	if mass >= rho or not lighter:
+		return 0
+	return clampi(FixedMath.mul_div(rho - mass, FixedMath.FRAC_ONE, rho), 0, FixedMath.FRAC_ONE)
 
 
 func _move(world: CellWorld, props: CellProps, sleep: ChunkSleep, src: int, s: int,
