@@ -83,4 +83,4 @@ The twelve names and statuses are those of the last windowed record. `git diff 0
 
 ## The close
 
-The finishing menu was put to the owner on 2026-12-31 with the branch at the commit that holds this record.
+The finishing menu was put to the owner on 2026-12-31 at about 03:50 with the branch at `b4c7ffb`. The owner's answer at about 04:35: "merge and push". The branch was fast-forwarded into `experiment/blocky-grid` and that branch pushed, after the whole unit suite on the commit merged. The wording for `CLAUDE.md` was not answered and is not applied.
