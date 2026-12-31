@@ -59,3 +59,5 @@ worktree `gd-alchemy-proto-manual` to include it, and should I push
 
 A note on two figures for one scene: the sand design draft gives the painted 12-row block's awake tick as 14.7 ms (a still pile), and section (8) of the record gives 17.764 ms for the tick's `total` over the 166 ticks that follow the stroke. They are different windows of the same scene, and neither text names the other.
 
+**The owner's answer on the branch (2026-12-30, about 23:22): `1`, merge back to `experiment/blocky-grid` locally.** The unit suite read 1153 of 1153 once more on the head before the merge, and `experiment/blocky-grid` is fast-forwarded in the owner's worktree to the commit that holds this line: items 3, 4 and 5 and the sand design draft are in it. Nothing is pushed: the remote's `experiment/blocky-grid` stays at `95a7d50` until the owner says otherwise.
+
