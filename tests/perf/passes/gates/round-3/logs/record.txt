@@ -83,9 +83,10 @@ What "quiet" was read as (the controller's reading, ruling PS3-R23)
   began (the lines QUIET in watcher.out and in m<gate>-wait<n>.txt), not
   during it. So whether another session ran Godot inside an attempt of
   record was not observed: only the loads before and after each take speak
-  of it. Other sessions did run Godot between the attempts (a busy Godot
-  process is counted three minutes before M2's attempt began). The reading
-  is the owner's to overturn.
+  of it. Other sessions did run Godot between the attempts: the waits
+  counted five busy Godot processes at 04:59:41 (m4-wait1.txt) and eight
+  at 07:04:02, at a load of 43.44 (m5-wait4.txt). The reading is the
+  owner's to overturn.
 
 The parts and the bridge's lines (not gates)
   The session's parts' takes (parts-*.log in logs/session-2027-01-01/, its
