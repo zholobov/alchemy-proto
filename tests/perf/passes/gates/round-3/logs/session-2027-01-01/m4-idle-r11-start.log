@@ -1,0 +1,18 @@
+tree start (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/start, commit 0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1), round 11, order head start, Fri Jan  1 04:38:46 PST 2027
+ 4:38  up 15 days, 15:56, 7 users, load averages: 6.26 4.49 10.86
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids probe 6: idle_probe (the idle cost of a pool in the cell world's passes) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 6.26 4.49 10.86
+--- the pool's chunks marked changed before every tick (the plan's probe): 2193 cells of water in rows 40 to 70, 100 ticks after 5 of warm-up ---
+  the whole tick: mean 7.508 ms, max 8.145 ms; heat mean 1.988 ms, max 2.436 ms; powder mean 0.543 ms, max 0.718 ms; gas mean 4.872 ms, max 5.481 ms; sleep flags mean 0.104 ms, max 0.283 ms
+  chunks active in a tick's passes mean 60.0, max 60 of 108; messages a tick mean 0.0, max 0; the world's state hash after the last tick -2122350584984973696 (load 6.26 4.49 10.86)
+GATE probe 6, the whole tick with the pool's chunks marked changed (mean 7.508 ms, max 8.145 ms over 100, budget 2.000 ms): FAIL
+--- the same pool with no chunk marked (a merge that did not change wakes nothing): 2193 cells of water in rows 40 to 70, 100 ticks after 5 of warm-up ---
+  the whole tick: mean 0.742 ms, max 1.166 ms; heat mean 0.188 ms, max 0.435 ms; powder mean 0.453 ms, max 0.662 ms; gas mean 0.004 ms, max 0.009 ms; sleep flags mean 0.097 ms, max 0.167 ms
+  chunks active in a tick's passes mean 0.0, max 0 of 108; messages a tick mean 0.0, max 0; the world's state hash after the last tick -2122350584984973696 (load 6.26 4.49 10.86)
+GATE the same pool, no chunk marked (mean 0.742 ms, max 1.166 ms over 100, budget 2.000 ms): PASS
+=== done (load 6.26 4.49 10.86) ===
+Loaded 19 substances
+exit 0
+ 4:38  up 15 days, 15:56, 7 users, load averages: 6.26 4.49 10.86

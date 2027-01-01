@@ -1,0 +1,28 @@
+tree base (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/base, commit 40d9f59a8160fef7686125e55c6e11e2f070cff4), round 6, order base start head, Fri Jan  1 04:37:25 PST 2027
+ 4:37  up 15 days, 15:55, 7 users, load averages: 2.40 3.77 11.27
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 2.40 3.77 11.27
+--- moving: the cauldron half full and moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 3357900841158740455
+  the whole tick on the main thread: mean 97.737 ms, max 124.141 ms (CellTick's own total, the inputs out: mean 97.734 ms, max 124.137 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.003 ms
+    the bridge's build alone (the world's side): mean 13.339 ms, max 17.086 ms; 5.61 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 3.621 ms, max 5.160 ms; 1.52 us a cell of liquid
+    the handoffs: mean 0.570 ms, max 0.816 ms; heat mean 10.415 ms, max 11.468 ms; powder mean 17.197 ms, max 19.455 ms; gas mean 52.510 ms, max 78.949 ms; the sleep flags mean 0.078 ms, max 0.090 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 950.1, max 1003; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.33 3.71 11.17)
+--- layered_moving: the layered pool moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 974940593262287895
+  the whole tick on the main thread: mean 97.810 ms, max 112.611 ms (CellTick's own total, the inputs out: mean 97.806 ms, max 112.607 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.002 ms
+    the bridge's build alone (the world's side): mean 13.394 ms, max 13.905 ms; 5.63 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 3.620 ms, max 3.856 ms; 1.52 us a cell of liquid
+    the handoffs: mean 0.573 ms, max 0.629 ms; heat mean 10.429 ms, max 10.711 ms; powder mean 17.170 ms, max 17.961 ms; gas mean 52.540 ms, max 66.902 ms; the sleep flags mean 0.078 ms, max 0.096 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 969.9, max 1004; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.28 3.65 11.06)
+=== done (load 2.28 3.65 11.06) ===
+Loaded 19 substances
+exit 0
+ 4:37  up 15 days, 15:55, 7 users, load averages: 2.28 3.65 11.06

@@ -1,0 +1,42 @@
+#!/bin/bash
+# The controller's experiment on the bridge's lines (the record's (9.10) in
+# tests/perf/passes/REPORT.md): the bridge probe's scenes moving and
+# layered_moving with --parts on the round's start (0a534e6), on each of its
+# seven code commits in their order (c1 cd8b0bfd W6 and W7, c2 8122107a W8,
+# c3 6cb603d5 W9, c4 7fe4790a W10, c5 8ae3c16f F10, c6 6b040547 F11,
+# c7 2821b2e8 F12) and on its head (3e352c14). A take is one process of the
+# probe on one tree. The trees' order is rotated left by the round's number,
+# so every tree takes another place in each round. One Godot run at a time,
+# each with a time limit, no -d and < /dev/null; every log headed by its
+# tree, the tree's commit, the round, the round's order, the date and
+# uptime, with uptime again behind the take. The figures are read by
+# commit_parts.py.txt. These are not gates: no bound is read against them.
+# Usage: bash commit_parts.sh.txt <trees folder> <logs folder> <first round> <last round>
+if [ -z "$1" ] || [ -z "$2" ] || [ -z "$3" ] || [ -z "$4" ]; then
+  echo "usage: bash commit_parts.sh.txt <trees folder> <logs folder> <first round> <last round>"
+  exit 2
+fi
+P=$(cd "$1" && pwd) || exit 2
+L=$(cd "$2" && pwd) || exit 2
+TREES="start c1 c2 c3 c4 c5 c6 c7 head"
+for t in $TREES; do
+  if [ ! -d "$P/$t" ]; then echo "commit_parts.sh.txt: $P holds no tree $t"; exit 2; fi
+done
+order() { # <round>: the nine trees rotated left by round % 9
+  local k=$(( $1 % 9 ))
+  local a=($TREES)
+  echo "${a[@]:$k} ${a[@]:0:$k}"
+}
+echo "per-commit takes start $(date)"
+uptime
+for r in $(seq "$3" "$4"); do
+  o=$(order "$r")
+  for t in $o; do
+    cd "$P/$t" || exit 1
+    n="cparts-r$r-$t.log"
+    { echo "tree $t ($P/$t, commit $(cat TREE_COMMIT 2>/dev/null || echo unknown)), round $r, order $o, $(date)"; uptime; timeout 900 godot --path . --headless --script tests/perf/liquids/bridge_probe.gd -- --parts --only=moving,layered_moving < /dev/null; echo "exit $?"; uptime; } > "$L/$n" 2>&1
+    echo "$n done $(date +%H:%M:%S): $(grep -a '^exit' "$L/$n")"
+  done
+done
+echo "per-commit takes end $(date)"
+uptime

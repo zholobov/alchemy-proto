@@ -1,0 +1,27 @@
+#!/bin/bash
+# Waits until the machine is quiet enough for timing takes: uptime's
+# one-minute load under 3 and no Godot process using more than 20 percent of
+# a processor, read every 60 seconds. It only reads: it signals nothing.
+# Usage: bash wait_quiet.sh.txt <bound in seconds>
+# Ends with status 0 and a line QUIET, or with status 3 and BOUND REACHED.
+bound=${1:-7200}
+start=$(date +%s)
+n=0
+while :; do
+  load=$(uptime | sed 's/.*load averages: //' | cut -d' ' -f1)
+  busy=$(ps -Ao pcpu,comm | awk '$2 ~ /[Gg]odot/ && $1 > 20 {n++} END {print n + 0}')
+  now=$(date +%s)
+  if awk -v l="$load" 'BEGIN { exit !(l < 3.0) }' && [ "$busy" -eq 0 ]; then
+    echo "QUIET at $(date '+%H:%M:%S'): load $load, busy Godot processes $busy"
+    exit 0
+  fi
+  if [ $((now - start)) -ge "$bound" ]; then
+    echo "BOUND REACHED at $(date '+%H:%M:%S'): load $load, busy Godot processes $busy"
+    exit 3
+  fi
+  if [ $((n % 10)) -eq 0 ]; then
+    echo "$(date '+%H:%M:%S') load $load, busy Godot processes $busy"
+  fi
+  n=$((n + 1))
+  sleep 60
+done

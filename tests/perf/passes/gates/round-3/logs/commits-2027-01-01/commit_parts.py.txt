@@ -1,0 +1,107 @@
+"""Reads the logs commit_parts.sh.txt wrote (cparts-r<round>-<tree>.log, trees
+start, c1 to c7 and head) and prints, for each scene (moving,
+layered_moving) and each of its two blocks (the plain pass's and the timed
+pass's), a row a tree in the commits' order: the median over the takes read
+of the whole tick, the bridge's build, its apply, the handoffs, heat, powder
+and gas, the build's least and greatest take, and each bridge line's
+difference from the tree before it. A take is read only when its log's exit
+line is "exit 0". The state hashes of a scene are compared over every take
+read. The loads written before the takes are printed; a load of 3 or more
+before any take makes the whole reading INDICATIVE.
+
+Usage: python3 -B commit_parts.py.txt <logs folder>
+"""
+import os
+import re
+import statistics
+import sys
+
+L = sys.argv[1]
+TREES = ["start", "c1", "c2", "c3", "c4", "c5", "c6", "c7", "head"]
+WHAT = {"start": "0a534e6", "c1": "W6, W7", "c2": "W8", "c3": "W9", "c4": "W10",
+        "c5": "F10", "c6": "F11", "c7": "F12", "head": "3e352c14"}
+SCENES = ["moving", "layered_moving"]
+KEYS = ["tick", "build", "apply", "handoffs", "heat", "powder", "gas"]
+
+num = r"([0-9]+\.[0-9]+)"
+PAT = {
+    "tick": re.compile(r"the whole tick on the main thread: mean " + num + " ms"),
+    "build": re.compile(r"the bridge's build alone \(the world's side\): mean " + num + " ms"),
+    "apply": re.compile(r"the bridge's apply \([^)]*\): mean " + num + " ms"),
+    "handoffs": re.compile(r"the handoffs: mean " + num + " ms"),
+    "heat": re.compile(r"; heat mean " + num + " ms"),
+    "powder": re.compile(r"; powder mean " + num + " ms"),
+    "gas": re.compile(r"; gas mean " + num + " ms"),
+}
+HASH = re.compile(r"its state hash after the last tick (-?[0-9]+)")
+LOAD = re.compile(r"load averages: ([0-9.]+)")
+
+data = {}      # (scene, block, tree, key) -> [values]
+hashes = {}    # scene -> set of hashes
+loads = []
+read = 0
+left = []
+for name in sorted(os.listdir(L)):
+    m = re.fullmatch(r"cparts-r([0-9]+)-([a-z0-9]+)\.log", name)
+    if not m:
+        continue
+    tree = m.group(2)
+    text = open(os.path.join(L, name), encoding="utf-8", errors="replace").read()
+    lines = text.split("\n")
+    if "exit 0" not in [l.strip() for l in lines]:
+        left.append(name)
+        continue
+    read += 1
+    lm = LOAD.search(lines[1]) if len(lines) > 1 else None
+    if lm:
+        loads.append(float(lm.group(1)))
+    scene = None
+    block = None
+    for l in lines:
+        if l.startswith("--- "):
+            scene = None
+            for s in SCENES:
+                if l.startswith("--- " + s + ":"):
+                    scene, block = s, "plain"
+                elif l.startswith("--- " + s + ", the passes timed by their parts:"):
+                    scene, block = s, "timed"
+            continue
+        if scene is None:
+            continue
+        h = HASH.search(l)
+        if h:
+            hashes.setdefault(scene, set()).add(h.group(1))
+        for k, p in PAT.items():
+            mm = p.search(l)
+            if mm:
+                data.setdefault((scene, block, tree, k), []).append(float(mm.group(1)))
+
+print("takes read: %d; left out (no exit 0): %d %s" % (read, len(left), left if left else ""))
+if loads:
+    print("load before the takes: %.2f to %.2f" % (min(loads), max(loads)))
+    if max(loads) >= 3.0:
+        print("INDICATIVE: a take's load before it was 3 or more")
+for s in SCENES:
+    hs = hashes.get(s, set())
+    print("state hashes of %s over every take read: %s" % (s, "equal" if len(hs) == 1 else "DIFFER %s" % sorted(hs)))
+for s in SCENES:
+    for b in ["plain", "timed"]:
+        print()
+        print("=== %s, the %s pass: medians in ms (takes a tree in brackets)" % (s, b))
+        print("%-6s %-9s %8s %8s %16s %8s %8s %8s %8s %8s   %s" % (
+            "tree", "adds", "tick", "build", "build min..max", "apply", "handoff", "heat", "powder", "gas",
+            "build, apply, handoffs less the tree before"))
+        before = None
+        for t in TREES:
+            vals = {k: data.get((s, b, t, k), []) for k in KEYS}
+            if not vals["tick"]:
+                print("%-6s %-9s no take" % (t, WHAT[t]))
+                continue
+            med = {k: statistics.median(v) for k, v in vals.items() if v}
+            d = ""
+            if before is not None:
+                d = "%+.3f %+.3f %+.3f" % tuple(med[k] - before[k] for k in ("build", "apply", "handoffs"))
+            print("%-6s %-9s %8.3f %8.3f %7.3f..%-7.3f %8.3f %8.3f %8.3f %8.3f %8.3f   %s [%d]" % (
+                t, WHAT[t], med["tick"], med["build"], min(vals["build"]), max(vals["build"]),
+                med["apply"], med["handoffs"], med["heat"], med["powder"], med["gas"], d, len(vals["tick"])))
+            before = med

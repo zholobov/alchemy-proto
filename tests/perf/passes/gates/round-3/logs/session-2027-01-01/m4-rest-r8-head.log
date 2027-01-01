@@ -1,0 +1,19 @@
+tree head (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/head, commit 3e352c141147fc6607e87c7e23ea593524f0447f), round 8, order start head, Fri Jan  1 04:38:31 PST 2027
+ 4:38  up 15 days, 15:56, 7 users, load averages: 5.57 4.27 10.90
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 5.57 4.27 10.90
+--- rest: the cauldron half full at rest: 2377 cells of water ONE in rows 38 to 70, one readback, the held one from the second tick on ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 0 of them with gas beside it; its state hash after the last tick -5445726393865922208
+  the whole tick on the main thread: mean 0.127 ms, max 0.289 ms (CellTick's own total, the inputs out: mean 0.125 ms, max 0.284 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.005 ms
+    the bridge's build alone (the world's side): mean 0.011 ms, max 0.039 ms; 0.00 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 0.022 ms, max 0.074 ms; 0.01 us a cell of liquid
+    the handoffs: mean 0.013 ms, max 0.019 ms; heat mean 0.072 ms, max 0.195 ms; powder mean 0.001 ms, max 0.006 ms; gas mean 0.003 ms, max 0.006 ms; the sleep flags mean 0.000 ms, max 0.003 ms
+    the bridge's builds since the scene was laid: ran 2, skipped 118 as the identity; chunks active in a tick's passes mean 0.0, max 0 of 108; edits sent a tick mean 0.0, max 0; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair under the budget (load 5.57 4.27 10.90)
+=== done (load 5.57 4.27 10.90) ===
+Loaded 19 substances
+exit 0
+ 4:38  up 15 days, 15:56, 7 users, load averages: 5.57 4.27 10.90

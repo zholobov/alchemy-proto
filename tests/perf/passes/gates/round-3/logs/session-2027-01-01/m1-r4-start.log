@@ -1,0 +1,28 @@
+tree start (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/start, commit 0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1), round 4, order start head base, Fri Jan  1 04:36:13 PST 2027
+ 4:36  up 15 days, 15:53, 7 users, load averages: 2.56 4.18 12.10
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 2.56 4.18 12.10
+--- moving: the cauldron half full and moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 3357900841158740455
+  the whole tick on the main thread: mean 26.043 ms, max 28.742 ms (CellTick's own total, the inputs out: mean 26.041 ms, max 28.738 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.002 ms
+    the bridge's build alone (the world's side): mean 6.360 ms, max 6.480 ms; 2.68 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 1.344 ms, max 1.367 ms; 0.57 us a cell of liquid
+    the handoffs: mean 0.561 ms, max 0.590 ms; heat mean 3.563 ms, max 3.637 ms; powder mean 0.429 ms, max 0.445 ms; gas mean 13.701 ms, max 16.272 ms; the sleep flags mean 0.081 ms, max 0.090 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 950.1, max 1003; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.52 4.14 12.04)
+--- layered_moving: the layered pool moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 974940593262287895
+  the whole tick on the main thread: mean 26.248 ms, max 28.967 ms (CellTick's own total, the inputs out: mean 26.245 ms, max 28.964 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.002 ms
+    the bridge's build alone (the world's side): mean 6.418 ms, max 6.506 ms; 2.70 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 1.359 ms, max 1.409 ms; 0.57 us a cell of liquid
+    the handoffs: mean 0.562 ms, max 0.583 ms; heat mean 3.627 ms, max 3.719 ms; powder mean 0.430 ms, max 0.459 ms; gas mean 13.766 ms, max 16.408 ms; the sleep flags mean 0.081 ms, max 0.100 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 969.9, max 1004; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.55 4.12 11.99)
+=== done (load 2.55 4.12 11.99) ===
+Loaded 19 substances
+exit 0
+ 4:36  up 15 days, 15:54, 7 users, load averages: 2.55 4.12 11.99

@@ -1,0 +1,44 @@
+#!/bin/bash
+# Round 3's timing gates M4, M5 and M2, each taken whole on a quiet machine:
+# before every attempt of a gate the script waits for a quiet reading
+# (wait_quiet.sh.txt: uptime's one-minute load under 3 and no Godot process
+# using more than 20 percent of a processor), then runs the gate's own
+# script (tests/perf/passes/gates/round-3/m4.sh.txt 1 12, m5.sh.txt 1 6,
+# m2.sh.txt 1 12) into a folder of its own and reads it with
+# summarize.py.txt. An attempt whose summary holds no line INDICATIVE (no
+# take's load before it was 3 or more) ends that gate; otherwise the gate is
+# attempted again, up to five times, while the bound lasts. Whether an
+# attempt is kept is decided by the loads alone, never by its figures, and
+# every attempt's logs stay in <out>. It reads the machine's load and runs
+# its own takes; it signals nothing.
+# Usage: bash quiet_gates.sh.txt <bound in seconds> <out folder>
+G=/private/tmp/claude-501/s/920716249564/scratchpad/round-3
+R=/Users/zholobov/src/gd-alchemy-proto/.worktrees/round-3
+S=$R/tests/perf/passes/gates/round-3
+O=$2
+if [ -z "$1" ] || [ -z "$O" ]; then
+  echo "usage: bash quiet_gates.sh.txt <bound in seconds> <out folder>"
+  exit 2
+fi
+mkdir -p "$O" || exit 2
+end=$(( $(date +%s) + $1 ))
+rounds() { case "$1" in m4) echo 12;; m5) echo 6;; m2) echo 12;; esac; }
+for g in m4 m5 m2; do
+  n=1
+  while [ "$n" -le 5 ]; do
+    left=$(( end - $(date +%s) ))
+    if [ "$left" -le 60 ]; then echo "$g: the bound is reached before attempt $n"; break 2; fi
+    bash "$G/wait_quiet.sh.txt" "$left" > "$O/$g-wait$n.txt" 2>&1
+    if [ $? -ne 0 ]; then echo "$g: no quiet reading inside the bound before attempt $n"; break 2; fi
+    d="$O/$g-attempt$n"
+    mkdir -p "$d"
+    echo "$g attempt $n begins $(date '+%H:%M:%S'): $(tail -1 "$O/$g-wait$n.txt")"
+    bash "$S/$g.sh.txt" "$G/gates" "$d" 1 "$(rounds $g)" > "$d/run.out" 2>&1
+    python3 -B "$S/summarize.py.txt" "$d" "$g" > "$d/summary.txt" 2>&1
+    echo "$g attempt $n ends $(date '+%H:%M:%S'): $(grep -c 'INDICATIVE' "$d/summary.txt") figures indicative; $(grep -h 'load over every take' "$d/summary.txt" | sed 's/.*: //' | tr '\n' ';')"
+    if ! grep -q 'INDICATIVE' "$d/summary.txt"; then echo "$g: attempt $n is quiet throughout"; break; fi
+    n=$((n + 1))
+  done
+done
+echo "ended $(date '+%Y-%m-%d %H:%M:%S')"
+uptime
