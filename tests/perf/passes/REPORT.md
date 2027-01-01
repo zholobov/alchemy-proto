@@ -4,7 +4,7 @@ The record of the plan `docs/superpowers/plans/2026-12-28-pass-speed.md`, Task 7
 
 The logs, the scripts as run and their summaries are under `tests/perf/passes/gates/` (`logs/` for the second run, `logs/first-run-60c4142/` for the first). The figures below are copied from the summaries the scripts printed from the logs (`logs/summary-*.txt`).
 
-Section (7) is the record of round 2 (the forms F1 to F9, design section 15), with its own gates, scripts and logs under `gates/round-2/`. Section (8) is the paint probe's record (the hygiene plan's Task 4: the powder form F9 and the paint's displacement, each against its reference), with its scripts and logs under `gates/paint-probe/`.
+Section (7) is the record of round 2 (the forms F1 to F9, design section 15), with its own gates, scripts and logs under `gates/round-2/`. Section (8) is the paint probe's record (the hygiene plan's Task 4: the powder form F9 and the paint's displacement, each against its reference), with its scripts and logs under `gates/paint-probe/`. Section (9) is the record of round 3 (the rules W6 to W10 and the forms F10 to F12, design section 16), with its own gates, scripts and logs under `gates/round-3/`: its equality gates are green, and its timing figures come from one session on a loaded machine and are indicative.
 
 ## (1) What was measured, where, how and when
 
@@ -421,3 +421,250 @@ Microseconds a blob, the mean over thirty turns of every blob of the scene, the 
 - The references are round 2's start (round 1's rules on), not the base `40d9f59`.
 - One machine, one day, loads of 2.11 to 2.54. Milliseconds move by some percent between runs on this machine; the figures that count are the ratios of takes made in turn inside one process.
 - The takes' order is the same in every run (forms, references, forms, references; in the displacement the product's turn before the reference's): an effect of the order is not ruled out.
+
+## (9) Round 3: the rules W6 to W10 and the forms F10 to F12
+
+The record of round 3's plan (`docs/superpowers/plans/2026-12-31-pass-speed-round-3.md`, Task 10), under the design's section 16. Its gates (design section 16.10): E4, the probes' equality (the sixteen hash lines, the gas probe's lines and, new for this round since F12 acts only where powder is, the paint probe's lines); E5, the unit suite and the headless integration runner; M1, the moving tick at most 0.92 of the round's start in `moving` and in `layered_moving`, the head over the base recorded with no bound; M4, the bridge probe's `rest` tick at most 0.35 of the start's and the idle pool's tick with no chunk marked at most 0.30; M5, the awake sand block's tick (the paint probe's `stroke`, the ticks after the paint) at most 0.83 and its powder pass's line at most 0.67; M2, no slower elsewhere: the gas probe's pour and puff and the idle row marked every tick, each at most 1.10. **E4 and E5 are green. The timing gates were taken in one full session on a loaded machine (load 6.02 to 9.87 before and behind its takes; the ledger's ruling PS3-R20): every ratio lies inside its bound, and the summary prints every one as INDICATIVE (load above 3 before a take), so no timing gate is read here as passed or met and every ratio below is indicative. The runs of record on a quiet machine are still owed: they are one command, `bash session.sh.txt <repository root> <trees folder> <logs folder>` (`tests/perf/passes/gates/round-3/session.sh.txt`, with `logs/` as the logs folder), and they are the owner's to call for.** A finding on the bridge's lines, which read more on the head though the round changed no file of the bridge, stands in (9.10). The scripts, their README and the logs are under `tests/perf/passes/gates/round-3/`: the session's account `logs/session.txt`, its logs `logs/loaded-session/` (`run.out`, the 150 takes' logs, `summary.txt` and `parts-summary.txt`), E4's and E5's logs `logs/e4-*` and `logs/e5-*`; no file of round 1 or round 2 under `gates/` was edited. Every figure below is copied from `logs/loaded-session/summary.txt` (printed by `summarize.py.txt`; M1, M2, M4, M5), from `logs/loaded-session/parts-summary.txt` (printed by `parts.py.txt`; sections (9.8), (9.10) and (9.11)), or from the log or file named where it stands. A few are computed by hand, each marked "derived" with its operands where it stands: the gas and heat medians of M5's takes and the shares of the sand block's tick ((9.6), (9.11)), and the percentages of the bridge's lines ((9.10)). Each statement is measured (its file named), read off the code or the design, or not measured.
+
+### (9.1) What was measured, where, how and when
+
+- **Date.** 2026-12-31, PST. Gate E4 on the head from 14:21:59 to 14:24:53 (the first line of `logs/e4-bridge-parts-head.log` and the date lines of `logs/e4-*.diff.txt`). The whole unit suite on the merged branch from 14:26:00 to 14:35:10 (its log's head and last lines). The timing session from 16:38:01 to 16:51:10 (`run.out`'s first line and its `session end` line): by `run.out`'s `done` lines M1's last take ended at 16:42:02, M4's at 16:42:46, M5's at 16:47:08, M2's at 16:47:49 and the parts' at 16:51:10. Task 8's E5 on `2821b2e8` ran from 10:56:18 to 11:02:34 (`logs/e5-whole-suite-summary.txt`) and its integration runner at 11:03:41 (`logs/e5-integration-headless.log`).
+- **Machine.** Apple M5 Max, macOS 27.3.0, Godot 4.8.stable.official (6b1d9928d), the editor binary (`debug build true`): each take's log prints "Godot Engine v4.8.stable.official.6b1d9928d" and the probe's line "Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max". Other projects' Godot runs loaded the machine all day; they were not this session's to stop (`logs/session.txt`). No run of the session overlapped another run of the session.
+- **Trees.** Scratch copies under the session's scratch folder, each made by `git archive --add-virtual-file=TREE_COMMIT:<commit> <commit> | tar -x` and imported before its first run (the README, "The trees"; `logs/session.txt`):
+  - `base` = `40d9f59` (before the pass-speed work; M1 alone);
+  - `start` = `0a534e6` (the round's start);
+  - `head` = `3e352c14` (the whole-branch review's fix wave).
+  `run.out` prints each tree's full commit at its head, and `summary.txt`'s commit check read one commit a tree over all its takes: "base 40d9f59a; start 0a534e6c; head 3e352c14".
+- **The timed head stands for the branch's head.** Behind `3e352c14` the branch holds `cb17ae5d` (E4's logs on `3e352c14`), `84a3a184` (the base `940a540` merged in: the entry terms hygiene plan's tests and documents) and `06b6872a` (the session's logs, its account, `session.sh.txt` and the README's line). Run for this record: `git diff --stat 3e352c14 06b6872a -- src data` prints nothing, and the same command over `tests/perf` names files under `tests/perf/passes/gates/round-3/` alone.
+- **E5** ran in the worktree: Task 8's on `2821b2e8`, the fix wave's on its own text behind `367828fa`, and the merged branch's on the tree of `84a3a184` (the log's head line names the index's tree `729e8e74`, which is `84a3a184`'s).
+- **Commands** (every take carries no `-d`, `timeout 900` and `< /dev/null`; the scripts are `round-3/*.sh.txt` and `*.py.txt`, as the README gives them): `session.sh.txt` as it stands, which runs in turn, one Godot run at a time, `m1.sh.txt <trees> <logs> 1 6` (three trees, 18 takes of `bridge_probe.gd -- --only=moving,layered_moving`), `m4.sh.txt ... 1 12` (`bridge_probe.gd -- --only=rest` and `idle_probe.gd` on two trees, 48 takes), `m5.sh.txt ... 1 6` (`paint_probe.gd -- --only=stroke`, 12 takes), `m2.sh.txt ... 1 12` (`gas_probe.gd` and `idle_probe.gd` on two trees, 48 takes) and `parts.sh.txt ... 1 6` (`bridge_probe.gd -- --parts --only=moving,layered_moving,rest` and `idle_probe.gd -- --parts` on two trees, 24 takes), then `python3 -B summarize.py.txt <logs> all > summary.txt` and `python3 -B parts.py.txt <logs> > parts-summary.txt`. E4: `e4.sh.txt` (the README's table).
+- **The rounds and their orders.** M1: round `r` runs `base start head` rotated left by `r % 3`, so `start head base` in rounds 1 and 4, `head base start` in 2 and 5, `base start head` in 3 and 6. Two trees (M2, M4, M5, the parts): odd rounds `head start`, even rounds `start head`. Each block of `summary.txt` gives every take's round and order.
+- **The rule for the takes** (the README's, written before the first take): a gate's figure is the ratio of the medians of its rounds' takes; a take is read only behind `exit 0`; none is left out for the load. All 150 takes ended `exit 0` (`run.out`: 150 `done` lines, each `exit 0`); each of the five scripts and both summaries exited 0. None was left out, none was retaken, no round was added, and neither summary holds a `NO LOG`, `NO LINE`, `NO HASH`, `EXIT` or `STATE HASHES DIFFER` line (`logs/session.txt`).
+- **Loads** (uptime's one-minute figure before and behind each take, from the logs). The session: 6.02 to 9.87 over the 300 readings of its 150 takes (`logs/session.txt`); by figure, M1 6.02 to 7.22, M4 7.08 to 7.36, M5 7.24 to 9.59, M2 8.32 to 9.29 (`summary.txt`), the parts' takes 7.61 to 8.77 before a bridge take and 7.58 to 9.87 before an idle take (`parts-summary.txt`). E4 on the head: 18.42 to 31.24 (the uptime lines of `logs/e4-*.log`). The merged branch's suite: 43.41 before, 21.86 behind.
+- **Whether the machine was quiet.** No. The README's rule for a run of record is a load under 3 before a take and no other session running Godot; every take here began above 6. A wait for a quiet machine ran from 14:37 to 16:37, reading the load and the processes every minute: the one-minute load read 17 at its start, 13 to 29 until 15:47 and 5 to 11 from 15:57 on, with four to thirteen busy Godot processes of other projects, and never a load under 3 with no busy Godot process. At its bound the session was run as it was (ruling PS3-R20; `logs/session.txt`). The rulings are kept in `docs/superpowers/sdd-records/2026-12-31-pass-speed-round-3/rulings-for-the-owner.md`.
+
+### (9.2) What was built
+
+The eight, with the design's names, the spike's ids, switches and counts (design section 16.2 and 16.4; the commits from the branch's history). Spike 3 is `tests/perf/passes/spike-3/` (`README.md`, `report.md`).
+
+| name | spike's id | what | commit | switch | count | kind |
+|---|---|---|---|---|---|---|
+| W6 | P8 | the powder pass returns at its head when no chunk is active | `cd8b0bfd` | `PowderPass.head_return` | `PowderPass.substeps_begun` | rule |
+| W7 | P9 | a powder substep in which no chunk holds powder passes its walks by | `cd8b0bfd` | `PowderPass.skip_unheld` | `PowderPass.substeps_walked` | rule |
+| W8 | S1 | `ChunkSleep.begin_tick` with no chunk marked fills its two arrays | `8122107a` | `ChunkSleep.quiet_fill` | `ChunkSleep.quiet_begin` | rule |
+| W9 | H2 | the boundary's relaxation passes by a cell whose chunk is neither active nor marked | `6cb603d5` | `HeatPass.relax_by_marks` | `HeatPass.relaxed_cells` | rule, reading the marks |
+| W10 | G2 | the gas snapshot passes by a chunk that only a neighbour's mark woke | `7fe4790a` | `GasPass.snap_by_marks` | `GasPass.snap_passed` | rule, reading the marks |
+| F10 | H1 | a pair's clamp is tested before its conductivities are formed | `8ae3c16f` | none | `HeatPass.clamped_pairs` | form |
+| F11 | A3 | the rise's feeding test written into its walk | `6b040547` | none | `GasAdvection.rise_origins` | form |
+| F12 | P6 | the fall's and the roll's speed factor in one walk of the target | `2821b2e8` | none | `PowderPass.speed_walks` | form |
+
+What each passes by or folds (read off the design's 16.5 and 16.6):
+
+- **W6** passes by the whole powder run when `sleep.active` holds no 1: the counts are reset, the spawn requests sorted, and the run returns.
+- **W7** passes by a substep's fall, roll and rest rule when no holder flag (`PowderPass._holds`) is 1; the search flags sleeping chunks too, so while some chunk is active a substep is passed by only when no chunk of the world holds powder or a carry.
+- **W8** passes by `begin_tick`'s walk when no `changed` flag is 1, and fills `active` and `neighbour_woken` with 0.
+- **W9** passes by a boundary cell whose chunk is neither active nor marked, inside its guard (this heat pass relaxed the same list on the same world and sleeper exactly one `begin_tick` ago).
+- **W10** passes by the refresh of a chunk whose `neighbour_woken` is 1 and `changed` 0, while its chain of looks stands (ruling PS3-R10); the chunk is still listed for the tick's sweeps.
+- **F10** folds the pair's clamp test ahead of its conductivities, so a pair whose `(clamp * diff) >> 22` is 0 is put out with no conductivity formed.
+- **F11** folds `GasAdvection._feeding_slot` and `_lift` into the rise's walk, the arrays read through locals taken once a call.
+- **F12** folds `PowderPass._speed_factor` and the eleven functions it calls into one walk of the target's slots (`PowderPass._speed_walk`).
+
+The unit suite behind each stage: 1154 at the round's start (design section 16); 1173 of 1173 on `2821b2e8` behind the seven tasks that built the eight (Task 8's E5, `logs/e5-whole-suite-summary.txt`); 1179 of 1179 behind Task 9, the coverage audit (`logs/task-9/suite-of-record-2.log`); 1180 of 1180 behind the whole-branch review's fix wave (`logs/final-fix/suite-of-record.log`); 1183 of 1183 on the merged branch, the base's three tests among them (`logs/merged-base/suite.log`). The three logs named by their folder are in the plan's working folder, archived in the packed `2026-12-31-pass-speed-round-3.tar.xz` under `docs/superpowers/sdd-records/2026-12-31-pass-speed-round-3/`.
+
+### (9.3) Equality
+
+**E4, run twice** (the logs `tests/perf/passes/gates/round-3/logs/e4-*`; measured).
+
+- **On `2821b2e8`, the round's last form** (Task 8, the diffs dated 11:05:23; loads 9.34 to 10.55 over the five takes, Task 8's report in the packed archive). That run's logs stand in the history at `14066254`: the 16 hash lines equal `tests/perf/passes/spike-1/hashes/h_base.txt` (`diff exit 0`, `lines: 16`), the gas probe's normalised lines equal round 2's base, and the paint probe's normalised lines are equal on the start and the head, both scenes' state hashes the record's.
+- **On `3e352c14`, behind the fix wave** (14:21:59 to 14:24:53, loads 18.42 to 31.24; every probe exited 0). The 16 hash lines (`logs/e4-hashes-head.txt`: thirteen hashes, and three lines `tick ` with no number from the idle probe's "a tick mean", as in `h_base.txt`) equal `h_base.txt`: `logs/e4-hashes.diff.txt` reads `diff exit 0`, `lines: 16`, and no diff line. The bridge probe prints "the two state hashes are equal" in each of its five scenes. The gas probe's log, normalised by `../gas_norm.py.txt` (34 lines, `logs/e4-gas-head.norm.txt`), equals round 2's `../round-2/logs/e4-gas-base.norm.txt` (`logs/e4-gas.diff.txt`: `diff exit 0`). The paint probe's logs on `start` and on `head`, normalised by `paint_norm.py.txt` (43 lines each), are equal (`logs/e4-paint.diff.txt`: `diff exit 0`), the walk's counts included: in `stroke` after the paint, under the forms, "chunks active mean 64.0, max 64; cells of them holding powder mean 476.0, max 476; fall_walks mean 432.0, max 432; roll_walks mean 219.0, max 220" on both trees. The paint probe's state hashes (`logs/e4-paint-hashes.txt`) are the record's on both trees, in all four takes of each scene: `stroke` -1100131243989461843, `pour` 2650561245057032214.
+- **The timing takes agree.** `summary.txt` prints one state hash a figure over every take read: `moving` 3357900841158740455, `layered_moving` 974940593262287895, `rest` -5445726393865922208, the idle pool -2122350584984973696 (both rows), `stroke` -1100131243989461843; the first four are among E4's sixteen lines, the last is the paint probe's record.
+
+**E5** (measured).
+
+- **The unit suite, Task 8, on `2821b2e8`:** `Total: 1173  Passed: 1173  Failed: 0`, 0 `[FAIL]`, 0 `WARNING`, 0 `SCRIPT ERROR`, 0 `PARTIAL RUN` lines, the wrapper's last line `godot_safe: no script error (Godot's exit status 0).`, 376 s, load 8.87 before and 10.75 after (`logs/e5-whole-suite-summary.txt`).
+- **The unit suite behind the fix wave:** `Total: 1180  Passed: 1180  Failed: 0`, no `WARNING` or `SCRIPT ERROR` line, the same last line of the wrapper (`logs/final-fix/suite-of-record.log`, in the packed archive).
+- **The unit suite on the merged branch** (the tree of `84a3a184`): `Total: 1183  Passed: 1183  Failed: 0`, no `[FAIL]`, `WARNING`, `SCRIPT ERROR` or `PARTIAL RUN` line, the wrapper's last line `godot_safe: no script error (Godot's exit status 0).` (`logs/merged-base/suite.log`, in the packed archive).
+- **The headless integration runner, on `2821b2e8`:** `Total: 12  Passed: 1  Failed: 0  Skipped: 11`, no `SCRIPT ERROR` line, the same last line of the wrapper (`logs/e5-integration-headless.log`). The commits behind `2821b2e8` changed two comments under `src` and no statement (`git diff 2821b2e8 3e352c14 -- src`), and no file under `tests/integration`.
+- **No windowed run was owed:** no stage's text changed in the round (design 16.10, E5).
+
+**Beside the gates, not a gate.** The whole-branch review drove two vessel ticks of 32 by 24 by hand through one random sequence, six seeds of 2 500 operations a variant, with the round's five switches on against off: where one sleeper drives the world nothing differed, with every rule passing work by (its variant F: W10 passed 1 460 480 cells by, W9 40 524 cells, W6 309 substeps, W7 84 substeps, W8 103 fills); the variants that differ hand a heat run a second sleeper (16.7's consequence, and W4's since round 1) (`docs/superpowers/sdd-records/2026-12-31-pass-speed-round-3/final-review.md`).
+
+### (9.4) M1: the moving tick
+
+The figure is the bridge probe's line "the whole tick on the main thread: mean X ms" of each scene, in ms. Six rounds designed, six takes read a tree (18 takes), loads 6.02 to 7.22. Every take with its round, order, commit and loads is in `summary.txt` (logs `m1-r<round>-<tree>.log`; measured).
+
+| scene | base median (least to greatest) | start median (least to greatest) | head median (least to greatest) | head/start (at most 0.92) | head/base (no bound) |
+|---|---|---|---|---|---|
+| `moving` | 107.101 (101.255 to 112.789) | 28.646 (27.174 to 29.905) | 25.493 (24.786 to 28.248) | 0.8899, indicative | 0.2380 |
+| `layered_moving` | 108.210 (105.743 to 110.976) | 30.031 (27.381 to 32.586) | 26.038 (24.980 to 28.987) | 0.8670, indicative | 0.2406 |
+
+- **The summary's verdict,** word for word under each ratio: "INDICATIVE (load above 3 before a take): no reading against the bound".
+- For reference, the summary's start/base: 0.2675 in `moving`, 0.2775 in `layered_moving`. The spike's ratios, which the bound was set from, were 0.886 and 0.887 (design 16.10).
+- The summary's note beside M1: "rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it".
+
+### (9.5) M4: the resting and the unmarked idle tick
+
+Figures in ms. `rest`: the bridge probe's "the whole tick on the main thread" (logs `m4-rest-r<round>-<tree>.log`); the idle row: the idle probe's row "the same pool with no chunk marked", "the whole tick" (logs `m4-idle-r<round>-<tree>.log`). Twelve rounds designed, twelve takes read a tree (24 a figure), loads 7.08 to 7.36 (`summary.txt`; measured).
+
+| figure | start median (least to greatest) | head median (least to greatest) | head/start | bound | the spike's ratio (16.10) |
+|---|---|---|---|---|---|
+| bridge `rest` | 0.691 (0.650 to 0.764) | 0.106 (0.100 to 0.123) | 0.1541, indicative | at most 0.35 | 0.157 |
+| idle, no chunk marked | 0.632 (0.615 to 0.670) | 0.063 (0.062 to 0.072) | 0.0997, indicative | at most 0.30 | 0.101 |
+
+The summary's verdict under each ratio, word for word: "INDICATIVE (load above 3 before a take): no reading against the bound".
+
+### (9.6) M5: the awake sand block's tick
+
+The paint probe's `stroke` scene (the sand block record's scene: the lowest 12 rows of open cells painted with sand, 34 paint ticks and 166 after them), its line "forms, after ticks:": the `total mean` and the `powder mean`, in ms. Six rounds designed, six takes read a tree, loads 7.24 to 9.59 (`summary.txt`, logs `m5-r<round>-<tree>.log`; measured). In every take the powder pass walked, in the ticks after the paint, "chunks active mean 64.0, max 64; cells of them holding powder mean 476.0, max 476" (each log): the block stays awake through the 166 ticks, so W6 never returns there and every grain is weighed by F12's walk.
+
+| figure | start median (least to greatest) | head median (least to greatest) | head/start | bound | the spike's ratio (16.10) |
+|---|---|---|---|---|---|
+| the whole tick (`total mean`) | 22.147 (20.744 to 22.771) | 16.678 (15.740 to 17.612) | 0.7530, indicative | at most 0.83 | 0.771 |
+| the powder pass (`powder mean`) | 7.992 (7.542 to 8.232) | 4.420 (4.214 to 4.652) | 0.5530, indicative | at most 0.67 | 0.563 |
+
+- **The summary's verdict** under each ratio, word for word: "INDICATIVE (load above 3 before a take): no reading against the bound".
+- **The other passes' lines of the same takes** (derived: no script prints their medians; each is the median of the six takes' means on the same line of each log, in ms). Gas on `head` 10.4055 (the six: 9.784, 10.222, 10.400, 10.411, 10.515, 11.009), on `start` 12.0915 (11.283, 11.508, 12.017, 12.166, 12.350, 12.426); heat on `head` 1.7575 (1.655, 1.731, 1.757, 1.758, 1.781, 1.853), on `start` 1.967 (1.831, 1.875, 1.947, 1.987, 1.995, 2.015). W10, F10 and F11 act in these two lines, and no line of the paint probe splits them.
+- **No probe prints the powder pass by its parts in this scene:** the paint probe has one option, `--only=<scene>`, and prints the tick by its passes alone (the README, "The parts' takes"), so F12's own part is not split from the rest of the powder line here.
+
+### (9.7) M2: no slower elsewhere
+
+Figures in ms. The gas probe's pour and puff, "tick 1: ... total X ms" (logs `m2-gas-r<round>-<tree>.log`); the idle probe's row "the pool's chunks marked changed before every tick (the plan's probe)", "the whole tick" (logs `m2-idle-r<round>-<tree>.log`). Twelve rounds designed, twelve takes read a tree, loads 8.32 to 9.29 (`summary.txt`; measured). The bound is at most 1.10 for each.
+
+| figure | start median (least to greatest) | head median (least to greatest) | head/start |
+|---|---|---|---|
+| gas pour, tick 1 | 14.580 (13.856 to 15.375) | 10.707 (10.470 to 11.498) | 0.7343, indicative |
+| gas puff, tick 1 | 11.701 (11.119 to 13.227) | 9.470 (8.938 to 10.025) | 0.8093, indicative |
+| idle, marked every tick | 6.316 (6.114 to 6.423) | 5.346 (5.132 to 5.645) | 0.8464, indicative |
+
+The summary's verdict under each ratio, word for word: "INDICATIVE (load above 3 before a take): no reading against the bound". No row reads slower on the head in these takes; the spike gave the marked row 0.859 and did not measure pour and puff (design 16.10).
+
+### (9.8) Each rule's and form's own part, before and after
+
+From the parts' takes (`parts.sh.txt` 1 to 6, the logs `parts-bridge-r<round>-<tree>.log` and `parts-idle-r<round>-<tree>.log`, six takes read a tree, every block of `parts-summary.txt` INDICATIVE for the load). Medians in ms, with the line's share of its own block's whole tick as `parts-summary.txt` prints it; the difference is the summary's "head - start" (measured). **Parts are not gates:** no bound is read against them, and a part's figure is of the timed doubles (`TimedHeatPass`, `TimedPowderPass`, `TimedGasPass`) where the block is "timed". The blocks' whole ticks: `moving` plain 28.585 on `start` and 26.688 on `head`, timed 29.105 and 26.900; `rest` plain 0.631 and 0.108, timed 0.651 and 0.112; the idle row with no chunk marked (plain alone) 0.643 and 0.067; the idle row marked, timed 6.540 and 5.441. The spike's saving is the candidate's alone against the merged tree, on the spike's own trees and bench (design 16.2; `spike-3/report.md`, section 2), for comparison only.
+
+| rule or form | scene, block | the probe's line | `start` (share) | `head` (share) | head less start | the spike's saving |
+|---|---|---|---|---|---|---|
+| W6 | `rest`, plain | powder | 0.368 (58.3 %) | 0.001 (0.9 %) | -0.367 | 61.6 % of the resting tick (the pass 400.3 to 0.6 us) |
+| W6 | idle, no chunk marked, plain | powder | 0.400 (62.2 %) | 0.001 (1.5 %) | -0.399 | |
+| W7 | `moving`, plain | powder | 0.471 (1.6 %) | 0.059 (0.2 %) | -0.411 | 1.9 % of the moving tick (the pass 475 to 45 us) |
+| W7 | `moving`, timed | powder: the vertical phase | 0.271 (0.9 %) | 0.047 (0.2 %) | -0.224 | |
+| W7 | `moving`, timed | powder: the diagonal phase | 0.183 (0.6 %) | 0.000 (0.0 %) | -0.183 | |
+| W7 | `moving`, timed | powder: the rest rule | 0.017 (0.1 %) | 0.000 (0.0 %) | -0.017 | |
+| W8 | `rest`, plain | the sleep flags | 0.079 (12.5 %) | 0.000 (0.0 %) | -0.079 | 11.3 % of the resting tick (73.2 to 0.4 us) |
+| W8 | idle, no chunk marked, plain | sleep flags | 0.084 (13.2 %) | 0.000 (0.0 %) | -0.084 | |
+| W9 | `rest`, timed | heat: the boundary | 0.129 (19.8 %) | 0.042 (38.1 %) | -0.087 | 12.6 % of the resting tick (heat 135.7 to 53.5 us); it costs 38 us where every chunk is awake |
+| W9 | idle, no chunk marked, plain | heat | 0.156 (24.3 %) | 0.063 (94.7 %) | -0.093 | |
+| W9 | `moving`, timed | heat: the boundary | 0.135 (0.5 %) | 0.182 (0.7 %) | +0.048 | (the cost: the boundary 136 to 175 us, `spike-3/report.md`) |
+| W10 | `moving`, timed | gas: the snapshot | 4.861 (16.7 %) | 4.290 (15.9 %) | -0.571 | 3.0 % of the moving tick (the snapshot -15.1 %) |
+| W10 | idle, marked, timed | gas: the snapshot | 1.800 (27.5 %) | 1.313 (24.1 %) | -0.487 | |
+| F10 | `moving`, timed | heat: the pairs' walk | 3.540 (12.2 %) | 2.982 (11.1 %) | -0.559 | 2.0 % of the moving tick (the pairs' walk -16.4 %) |
+| F10 | idle, marked, timed | heat: the pairs' walk | 1.500 (22.9 %) | 1.406 (25.9 %) | -0.094 | |
+| F11 | `moving`, timed | gas: advection | 4.861 (16.7 %) | 3.551 (13.2 %) | -1.309 | 5.4 % of the moving tick (advection -32.3 %) |
+| F11 | idle, marked, timed | gas: advection | 0.402 (6.1 %) | 0.392 (7.2 %) | -0.011 | |
+| F12 | none of these scenes | | | | | 15.6 % of the sand block's tick (the powder pass -43.5 %) |
+
+- **Not every line's saving reached the tick.** In the same blocks the bridge's build, the bridge's apply and the handoffs read more on `head` than on `start` (in `moving`'s plain block the build +0.365, the apply +0.092, the handoffs +0.028), though the round changed no file of the bridge: section (9.10) gives the twelve figures and the controller's experiment on them. The whole tick is less on `head` in every block (above).
+- **F12** acts only where powder moves or is weighed, and none of these scenes holds moving powder (the bridge probe's moving scenes hold no powder, and at rest W6 returns at the pass's head). Its saving shows in M5's powder line, section (9.6): 7.992 to 4.420 ms on the medians, the ratio 0.5530 (indicative), against the spike's combined 6 418 to 3 614 us (0.563, design 16.10). That line holds W7 and the holders' search as well, not F12 alone.
+- **`layered_moving`** gives the same picture (`parts-summary.txt`, the timed block unless said): the snapshot 4.913 to 4.293, advection 4.920 to 3.566, the pairs' walk 3.612 to 3.069, the boundary 0.134 to 0.183 (+0.050), powder in the plain block 0.479 to 0.062.
+- **W10 in the parts' takes' own counts** (read from the logs, not by a script; README note 2). The timed gas pass's snapshot line prints "N cells refreshed": in `moving` and in `layered_moving` a mean of 6371.8 on `start` and 4306.6 on `head`, in each of the six takes a tree (`parts-bridge-r<round>-<tree>.log`); in the idle row marked, 3840.0 and 2688.0 in each of the six (`parts-idle-r<round>-<tree>.log`). The rule acted in these runs; the timing gates' takes print no such count.
+- **Lines a rule or form shares with other work** (read off the code and the probe's line names, as in section (7.5)). The snapshot's line holds the refresh and the bodies' rebuild (in `moving` the bodies are rebuilt in 100 of 100 ticks on both trees); advection's line holds the listing (F2's) and the ten substeps; the pairs' walk holds every pair met, the clamp's test among them; the powder line in `moving` holds the holders' search, which W7 keeps. No probe prints a rule's or a form's own statements apart from the rest of its line, so each difference above is the line's.
+- **The timed powder double on a head return** (README note 1). In `rest`, where no chunk is active, `TimedPowderPass` notes every powder part as 0 on the head, the requests' sort included though it was made: the timed block's powder parts at 0 on the head are not a saving of the sort. W6's saving is read from the plain block's powder line above.
+
+### (9.9) What was seen and not built
+
+From the design's 16.8 (and 16.5, 16.7), each with why it waits. None is built; none was timed on the head.
+
+- **L1, a pile cell's four links listed in one function.** 2.5 percent of the sand block's awake tick and nothing in `moving`, for three laws written again. Left out: too little for three copies.
+- **A3b, the listing's verdict kept for the substeps.** On top of F11, 0.42 to 0.51 ms of the moving tick (1.7 to 2.1 percent); no law copy, but a cache with a clearing rule whose first form met 221 script errors in the unit suite. Left out: at the rule's threshold, for a new thing every later change of the exchange would have to keep.
+- **W9's two further steps.** No test of the chunks when every chunk is active (the 38 us), and no walk of the list when no chunk is active or marked. Not admitted, for want of a measurement.
+- **Counted and bounded, not built:** the bridge's build passing by an unchanged cell (4.3 percent of its cells unchanged, a bound of 0.27 ms before the test's own cost); the bodies' rebuild passed by (the numbering changes in 99 of 99 ticks); advection's listing kept between ticks (476 cells change kind a tick).
+- **Two ideas that need a new duty on every writer,** which only the owner can admit: a mark for each cell written since its last gas refresh (about 0.9 ms of the moving tick), and a mark for powder that cannot move (about 3.2 ms of the sand block's awake tick). Spike 4 measured the second on top of this round's eight as spike 3 wrote them (`tests/perf/passes/spike-4/`); the owner's answer of 2026-12-31 is "sand marks idea after playtest": nothing of it is built before the playtest of 2027-01-03.
+- **W7 tested on the active chunks alone.** `_find_holders` flags sleeping chunks too, so a pile asleep in one corner keeps every substep walked while only liquid or gas moves elsewhere. Another rule, not measured by the spike: the owner's to admit.
+- **A broken chain of W10 mended** by a snapshot that refreshes every chunk (ruling PS3-R10). Not built: it needs a witness and a mutation of its own, and the product never breaks the chain, so a broken chain costs speed only in a pass driven by hand.
+- **A mark counts only on the sleeper the passes are handed** (16.7). A write marked on another sleeper than the readers' is no mark for them: the whole-branch review's variant E shows the gas field left stale under W10 when a heat run is handed a second sleeper. No `CellTick` does that (it makes one sleeper); it is a margin taken away, not a duty added, and nothing was built for it.
+- **Anything that changes a result** (the design's section 10, and spike 3's section 6 with a bound for each): the owner's.
+
+### (9.10) Misses and findings
+
+- **No miss of a bound:** every ratio of (9.4) to (9.7) lies inside its bound, and none is read against its bound, since every one is indicative.
+- **The session is indicative,** as the head of this section says (ruling PS3-R20). Its account names one departure: the logs are in `logs/loaded-session/`, not in `logs/` itself, which the README keeps for runs of record (`logs/session.txt`, "Departures": "Nothing else").
+- **The bridge's lines read more on `head`, though the round changed no file of the bridge.** In `parts-summary.txt` the bridge's build, the bridge's apply and the handoffs read more on `head` than on `start` in `moving` and in `layered_moving`, in the plain block and in the timed one, all twelve pairs (medians in ms, measured; the percentage of each is derived, the difference over the `start` median):
+
+  | scene, block | the bridge's build | the bridge's apply | the handoffs |
+  |---|---|---|---|
+  | `moving`, plain | 6.988 to 7.353, +0.365 (5.2 %) | 1.479 to 1.571, +0.092 (6.2 %) | 0.621 to 0.649, +0.028 (4.5 %) |
+  | `moving`, timed | 7.107 to 7.396, +0.289 (4.1 %) | 1.508 to 1.577, +0.069 (4.6 %) | 0.629 to 0.651, +0.021 (3.5 %) |
+  | `layered_moving`, plain | 7.152 to 7.657, +0.505 (7.1 %) | 1.523 to 1.644, +0.121 (7.9 %) | 0.631 to 0.667, +0.037 (5.7 %) |
+  | `layered_moving`, timed | 7.162 to 7.480, +0.318 (4.4 %) | 1.530 to 1.604, +0.074 (4.8 %) | 0.632 to 0.655, +0.023 (3.6 %) |
+
+  (The differences are the summary's "head - start", made from unrounded medians; the percentages divide the rounded medians printed beside them.) Run for this record: `git diff --stat 0a534e6 3e352c14 -- src` names `src/cells/chunk_sleep.gd`, `gas_advection.gd`, `gas_pass.gd`, `heat_pass.gd` and `powder_pass.gd` alone, and `git diff --stat 0a534e6 3e352c14 -- tests/perf/liquids` names the two timed doubles alone, `timed_gas_pass.gd` and `timed_powder_pass.gd`: no file of the bridge, the tick or the probes. The whole tick, which the gates read, is still less on `head` in every one of these blocks ((9.8)).
+
+  **The controller's experiment** (2026-12-31, 16:55:03 to 16:57:29, loads 9.46 to 12.02 before a take; its files are `logs/exp-bridge-lines/` in `docs/superpowers/sdd-records/2026-12-31-pass-speed-round-3/2026-12-31-pass-speed-round-3.tar.xz`: `README.txt`, `parts-moving.txt`, `switches-off.diff.txt`, `run.out` and the takes' logs). Four rounds of the parts' takes, 16 takes, every one `exit 0`, on the session's head tree against a copy of the head tree with round 3's five switches off by default (`quiet_fill`, `snap_by_marks`, `relax_by_marks`, `head_return`, `skip_unheld` made false; in those logs and in `parts-moving.txt` the tree named "start" is that copy); the state hashes of the two trees equal in every scene. In `moving` (`parts-moving.txt`, medians of four takes, ms, the rules off, then on): the plain block's whole tick 30.549 and 30.084, the build 8.088 and 8.318 (+0.230), the apply 1.723 and 1.784, the handoffs 0.702 and 0.724; the timed block's whole tick 30.960 and 29.047, the build 8.189 and 8.053 (-0.136), the apply 1.738 and 1.734, the handoffs 0.712 and 0.701; the two trees' ranges overlap in every one of these lines. Its reading, in its README's terms: with the five rules off the bridge's lines read about what they read with the rules on (one block a little more, the other a little less), so the rules' passing-by does not show as the cause of the bridge's slower lines. **No run shows the cause:** the forms F10 to F12, the rules' bookkeeping (which stays with a switch off), or the layout of the process's memory are each possible, and none is tested. A load of 9 to 12 is far from quiet; the question waits for the runs of record on a quiet machine, where the parts' takes on each commit of the round would say which change moves the lines.
+- **W9's cost in the moving scenes** (measured, `parts-summary.txt`). Heat's boundary reads 0.135 ms on `start` and 0.182 on `head` in `moving` (+0.048), 0.134 and 0.183 in `layered_moving` (+0.050), where every chunk is awake: the per-cell test the spike named as a cost of 38 us (design 16.2). Heat's line as a whole still reads less on the head (3.889 to 3.387 in `moving`'s plain block).
+- **W10's count is in no line the timing takes print** (the summary's note beside each gate; README note 3): the timing figures cannot show the rule on or off. What holds the rule is the unit suite (`gas_snap_passed_count`, `soak_timed_doubles_in_step`); the parts' takes show it acting in the timed double's runs ((9.8)).
+- **The probes' `refreshed` figure reads less under W10** (README note 2). The rows of `tests/perf/liquids/REPORT.md` that give a refreshed count (6372 cells refreshed near line 5286, 3840 near line 5369, 6374 near line 5608) were measured before the rule. On the head the parts' takes read 4306.6 in `moving` and `layered_moving` and 2688.0 in the idle row marked ((9.8)). A smaller count on the head is the rule at work, not a failure.
+- **A limit of the fix wave's new test, parked** (ruling PS3-R19): `gas_field_refresh_reads_its_own_cell_alone` would not catch a refresh that reads another cell's cached field words, nor a read of a world array none of its writers touch. It holds the premise for every world array a refresh reads today, which is what W10's proof leans on.
+
+### (9.11) What is left and what it is made of
+
+By the design's 16.11 this is the last round of this road, so, as its section 9 asks of a last round, here is what is left on the head and what it is made of. The head's medians, in ms, from `parts-summary.txt`'s "what is left on the head" (measured, the parts' takes, indicative for the load). In each table the rows are the plain block's lines with the plain block's share as the summary prints it, and "of it" gives the timed block's parts. The parts' takes run with `--parts`, so their whole tick is not M1's or M4's figure: the moving tick reads 26.688 here against M1's 25.493, the resting tick 0.108 against M4's 0.106.
+
+**`moving`** (the plain block's whole tick 26.688; the timed block's 26.900):
+
+| part | median | share | of it (the timed block) |
+|---|---|---|---|
+| the whole tick | 26.688 | 100.0 % | |
+| gas | 13.572 | 50.9 % | the snapshot 4.290; advection 3.551; pooling 2.563; diffusion 1.254; the touched cells' refresh 0.748; links 0.621; the trap 0.442; the sky 0.140; the requests' sort 0.001 |
+| the bridge's build | 7.353 | 27.5 % | |
+| heat | 3.387 | 12.7 % | the pairs' walk 2.982; the fluxes applied 0.274; the boundary 0.182; the burner 0.000 |
+| the bridge's apply | 1.571 | 5.9 % | |
+| the handoffs | 0.649 | 2.4 % | |
+| the sleep flags | 0.096 | 0.4 % | |
+| powder | 0.059 | 0.2 % | the vertical phase 0.047; settle 0.006; the requests' sort 0.002; the diagonal phase 0.000; the rest rule 0.000 |
+| the readback taken | 0.002 | 0.0 % | |
+
+What each large part is (the design's 16.11 and 16.8, and spike 3's section 7, which read it on its own tree; the shares of the timed parts are the summary's, of the timed tick):
+
+- **The bridge's build, 7.353 (27.5 percent), its `head` figure as printed** (it reads more than on `start`, (9.10)): the readback's work. 95.7 percent of its cells have new inputs every tick, so passing cells by cannot pay; what is left would need a lower-level rewrite or the GPU writing the world's words.
+- **The snapshot, 4.290 (15.9 percent):** the bodies' rebuild, the law's work (the numbering changes every tick, rebuilt in 100 of 100 ticks here), and the refresh of 4306.6 cells a tick, of which about 0.9 ms is cells not written since their last refresh, which only a new duty removes (16.8).
+- **Advection, 3.551 (13.2 percent):** the listing, remade every tick because kinds change every tick, and ten substeps, the law's. A3b would take a further 0.42 to 0.51 ms, not built (16.8).
+- **Heat's pairs' walk, 2.982 (11.1 percent):** mostly the law's walk: 8 630.9 pairs a tick in `moving`, 694.7 of which move (spike 3's count); behind F10 a pair that cannot move costs one test.
+- **Pooling, 2.563 (9.5 percent):** the law's work under its trigger.
+- **The bridge's apply, 1.571 (5.9 percent):** no spike examined it (spike 3, section 7).
+- **Diffusion, the touched cells' refresh, links, the trap, the sky** (1.254 to 0.140): walked, and not split further by any run.
+
+**`rest`** (the plain block's whole tick 0.108):
+
+| part | median | share | of it (the timed block) |
+|---|---|---|---|
+| the whole tick | 0.108 | 100.0 % | |
+| heat | 0.062 | 57.6 % | the boundary 0.042; the pairs' walk 0.014; the fluxes applied 0.000; the burner 0.000 |
+| the bridge's apply | 0.018 | 17.1 % | |
+| the handoffs | 0.012 | 11.1 % | |
+| the bridge's build | 0.010 | 9.2 % | |
+| gas | 0.003 | 2.3 % | every step 0.000 |
+| powder | 0.001 | 0.9 % | every part 0.000 (the double's head return, README note 1) |
+| the readback taken | 0.001 | 0.9 % | |
+| the sleep flags | 0.000 | 0.0 % | |
+
+- **Heat's boundary, 0.042:** W9's per-cell test walking the boundary list when no chunk is active or marked; passing the walk by is W9's second further step, not admitted for want of a measurement (16.5). The pairs' walk, 0.014, visits no chunk (E4's `--parts` log: "mean 0.0, max 0 chunks visited").
+- **The bridge's apply, the handoffs and the build** (0.018, 0.012, 0.010): the bridge at rest, its build passed by as the identity in 118 of 120 ticks (the parts' logs: "ran 2, skipped 118 as the identity").
+
+**The idle pool with no chunk marked** (the plain row alone; the whole tick 0.067): heat 0.063 (94.7 %), gas 0.002 (3.0 %), powder 0.001 (1.5 %), sleep flags 0.000 (0.0 %). The row prints no parts; by the `rest` scene's timed parts and the design's 16.5, heat's 0.063 is the relaxation's walk of the boundary list.
+
+**The awake sand block** (M5's six head takes of `stroke`, the ticks after the paint; no parts, section (9.6)):
+
+| part | median | share | of it |
+|---|---|---|---|
+| the whole tick | 16.678 (measured, `summary.txt`) | | |
+| gas | 10.4055 (derived, (9.6)) | 62.4 % (derived: 10.4055 / 16.678) | not split by any run of this session |
+| powder | 4.420 (measured, `summary.txt`) | 26.5 % (derived: 4.420 / 16.678) | not split by any probe |
+| heat | 1.7575 (derived, (9.6)) | 10.5 % (derived: 1.7575 / 16.678) | not split by any run of this session |
+
+Medians do not add: the three lines' medians are not a split of the whole tick's median.
+
+- **Powder, 4.420:** the fall and the roll weigh every grain that cannot move in every substep while its chunk is active; F12 makes each weighing cheaper and passes none by (16.9). Only a mark for still powder, a new duty on writers (spike 4; the owner's answer: after the playtest), would pass it by.
+- **Gas, 10.4055:** on the spike's tree the links of the pile's cells were the largest part (3.40 ms, every flux moved: the law's work at the pile link's rate), then advection, the snapshot, pooling and diffusion (spike 3, section 7); L1 was left out (16.8). No run of this session splits the gas line in this scene.
+- **Heat, 1.7575:** not split in this scene by any run.
+
+**Whether the rounds end.** This record measured no candidate beyond the eight. The design's 16.11 gives spike 3's reading, that after this round the first end condition holds at its edge (the best candidate left that needs no new duty, A3b, about 2 percent of the moving tick) and the second in part; the figures above, indicative as they are, were not taken to test that reading. Past this round a lower moving tick needs a change of result (section 10 of the design), a new duty on writers, or a road other than GDScript walking the cells; which, if any, is the owner's to say.
