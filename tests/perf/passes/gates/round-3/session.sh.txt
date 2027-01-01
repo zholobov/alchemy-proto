@@ -1,0 +1,39 @@
+#!/bin/bash
+# The controller's timing session for pass-speed round 3: the round's gate
+# scripts in turn (M1 six rounds, M4 twelve, M5 six, M2 twelve, the parts'
+# takes six), one Godot run at a time, then the two summaries. Each gate
+# script writes its takes' logs, with the load before and behind each take,
+# into the logs folder; this script adds run.out (what ran and when),
+# summary.txt and parts-summary.txt there.
+# Usage: bash session.sh.txt <repository root> <trees folder> <logs folder>
+R=$1
+P=$2
+L=$3
+if [ -z "$R" ] || [ -z "$P" ] || [ -z "$L" ]; then
+  echo "usage: bash session.sh.txt <repository root> <trees folder> <logs folder>"
+  exit 2
+fi
+G=$R/tests/perf/passes/gates/round-3
+[ -d "$G" ] && [ -d "$P" ] && [ -d "$L" ] || exit 2
+{
+  echo "session start $(date)"
+  uptime
+  for t in base start head; do echo "tree $t: $(cat "$P/$t/TREE_COMMIT")"; done
+  bash "$G/m1.sh.txt" "$P" "$L" 1 6
+  echo "m1 script exit $?"
+  bash "$G/m4.sh.txt" "$P" "$L" 1 12
+  echo "m4 script exit $?"
+  bash "$G/m5.sh.txt" "$P" "$L" 1 6
+  echo "m5 script exit $?"
+  bash "$G/m2.sh.txt" "$P" "$L" 1 12
+  echo "m2 script exit $?"
+  bash "$G/parts.sh.txt" "$P" "$L" 1 6
+  echo "parts script exit $?"
+  echo "session end $(date)"
+  uptime
+} > "$L/run.out" 2>&1
+python3 -B "$G/summarize.py.txt" "$L" all > "$L/summary.txt" 2>&1
+echo "summarize exit $?" >> "$L/run.out"
+python3 -B "$G/parts.py.txt" "$L" > "$L/parts-summary.txt" 2>&1
+echo "parts.py exit $?" >> "$L/run.out"
+tail -3 "$L/run.out"

@@ -1,0 +1,19 @@
+tree head (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/head, commit 3e352c141147fc6607e87c7e23ea593524f0447f), round 1, order head start, Thu Dec 31 16:42:02 PST 2026
+16:42  up 15 days,  3:59, 7 users, load averages: 7.22 6.88 7.23
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 7.22 6.88 7.23
+--- rest: the cauldron half full at rest: 2377 cells of water ONE in rows 38 to 70, one readback, the held one from the second tick on ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 0 of them with gas beside it; its state hash after the last tick -5445726393865922208
+  the whole tick on the main thread: mean 0.109 ms, max 0.112 ms (CellTick's own total, the inputs out: mean 0.108 ms, max 0.111 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.001 ms
+    the bridge's build alone (the world's side): mean 0.010 ms, max 0.012 ms; 0.00 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 0.019 ms, max 0.020 ms; 0.01 us a cell of liquid
+    the handoffs: mean 0.012 ms, max 0.013 ms; heat mean 0.063 ms, max 0.064 ms; powder mean 0.001 ms, max 0.001 ms; gas mean 0.002 ms, max 0.003 ms; the sleep flags mean 0.000 ms, max 0.001 ms
+    the bridge's builds since the scene was laid: ran 2, skipped 118 as the identity; chunks active in a tick's passes mean 0.0, max 0 of 108; edits sent a tick mean 0.0, max 0; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair under the budget (load 7.22 6.88 7.23)
+=== done (load 7.22 6.88 7.23) ===
+Loaded 19 substances
+exit 0
+16:42  up 15 days,  3:59, 7 users, load averages: 7.22 6.88 7.23

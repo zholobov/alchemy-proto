@@ -1,0 +1,83 @@
+Round 3's timing session: the controller's account
+===================================================
+
+What it is. The one full session of the round's timing gates (M1, M4, M5, M2 and the
+parts' takes), made on a LOADED machine. It is not a run of record by the README's
+rule (load under 3 before a take, no other session running Godot): the summary
+calls every figure INDICATIVE for the load, and the record gives every ratio as
+indicative, not as a gate passed. The runs of record on a quiet machine are still
+owed; they are one command, `bash session.sh.txt <repository root> <trees folder>
+<logs folder>` with `logs/` as the logs folder, and they are the owner's to call for.
+
+Where its logs are. `logs/loaded-session/` (beside this file): `run.out` (what ran
+and when), the 150 takes' logs, `summary.txt` (summarize.py.txt's output over the
+folder, all gates) and `parts-summary.txt` (parts.py.txt's output). Not `logs/`
+itself, which the README keeps for runs of record.
+
+When. 2026-12-31, 16:38:01 to 16:51:10 PST (`run.out`'s first and last lines).
+
+Why then. The machine was loaded by other projects' Godot runs all day (not this
+session's to stop). A wait for a quiet machine ran from 14:37 to 16:37, reading
+the load and the processes every minute and printing every tenth reading: by
+those the one-minute load was 17 at its start, 13 to 29 until 15:47, and 5 to 11
+from 15:57 on, with four to thirteen busy Godot processes of other projects; the
+wait never read a load under 3 with no busy Godot process, or it would have
+ended. At its bound the session was run as it was (the ledger's ruling PS3-R20).
+
+Machine and engine. The machine of sections (1) and (7.1) of
+tests/perf/passes/REPORT.md. Godot Engine v4.8.stable.official.6b1d9928d (each
+take's log prints it).
+
+Loads. `uptime`'s one-minute figure stands before and behind each take in its log:
+over the 300 readings of the 150 takes, least 6.02, greatest 9.87. Each block of
+`summary.txt` gives the loads of its own figure's takes. No run of this session
+overlapped another run of this session.
+
+Trees. Scratch copies under the session's scratch folder, each made by
+`git archive --add-virtual-file=TREE_COMMIT:<commit> <commit> | tar -x` and
+imported before its first run (README, "The trees"); `run.out` prints each tree's
+commit at its head, and every take's log prints its tree's:
+  base   40d9f59a8160fef7686125e55c6e11e2f070cff4  (before the pass-speed work; M1 alone)
+  start  0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1  (the round's start)
+  head   3e352c141147fc6607e87c7e23ea593524f0447f  (the whole-branch review's fix wave)
+The branch's commits behind 3e352c14 change no file under src or data:
+cb17ae5d holds gate E4's logs, 84a3a184 merges the base 940a540 in (the hygiene
+plan: tests and documents), so `git diff --stat 3e352c14 84a3a184 -- src data`
+is empty and the timed head stands for the branch's head. Gate E4 was run on
+this same head tree before the session (14:21:59 to 14:24:53, `logs/e4-*`): green.
+
+Commands. `session.sh.txt` (beside the gates' scripts) as it stands, which runs
+in turn, one Godot run at a time:
+  m1.sh.txt <trees> <logs> 1 6      (three trees; 18 takes)
+  m4.sh.txt <trees> <logs> 1 12     (rest and idle on two trees; 48 takes)
+  m5.sh.txt <trees> <logs> 1 6      (12 takes)
+  m2.sh.txt <trees> <logs> 1 12     (gas and idle on two trees; 48 takes)
+  parts.sh.txt <trees> <logs> 1 6   (bridge and idle with --parts on two trees; 24 takes)
+and then `python3 -B summarize.py.txt <logs> all > summary.txt` and
+`python3 -B parts.py.txt <logs> > parts-summary.txt`. Every take carries no -d,
+`timeout 900` and `< /dev/null` (the gates' scripts).
+
+Takes. 150, every one behind `exit 0` (`run.out`: 150 `done` lines, none without
+`exit 0`); each of the five scripts exited 0, and so did both summaries. None was
+left out, none retaken, no round added. Neither summary holds a `NO LOG`,
+`NO LINE`, `NO HASH`, `EXIT` or `STATE HASHES DIFFER` line.
+
+The rule for the takes (the README's, written before the first take). A gate's
+figure is the ratio of the medians of its rounds' takes; a take is read only
+behind `exit 0`; none is left out for the load.
+
+What `summary.txt` reads (the ratio head over start of the medians, its bound in
+brackets; every one of these lines is followed there by "INDICATIVE (load above 3
+before a take): no reading against the bound"):
+  M1 moving          25.493 / 28.646 = 0.8899  (at most 0.92)   head over base 0.2380, no bound
+  M1 layered_moving  26.038 / 30.031 = 0.8670  (at most 0.92)   head over base 0.2406, no bound
+  M2 pour            10.707 / 14.580 = 0.7343  (at most 1.10)
+  M2 puff             9.470 / 11.701 = 0.8093  (at most 1.10)
+  M2 idle marked      5.346 /  6.316 = 0.8464  (at most 1.10)
+  M4 rest             0.106 /  0.691 = 0.1541  (at most 0.35)
+  M4 idle unmarked    0.063 /  0.632 = 0.0997  (at most 0.30)
+  M5 stroke total    16.678 / 22.147 = 0.7530  (at most 0.83)
+  M5 stroke powder    4.420 /  7.992 = 0.5530  (at most 0.67)
+Every ratio lies inside its bound; none may be called a gate passed, for the load.
+
+Departures. The logs' folder, as said above. Nothing else.
