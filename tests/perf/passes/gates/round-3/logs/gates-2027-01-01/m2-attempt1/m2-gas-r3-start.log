@@ -1,0 +1,42 @@
+tree start (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/start, commit 0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1), round 3, order head start, Fri Jan  1 07:28:49 PST 2027
+ 7:28  up 15 days, 18:46, 7 users, load averages: 2.90 4.15 6.82
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+--- idle: the vessel full of air, 100 ticks after the build tick ---
+build tick: active 108, gas 17.544 ms, total 21.393 ms
+gas mean 0.002 ms, max 0.003 ms; total mean 0.554 ms, max 0.582 ms; active chunks at most 0
+GATE idle: PASS
+--- pour: 57 sand blobs, per tick until asleep ---
+build tick: active 108, gas 18.514 ms, total 29.860 ms
+tick    1: active  30, gas   5.415 ms, total  12.807 ms
+tick    2: active  30, gas   3.648 ms, total  10.820 ms
+tick    3: active  18, gas   2.425 ms, total   5.789 ms
+tick    4: active   0, gas   0.002 ms, total   0.560 ms
+rest tick 2, asleep tick 4 (2 after rest), max gas ms every tick 18.514 at tick 0, max gas ms beyond the build tick 5.415 at tick 1, sand 498073600 -> 498073600 quanta
+GATE pour: PASS
+tick-1 gas 5.415 ms against 11.04 ms (1.2 x the float baseline 9.2 ms)
+GATE pour throughput: PASS
+--- puff: steam ONE at (48, 50), per tick until asleep ---
+build tick: active 108, gas 18.511 ms, total 22.286 ms, steam 1048575
+tick    1: active  43, gas   9.142 ms, total  10.320 ms, steam 1046170
+tick    2: active  44, gas   5.841 ms, total   7.050 ms, steam 1046114
+tick    3: active  28, gas   5.872 ms, total   6.775 ms, steam 1045826
+tick    4: active  28, gas   6.022 ms, total   6.916 ms, steam 1045822
+tick    5: active  28, gas   6.063 ms, total   6.962 ms, steam 1045822
+tick    6: active  19, gas   6.058 ms, total   6.867 ms, steam 1045822
+tick    7: active  20, gas   6.490 ms, total   7.326 ms, steam 1045822
+tick    8: active  16, gas   6.310 ms, total   7.147 ms, steam 1045822
+tick    9: active  16, gas   5.938 ms, total   6.783 ms, steam 961702
+tick   10: active  12, gas   3.790 ms, total   4.590 ms, steam 70646
+tick   11: active  12, gas   2.094 ms, total   2.866 ms, steam 1412
+tick   12: active   8, gas   1.366 ms, total   2.051 ms, steam 26
+tick   13: active   8, gas   1.234 ms, total   1.911 ms, steam 0
+tick   14: active   8, gas   1.071 ms, total   1.753 ms, steam 0
+tick   15: active   0, gas   0.002 ms, total   0.569 ms, steam 0
+leave tick 12, asleep tick 15 (3 after leaving), max gas ms every tick 18.511 at tick 0, max gas ms beyond the build tick 9.142 at tick 1
+GATE puff: FAIL
+tick-1 gas 9.142 ms against 16.08 ms (1.2 x the float baseline 13.4 ms)
+GATE puff throughput: PASS
+Loaded 19 substances
+exit 0
+ 7:28  up 15 days, 18:46, 7 users, load averages: 2.90 4.15 6.82

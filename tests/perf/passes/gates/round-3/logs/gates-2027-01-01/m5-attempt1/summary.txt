@@ -1,0 +1,48 @@
+M5 stroke total: the paint probe's stroke, forms, after ticks, total mean, ms (logs m5-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 2.07 | 1.99 | 0 | 18.061 |
+  | 1 | head start | head | 3e352c14 | 2.32 | 2.07 | 0 | 13.892 |
+  | 2 | start head | start | 0a534e6c | 1.99 | 4.31 | 0 | 22.201 |
+  | 2 | start head | head | 3e352c14 | 4.31 | 5.96 | 0 | 17.582 |
+  | 3 | head start | start | 0a534e6c | 5.67 | 4.91 | 0 | 18.556 |
+  | 3 | head start | head | 3e352c14 | 5.96 | 5.67 | 0 | 15.534 |
+  | 4 | start head | start | 0a534e6c | 4.91 | 4.37 | 0 | 18.511 |
+  | 4 | start head | head | 3e352c14 | 4.37 | 4.38 | 0 | 14.410 |
+  | 5 | head start | start | 0a534e6c | 4.31 | 4.28 | 0 | 19.825 |
+  | 5 | head start | head | 3e352c14 | 4.38 | 4.31 | 0 | 14.443 |
+  | 6 | start head | start | 0a534e6c | 4.28 | 3.92 | 0 | 20.350 |
+  | 6 | start head | head | 3e352c14 | 3.92 | 4.32 | 0 | 14.409 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 3e352c14
+  load over every take of this figure (before and after): 1.99 to 5.96
+  median start 19.191 (18.061 to 22.201, 6 takes)
+  median head  14.427 (13.892 to 17.582, 6 takes)
+  ratio head/start of the medians: 14.427 / 19.191 = 0.7518 (bound: at most 0.83)
+  INDICATIVE (load above 3 before a take): no reading against the bound
+  state hash in every take that prints one: -1100131243989461843
+
+M5 stroke powder: the paint probe's stroke, forms, after ticks, powder mean, ms (logs m5-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 2.07 | 1.99 | 0 | 6.579 |
+  | 1 | head start | head | 3e352c14 | 2.32 | 2.07 | 0 | 3.705 |
+  | 2 | start head | start | 0a534e6c | 1.99 | 4.31 | 0 | 7.937 |
+  | 2 | start head | head | 3e352c14 | 4.31 | 5.96 | 0 | 4.615 |
+  | 3 | head start | start | 0a534e6c | 5.67 | 4.91 | 0 | 6.755 |
+  | 3 | head start | head | 3e352c14 | 5.96 | 5.67 | 0 | 4.143 |
+  | 4 | start head | start | 0a534e6c | 4.91 | 4.37 | 0 | 6.768 |
+  | 4 | start head | head | 3e352c14 | 4.37 | 4.38 | 0 | 3.848 |
+  | 5 | head start | start | 0a534e6c | 4.31 | 4.28 | 0 | 7.287 |
+  | 5 | head start | head | 3e352c14 | 4.38 | 4.31 | 0 | 3.858 |
+  | 6 | start head | start | 0a534e6c | 4.28 | 3.92 | 0 | 7.416 |
+  | 6 | start head | head | 3e352c14 | 3.92 | 4.32 | 0 | 3.862 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 3e352c14
+  load over every take of this figure (before and after): 1.99 to 5.96
+  median start 7.027 (6.579 to 7.937, 6 takes)
+  median head  3.860 (3.705 to 4.615, 6 takes)
+  ratio head/start of the medians: 3.860 / 7.027 = 0.5493 (bound: at most 0.67)
+  INDICATIVE (load above 3 before a take): no reading against the bound
+  state hash in every take that prints one: -1100131243989461843
+
+  (M5) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, "How a figure is read")
+

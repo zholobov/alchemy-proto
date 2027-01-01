@@ -1,0 +1,28 @@
+tree head (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/head, commit 3e352c141147fc6607e87c7e23ea593524f0447f), round 6, order base start head, Fri Jan  1 04:37:55 PST 2027
+ 4:37  up 15 days, 15:55, 7 users, load averages: 2.47 3.64 10.97
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 2.47 3.64 10.97
+--- moving: the cauldron half full and moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 3357900841158740455
+  the whole tick on the main thread: mean 23.840 ms, max 26.230 ms (CellTick's own total, the inputs out: mean 23.837 ms, max 26.225 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.002 ms
+    the bridge's build alone (the world's side): mean 6.595 ms, max 7.601 ms; 2.77 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 1.387 ms, max 1.719 ms; 0.58 us a cell of liquid
+    the handoffs: mean 0.576 ms, max 0.805 ms; heat mean 3.066 ms, max 3.838 ms; powder mean 0.054 ms, max 0.063 ms; gas mean 12.074 ms, max 14.064 ms; the sleep flags mean 0.083 ms, max 0.092 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 950.1, max 1003; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.47 3.64 10.97)
+--- layered_moving: the layered pool moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 974940593262287895
+  the whole tick on the main thread: mean 27.451 ms, max 31.561 ms (CellTick's own total, the inputs out: mean 27.444 ms, max 31.552 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.002 ms, max 0.055 ms
+    the bridge's build alone (the world's side): mean 7.652 ms, max 10.148 ms; 3.22 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 1.589 ms, max 2.312 ms; 0.67 us a cell of liquid
+    the handoffs: mean 0.662 ms, max 1.361 ms; heat mean 3.576 ms, max 4.307 ms; powder mean 0.064 ms, max 0.240 ms; gas mean 13.802 ms, max 16.878 ms; the sleep flags mean 0.092 ms, max 0.230 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 969.9, max 1004; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.67 3.67 10.93)
+=== done (load 2.67 3.67 10.93) ===
+Loaded 19 substances
+exit 0
+ 4:38  up 15 days, 15:55, 7 users, load averages: 2.67 3.67 10.93

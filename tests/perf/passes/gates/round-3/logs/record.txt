@@ -1,0 +1,94 @@
+Round 3, the timing gates' runs of record (the controller's account, 2027-01-01)
+
+Read this before any figure of logs/summary.txt.
+
+What is of record
+  logs/summary.txt is summarize.py.txt's reading ("all") of the takes that
+  lie in logs/ itself: gate M1's 18 (m1-r<round>-<tree>.log), M4's 48
+  (m4-rest-*, m4-idle-*), M5's 12 (m5-r*) and M2's 48 (m2-gas-*, m2-idle-*).
+  Every one of them was made with a one-minute load under 3 before it, every
+  one ends "exit 0", and the summary prints no line INDICATIVE. Its nine
+  readings, each "within the bound":
+    M1 moving           23.217 / 26.112 = 0.8891  (at most 0.92)  load 2.28 to 2.67
+    M1 layered_moving   23.345 / 26.294 = 0.8878  (at most 0.92)  load 2.28 to 2.67
+       head over base: 0.2391 and 0.2396 (recorded, no bound)
+    M4 rest              0.091 /  0.575 = 0.1581  (at most 0.35)  load 2.32 to 2.85
+    M4 idle unmarked     0.054 /  0.536 = 0.1007  (at most 0.30)  load 2.32 to 2.85
+    M5 stroke total     13.835 / 18.066 = 0.7659  (at most 0.83)  load 1.86 to 2.98
+    M5 stroke powder     3.703 /  6.596 = 0.5614  (at most 0.67)  load 1.86 to 2.98
+    M2 pour              9.143 / 12.517 = 0.7304  (at most 1.10)  load 2.54 to 2.90
+    M2 puff              8.031 / 10.053 = 0.7988  (at most 1.10)  load 2.54 to 2.90
+    M2 idle marked       4.566 /  5.388 = 0.8474  (at most 1.10)  load 2.42 to 2.90
+  The state hash is one over every take of a figure that prints one (the
+  gas probe's pour and puff print none).
+
+Trees (the session's scratch copies, each made with git archive and imported)
+  base 40d9f59a, start 0a534e6c, head 3e352c14. The head tree's src and its
+  probes under tests/perf are byte-equal to those of the pushed head
+  (experiment/blocky-grid at 1372637a; diff -r on 2026-12-31): the commits
+  behind 3e352c14 change documents, logs and the gates' scripts alone.
+
+How the takes were made
+  Other projects' sessions ran Godot on this machine through the night, so
+  two watchers were left to wait for a quiet reading (wait_quiet.sh.txt: the
+  one-minute load under 3 and no Godot process using more than 20 percent of
+  a processor, read every 60 seconds). They read the load and ran these
+  takes; they signalled nothing. Their scripts are in
+  logs/commits-2027-01-01/ and their own output in watcher.out of the two
+  folders below.
+
+  Watcher 1 (quiet_runs.sh.txt), from 22:42:16 on 2026-12-31: QUIET at
+  04:34:21 (load 2.29). It ran session.sh.txt from 04:34:21 to 04:46:17
+  (150 takes, every one exit 0; logs/session-2027-01-01/) and then the
+  bridge probe's takes on each commit of the round from 04:46 to 04:58:26
+  (54 takes, every one exit 0; logs/commits-2027-01-01/).
+    M1's 18 takes were all made at load 2.28 to 2.67: they are M1's run of
+    record, copied into logs/ itself.
+    Other runs began during M4: the load before a take reached 6.32 in M4,
+    6.67 in M5 and 5.86 in M2. Those takes are indicative and stay in
+    logs/session-2027-01-01/ alone. Their ratios: rest 0.1575, idle
+    unmarked 0.0987, stroke total 0.7702, stroke powder 0.5697, pour 0.7337,
+    puff 0.8085, idle marked 0.8559.
+
+  Watcher 2 (quiet_gates.sh.txt), from 04:59 to 07:29:19 on 2027-01-01
+  (logs/gates-2027-01-01/): before every attempt of a gate it waited for a
+  quiet reading, ran the gate's own script whole (m4.sh.txt 1 12,
+  m5.sh.txt 1 6, m2.sh.txt 1 12) into a folder of its own and read it with
+  summarize.py.txt; an attempt whose summary held a line INDICATIVE was set
+  aside and the gate attempted again. Whether an attempt was kept was
+  decided by the script, by the loads alone, before anyone read its
+  figures; every attempt's logs are kept.
+    M4 attempt 1, 05:07:42 to 05:08:21, load 2.87 to 4.09: set aside
+       (0.1580, 0.1010).
+    M4 attempt 2, 05:20:22 to 05:20:58, load 2.32 to 2.85: of record.
+    M5 attempt 1, 05:20:58 to 05:24:55, load 1.99 to 5.96: set aside
+       (0.7518, 0.5493).
+    M5 attempt 2, 05:37:55 to 05:42:29, load 1.85 to 8.09: set aside
+       (0.6923, 0.5146).
+    M5 attempt 3, 05:49:29 to 05:53:50, load 2.33 to 10.34: set aside
+       (0.7057, 0.5231).
+    M5 attempt 4, 07:10:02 to 07:14:03, load 2.17 to 8.90: set aside
+       (0.7688, 0.5638).
+    M5 attempt 5, 07:22:04 to 07:25:42, load 1.86 to 2.98: of record.
+    M2 attempt 1, 07:28:42 to 07:29:19, load 2.42 to 2.90: of record.
+  Every attempt set aside reads inside its bound too; none is counted.
+
+The parts and the bridge's lines (not gates)
+  The session's parts' takes (parts-*.log in logs/session-2027-01-01/, its
+  parts-summary.txt; load 2.86 to 4.73 before a take, so indicative) read
+  the bridge's build, apply and handoffs equal on start and head to a
+  hundredth of a millisecond in both moving scenes, plain and timed (moving,
+  plain: build 6.374 and 6.369, apply 1.345 and 1.343, the handoffs 0.564
+  and 0.563). The takes on each commit (logs/commits-2027-01-01/summary.txt;
+  load 2.75 to 6.56, indicative; the state hashes equal over all 54) read
+  the build's least take at 6.27 to 6.45 ms on every one of the nine trees.
+  The loaded session of 2026-12-31 had read those three lines 3.3 to 7.9
+  percent more on head (the record's (9.10)); these takes do not.
+
+What was not measured on a quiet machine
+  The parts' takes at a load under 3 throughout (some of them began above
+  it: the greatest load before a take was 4.73), and the takes on each
+  commit likewise (6.56).
+
+Crash reports: ~/Library/Logs/DiagnosticReports/ held three Godot-* reports
+before the watchers and holds the same three after them.

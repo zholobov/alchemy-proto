@@ -1,0 +1,2 @@
+07:25:42 load 2.56, busy Godot processes 1
+QUIET at 07:28:42: load 2.72, busy Godot processes 0

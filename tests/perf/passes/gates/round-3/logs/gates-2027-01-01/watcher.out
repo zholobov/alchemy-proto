@@ -1,0 +1,23 @@
+m4 attempt 1 begins 05:07:42: QUIET at 05:07:42: load 2.87, busy Godot processes 0
+m4 attempt 1 ends 05:08:21: 2 figures indicative; 2.87 to 4.09;2.87 to 4.09;
+m4 attempt 2 begins 05:20:22: QUIET at 05:20:22: load 2.46, busy Godot processes 0
+m4 attempt 2 ends 05:20:58: 0 figures indicative; 2.32 to 2.85;2.32 to 2.85;
+m4: attempt 2 is quiet throughout
+m5 attempt 1 begins 05:20:58: QUIET at 05:20:58: load 2.32, busy Godot processes 0
+m5 attempt 1 ends 05:24:55: 2 figures indicative; 1.99 to 5.96;1.99 to 5.96;
+m5 attempt 2 begins 05:37:55: QUIET at 05:37:55: load 1.85, busy Godot processes 0
+m5 attempt 2 ends 05:42:29: 2 figures indicative; 1.85 to 8.09;1.85 to 8.09;
+m5 attempt 3 begins 05:49:29: QUIET at 05:49:29: load 2.33, busy Godot processes 0
+m5 attempt 3 ends 05:53:50: 2 figures indicative; 2.33 to 10.34;2.33 to 10.34;
+m5 attempt 4 begins 07:10:02: QUIET at 07:10:02: load 2.66, busy Godot processes 0
+m5 attempt 4 ends 07:14:03: 2 figures indicative; 2.17 to 8.90;2.17 to 8.90;
+m5 attempt 5 begins 07:22:04: QUIET at 07:22:04: load 2.98, busy Godot processes 0
+m5 attempt 5 ends 07:25:42: 0 figures indicative; 1.86 to 2.98;1.86 to 2.98;
+m5: attempt 5 is quiet throughout
+m2 attempt 1 begins 07:28:42: QUIET at 07:28:42: load 2.72, busy Godot processes 0
+m2 attempt 1 ends 07:29:19: 0 figures indicative; 2.54 to 2.90;2.54 to 2.90;2.42 to 2.90;
+m2: attempt 1 is quiet throughout
+ended 2027-01-01 07:29:19
+ 7:29  up 15 days, 18:47, 7 users, load averages: 2.42 3.91 6.64
+
+[exited with code 0]

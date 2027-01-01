@@ -1,0 +1,28 @@
+tree head (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/head, commit 3e352c141147fc6607e87c7e23ea593524f0447f), round 1, order start head base, Fri Jan  1 04:34:29 PST 2027
+ 4:34  up 15 days, 15:52, 7 users, load averages: 2.32 4.81 13.29
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== liquids: bridge_probe (the tick's CPU side at 96x72, a stub solver handing laid readbacks) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 2.32 4.81 13.29
+--- moving: the cauldron half full and moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 3357900841158740455
+  the whole tick on the main thread: mean 22.774 ms, max 24.424 ms (CellTick's own total, the inputs out: mean 22.772 ms, max 24.422 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.003 ms
+    the bridge's build alone (the world's side): mean 6.280 ms, max 6.434 ms; 2.64 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 1.323 ms, max 1.365 ms; 0.56 us a cell of liquid
+    the handoffs: mean 0.559 ms, max 0.594 ms; heat mean 2.939 ms, max 3.033 ms; powder mean 0.050 ms, max 0.070 ms; gas mean 11.539 ms, max 13.117 ms; the sleep flags mean 0.080 ms, max 0.100 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 950.1, max 1003; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.32 4.81 13.29)
+--- layered_moving: the layered pool moving: 2377 cells in rows 38 to 70 as two readbacks handed in turn, particles of 87381 quanta; of the cells 1900 hold another amount in each readback than in the other (pairs of ten and eleven, of twelve and thirteen and of thirteen and fourteen, twelfths exchanged), 238 the same amount at another energy, 476 stand under seven eighths of a cell at any one tick and 1191 keep room and their air at every tick ---
+  100 ticks after 20 of warm-up; the world holds liquid in 2377 cells, 1429 of them with gas beside it; its state hash after the last tick 974940593262287895
+  the whole tick on the main thread: mean 22.901 ms, max 24.699 ms (CellTick's own total, the inputs out: mean 22.899 ms, max 24.696 ms)
+    the readback taken (the stub's call: no device and no solver's work in it): mean 0.001 ms, max 0.002 ms
+    the bridge's build alone (the world's side): mean 6.314 ms, max 6.478 ms; 2.66 us a cell of liquid
+    the bridge's apply (the stub's own call is nothing): mean 1.331 ms, max 1.382 ms; 0.56 us a cell of liquid
+    the handoffs: mean 0.556 ms, max 0.591 ms; heat mean 2.982 ms, max 3.067 ms; powder mean 0.048 ms, max 0.060 ms; gas mean 11.587 ms, max 13.328 ms; the sleep flags mean 0.079 ms, max 0.099 ms
+    the bridge's builds since the scene was laid: ran 120, skipped 0 as the identity; chunks active in a tick's passes mean 99.6, max 100 of 108; edits sent a tick mean 969.9, max 1004; spawn requests a tick mean 0.0, max 0; messages a tick mean 0.0, max 0
+    against G6's budget (the readback and the build 2.000 ms a tick, the device's built readback 0.950 ms of it): the build alone leaves the pair over the budget (load 2.29 4.77 13.23)
+=== done (load 2.29 4.77 13.23) ===
+Loaded 19 substances
+exit 0
+ 4:34  up 15 days, 15:52, 7 users, load averages: 2.29 4.77 13.23

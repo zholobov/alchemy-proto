@@ -1,0 +1,105 @@
+M2 pour: the gas probe's pour, tick 1, total, ms (logs m2-gas-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 2.72 | 2.72 | 0 | 12.151 |
+  | 1 | head start | head | 3e352c14 | 2.72 | 2.72 | 0 | 8.999 |
+  | 2 | start head | start | 0a534e6c | 2.72 | 2.72 | 0 | 12.842 |
+  | 2 | start head | head | 3e352c14 | 2.72 | 2.72 | 0 | 9.327 |
+  | 3 | head start | start | 0a534e6c | 2.90 | 2.90 | 0 | 12.807 |
+  | 3 | head start | head | 3e352c14 | 2.90 | 2.90 | 0 | 9.340 |
+  | 4 | start head | start | 0a534e6c | 2.90 | 2.75 | 0 | 12.529 |
+  | 4 | start head | head | 3e352c14 | 2.75 | 2.75 | 0 | 9.140 |
+  | 5 | head start | start | 0a534e6c | 2.75 | 2.75 | 0 | 13.854 |
+  | 5 | head start | head | 3e352c14 | 2.75 | 2.75 | 0 | 9.159 |
+  | 6 | start head | start | 0a534e6c | 2.69 | 2.69 | 0 | 12.556 |
+  | 6 | start head | head | 3e352c14 | 2.69 | 2.69 | 0 | 9.091 |
+  | 7 | head start | start | 0a534e6c | 2.69 | 2.69 | 0 | 12.396 |
+  | 7 | head start | head | 3e352c14 | 2.69 | 2.69 | 0 | 9.131 |
+  | 8 | start head | start | 0a534e6c | 2.55 | 2.55 | 0 | 12.379 |
+  | 8 | start head | head | 3e352c14 | 2.55 | 2.55 | 0 | 9.384 |
+  | 9 | head start | start | 0a534e6c | 2.59 | 2.59 | 0 | 12.390 |
+  | 9 | head start | head | 3e352c14 | 2.55 | 2.59 | 0 | 9.145 |
+  | 10 | start head | start | 0a534e6c | 2.59 | 2.59 | 0 | 12.433 |
+  | 10 | start head | head | 3e352c14 | 2.59 | 2.59 | 0 | 9.185 |
+  | 11 | head start | start | 0a534e6c | 2.54 | 2.54 | 0 | 12.563 |
+  | 11 | head start | head | 3e352c14 | 2.54 | 2.54 | 0 | 9.133 |
+  | 12 | start head | start | 0a534e6c | 2.54 | 2.54 | 0 | 12.504 |
+  | 12 | start head | head | 3e352c14 | 2.54 | 2.54 | 0 | 9.102 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 3e352c14
+  load over every take of this figure (before and after): 2.54 to 2.90
+  median start 12.517 (12.151 to 13.854, 12 takes)
+  median head  9.143 (8.999 to 9.384, 12 takes)
+  ratio head/start of the medians: 9.143 / 12.517 = 0.7304 (bound: at most 1.10)
+  12 takes a tree (the gate's 12): the ratio is within the bound
+
+M2 puff: the gas probe's puff, tick 1, total, ms (logs m2-gas-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 2.72 | 2.72 | 0 | 9.929 |
+  | 1 | head start | head | 3e352c14 | 2.72 | 2.72 | 0 | 8.032 |
+  | 2 | start head | start | 0a534e6c | 2.72 | 2.72 | 0 | 10.282 |
+  | 2 | start head | head | 3e352c14 | 2.72 | 2.72 | 0 | 8.284 |
+  | 3 | head start | start | 0a534e6c | 2.90 | 2.90 | 0 | 10.320 |
+  | 3 | head start | head | 3e352c14 | 2.90 | 2.90 | 0 | 8.322 |
+  | 4 | start head | start | 0a534e6c | 2.90 | 2.75 | 0 | 10.093 |
+  | 4 | start head | head | 3e352c14 | 2.75 | 2.75 | 0 | 7.926 |
+  | 5 | head start | start | 0a534e6c | 2.75 | 2.75 | 0 | 10.869 |
+  | 5 | head start | head | 3e352c14 | 2.75 | 2.75 | 0 | 8.039 |
+  | 6 | start head | start | 0a534e6c | 2.69 | 2.69 | 0 | 10.010 |
+  | 6 | start head | head | 3e352c14 | 2.69 | 2.69 | 0 | 7.959 |
+  | 7 | head start | start | 0a534e6c | 2.69 | 2.69 | 0 | 10.232 |
+  | 7 | head start | head | 3e352c14 | 2.69 | 2.69 | 0 | 7.968 |
+  | 8 | start head | start | 0a534e6c | 2.55 | 2.55 | 0 | 9.943 |
+  | 8 | start head | head | 3e352c14 | 2.55 | 2.55 | 0 | 8.134 |
+  | 9 | head start | start | 0a534e6c | 2.59 | 2.59 | 0 | 10.030 |
+  | 9 | head start | head | 3e352c14 | 2.55 | 2.59 | 0 | 8.093 |
+  | 10 | start head | start | 0a534e6c | 2.59 | 2.59 | 0 | 10.032 |
+  | 10 | start head | head | 3e352c14 | 2.59 | 2.59 | 0 | 8.017 |
+  | 11 | head start | start | 0a534e6c | 2.54 | 2.54 | 0 | 10.055 |
+  | 11 | head start | head | 3e352c14 | 2.54 | 2.54 | 0 | 7.961 |
+  | 12 | start head | start | 0a534e6c | 2.54 | 2.54 | 0 | 10.052 |
+  | 12 | start head | head | 3e352c14 | 2.54 | 2.54 | 0 | 8.030 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 3e352c14
+  load over every take of this figure (before and after): 2.54 to 2.90
+  median start 10.053 (9.929 to 10.869, 12 takes)
+  median head  8.031 (7.926 to 8.322, 12 takes)
+  ratio head/start of the medians: 8.031 / 10.053 = 0.7988 (bound: at most 1.10)
+  12 takes a tree (the gate's 12): the ratio is within the bound
+
+M2 idle marked: the idle probe's row marked every tick, the whole tick, mean, ms (logs m2-idle-r<round>-<tree>.log)
+  | round | order | tree | commit | load before | load after | exit | figure |
+  |---|---|---|---|---|---|---|---|
+  | 1 | head start | start | 0a534e6c | 2.72 | 2.72 | 0 | 5.473 |
+  | 1 | head start | head | 3e352c14 | 2.72 | 2.72 | 0 | 4.570 |
+  | 2 | start head | start | 0a534e6c | 2.72 | 2.90 | 0 | 5.468 |
+  | 2 | start head | head | 3e352c14 | 2.90 | 2.90 | 0 | 5.008 |
+  | 3 | head start | start | 0a534e6c | 2.90 | 2.90 | 0 | 5.385 |
+  | 3 | head start | head | 3e352c14 | 2.90 | 2.90 | 0 | 4.637 |
+  | 4 | start head | start | 0a534e6c | 2.75 | 2.75 | 0 | 5.313 |
+  | 4 | start head | head | 3e352c14 | 2.75 | 2.75 | 0 | 4.523 |
+  | 5 | head start | start | 0a534e6c | 2.75 | 2.69 | 0 | 5.372 |
+  | 5 | head start | head | 3e352c14 | 2.75 | 2.75 | 0 | 4.562 |
+  | 6 | start head | start | 0a534e6c | 2.69 | 2.69 | 0 | 5.355 |
+  | 6 | start head | head | 3e352c14 | 2.69 | 2.69 | 0 | 4.605 |
+  | 7 | head start | start | 0a534e6c | 2.55 | 2.55 | 0 | 5.362 |
+  | 7 | head start | head | 3e352c14 | 2.69 | 2.55 | 0 | 4.561 |
+  | 8 | start head | start | 0a534e6c | 2.55 | 2.55 | 0 | 5.391 |
+  | 8 | start head | head | 3e352c14 | 2.55 | 2.55 | 0 | 4.560 |
+  | 9 | head start | start | 0a534e6c | 2.59 | 2.59 | 0 | 5.393 |
+  | 9 | head start | head | 3e352c14 | 2.59 | 2.59 | 0 | 4.550 |
+  | 10 | start head | start | 0a534e6c | 2.59 | 2.59 | 0 | 5.455 |
+  | 10 | start head | head | 3e352c14 | 2.59 | 2.54 | 0 | 4.551 |
+  | 11 | head start | start | 0a534e6c | 2.54 | 2.54 | 0 | 5.344 |
+  | 11 | head start | head | 3e352c14 | 2.54 | 2.54 | 0 | 4.570 |
+  | 12 | start head | start | 0a534e6c | 2.54 | 2.42 | 0 | 5.408 |
+  | 12 | start head | head | 3e352c14 | 2.42 | 2.42 | 0 | 4.622 |
+  the trees' commits read from the logs' headers: start 0a534e6c; head 3e352c14
+  load over every take of this figure (before and after): 2.42 to 2.90
+  median start 5.388 (5.313 to 5.473, 12 takes)
+  median head  4.566 (4.523 to 5.008, 12 takes)
+  ratio head/start of the medians: 4.566 / 5.388 = 0.8474 (bound: at most 1.10)
+  12 takes a tree (the gate's 12): the ratio is within the bound
+  state hash in every take that prints one: -2122350584984973696
+
+  (M2) rule W10's count (GasPass.snap_passed) is in no line these takes print: the figures cannot show the rule on or off; the unit test gas_snap_passed_count holds it (README.md, "How a figure is read")
+

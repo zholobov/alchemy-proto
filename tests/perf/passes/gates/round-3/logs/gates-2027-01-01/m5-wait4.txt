@@ -1,0 +1,9 @@
+05:53:50 load 10.08, busy Godot processes 6
+06:03:52 load 13.45, busy Godot processes 5
+06:13:52 load 9.60, busy Godot processes 6
+06:23:53 load 6.14, busy Godot processes 3
+06:33:53 load 3.27, busy Godot processes 1
+06:43:54 load 2.05, busy Godot processes 1
+06:53:55 load 2.28, busy Godot processes 1
+07:04:02 load 43.44, busy Godot processes 8
+QUIET at 07:10:02: load 2.66, busy Godot processes 0

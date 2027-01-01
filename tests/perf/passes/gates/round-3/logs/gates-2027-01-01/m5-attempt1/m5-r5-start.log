@@ -1,0 +1,29 @@
+tree start (/private/tmp/claude-501/s/920716249564/scratchpad/round-3/gates/start, commit 0a534e6cb670a0efd3dfae5a5d5f04899c0bdac1), round 5, order head start, Fri Jan  1 05:23:53 PST 2027
+ 5:23  up 15 days, 16:41, 7 users, load averages: 4.31 4.18 4.63
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+=== passes: paint_probe (the powder form F9 and the paint's displacement, each against its reference) ===
+Godot 4.8-stable (official) | debug build true | macOS 27.3.0 | Apple M5 Max | load 4.31 4.18 4.63
+--- stroke: the lowest 12 rows of open cells (499 cells) painted with sand ONE, two 3x3 blobs a tick from the floor up, in 34 ticks; 200 ticks in all ---
+  state hash behind the last tick: forms -1100131243989461843, references -1100131243989461843 (warm-up takes: forms -1100131243989461843, references -1100131243989461843)
+  the two state hashes are equal: the four takes left equal states (the kept pair alike by PassSpeedHelpers.ticks_differ)
+  34 paint ticks, 166 ticks after them; figures of the second take of each (the takes ran forms, references, forms, references; the first two are warm-up)
+  forms, paint ticks: total mean 13.802 ms, max 22.840 ms; powder mean 3.615 ms, max 7.460 ms; gas mean 8.850 ms, max 18.620 ms; heat mean 1.256 ms, max 3.477 ms
+  forms, after ticks: total mean 19.825 ms, max 23.549 ms; powder mean 7.287 ms, max 8.793 ms; gas mean 10.754 ms, max 13.493 ms; heat mean 1.699 ms, max 2.200 ms
+  forms, paint ticks, what the powder pass walked: chunks active mean 54.0, max 108; cells of them holding powder mean 225.7, max 476; fall_walks mean 266.8, max 432; roll_walks mean 136.1, max 220
+  forms, after ticks, what the powder pass walked: chunks active mean 64.0, max 64; cells of them holding powder mean 476.0, max 476; fall_walks mean 432.0, max 432; roll_walks mean 219.0, max 220
+  references, paint ticks: total mean 24.366 ms, max 41.046 ms; powder mean 4.870 ms, max 10.526 ms; gas mean 16.243 ms, max 30.202 ms; heat mean 3.170 ms, max 9.959 ms
+  references, after ticks: total mean 30.179 ms, max 36.110 ms; powder mean 8.806 ms, max 10.984 ms; gas mean 17.473 ms, max 22.168 ms; heat mean 3.818 ms, max 4.857 ms
+  references, paint ticks, what the powder pass walked: chunks active mean 54.0, max 108; cells of them holding powder mean 225.7, max 476; fall_walks mean 0.0, max 0; roll_walks mean 0.0, max 0
+  references, after ticks, what the powder pass walked: chunks active mean 64.0, max 64; cells of them holding powder mean 476.0, max 476; fall_walks mean 0.0, max 0; roll_walks mean 0.0, max 0
+  RATIO forms over references, paint ticks, of the means: powder 3.615 / 4.870 ms = 0.7423; total 13.802 / 24.366 ms = 0.5664
+  RATIO forms over references, after ticks, of the means: powder 7.287 / 8.806 ms = 0.8276; total 19.825 / 30.179 ms = 0.6569
+  the paint's displacement: 34 blobs, 476 cells in all, listed before each paint tick of the forms' warm-up take; 0 of them not the blob the tick's input log shows
+    GasDisplacement.run (the product): mean 92.1 us, median 103 us, max 774 us a blob; mean 3131.7 us a turn of 34 blobs (30 turns)
+    ReferenceGasDisplacement.run (the reference): mean 148.8 us, median 166 us, max 895 us a blob; mean 5058.6 us a turn of 34 blobs (30 turns)
+    the worlds they left are equal word for word in every one of the 1020 pairs (every state array, and the sleepers' flags)
+    RATIO product over reference of the means a blob: 0.6191
+=== done (load 4.28 4.19 4.62) ===
+Loaded 19 substances
+exit 0
+ 5:24  up 15 days, 16:41, 7 users, load averages: 4.28 4.19 4.62
