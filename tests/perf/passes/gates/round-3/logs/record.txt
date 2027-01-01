@@ -73,6 +73,20 @@ How the takes were made
     M2 attempt 1, 07:28:42 to 07:29:19, load 2.42 to 2.90: of record.
   Every attempt set aside reads inside its bound too; none is counted.
 
+What "quiet" was read as (the controller's reading, ruling PS3-R23)
+  The plan's words for a quiet machine are "no other session running Godot;
+  load under 3 before a take" (the plan, "The timing gates"). The load is
+  shown for every take of record: uptime's line before and after each take
+  is in its log, and the greatest of them all is 2.98. "No other session
+  running Godot" was read as "no Godot process using more than 20 percent
+  of a processor", and that was checked before a session or an attempt
+  began (the lines QUIET in watcher.out and in m<gate>-wait<n>.txt), not
+  during it. So whether another session ran Godot inside an attempt of
+  record was not observed: only the loads before and after each take speak
+  of it. Other sessions did run Godot between the attempts (a busy Godot
+  process is counted three minutes before M2's attempt began). The reading
+  is the owner's to overturn.
+
 The parts and the bridge's lines (not gates)
   The session's parts' takes (parts-*.log in logs/session-2027-01-01/, its
   parts-summary.txt; load 2.86 to 4.73 before a take, so indicative) read

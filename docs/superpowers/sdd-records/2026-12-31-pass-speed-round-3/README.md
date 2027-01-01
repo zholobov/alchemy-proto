@@ -7,11 +7,12 @@ Branch `feature/pass-speed-round-3`, in the worktree `.worktrees/round-3`, from 
 ## What is here
 
 - `progress.md`: the ledger, with the controller's rulings PS3-R1 to PS3-R22, in order with times. It is the authority for what happened.
-- `rulings-for-the-owner.md`: the 22 rulings, each with what it decided and what it costs if wrong.
+- `rulings-for-the-owner.md`: the 24 rulings (22 while the plan ran, two after the merge for the runs of record), each with what it decided and what it costs if wrong.
 - `final-review.md` (the whole-branch review; Fable, high effort) and `final-fix-rereview.md` (the fix wave's scoped re-review; Sonnet, high effort), each word for word.
 - `claude-md-suggested-wording.md`: the new text of the three `CLAUDE.md` bullets the round makes out of date (the rules item, the forms item, the marks item), for the owner to apply or not.
 - `2026-12-31-pass-speed-round-3.tar.xz`: every other file of the folder under the path it had there: the briefs (`task-N-brief.md`, `final-review-brief.md`, `final-fix-brief.md`, `task-10a-brief.md`, `task-10b-brief.md`, `task-10b-additions.md`), the implementers' hand-backs and the task reviews saved word for word, `reports/`, the review packages (`review-<from>..<to>.diff`), `final-review-parked.md` (the nineteen items the whole-branch review triaged), and the logs: `logs/task-1/` to `logs/task-9/`, `logs/final-review/` (with the reviewer's fuzz source), `logs/final-fix/`, `logs/merged-base/`, `logs/exp-bridge-lines/`, `logs/controller/`, `logs/final-head/` (the whole suite on `db28af6c`), `logs/merged/` (the whole suite on `58cc722f`, before the merge).
 - `pack_pass_speed_round_3.py.txt` and `pack-report.txt`: how the archive was made and proven.
+- `runs-of-record/`: the papers of the text round that brought the record to the timing gates' runs of record (2027-01-01): the implementer's brief, report and hand-back, the review's brief, the review and its hand-back, the re-checks and their hand-backs, word for word, and `README.md` there, which says what each is. The runs' own logs and the controller's account are under `tests/perf/passes/gates/round-3/logs/`.
 - `after-the-merge.md` and `after-the-merge-logs.tar.xz`: what was done after the merge on the owner's "do the recommendations" (2026-12-31, about 22:00): the `CLAUDE.md` wording applied, the merged code measured for the playtest checklist, and the integration runner windowed on both drivers (12 of 12 on each, the first runs on the device with round 3 in). Not part of the plan's ledger, which was closed before.
 
 ## What was done
@@ -103,7 +104,7 @@ A smaller mistake of the plan was ruled three times without stopping anyone: a d
 
 ## The rulings
 
-The controller made 22 rulings (PS3-R1 to PS3-R22) while the plan ran; `rulings-for-the-owner.md` lists each with its cost if wrong, and any is the owner's to overturn. The whole-branch review judged R1 to R17 right; R18 to R22 were made after it and the scoped re-review or the text round read their work. The ones the owner is most likely to want to look at:
+The controller made 22 rulings (PS3-R1 to PS3-R22) while the plan ran and two after the merge, for the runs of record (PS3-R23, PS3-R24); `rulings-for-the-owner.md` lists each with its cost if wrong, and any is the owner's to overturn. The whole-branch review judged R1 to R17 right; R18 to R22 were made after it and the scoped re-review or the text round read their work. The ones the owner is most likely to want to look at:
 
 | | What the controller decided | If wrong |
 |---|---|---|
@@ -115,10 +116,12 @@ The controller made 22 rulings (PS3-R1 to PS3-R22) while the plan ran; `rulings-
 | PS3-R18 | The fix wave carries more than the review's findings: the optional own-cell test, two recommendations as text, the parts scripts | A larger fix diff for the one scoped re-review; a parts script that reads a label wrongly gives the record a wrong part |
 | PS3-R20 | The timing session was run as it was at the wait's bound (two hours, load never under 3), every figure written as indicative | The record's numbers are replaced in one small text round when the quiet runs come |
 | PS3-R21 | Task 10b's four Minors are mended in one text round with a re-check, not left to roll up | One more small text diff and one more re-check |
+| PS3-R23 | The runs of record: "no other session running Godot" read as no Godot process above 20 percent of a processor, checked before an attempt and not during it; M4, M5 and M2 taken again gate by gate, an attempt kept or set aside by its loads alone | A run of another session inside an attempt of record would show only in the loads (2.98 the greatest); every attempt set aside reads inside its bound too |
+| PS3-R24 | The review's three wording findings on the runs-of-record text round mended by the controller, with a re-check | A controller's edit of the record stands on a re-check alone |
 
 ## What is open, for the owner
 
-1. **The runs of record on a quiet machine: made.** In the night to 2027-01-01 the controller's two watchers waited for a quiet reading and made them (`tests/perf/passes/gates/round-3/logs/record.txt`, `logs/summary.txt`): each of the nine figures reads "within the bound" (above). Not made at a load under 3 throughout: the parts' takes and the takes on each commit, which stay indicative.
+1. **The runs of record on a quiet machine: made** (how "quiet" was read and how the gates were taken is ruling PS3-R23, the owner's to overturn). In the night to 2027-01-01 the controller's two watchers waited for a quiet reading and made them (`tests/perf/passes/gates/round-3/logs/record.txt`, `logs/summary.txt`): each of the nine figures reads "within the bound" (above). Not made at a load under 3 throughout: the parts' takes and the takes on each commit, which stay indicative.
 2. **The bridge's lines** (9.10). The night's takes, at load 2.86 to 4.73 (the parts) and 2.75 to 6.56 (each commit), do not read the loaded session's rise, and no commit keeps a rise of the build; what made the loaded session's reading is not shown by any run. Left, if the owner wants the question closed on a quiet reading: the parts' takes at a load under 3 throughout.
 3. **The merge:** done. The round was to be merged only after the playtest of 2027-01-03; the owner said "merge and push" on 2026-12-31 at about 20:58, and `experiment/blocky-grid` was fast-forwarded and pushed (the whole suite 1183 of 1183 on `58cc722f` first). The playtest therefore runs with round 3 in.
 4. **The `CLAUDE.md` wording:** done. Applied after the merge on the owner's word "do the recommendations" (2026-12-31, about 22:00): the three bullets of `claude-md-suggested-wording.md` stand in `CLAUDE.md`. Before it was applied its names were checked against the merged tree (every name found, 172 marker lines under `src`, fourteen differentials).
